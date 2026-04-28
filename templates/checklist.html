@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+{% set active_page = 'checklist' %}
+{% block title %}Checklist{% endblock %}
+{% block page_title %}Checklist de Importações{% endblock %}
+
+{% block content %}
+
+<!-- ═══ Adicionar via FOTO (mobile-first) ═══ -->
+<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.06));border-left:3px solid #6366f1;" id="fotoCard">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:34px;height:34px;border-radius:8px;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;color:#6366f1;">
+        <i data-lucide="camera" style="width:18px;height:18px;"></i>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-1);">Adicionar via foto / screenshot</div>
+        <div style="font-size:11px;color:var(--text-3);">Tira foto da app do banco ou usa uma captura de ecrã. A IA extrai e categoriza automaticamente.</div>
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;background:rgba(99,102,241,0.1);padding:3px 9px;border-radius:4px;">~0,2¢ por foto</div>
+  </div>
+
+  <!-- Passo 1: escolher conta -->
+  <div style="margin-bottom:12px;">
+    <label style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:block;margin-bottom:5px;">1. A foto é de qual conta?</label>
+    <select class="form-control" id="fotoConta" style="font-size:13px;">
+      <option value="">Seleccionar conta...</option>
+      <option value="santander">Santander à ordem</option>
+      <option value="bankinter">Bankinter à ordem</option>
+      <option value="trade_republic">Trade Republic</option>
+      <option value="credito_santander">Cartão Santander</option>
+      <option value="bankinter_cc">Cartão Bankinter</option>
+      <option value="cetelem">Cartão Cetelem</option>
+    </select>
+  </div>
+
+  <!-- Passo 2: foto -->
+  <div style="margin-bottom:12px;">
+    <label style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:block;margin-bottom:5px;">2. Tira foto ou escolhe da galeria</label>
+    <label for="fotoInput" id="fotoDropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;border:2px dashed rgba(99,102,241,0.3);border-radius:10px;cursor:pointer;background:rgba(99,102,241,0.03);transition:all 0.15s;">
+      <i data-lucide="image-plus" style="width:36px;height:36px;color:#6366f1;margin-bottom:8px;"></i>
+      <div style="font-size:13px;font-weight:600;color:var(--text-1);">Toca para tirar foto / escolher imagem</div>
+      <div style="font-size:11px;color:var(--text-4);margin-top:3px;">JPEG, PNG, HEIC, WebP — até 5 MB</div>
+    </label>
+    <input type="file" id="fotoInput" accept="image/*" capture="environment" style="display:none;" onchange="onFotoEscolhida(this)">
+    <div id="fotoPreview" style="display:none;margin-top:10px;">
+      <img id="fotoPreviewImg" style="max-width:100%;max-height:280px;border-radius:8px;border:1px solid var(--border);" />
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn btn-primary" onclick="processarFoto()" id="fotoProcessarBtn" style="flex:1;">
+          <i data-lucide="sparkles" style="width:14px;height:14px;"></i> Extrair transacções (IA)
+        </button>
+        <button class="btn btn-ghost" onclick="resetFoto()" title="Cancelar">
+          <i data-lucide="x" style="width:14px;height:14px;"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passo 3: preview + confirmar -->
+  <div id="fotoResultado" style="display:none;margin-top:12px;"></div>
+
+  <!-- Status / progresso -->
+  <div id="fotoStatus" style="display:none;margin-top:10px;padding:10px 14px;background:rgba(99,102,241,0.08);border-radius:6px;font-size:12px;color:var(--text-2);"></div>
+</div>
+
+<!-- Card "Extractos em falta" — visão accionável -->
+<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(244,63,94,0.04));border-left:3px solid #f43f5e;" id="emFaltaCard">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Extractos em falta</div>
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--text-1);line-height:1.1;margin-top:4px;" id="faltaTotal">—</div>
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;" id="faltaResumoTexto"></div>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;" id="faltaKPIs"></div>
+  </div>
+  <div id="faltaLista" style="display:flex;flex-direction:column;gap:6px;"></div>
+  <div id="faltaGapAviso" style="display:none;margin-top:10px;padding:8px 12px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);border-radius:6px;font-size:11.5px;color:var(--text-2);"></div>
+</div>
+
+<!-- Grid mês × conta (visão histórica) -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Grelha histórica — mês × conta</span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(-1)"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
+      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);min-width:50px;text-align:center;" id="anoLabel"></span>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(1)"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table id="checklistTable">
+      <thead><tr id="checklistHeader"></tr></thead>
+      <tbody id="checklistBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div style="display:flex;gap:16px;margin-top:16px;align-items:center;">
+  <div style="display:flex;align-items:center;gap:6px;">
+    <div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div>
+    <span style="font-size:12px;color:var(--text-3);">Importado</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <div style="width:10px;height:10px;border-radius:50%;background:#f43f5e;"></div>
+    <span style="font-size:12px;color:var(--text-3);">Em falta</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <div style="width:10px;height:10px;border-radius:50%;background:#334155;"></div>
+    <span style="font-size:12px;color:var(--text-3);">Mês futuro</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.ck-cell {
+  text-align: center;
+  padding: 10px 8px !important;
+  min-width: 90px;
+}
+.ck-ok {
+  color: #10b981;
+}
+.ck-miss {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ck-miss:hover {
+  background: rgba(244,63,94,0.08);
+}
+.ck-miss a {
+  color: #f43f5e;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.ck-miss a:hover {
+  color: #fb7185;
+}
+.ck-future {
+  color: var(--text-4);
+  opacity: 0.3;
+}
+.ck-mes {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-1);
+  font-size: 13px;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+</style>
+
+<script>
+let anoAtual = new Date().getFullYear();
+
+const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function changeAno(delta) {
+  anoAtual += delta;
+  loadChecklist();
+}
+
+function loadChecklist() {
+  document.getElementById('anoLabel').textContent = anoAtual;
+
+  fetch('/api/checklist-importacoes?ano=' + anoAtual).then(r=>r.json()).then(data => {
+    const contas = data.contas;
+    const meses = data.meses;
+    const importados = data.importados;
+    const hoje = new Date();
+    const mesAtual = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+
+    // Header
+    const header = document.getElementById('checklistHeader');
+    header.innerHTML = '<th style="text-align:left;">Mês</th>' +
+      contas.map(c => '<th class="ck-cell" style="font-size:11px;">' + esc(c.label) + '</th>').join('');
+
+    // Body
+    const body = document.getElementById('checklistBody');
+    body.innerHTML = meses.map(mes => {
+      const mesNum = parseInt(mes.split('-')[1]);
+      const mesLabel = MESES_PT[mesNum - 1];
+      const importadosMes = importados[mes] || [];
+      const isFuturo = mes > mesAtual;
+
+      return '<tr>' +
+        '<td class="ck-mes">' + mesLabel + '</td>' +
+        contas.map(c => {
+          if (isFuturo) {
+            return '<td class="ck-cell ck-future"><i data-lucide="minus" style="width:14px;height:14px;"></i></td>';
+          }
+          const ok = importadosMes.includes(c.key);
+          if (ok) {
+            return '<td class="ck-cell ck-ok"><i data-lucide="check-circle" style="width:18px;height:18px;"></i></td>';
+          } else {
+            const link = c.key.startsWith('xtb') ? '/importar' : '/importar?banco=' + c.key;
+            return '<td class="ck-cell ck-miss"><a href="' + link + '" title="Importar ' + esc(c.label) + ' - ' + mesLabel + '"><i data-lucide="alert-circle" style="width:16px;height:16px;"></i></a></td>';
+          }
+        }).join('') +
+      '</tr>';
+    }).join('');
+
+    lucide.createIcons();
+  });
+}
+
+// ── Card "Extractos em falta" ──
+function loadExtratosEmFalta() {
+  fetch('/api/checklist/extratos-em-falta').then(r=>r.json()).then(d => {
+    const total = d.total_em_falta_urgente + d.total_em_curso + d.total_gaps_no_meio;
+    document.getElementById('faltaTotal').textContent = total;
+    document.getElementById('faltaResumoTexto').textContent = total === 0
+      ? 'Tudo importado e em dia.'
+      : (d.total_em_falta_urgente + ' atrasado(s) · ' + d.total_em_curso + ' do mês actual · ' + d.total_gaps_no_meio + ' gap(s)');
+
+    const kpis = document.getElementById('faltaKPIs');
+    kpis.innerHTML = [
+      {label:'Atrasados', n:d.total_em_falta_urgente, cor:'#f43f5e'},
+      {label:'Mês actual', n:d.total_em_curso, cor:'#f59e0b'},
+      {label:'Gaps no meio', n:d.total_gaps_no_meio, cor:'#dc2626'},
+    ].map(k => '<div style="text-align:center;min-width:80px;"><div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">'+k.label+'</div><div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:'+k.cor+';">'+k.n+'</div></div>').join('');
+
+    const lista = document.getElementById('faltaLista');
+    if (d.lista_accionavel.length === 0) {
+      lista.innerHTML = '<div style="padding:14px;text-align:center;color:var(--success);font-size:12px;"><i data-lucide="check-circle-2" style="width:22px;height:22px;display:block;margin:0 auto 6px;"></i>Sem extractos em falta — tudo em dia.</div>';
+    } else {
+      const cores = {critica:'#dc2626', urgente:'#f43f5e', em_curso:'#f59e0b'};
+      const labels = {critica:'GAP CRÍTICO', urgente:'ATRASADO', em_curso:'MÊS ACTUAL'};
+      lista.innerHTML = d.lista_accionavel.map(item => {
+        const cor = cores[item.prioridade] || '#94a3b8';
+        const lbl = labels[item.prioridade] || item.prioridade.toUpperCase();
+        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid '+cor+';border-radius:6px;">' +
+          '<span style="background:'+cor+'22;color:'+cor+';padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:0.5px;min-width:90px;text-align:center;">'+lbl+'</span>' +
+          '<span style="flex:1;font-size:12.5px;font-weight:600;color:var(--text-1);">'+item.titulo+'</span>' +
+          '<a href="'+item.url_importar+'" class="btn btn-primary btn-sm" style="padding:4px 12px;font-size:11px;"><i data-lucide="upload" style="width:12px;height:12px;"></i> Importar</a>' +
+        '</div>';
+      }).join('');
+    }
+
+    if (d.total_gaps_no_meio > 0) {
+      document.getElementById('faltaGapAviso').style.display = 'block';
+      document.getElementById('faltaGapAviso').innerHTML =
+        '<strong>Atenção:</strong> existem ' + d.total_gaps_no_meio + ' mês(es) sem extracto entre meses cobertos. ' +
+        'Isto compromete a reconciliação e o pairing automático de cartões — importa esses meses primeiro.';
+    } else {
+      document.getElementById('faltaGapAviso').style.display = 'none';
+    }
+
+    lucide.createIcons();
+  });
+}
+
+// ── FOTO: importar transacções via screenshot/foto ──
+let fotoFile = null;
+let fotoHash = null;
+let fotoPreviewData = null;
+let fotoCategorias = [];
+
+function _showStatus(msg, tipo) {
+  const el = document.getElementById('fotoStatus');
+  el.style.display = 'block';
+  const cores = {info:'rgba(99,102,241,0.08)', erro:'rgba(244,63,94,0.1)', ok:'rgba(16,185,129,0.1)'};
+  el.style.background = cores[tipo] || cores.info;
+  el.innerHTML = msg;
+}
+
+function onFotoEscolhida(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  fotoFile = f;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('fotoPreviewImg').src = e.target.result;
+    document.getElementById('fotoPreview').style.display = 'block';
+    document.getElementById('fotoDropzone').style.display = 'none';
+  };
+  reader.readAsDataURL(f);
+}
+
+function resetFoto() {
+  fotoFile = null;
+  fotoHash = null;
+  fotoPreviewData = null;
+  document.getElementById('fotoInput').value = '';
+  document.getElementById('fotoPreview').style.display = 'none';
+  document.getElementById('fotoDropzone').style.display = 'flex';
+  document.getElementById('fotoResultado').style.display = 'none';
+  document.getElementById('fotoStatus').style.display = 'none';
+}
+
+function processarFoto() {
+  const conta = document.getElementById('fotoConta').value;
+  if (!conta) { _showStatus('Escolhe primeiro a conta acima.', 'erro'); return; }
+  if (!fotoFile) { _showStatus('Escolhe uma imagem primeiro.', 'erro'); return; }
+
+  const btn = document.getElementById('fotoProcessarBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" style="width:14px;height:14px;"></i> A analisar imagem...';
+  lucide.createIcons();
+  _showStatus('A enviar imagem para a IA extrair as transacções... (~3-8 segundos)', 'info');
+
+  const fd = new FormData();
+  fd.append('ficheiro', fotoFile);
+  fd.append('conta', conta);
+
+  fetch('/api/importar/foto/preview', {method:'POST', body: fd})
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="sparkles" style="width:14px;height:14px;"></i> Extrair transacções (IA)';
+      lucide.createIcons();
+      if (d.erro) { _showStatus('<strong>Erro:</strong> ' + d.erro, 'erro'); return; }
+      fotoHash = d.hash;
+      fotoPreviewData = d;
+      mostrarPreviewExtraidas(d);
+    })
+    .catch(e => { btn.disabled = false; _showStatus('<strong>Erro:</strong> ' + e.message, 'erro'); });
+}
+
+function mostrarPreviewExtraidas(d) {
+  const trans = d.transacoes || [];
+  if (trans.length === 0) {
+    _showStatus('A IA não conseguiu identificar transacções nesta imagem. Tira nova foto mais nítida.', 'erro');
+    return;
+  }
+  const dups = trans.filter(t => t.duplicado).length;
+  _showStatus(
+    '<strong>' + trans.length + ' transac. detectada(s)</strong>' +
+    (dups > 0 ? ' · <span style="color:#f59e0b;">' + dups + ' já existe(m) na BD</span>' : '') +
+    ' · custo: $' + (d.custo_usd || 0).toFixed(4),
+    'ok'
+  );
+
+  // Garantir categorias carregadas
+  const promiseCats = fotoCategorias.length
+    ? Promise.resolve(fotoCategorias)
+    : fetch('/api/categorias').then(r=>r.json()).then(c => { fotoCategorias = c; return c; });
+
+  promiseCats.then(cats => {
+    const conta = document.getElementById('fotoConta').value;
+    let html = '<div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">3. Confirma e ajusta categorias</div>';
+    html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+    trans.forEach((t, i) => {
+      const isPos = t.valor > 0;
+      const cor = isPos ? '#10b981' : '#f43f5e';
+      const sinal = isPos ? '+' : '';
+      const dupBadge = t.duplicado
+        ? '<span style="background:rgba(245,158,11,0.18);color:#f59e0b;padding:1px 6px;border-radius:3px;font-size:9.5px;font-weight:700;letter-spacing:0.4px;">JÁ EXISTE</span>'
+        : '';
+      const tipoFiltro = isPos ? 'entrada' : 'saida';
+      const catsFiltradas = cats.filter(c => c.tipo === tipoFiltro);
+      html += '<div data-idx="'+i+'" style="padding:8px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid '+cor+';border-radius:6px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;">' +
+        '<input type="checkbox" class="foto-tx-check" data-idx="'+i+'" '+(t.duplicado?'':'checked')+' style="width:16px;height:16px;cursor:pointer;">' +
+        '<div style="min-width:0;">' +
+          '<div style="font-size:12px;font-weight:600;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(t.descricao)+' '+dupBadge+'</div>' +
+          '<div style="font-size:10.5px;color:var(--text-4);">'+t.data+' · ' +
+            '<select class="foto-tx-cat" data-idx="'+i+'" style="background:transparent;border:none;color:var(--text-3);font-size:10.5px;cursor:pointer;padding:0;">' +
+              '<option value="">categoria automática</option>' +
+              catsFiltradas.map(c => '<option value="'+c.id+'">'+c.icone+' '+esc(c.nome)+'</option>').join('') +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div style="font-family:var(--font-display);font-weight:700;color:'+cor+';font-size:13px;">'+sinal+'€'+Math.abs(t.valor).toFixed(2)+'</div>' +
+      '</div>';
+    });
+    html += '</div>';
+    html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button class="btn btn-primary" onclick="confirmarImportacaoFoto()" style="flex:1;min-width:160px;"><i data-lucide="check" style="width:14px;height:14px;"></i> Importar transacções seleccionadas</button>' +
+      '<button class="btn btn-ghost" onclick="resetFoto()">Cancelar</button>' +
+    '</div>';
+    if (d.saldo_final_detectado != null) {
+      html += '<div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Saldo detectado: €'+d.saldo_final_detectado.toFixed(2)+
+              (d.data_extrato_detectada ? ' (em '+d.data_extrato_detectada+')' : '')+'</div>';
+    }
+    document.getElementById('fotoResultado').innerHTML = html;
+    document.getElementById('fotoResultado').style.display = 'block';
+    lucide.createIcons();
+  });
+}
+
+function confirmarImportacaoFoto() {
+  if (!fotoPreviewData || !fotoHash) return;
+  const conta = document.getElementById('fotoConta').value;
+  const linhas = [];
+  document.querySelectorAll('.foto-tx-check').forEach(cb => {
+    const idx = parseInt(cb.dataset.idx);
+    if (!cb.checked) return;
+    const orig = fotoPreviewData.transacoes[idx];
+    const catSel = document.querySelector('.foto-tx-cat[data-idx="'+idx+'"]');
+    linhas.push({
+      data: orig.data, descricao: orig.descricao, valor: orig.valor,
+      categoria_id: catSel && catSel.value ? parseInt(catSel.value) : null,
+    });
+  });
+  if (linhas.length === 0) { _showStatus('Nenhuma transac. seleccionada.', 'erro'); return; }
+
+  _showStatus('A gravar ' + linhas.length + ' transacção(ões)...', 'info');
+  fetch('/api/importar/foto/confirmar', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({linhas, conta, hash: fotoHash, nome_ficheiro: (fotoFile && fotoFile.name) || 'foto'}),
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (d.erro) { _showStatus('<strong>Erro:</strong> ' + d.erro, 'erro'); return; }
+      _showStatus('<strong>✓ ' + d.importadas + ' transac. importadas com sucesso!</strong> A actualizar...', 'ok');
+      setTimeout(() => { resetFoto(); loadExtratosEmFalta(); loadChecklist(); }, 1500);
+    })
+    .catch(e => _showStatus('<strong>Erro:</strong> ' + e.message, 'erro'));
+}
+
+// Drag & drop em desktop
+(function() {
+  const dz = document.getElementById('fotoDropzone');
+  if (!dz) return;
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.style.background='rgba(99,102,241,0.12)'; dz.style.borderColor='#6366f1';
+  }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.style.background='rgba(99,102,241,0.03)'; dz.style.borderColor='rgba(99,102,241,0.3)';
+  }));
+  dz.addEventListener('drop', e => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) {
+      document.getElementById('fotoInput').files = e.dataTransfer.files;
+      onFotoEscolhida(document.getElementById('fotoInput'));
+    }
+  });
+})();
+
+loadExtratosEmFalta();
+loadChecklist();
+lucide.createIcons();
+</script>
+{% endblock %}

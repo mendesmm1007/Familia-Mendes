@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% set active_page = 'historico' %}
+{% block title %}Histórico{% endblock %}
+{% block page_title %}Histórico de Importações{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title" id="importTitle">Ficheiros Importados</span>
+    <a href="/importar" class="btn btn-primary btn-sm">
+      <i data-lucide="upload" style="width:13px;height:13px;"></i> Nova Importação
+    </a>
+  </div>
+  <div id="historicoList"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.imp-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.1s;
+}
+.imp-row:hover { background: var(--bg-glass); }
+.imp-row:last-child { border-bottom: none; }
+.imp-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.imp-main { flex: 1; min-width: 0; }
+.imp-name {
+  font-size: 13.5px; font-weight: 600; color: var(--text-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.imp-meta {
+  font-size: 11.5px; color: var(--text-4);
+  display: flex; align-items: center; gap: 6px; margin-top: 2px;
+}
+.imp-badge {
+  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 20px;
+}
+</style>
+
+<script>
+const TIPO_LABELS = {extrato:'Extrato Bancário', xtb:'Transações XTB'};
+const BANCO_LABELS = {santander:'Santander',bankinter:'Bankinter',cetelem:'Cetelem',credito_santander:'Créd. Santander',xtb:'XTB',manual:'Manual'};
+const TIPO_ICONS = {extrato:'file-text', xtb:'trending-up'};
+const TIPO_CORES = {extrato:'#6366f1', xtb:'#fbbf24'};
+
+function loadHistorico() {
+  fetch('/api/importacoes').then(r=>r.json()).then(data => {
+    const el = document.getElementById('historicoList');
+    document.getElementById('importTitle').textContent = 'Ficheiros Importados (' + data.length + ')';
+
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="inbox" style="width:40px;height:40px;"></i></div><div class="empty-title">Nenhuma importação registada</div><div class="empty-sub">Vai a "Importar Ficheiros" para importar extratos bancários ou transações XTB.</div><div style="margin-top:12px;"><a href="/importar" class="btn btn-primary btn-sm"><i data-lucide="upload" style="width:13px;height:13px;"></i> Importar</a></div></div>';
+      lucide.createIcons();
+      return;
+    }
+
+    el.innerHTML = data.map(imp => {
+      const cor = TIPO_CORES[imp.tipo] || '#6366f1';
+      const icon = TIPO_ICONS[imp.tipo] || 'file';
+      const banco = BANCO_LABELS[imp.banco] || imp.banco || '';
+      const tipoLabel = TIPO_LABELS[imp.tipo] || imp.tipo;
+
+      return '<div class="imp-row">' +
+        '<div class="imp-icon" style="background:' + cor + '15;">' +
+          '<i data-lucide="' + icon + '" style="width:18px;height:18px;color:' + cor + ';"></i>' +
+        '</div>' +
+        '<div class="imp-main">' +
+          '<div class="imp-name">' + imp.nome_ficheiro + '</div>' +
+          '<div class="imp-meta">' +
+            '<span class="imp-badge" style="background:' + cor + '20;color:' + cor + ';">' + tipoLabel + '</span>' +
+            (banco && banco !== 'XTB' ? '<span>' + banco + '</span>' : '') +
+            '<span style="opacity:0.4;">·</span>' +
+            '<span>' + imp.num_transacoes + ' transações</span>' +
+            '<span style="opacity:0.4;">·</span>' +
+            '<span>' + imp.importada_em + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;"></div><span style="font-size:11px;color:var(--text-4);">Importado</span></div>' +
+          '<button class="btn btn-danger btn-sm" onclick="eliminarImportacao('+imp.id+',\''+imp.nome_ficheiro.replace(/'/g,"\\'")+'\')" style="padding:4px 8px;font-size:11px;"><i data-lucide="trash-2" style="width:12px;height:12px;"></i> Eliminar</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    lucide.createIcons();
+  });
+}
+
+function eliminarImportacao(id, nome) {
+  if (!confirm('Eliminar a importação "' + nome + '"?\n\nTodas as transações associadas serão apagadas permanentemente.')) return;
+  fetch('/api/importacoes/' + id, {method:'DELETE'})
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        let msg = 'Importação eliminada';
+        if (data.transacoes_apagadas > 0) msg += ' (' + data.transacoes_apagadas + ' transações apagadas)';
+        if (data.investimentos_apagados > 0) msg += ' (' + data.investimentos_apagados + ' transações investimento apagadas)';
+        showToast(msg + '.');
+        loadHistorico();
+      }
+    })
+    .catch(() => showToast('Erro ao eliminar.', 'error'));
+}
+
+loadHistorico();
+lucide.createIcons();
+</script>
+{% endblock %}

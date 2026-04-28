@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+
+# Virtualenv
+.venv/
+venv/
+env/
+ENV/
+
+# Distribuição
+build/
+dist/
+*.egg
+
+# Variáveis de ambiente — NUNCA commitar
+.env
+.env.*
+!.env.example
+
+# Base de dados local (SQLite) e backups
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite3
+data/*.backup-*
+data/financas.db.backup-*
+backups/
+
+# Uploads de utilizadores
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Caches diversos
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

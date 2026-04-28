@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% set active_page = 'auditoria' %}
+{% block title %}Auditoria{% endblock %}
+{% block page_title %}Auditoria · Event Sourcing{% endblock %}
+
+{% block content %}
+<!-- Time-travel + Replay -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;">
+  <div class="card" style="padding:18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.05));border-left:3px solid #6366f1;">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Time-travel · saldo em qualquer data</div>
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
+      <div class="form-group" style="margin:0;min-width:140px;">
+        <label class="form-label" style="font-size:10px;">Conta</label>
+        <select class="form-control" id="ttConta" style="padding:6px 10px;font-size:12px;"></select>
+      </div>
+      <div class="form-group" style="margin:0;min-width:140px;">
+        <label class="form-label" style="font-size:10px;">Data</label>
+        <input type="date" class="form-control" id="ttData" style="padding:6px 10px;font-size:12px;">
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="consultarSaldo()">Consultar</button>
+    </div>
+    <div id="ttResultado" style="margin-top:14px;font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-1);"></div>
+    <div id="ttDetalhe" style="font-size:11px;color:var(--text-4);margin-top:4px;"></div>
+  </div>
+  <div class="card" style="padding:18px;">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Replay completo</div>
+    <div style="font-size:11px;color:var(--text-3);margin-bottom:10px;">Reaplica todos os eventos para regenerar projecções (idempotente).</div>
+    <button class="btn btn-secondary btn-sm" onclick="correrReplay()">
+      <i data-lucide="refresh-ccw" style="width:13px;height:13px;"></i> Correr Replay
+    </button>
+    <div id="replayResultado" style="font-size:11px;margin-top:10px;color:var(--text-2);"></div>
+  </div>
+</div>
+
+<!-- Filtros + tabela eventos -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid rgba(255,255,255,0.05);">
+    <span style="font-family:var(--font-display);font-size:14px;font-weight:700;">Eventos</span>
+    <select class="form-control" id="filtroTipo" onchange="loadEventos()" style="width:auto;padding:5px 10px;font-size:11px;">
+      <option value="">Todos os tipos</option>
+      <option value="transacao_importada">Transação importada</option>
+      <option value="transacao_manual_criada">Transação manual</option>
+      <option value="snapshot_saldo">Snapshot saldo</option>
+      <option value="ajuste_manual_criado">Ajuste manual</option>
+      <option value="pairing_cc_estabelecido">Pairing cartão</option>
+      <option value="factura_cartao_emitida">Factura emitida</option>
+      <option value="extracto_importado">Extracto importado</option>
+    </select>
+    <input type="text" class="form-control" id="filtroConta" placeholder="Filtrar por conta..." oninput="loadEventos()" style="width:auto;padding:5px 10px;font-size:11px;">
+    <span id="totalEventos" style="font-size:11px;color:var(--text-4);margin-left:auto;"></span>
+  </div>
+  <div class="table-wrap">
+    <table style="font-size:11.5px;">
+      <thead>
+        <tr>
+          <th style="padding:6px 10px;">Quando</th>
+          <th style="padding:6px 10px;">Tipo</th>
+          <th style="padding:6px 10px;">Source</th>
+          <th style="padding:6px 10px;">Data evento</th>
+          <th style="padding:6px 10px;">Payload</th>
+        </tr>
+      </thead>
+      <tbody id="eventosBody"></tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CONTAS_CONHECIDAS_TT = ['santander','bankinter','trade_republic','credito_santander','bankinter_cc','cetelem'];
+
+(function() {
+  const sel = document.getElementById('ttConta');
+  CONTAS_CONHECIDAS_TT.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  document.getElementById('ttData').value = new Date().toISOString().slice(0,10);
+})();
+
+function consultarSaldo() {
+  const conta = document.getElementById('ttConta').value;
+  const data = document.getElementById('ttData').value;
+  fetch('/api/saldo/'+conta+'?data='+data).then(r=>r.json()).then(d => {
+    if (d.erro) { document.getElementById('ttResultado').textContent = 'Erro: '+d.erro; return; }
+    document.getElementById('ttResultado').textContent = '€'+d.saldo.toFixed(2);
+    document.getElementById('ttDetalhe').textContent = 'Saldo de '+conta+' a '+data+' (calculado a partir de snapshots + transações)';
+  });
+}
+
+function correrReplay() {
+  if (!confirm('Vai re-aplicar todos os eventos. Operação idempotente — não destrói dados. Continuar?')) return;
+  document.getElementById('replayResultado').textContent = 'A correr...';
+  fetch('/api/eventos/replay', {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.erro) { document.getElementById('replayResultado').textContent = 'Erro: '+d.erro+' (aplicados: '+d.aplicados+')'; return; }
+    document.getElementById('replayResultado').textContent = '✓ '+d.aplicados+' / '+d.total_eventos+' eventos aplicados';
+  });
+}
+
+function loadEventos() {
+  const tipo = document.getElementById('filtroTipo').value;
+  const conta = document.getElementById('filtroConta').value;
+  let url = '/api/eventos?limite=300';
+  if (tipo) url += '&tipo='+tipo;
+  if (conta) url += '&conta='+conta;
+  fetch(url).then(r=>r.json()).then(eventos => {
+    document.getElementById('totalEventos').textContent = eventos.length + ' evento(s)';
+    document.getElementById('eventosBody').innerHTML = eventos.map(e => {
+      const ts = e.timestamp.slice(0,19).replace('T',' ');
+      const dataEv = e.data_evento || '—';
+      const tipoCor = {
+        'transacao_importada':'#22d3ee','transacao_manual_criada':'#10b981',
+        'snapshot_saldo':'#fbbf24','ajuste_manual_criado':'#f43f5e',
+        'pairing_cc_estabelecido':'#8b5cf6','factura_cartao_emitida':'#ec4899',
+        'extracto_importado':'#6366f1','transacao_editada':'#f59e0b','transacao_apagada':'#94a3b8',
+      }[e.tipo] || '#94a3b8';
+      const payloadStr = JSON.stringify(e.payload);
+      const payloadShort = payloadStr.length > 90 ? payloadStr.slice(0,90)+'…' : payloadStr;
+      return '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-family:monospace;font-size:10.5px;">'+ts+'</td>' +
+        '<td style="padding:5px 10px;"><span style="background:'+tipoCor+'22;color:'+tipoCor+';padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:600;">'+e.tipo+'</span></td>' +
+        '<td style="padding:5px 10px;color:var(--text-4);font-size:10.5px;">'+e.source+'</td>' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-size:10.5px;">'+dataEv+'</td>' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-family:monospace;font-size:10px;" title="'+payloadStr.replace(/"/g,'&quot;')+'">'+payloadShort+'</td>' +
+      '</tr>';
+    }).join('');
+  });
+}
+loadEventos();
+lucide.createIcons();
+</script>
+{% endblock %}

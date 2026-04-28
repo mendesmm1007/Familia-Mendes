@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% set active_page = 'orcamentos' %}
+{% block title %}Orçamentos{% endblock %}
+{% block page_title %}Orçamentos Mensais{% endblock %}
+
+{% block content %}
+<!-- Selector de mês + KPIs totais -->
+<div class="card" style="padding:18px 22px;margin-bottom:14px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <select class="form-control" id="mesSelect" onchange="loadOrcamentos()" style="width:auto;padding:6px 28px 6px 10px;font-weight:700;"></select>
+      <button class="btn btn-secondary btn-sm" onclick="sugerirOrcamentos()">
+        <i data-lucide="wand-sparkles" style="width:13px;height:13px;"></i> Sugerir baseado em média 3M
+      </button>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gasto / Orçamento</div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-1);" id="totaisHeader">—</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">% utilizado</div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;" id="totaisPct">—</div>
+      </div>
+    </div>
+  </div>
+  <div style="height:8px;background:rgba(255,255,255,0.05);border-radius:4px;margin-top:14px;overflow:hidden;">
+    <div id="totaisBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#f43f5e);transition:width 0.4s;"></div>
+  </div>
+</div>
+
+<!-- Tabela -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="padding:10px 12px;">Categoria</th>
+          <th style="padding:10px 12px;">Tipo</th>
+          <th style="padding:10px 12px;text-align:right;">Gasto</th>
+          <th style="padding:10px 12px;text-align:right;">Orçamento</th>
+          <th style="padding:10px 12px;text-align:right;">%</th>
+          <th style="padding:10px 12px;width:200px;">Progresso</th>
+          <th style="padding:10px 12px;text-align:right;">Acção</th>
+        </tr>
+      </thead>
+      <tbody id="orcBody"><tr><td colspan="7" style="padding:30px;text-align:center;color:var(--text-4);">A carregar...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal editar limite -->
+<div id="editarModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;" onclick="if(event.target===this)fecharEditar()">
+  <div class="card" style="max-width:380px;width:100%;padding:20px;">
+    <div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:12px;" id="editarTitulo">Editar limite</div>
+    <input type="number" class="form-control" id="editarValor" step="10" min="0" placeholder="Limite €" style="margin-bottom:12px;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-ghost btn-sm" onclick="fecharEditar()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarLimite()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let editandoCatId = null;
+
+(function() {
+  const sel = document.getElementById('mesSelect');
+  const now = new Date();
+  for (let i = -2; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    const lbl = d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+    if (i === 0) opt.selected = true;
+    sel.appendChild(opt);
+  }
+})();
+
+function corEstado(estado) {
+  return {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e', sem_orcamento:'#475569'}[estado] || '#94a3b8';
+}
+
+function loadOrcamentos() {
+  const ym = document.getElementById('mesSelect').value;
+  fetch('/api/orcamento/'+ym).then(r=>r.json()).then(d => {
+    document.getElementById('totaisHeader').textContent = fmtEurVal(d.total_gasto)+' / '+fmtEurVal(d.total_orcado);
+    const pct = d.pct_total;
+    document.getElementById('totaisPct').textContent = pct != null ? pct.toFixed(0)+'%' : '—';
+    document.getElementById('totaisPct').style.color = pct == null ? 'var(--text-1)' : (pct>100?'#f43f5e':pct>70?'#f59e0b':'#10b981');
+    document.getElementById('totaisBar').style.width = Math.min(pct||0, 100) + '%';
+
+    const body = document.getElementById('orcBody');
+    if (!d.categorias.length) {
+      body.innerHTML = '<tr><td colspan="7" style="padding:30px;text-align:center;color:var(--text-4);">Sem dados neste mês.</td></tr>';
+      return;
+    }
+    body.innerHTML = d.categorias.map(c => {
+      const cor = corEstado(c.estado);
+      const pctTxt = c.pct != null ? c.pct.toFixed(0)+'%' : '—';
+      const limiteTxt = c.limite > 0 ? fmtEurVal(c.limite) : '<span style="color:var(--text-4);">não definido</span>';
+      const tipoBadge = c.fixa ? '<span style="background:rgba(99,102,241,0.15);color:#6366f1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;">FIXA</span>'
+                              : '<span style="background:rgba(34,211,238,0.10);color:#22d3ee;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;">VARIÁVEL</span>';
+      const barW = Math.min(c.pct || 0, 100);
+      return '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">' +
+        '<td style="padding:8px 12px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+c.categoria_cor+';margin-right:8px;"></span>'+c.categoria_nome+'</td>' +
+        '<td style="padding:8px 12px;">'+tipoBadge+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;font-family:var(--font-display);">'+fmtEurVal(c.gasto)+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;color:var(--text-3);">'+limiteTxt+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;color:'+cor+';font-weight:700;">'+pctTxt+'</td>' +
+        '<td style="padding:8px 12px;"><div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div></td>' +
+        '<td style="padding:8px 12px;text-align:right;"><button class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:11px;" onclick="editar('+c.categoria_id+',\''+c.categoria_nome.replace(/\'/g,"\\'")+'\','+(c.limite||0)+')">Editar</button></td>' +
+      '</tr>';
+    }).join('');
+  });
+}
+
+function sugerirOrcamentos() {
+  const ym = document.getElementById('mesSelect').value;
+  if (!confirm('Vou propor orçamentos baseados na média dos últimos 3 meses. Aplicar?')) return;
+  fetch('/api/orcamento/sugerir?ano_mes='+ym+'&meses=3').then(r=>r.json()).then(sugestoes => {
+    if (!sugestoes.length) { alert('Sem dados históricos suficientes.'); return; }
+    Promise.all(sugestoes.map(s =>
+      fetch('/api/orcamento', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ano_mes: ym, categoria_id: s.categoria_id, limite: s.sugerido})})
+    )).then(()=> loadOrcamentos());
+  });
+}
+
+function editar(catId, catNome, limite) {
+  editandoCatId = catId;
+  document.getElementById('editarTitulo').textContent = 'Limite mensal: '+catNome;
+  document.getElementById('editarValor').value = limite || '';
+  document.getElementById('editarModal').style.display = 'flex';
+  document.getElementById('editarValor').focus();
+}
+function fecharEditar() { document.getElementById('editarModal').style.display = 'none'; editandoCatId = null; }
+function guardarLimite() {
+  const ym = document.getElementById('mesSelect').value;
+  const v = parseFloat(document.getElementById('editarValor').value);
+  if (isNaN(v) || v < 0) { alert('Valor inválido'); return; }
+  fetch('/api/orcamento', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ano_mes: ym, categoria_id: editandoCatId, limite: v})})
+    .then(()=> { fecharEditar(); loadOrcamentos(); });
+}
+
+loadOrcamentos();
+lucide.createIcons();
+</script>
+{% endblock %}

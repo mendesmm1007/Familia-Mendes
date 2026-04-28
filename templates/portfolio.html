@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% set active_page = 'portfolio' %}
+{% block title %}Portfolio Total{% endblock %}
+{% block page_title %}Portfolio Total{% endblock %}
+
+{% block content %}
+<!-- Patrimônio Total -->
+<div class="card" style="margin-bottom:20px;padding:20px 24px;border-left:3px solid var(--gold);background:linear-gradient(135deg,var(--bg-card),rgba(251,191,36,0.03));">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div>
+      <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Património Total</div>
+      <div style="font-family:var(--font-display);font-size:32px;font-weight:800;color:var(--gold);" id="ptTotal">--</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:2px;" id="ptSub"></div>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;" id="ptBreakdown"></div>
+  </div>
+</div>
+
+<!-- Donut + Equilíbrio -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header" style="padding-bottom:6px;"><span class="card-title">Onde está o teu dinheiro</span></div>
+    <div style="display:flex;align-items:center;gap:16px;padding:0 4px;">
+      <canvas id="distChart" width="120" height="120" style="max-width:120px;max-height:120px;flex-shrink:0;"></canvas>
+      <ul class="legend-list" style="flex:1;" id="distLegend"></ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header" style="padding-bottom:6px;"><span class="card-title">Alocação</span></div>
+    <div id="balanceContent"></div>
+  </div>
+</div>
+
+<!-- Contas + Ativos -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="card-header" style="padding:14px 20px 10px;">
+      <span class="card-title">Contas Bancárias</span>
+      <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);" id="totalOrdem">--</span>
+    </div>
+    <div id="contasList"></div>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="card-header" style="padding:14px 20px 10px;">
+      <span class="card-title">Carteira de Investimentos</span>
+      <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);" id="totalInvestido">--</span>
+    </div>
+    <div id="ativosList"></div>
+  </div>
+</div>
+
+<!-- Rebalanceamento -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Rebalanceamento</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:10px;color:var(--text-4);">Meta investido:</span>
+      <select class="form-control" id="metaSelect" style="width:auto;padding:4px 24px 4px 8px;font-size:12px;" onchange="renderRebal()">
+        <option value="50">50%</option>
+        <option value="60">60%</option>
+        <option value="70" selected>70%</option>
+        <option value="80">80%</option>
+        <option value="90">90%</option>
+      </select>
+    </div>
+  </div>
+  <div id="rebalContent"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.pt-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.pt-row:last-child { border-bottom: none; }
+.pt-row:hover { background: var(--bg-glass); }
+.rebal-step {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; margin-bottom: 8px;
+  border-radius: 8px;
+}
+.rebal-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px;
+}
+.rebal-card {
+  background: var(--bg-tertiary); border-radius: 8px; padding: 12px; text-align: center;
+}
+.rebal-card-label { font-size: 10px; color: var(--text-4); margin-bottom: 4px; }
+.rebal-card-value { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.rebal-card-sub { font-size: 10px; color: var(--text-4); margin-top: 2px; }
+@media (max-width: 768px) {
+  .rebal-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<script>
+const CORES_CONTAS = {santander:'#6366f1',credito_santander:'#818cf8',bankinter:'#22d3ee',bankinter_cc:'#67e8f9',cetelem:'#f43f5e',trade_republic:'#10b981'};
+const NOMES_CONTAS = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem Black',trade_republic:'Trade Republic'};
+const CORES_ATIVOS = ['#fbbf24','#f59e0b','#d97706','#b45309','#92400e','#78350f','#fcd34d','#fde68a','#ca8a04','#a16207'];
+
+let dadosPortfolio = null;
+let distChartInst = null;
+
+function loadPortfolio() {
+  Promise.all([
+    fetch('/api/dashboard/patrimonio').then(r => r.json()),
+    fetch('/api/investimentos/precos').then(r => r.json()),
+  ]).then(([patrim, invest]) => {
+    dadosPortfolio = { patrim, invest };
+    render();
+  }).catch(() => {
+    document.getElementById('ptTotal').textContent = 'Erro ao carregar';
+  });
+}
+
+function render() {
+  const { patrim, invest } = dadosPortfolio;
+  const totalOrdem = patrim.contas_bancarias.total;
+  const totalInvest = patrim.investimentos.valor_carteira;
+  const saldoCorr = patrim.saldo_corretoras;
+  const total = patrim.patrimonio_total;
+  const lucro = patrim.investimentos.lucro;
+  const detalhe = patrim.contas_bancarias.detalhe;
+
+  // ── Destaque ──
+  document.getElementById('ptTotal').textContent = fmtEurVal(total);
+  const cls = lucro >= 0 ? 'badge-up' : 'badge-down';
+  document.getElementById('ptSub').innerHTML = 'Lucro investimentos: <span class="'+cls+'">'+(lucro>=0?'+':'')+fmtEurVal(lucro)+'</span>';
+
+  const parts = [
+    {label:'À Ordem',valor:totalOrdem,cor:'#6366f1',icon:'landmark'},
+    {label:'Investido',valor:totalInvest,cor:'#fbbf24',icon:'trending-up'},
+    {label:'Corretora',valor:saldoCorr,cor:'#10b981',icon:'piggy-bank'},
+  ];
+  document.getElementById('ptBreakdown').innerHTML = parts.map(p => {
+    const pct = total > 0 ? (p.valor/total*100).toFixed(0) : 0;
+    return '<div style="text-align:center;min-width:100px;">' +
+      '<div style="display:flex;align-items:center;gap:4px;justify-content:center;margin-bottom:3px;">' +
+        '<i data-lucide="'+p.icon+'" style="width:12px;height:12px;color:'+p.cor+';"></i>' +
+        '<span style="font-size:10px;color:var(--text-4);">'+p.label+' ('+pct+'%)</span></div>' +
+      '<div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);">'+fmtEurVal(p.valor)+'</div></div>';
+  }).join('<div style="width:1px;height:32px;background:var(--border);"></div>');
+
+  // ── Donut ──
+  const segs = [];
+  if (totalOrdem > 0) segs.push({label:'À ordem', valor:totalOrdem, cor:'#6366f1'});
+  if (totalInvest > 0) segs.push({label:'Investido', valor:totalInvest, cor:'#fbbf24'});
+  if (saldoCorr > 0) segs.push({label:'Corretora (livre)', valor:saldoCorr, cor:'#10b981'});
+
+  const ctx = document.getElementById('distChart').getContext('2d');
+  if (distChartInst) distChartInst.destroy();
+  distChartInst = new Chart(ctx, {
+    type:'doughnut',
+    data:{labels:segs.map(s=>s.label),datasets:[{data:segs.map(s=>s.valor),backgroundColor:segs.map(s=>s.cor),borderColor:'#0f0f1a',borderWidth:2,hoverOffset:5}]},
+    options:{cutout:'60%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111120',bodyFont:{size:11},callbacks:{label:c=>' '+c.label+': '+fmtEurVal(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):0)+'%)'}}}}
+  });
+
+  document.getElementById('distLegend').innerHTML = segs.map(s => {
+    const p = total > 0 ? (s.valor/total*100).toFixed(1) : 0;
+    return '<li class="legend-item"><span class="legend-left"><span class="legend-color" style="background:'+s.cor+'"></span><span class="legend-name">'+s.label+'</span></span><span class="legend-pct">'+p+'%</span></li>';
+  }).join('');
+
+  // ── Barras alocação ──
+  const cats = [
+    {label:'À ordem',valor:totalOrdem,cor:'#6366f1'},
+    {label:'Investido',valor:totalInvest,cor:'#fbbf24'},
+    {label:'Corretora (livre)',valor:saldoCorr,cor:'#10b981'},
+  ];
+  const mx = Math.max(...cats.map(c=>c.valor),1);
+  document.getElementById('balanceContent').innerHTML = cats.map(c => {
+    const p = total > 0 ? (c.valor/total*100).toFixed(1) : 0;
+    const w = mx > 0 ? (c.valor/mx*100).toFixed(0) : 0;
+    return '<div style="margin-bottom:10px;">' +
+      '<div style="display:flex;justify-content:space-between;margin-bottom:2px;">' +
+        '<span style="font-size:11px;font-weight:600;color:var(--text-1);">'+c.label+'</span>' +
+        '<span style="font-size:11px;font-weight:700;color:var(--text-2);">'+fmtEurVal(c.valor)+' <span style="color:var(--text-4);font-weight:400;">('+p+'%)</span></span></div>' +
+      '<div style="height:5px;border-radius:3px;background:var(--bg-tertiary);overflow:hidden;">' +
+        '<div style="height:100%;width:'+w+'%;border-radius:3px;background:'+c.cor+';"></div></div></div>';
+  }).join('');
+
+  // ── Contas ──
+  document.getElementById('totalOrdem').textContent = fmtEurVal(totalOrdem);
+  const contas = Object.entries(detalhe).sort((a,b)=>b[1].saldo-a[1].saldo);
+  document.getElementById('contasList').innerHTML = contas.map(([k,c]) => {
+    const cor = c.saldo >= 0 ? 'var(--text-1)' : 'var(--danger)';
+    return '<div class="pt-row">' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<div style="width:8px;height:8px;border-radius:50%;background:'+(CORES_CONTAS[k]||'#64748b')+';flex-shrink:0;"></div>' +
+        '<span style="font-size:13px;font-weight:600;color:var(--text-1);">'+(NOMES_CONTAS[k]||k)+'</span></div>' +
+      '<span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:'+cor+';">'+fmtEurVal(c.saldo)+'</span></div>';
+  }).join('');
+
+  // ── Ativos ──
+  const ativos = invest.ativos.sort((a,b)=>b.valor_atual_eur-a.valor_atual_eur);
+  const tAt = ativos.reduce((s,a)=>s+a.valor_atual_eur,0);
+  document.getElementById('totalInvestido').textContent = fmtEurVal(tAt);
+  document.getElementById('ativosList').innerHTML = ativos.map((a,i) => {
+    const p = tAt > 0 ? (a.valor_atual_eur/tAt*100).toFixed(1) : 0;
+    const lc = a.lucro_total_pct >= 0 ? 'val-pos' : 'val-neg';
+    const ls = (a.lucro_total_pct >= 0 ? '+' : '') + a.lucro_total_pct.toFixed(1) + '%';
+    return '<div class="pt-row">' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<div style="width:8px;height:8px;border-radius:50%;background:'+CORES_ATIVOS[i%CORES_ATIVOS.length]+';flex-shrink:0;"></div>' +
+        '<div><span style="font-size:13px;font-weight:600;color:var(--text-1);">'+a.ticker+'</span>' +
+        '<span style="font-size:10px;color:var(--text-4);margin-left:6px;">'+p+'%</span>' +
+        '<span style="font-size:10px;margin-left:6px;" class="'+lc+'">'+ls+'</span></div></div>' +
+      '<span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--text-1);">'+fmtEurVal(a.valor_atual_eur)+'</span></div>';
+  }).join('');
+
+  renderRebal();
+  lucide.createIcons();
+}
+
+function renderRebal() {
+  if (!dadosPortfolio) return;
+  const { patrim, invest } = dadosPortfolio;
+  const meta = parseInt(document.getElementById('metaSelect').value) / 100;
+  const total = patrim.patrimonio_total;
+  const carteira = patrim.investimentos.valor_carteira;
+  const saldoCorr = patrim.saldo_corretoras;
+  const investido = carteira + saldoCorr;
+  const ordem = patrim.contas_bancarias.total;
+
+  const pctInv = total > 0 ? investido / total : 0;
+  const idealInv = total * meta;
+  const idealOrd = total * (1 - meta);
+  const diff = investido - idealInv;
+  const aInvestir = Math.max(0, -diff);
+
+  const estado = Math.abs(pctInv - meta) < 0.05 ? 'ok' : pctInv < meta ? 'sub' : 'sobre';
+  const cor = {ok:'#10b981', sub:'#f59e0b', sobre:'#22d3ee'}[estado];
+  const icon = {ok:'check-circle', sub:'arrow-up-circle', sobre:'info'}[estado];
+  const pctBar = Math.round(pctInv * 100);
+  const metaBar = Math.round(meta * 100);
+
+  const msg = estado === 'ok' ? 'Portfolio equilibrado — mantém a alocação atual.'
+    : estado === 'sub' ? 'Reforçar investimentos em ' + fmtEurVal(aInvestir) + ' para atingir ' + metaBar + '% investido.'
+    : 'Sobre-investido — mais risco, mais retorno. Podes manter ou retirar ' + fmtEurVal(Math.abs(diff)) + '.';
+
+  let h = '<div style="padding:16px 20px;">';
+
+  // Mensagem
+  h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">' +
+    '<i data-lucide="'+icon+'" style="width:16px;height:16px;color:'+cor+';flex-shrink:0;"></i>' +
+    '<span style="font-size:13px;font-weight:600;color:var(--text-1);">'+msg+'</span></div>';
+
+  // Barra
+  h += '<div style="margin-bottom:14px;">' +
+    '<div style="display:flex;justify-content:space-between;margin-bottom:3px;">' +
+      '<span style="font-size:10px;color:var(--text-4);">À ordem '+(100-pctBar)+'%</span>' +
+      '<span style="font-size:10px;color:var(--text-4);">Investido '+pctBar+'%</span></div>' +
+    '<div style="height:16px;border-radius:8px;background:var(--bg-tertiary);position:relative;overflow:hidden;">' +
+      '<div style="position:absolute;right:0;height:100%;width:'+pctBar+'%;border-radius:8px;background:linear-gradient(90deg,#6366f1,#fbbf24);"></div>' +
+      '<div style="position:absolute;left:'+(100-metaBar)+'%;top:0;bottom:0;width:2px;background:white;opacity:0.5;"></div></div>' +
+    '<div style="text-align:center;font-size:9px;color:var(--text-4);margin-top:2px;">Meta '+metaBar+'%</div></div>';
+
+  // Cards
+  h += '<div class="rebal-grid">' +
+    '<div class="rebal-card"><div class="rebal-card-label">À ordem</div><div class="rebal-card-value" style="color:#6366f1;">'+fmtEurVal(ordem)+'</div><div class="rebal-card-sub">Meta: '+fmtEurVal(idealOrd)+'</div></div>' +
+    '<div class="rebal-card"><div class="rebal-card-label">Investido</div><div class="rebal-card-value" style="color:#fbbf24;">'+fmtEurVal(investido)+'</div><div class="rebal-card-sub">Meta: '+fmtEurVal(idealInv)+'</div></div>' +
+    '<div class="rebal-card"><div class="rebal-card-label">Ação</div><div class="rebal-card-value" style="color:'+cor+';">'+(Math.abs(diff)<100?'Equilibrado':(diff<0?'Investir':'Retirar'))+'</div><div class="rebal-card-sub">'+(Math.abs(diff)<100?'--':fmtEurVal(Math.abs(diff)))+'</div></div></div>';
+
+  // Plano detalhado
+  if (aInvestir >= 100 && invest.ativos && invest.ativos.length) {
+    const ativos = invest.ativos.sort((a,b)=>b.valor_atual_eur-a.valor_atual_eur);
+    const tCart = ativos.reduce((s,a)=>s+a.valor_atual_eur,0);
+    const jaDisp = saldoCorr;
+    const transf = Math.max(0, aInvestir - jaDisp);
+
+    h += '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--text-1);margin-bottom:10px;">Plano de reforço</div>';
+
+    if (jaDisp > 10) {
+      h += '<div class="rebal-step" style="background:rgba(16,185,129,0.06);border-left:3px solid #10b981;">' +
+        '<i data-lucide="check-circle" style="width:14px;height:14px;color:#10b981;flex-shrink:0;"></i>' +
+        '<span style="font-size:12px;color:var(--text-2);">Disponível na corretora: <strong>'+fmtEurVal(jaDisp)+'</strong></span></div>';
+    }
+    if (transf > 0) {
+      h += '<div class="rebal-step" style="background:rgba(99,102,241,0.06);border-left:3px solid #6366f1;">' +
+        '<i data-lucide="arrow-right" style="width:14px;height:14px;color:#6366f1;flex-shrink:0;"></i>' +
+        '<span style="font-size:12px;color:var(--text-2);">Transferir <strong>'+fmtEurVal(transf)+'</strong> do banco para a XTB</span></div>';
+    }
+
+    // Tabela
+    h += '<table style="width:100%;font-size:12px;margin-top:8px;"><thead><tr>' +
+      '<th style="text-align:left;padding:6px 12px;font-size:11px;">Ativo</th>' +
+      '<th style="text-align:right;padding:6px 12px;font-size:11px;">Peso</th>' +
+      '<th style="text-align:right;padding:6px 12px;font-size:11px;">Atual</th>' +
+      '<th style="text-align:right;padding:6px 12px;font-size:11px;color:var(--gold);">Reforço</th>' +
+      '<th style="text-align:right;padding:6px 12px;font-size:11px;">Novo</th></tr></thead><tbody>';
+
+    ativos.forEach(a => {
+      const peso = tCart > 0 ? a.valor_atual_eur / tCart : 0;
+      const ref = aInvestir * peso;
+      if (ref < 1) return;
+      h += '<tr style="border-top:1px solid rgba(255,255,255,0.03);">' +
+        '<td style="padding:7px 12px;font-weight:600;color:var(--text-1);">'+a.ticker+'</td>' +
+        '<td style="padding:7px 12px;text-align:right;color:var(--text-4);">'+(peso*100).toFixed(1)+'%</td>' +
+        '<td style="padding:7px 12px;text-align:right;color:var(--text-2);">'+fmtEurVal(a.valor_atual_eur)+'</td>' +
+        '<td style="padding:7px 12px;text-align:right;font-weight:700;color:var(--gold);">+'+fmtEurVal(ref)+'</td>' +
+        '<td style="padding:7px 12px;text-align:right;color:var(--text-1);">'+fmtEurVal(a.valor_atual_eur+ref)+'</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  h += '</div>';
+  document.getElementById('rebalContent').innerHTML = h;
+  lucide.createIcons();
+}
+
+loadPortfolio();
+lucide.createIcons();
+</script>
+{% endblock %}
