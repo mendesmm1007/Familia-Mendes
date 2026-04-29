@@ -21,7 +21,8 @@ MAPEAMENTO_DESCRITIVO_CARTAO = {
     '31005126737670011': 'credito_santander',  # Santander à ordem → Cartão Santander
     'CARTOES BKCF':       'bankinter_cc',       # Bankinter à ordem → Cartão Bankinter
     'PAG.CTA.CART.':      'credito_santander',  # fallback genérico Santander
-    'CETELEM':            'cetelem',            # ENT/REF Cetelem na Santander → Cartão Cetelem
+    'CETELEM':            'cetelem',            # match directo se aparecer "CETELEM" no descritivo
+    '*5551 20839':        'cetelem',            # entidade MB 5551 referência 20839 → Cetelem
 }
 
 # Padrões que NÃO são pagamentos de cartão mesmo que apareçam categorizados 'Créditos'.
