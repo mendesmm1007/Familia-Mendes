@@ -78,6 +78,18 @@ def main():
         db.create_all()
         print("✓ Schema criado/validado em Postgres\n")
 
+        # Suspender FKs para permitir inserção com referências cíclicas
+        # (transacoes ↔ facturas_cartao)
+        from sqlalchemy import text
+        try:
+            db.session.execute(text("SET session_replication_role = 'replica'"))
+            db.session.commit()
+            print("✓ FK checks suspensos durante migração\n")
+        except Exception as e:
+            db.session.rollback()
+            print(f"⚠ Não foi possível suspender FKs: {str(e)[:100]}")
+            print("  Tentando com método alternativo (insert deferido)...\n")
+
         sqlite_conn = sqlite3.connect(str(SQLITE_PATH))
         sqlite_conn.row_factory = sqlite3.Row
 
@@ -134,6 +146,15 @@ def main():
                 db.session.rollback()
 
         sqlite_conn.close()
+
+        # Repor FK checks
+        try:
+            db.session.execute(text("SET session_replication_role = 'origin'"))
+            db.session.commit()
+            print("\n✓ FK checks reactivados")
+        except Exception as e:
+            db.session.rollback()
+            print(f"\n⚠ Erro ao repor FKs: {str(e)[:100]}")
 
         print(f"\n=== Resumo ===")
         total_inseridas = sum(r[1] for r in relatorio)

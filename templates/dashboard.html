@@ -7,15 +7,15 @@
 <!-- Liquidez Real Disponível (número principal) + Património Líquido (secundário) -->
 <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;" class="kpi-hero-grid">
   <div class="card" style="padding:22px 24px;background:linear-gradient(135deg, var(--bg-card), rgba(16,185,129,0.06));border-left:3px solid #10b981;">
-    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Liquidez Real Disponível
-      <span style="text-transform:none;font-weight:400;font-size:10.5px;color:var(--text-4);letter-spacing:0;" title="Σ contas à ordem + corretora − utilizações cartão não-facturadas − facturas pendentes">(activos − dívidas curtas)</span>
-    </div>
-    <div style="font-family:var(--font-display);font-size:36px;font-weight:800;color:#10b981;line-height:1.1;margin-top:4px;" id="liquidezValor">—</div>
-    <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;" id="liquidezBreakdown">A carregar...</div>
+    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Liquidez Real Disponível</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;" title="Σ contas à ordem + corretora − utilizações cartão não-facturadas − facturas pendentes">(activos − dívidas curtas)</div>
+    <div style="font-family:var(--font-display);font-size:36px;font-weight:800;color:#10b981;line-height:1.1;margin-top:6px;word-break:keep-all;" id="liquidezValor">—</div>
+    <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;line-height:1.5;" id="liquidezBreakdown">A carregar...</div>
   </div>
   <div class="card" style="padding:22px 24px;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));border-left:3px solid #fbbf24;">
-    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Património Líquido <span style="text-transform:none;color:var(--text-4);font-weight:400;font-size:10.5px;letter-spacing:0;">(activos − passivos)</span></div>
-    <div style="font-family:var(--font-display);font-size:30px;font-weight:800;color:var(--gold);line-height:1.1;margin-top:4px;" id="patrimonioValor">—</div>
+    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Património Líquido</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;">(activos − passivos)</div>
+    <div style="font-family:var(--font-display);font-size:30px;font-weight:800;color:var(--gold);line-height:1.1;margin-top:6px;word-break:keep-all;" id="patrimonioValor">—</div>
     <div style="font-size:11.5px;color:var(--text-4);margin-top:4px;" id="patrimonioSub">A carregar...</div>
   </div>
 </div>
@@ -293,11 +293,11 @@ fetch('/api/dashboard/patrimonio').then(r=>r.json()).then(data => {
 // ── Liquidez Real Disponível (Fase 3) ──
 fetch('/api/dashboard/liquidez').then(r=>r.json()).then(d => {
   document.getElementById('liquidezValor').textContent = fmtEurVal(d.liquidez_real);
-  const partes = [];
-  partes.push('Activos: ' + fmtEurVal(d.activos));
-  if (d.cartao_aberto > 0) partes.push('− Cartão em uso: <span style="color:var(--danger);">' + fmtEurVal(d.cartao_aberto) + '</span>');
-  if (d.facturas_pendentes > 0) partes.push('− Facturas pendentes: <span style="color:var(--danger);">' + fmtEurVal(d.facturas_pendentes) + '</span>');
-  document.getElementById('liquidezBreakdown').innerHTML = partes.join(' &nbsp; ');
+  const linhas = [];
+  linhas.push('<div>Activos: <strong>' + fmtEurVal(d.activos) + '</strong></div>');
+  if (d.cartao_aberto > 0) linhas.push('<div>− Cartão em uso: <span style="color:var(--danger);font-weight:600;">' + fmtEurVal(d.cartao_aberto) + '</span></div>');
+  if (d.facturas_pendentes > 0) linhas.push('<div>− Facturas pendentes: <span style="color:var(--danger);font-weight:600;">' + fmtEurVal(d.facturas_pendentes) + '</span></div>');
+  document.getElementById('liquidezBreakdown').innerHTML = linhas.join('');
 }).catch(()=>{});
 
 // ── Saúde da Reconciliação (Fase 2) ──

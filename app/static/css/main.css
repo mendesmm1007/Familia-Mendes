@@ -802,6 +802,22 @@ tbody tr:last-child td {
   flex-shrink: 0;
 }
 
+/* ── Anti-overflow global (mobile-first) ─── */
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+.card, .card * {
+  /* Quebrar palavras longas em vez de cortar */
+  overflow-wrap: anywhere;
+  word-wrap: break-word;
+}
+/* Excepção: valores monetários nunca devem partir-se */
+.kpi-value, [class*="val-"], [style*="font-family:var(--font-display)"] {
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
 /* ── Responsive ────────────────────────── */
 @media (max-width: 1024px) {
   .grid-main-side {
@@ -826,19 +842,23 @@ tbody tr:last-child td {
   }
   .main-content {
     margin-left: 0;
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
   .menu-btn {
     display: flex;
   }
   .page-body {
-    padding: 12px;
+    padding: 10px;
+    max-width: 100vw;
   }
   .top-bar {
-    padding: 0 12px;
-    height: 54px;
+    padding: 0 10px;
+    height: 50px;
   }
   .page-title {
-    font-size: 16px;
+    font-size: 15px;
   }
   .topbar-date {
     display: none;
@@ -850,13 +870,14 @@ tbody tr:last-child td {
   .kpi-grid,
   .kpi-hero-grid {
     grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
   }
   /* Grids inline com 4 colunas → 2 em mobile */
   [style*="grid-template-columns:repeat(4,1fr)"],
   [style*="grid-template-columns: repeat(4, 1fr)"] {
     grid-template-columns: 1fr 1fr !important;
   }
-  /* Grids inline 2-3fr / proporcionais → stack */
+  /* Grids inline proporcionais → stack vertical */
   [style*="grid-template-columns:2fr 1fr"],
   [style*="grid-template-columns: 2fr 1fr"],
   [style*="grid-template-columns:1.4fr 0.7fr 1fr"],
@@ -865,14 +886,25 @@ tbody tr:last-child td {
   [style*="grid-template-columns: 1fr 1fr 1fr"] {
     grid-template-columns: 1fr !important;
   }
-  /* Card padding mais compacto em mobile */
+  /* Card padding mais compacto em mobile (afecta inline styles também) */
   .card {
-    padding: 14px 14px;
+    padding: 12px 14px !important;
+  }
+  /* Cards com padding inline grande (>=20px) — reduzir */
+  .card[style*="padding:22px"],
+  .card[style*="padding: 22px"],
+  .card[style*="padding:20px"],
+  .card[style*="padding: 20px"],
+  .card[style*="padding:24px"],
+  .card[style*="padding: 24px"],
+  .card[style*="padding:18px"],
+  .card[style*="padding: 18px"] {
+    padding: 14px 14px !important;
   }
   /* Modal cobrir quase ecrã todo */
   .modal-box {
     margin: 8px;
-    padding: 18px 16px;
+    padding: 16px 14px;
     max-height: calc(100vh - 16px);
     border-radius: 12px;
   }
@@ -880,9 +912,6 @@ tbody tr:last-child td {
   .table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-  }
-  .table-wrap table {
-    min-width: 540px;
   }
   /* Botões — touch target 40px+ */
   .btn-sm {
@@ -892,7 +921,7 @@ tbody tr:last-child td {
   .btn {
     min-height: 40px;
   }
-  /* KPIs valor um pouco menor */
+  /* KPIs valor */
   .kpi-value {
     font-size: 22px;
   }
@@ -910,24 +939,45 @@ tbody tr:last-child td {
   }
   .tabs .tab-btn {
     flex-shrink: 0;
+    white-space: nowrap;
+  }
+  /* Spans que serviam como subtitle dentro de label devem quebrar linha */
+  .card > div > span[title] {
+    display: inline-block;
+  }
+  /* Headers com subtitle entre parêntesis: forçar wrap em linha nova */
+  .card > div:first-child > span:not(.kpi-value) {
+    display: inline;
   }
 }
 
 @media (max-width: 480px) {
-  .kpi-grid,
+  /* Grids 2x1 em mobile mas 1x1 em ecrãs muito pequenos só para hero */
   .kpi-hero-grid {
     grid-template-columns: 1fr !important;
   }
-  /* Grids inline 4 cols → stack em ecrãs muito pequenos */
+  /* KPI grid mantém 2x2 — funciona bem mesmo a 320px */
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  .kpi-card {
+    padding: 10px !important;
+  }
+  /* Grids inline 4 cols stack vertical em ecrãs muito pequenos */
   [style*="grid-template-columns:repeat(4,1fr)"],
   [style*="grid-template-columns: repeat(4, 1fr)"] {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: 1fr 1fr !important;
   }
   .kpi-value {
-    font-size: 20px;
+    font-size: 18px;
   }
   .page-body {
     padding: 8px;
+  }
+  .top-bar {
+    height: 48px;
+    padding: 0 8px;
   }
   /* Esconde data no topo para libertar espaço */
   .topbar-date,
@@ -943,13 +993,90 @@ tbody tr:last-child td {
   [style*="font-size: 34px"],
   [style*="font-size:32px"],
   [style*="font-size: 32px"] {
-    font-size: 24px !important;
+    font-size: 22px !important;
+    line-height: 1.1 !important;
   }
   [style*="font-size:30px"],
   [style*="font-size: 30px"],
   [style*="font-size:28px"],
   [style*="font-size: 28px"] {
-    font-size: 22px !important;
+    font-size: 20px !important;
+    line-height: 1.1 !important;
+  }
+  [style*="font-size:24px"],
+  [style*="font-size: 24px"],
+  [style*="font-size:22px"],
+  [style*="font-size: 22px"] {
+    font-size: 18px !important;
+  }
+  /* Sidebar largura total mas não toca margens */
+  .sidebar {
+    width: 92vw;
+  }
+  /* Cards padding ainda mais reduzido */
+  .card {
+    padding: 10px 12px !important;
+  }
+  .card[style*="padding"] {
+    padding: 10px 12px !important;
+  }
+  /* Sub-textos longos em headers — forçar wrap */
+  .card .card-header,
+  .card > div:first-child {
+    flex-wrap: wrap;
+  }
+  /* Filter rows e form rows wrap melhor */
+  [style*="display:flex"][style*="gap"]:not(.tabs) {
+    flex-wrap: wrap;
+  }
+  /* Botões em filtros não devem encolher */
+  .btn-sm {
+    flex-shrink: 0;
+    font-size: 11px;
+  }
+  /* Lucide icons SVG não deve crescer */
+  svg {
+    flex-shrink: 0;
+  }
+  /* Tabela texto reduzido */
+  table {
+    font-size: 11px;
+  }
+  th, td {
+    padding: 5px 6px !important;
+  }
+  /* Form labels em inline para poupar espaço */
+  .form-label {
+    font-size: 10px;
+  }
+  /* Modal pequenos margins */
+  .modal-box {
+    margin: 4px;
+    padding: 12px;
+    max-height: calc(100vh - 8px);
+  }
+  /* Topbar buttons spacing */
+  .topbar-right {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* iPhone 12/13 mini, SE — ainda mais compacto */
+  .page-body {
+    padding: 6px;
+  }
+  .card {
+    padding: 8px 10px !important;
+    border-radius: 10px;
+  }
+  [style*="font-size:38px"],
+  [style*="font-size: 38px"],
+  [style*="font-size:36px"],
+  [style*="font-size: 36px"],
+  [style*="font-size:32px"],
+  [style*="font-size: 32px"] {
+    font-size: 20px !important;
   }
 }
 
