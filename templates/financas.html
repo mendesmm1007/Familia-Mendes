@@ -643,24 +643,92 @@ function loadTemporal() {
 function loadPorCategoria() {
   document.getElementById('paginacao').innerHTML = '';
   const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
-  fetch('/api/orcamento/'+ym).then(r=>r.json()).then(d => {
-    const cats = d.categorias.filter(c => c.gasto > 0);
-    if (!cats.length) { document.getElementById('vistaContent').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="inbox" style="width:34px;height:34px;"></i></div><div class="empty-title">Sem gastos no mês</div></div>'; lucide.createIcons(); return; }
-    const max = Math.max(...cats.map(c => c.gasto));
-    document.getElementById('vistaContent').innerHTML = cats.map(c => {
-      const w = (c.gasto/max*100);
-      const cor = {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e', sem_orcamento:'#475569'}[c.estado] || c.categoria_cor;
-      const limitTxt = c.limite > 0 ? '€' + c.limite.toFixed(2) + ' (' + (c.pct||0).toFixed(0) + '%)' : 'sem orçamento';
-      return '<div onclick="abrirDrillDown('+c.categoria_id+')" style="padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background 0.1s;" onmouseover="this.style.background=\'var(--bg-glass)\'" onmouseout="this.style.background=\'\'">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-          '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+c.categoria_cor+';"></span>'+c.categoria_icone+' '+esc(c.categoria_nome)+(c.fixa?' <span style="font-size:9px;background:rgba(99,102,241,0.15);color:#6366f1;padding:1px 5px;border-radius:3px;">FIXA</span>':'')+'</div>' +
-          '<div style="font-family:var(--font-display);font-weight:700;color:var(--text-1);">€'+c.gasto.toFixed(2)+'</div>' +
-        '</div>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-          '<div style="flex:1;height:5px;background:rgba(255,255,255,0.04);border-radius:3px;margin-right:10px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:'+cor+';"></div></div>' +
-          '<span style="font-size:10.5px;color:var(--text-4);min-width:130px;text-align:right;">'+limitTxt+'</span>' +
-        '</div></div>';
+  fetch('/api/categorias/resumo-mes/'+ym).then(r=>r.json()).then(d => {
+    const total = d.total_gasto;
+    if (total <= 0) {
+      document.getElementById('vistaContent').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="inbox" style="width:34px;height:34px;"></i></div><div class="empty-title">Sem gastos no mês</div></div>';
+      lucide.createIcons(); return;
+    }
+    const todas = [...d.fixas, ...d.variaveis];
+
+    // Donut SVG (top 6 + outras)
+    todas.sort((a,b)=>b.gasto-a.gasto);
+    const top6 = todas.slice(0,6);
+    const outras = todas.slice(6);
+    const outrasTotal = outras.reduce((s,c)=>s+c.gasto,0);
+    const segments = [...top6.map(c=>({nome:c.categoria_nome, valor:c.gasto, cor:c.categoria_cor, icone:c.categoria_icone}))];
+    if (outrasTotal>0) segments.push({nome:'Outras '+outras.length, valor:outrasTotal, cor:'#475569', icone:'•'});
+    const C = 88, R = 70, SW = 22;
+    const circ = 2*Math.PI*R;
+    let off = 0;
+    const segSvg = segments.map(s => {
+      const frac = s.valor/total;
+      const seg = '<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="'+s.cor+'" stroke-width="'+SW+'" stroke-dasharray="'+(frac*circ).toFixed(2)+' '+circ+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+C+' '+C+')" />';
+      off += frac*circ;
+      return seg;
     }).join('');
+    const legend = segments.map(s => '<div style="display:flex;align-items:center;gap:6px;font-size:11px;padding:3px 0;"><span style="width:9px;height:9px;border-radius:2px;background:'+s.cor+';"></span><span style="flex:1;color:var(--text-2);">'+s.icone+' '+esc(s.nome)+'</span><span style="font-weight:600;">€'+s.valor.toFixed(0)+'</span></div>').join('');
+
+    const deltaTxt = d.delta_total_pct === null ? '' :
+      (d.delta_total_pct > 0
+        ? '<span style="color:#f43f5e;">▲'+d.delta_total_pct+'%</span> vs mês passado'
+        : (d.delta_total_pct < 0
+          ? '<span style="color:#10b981;">▼'+Math.abs(d.delta_total_pct)+'%</span> vs mês passado'
+          : '<span style="color:var(--text-3);">igual ao mês passado</span>'));
+
+    const renderRow = (c) => {
+      const pctTotal = (c.gasto/total*100).toFixed(0);
+      const corBar = {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e'}[c.estado] || c.categoria_cor;
+      const wOrc = c.limite > 0 ? Math.min(100, (c.pct||0)) : 0;
+      const orcBar = c.limite > 0
+        ? '<div style="flex:1;height:4px;background:rgba(255,255,255,0.04);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+wOrc+'%;background:'+corBar+';"></div></div>'
+        : '<div style="flex:1;height:4px;"></div>';
+      const limTxt = c.limite > 0 ? '€'+c.gasto.toFixed(0)+' / €'+c.limite.toFixed(0) : 'sem orçamento';
+      let deltaPill = '';
+      if (c.delta_pct !== null && c.delta_pct !== undefined) {
+        if (c.delta_pct > 20) deltaPill = '<span style="font-size:10px;color:#f43f5e;font-weight:700;">▲'+c.delta_pct+'%</span>';
+        else if (c.delta_pct > 5) deltaPill = '<span style="font-size:10px;color:#f59e0b;font-weight:600;">▲'+c.delta_pct+'%</span>';
+        else if (c.delta_pct < -10) deltaPill = '<span style="font-size:10px;color:#10b981;font-weight:600;">▼'+Math.abs(c.delta_pct)+'%</span>';
+      }
+      const topMerch = (c.top_comerciantes||[]).slice(0,3).map(m=>'<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--text-3);"><span>↳ '+esc(m.comerciante)+'</span><span style="font-weight:600;">€'+m.valor.toFixed(2)+'</span></div>').join('');
+      return '<div class="cat-card" data-cat-id="'+c.categoria_id+'" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;flex:1;min-width:0;">'+
+              '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c.categoria_cor+';flex-shrink:0;"></span>'+
+              '<span style="font-size:15px;">'+c.categoria_icone+'</span>'+
+              '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(c.categoria_nome)+'</span>'+
+              deltaPill+
+            '</div>' +
+            '<div style="text-align:right;flex-shrink:0;"><div style="font-family:var(--font-display);font-weight:700;font-size:14px;">€'+c.gasto.toFixed(2)+'</div><div style="font-size:10px;color:var(--text-4);">'+pctTotal+'% do mês</div></div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:10px;margin-top:7px;">' +
+            orcBar +
+            '<span style="font-size:10px;color:var(--text-4);min-width:120px;text-align:right;">'+limTxt+'</span>' +
+          '</div>' +
+          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.05);">'+topMerch+'<div style="margin-top:6px;text-align:center;"><a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:#6366f1;">Ver tudo →</a></div></div>' : '') +
+        '</div>';
+    };
+
+    const sectionFixas = d.fixas.length > 0 ? '<div style="padding:10px 14px;background:rgba(99,102,241,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;"><span>🔒 Fixas (não-discricionárias)</span><span>€'+d.total_fixas.toFixed(2)+'</span></div>' + d.fixas.map(renderRow).join('') : '';
+    const sectionVar = d.variaveis.length > 0 ? '<div style="padding:10px 14px;background:rgba(244,63,94,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;margin-top:6px;"><span>✂ Variáveis (onde podes cortar)</span><span>€'+d.total_variaveis.toFixed(2)+'</span></div>' + d.variaveis.map(renderRow).join('') : '';
+
+    document.getElementById('vistaContent').innerHTML =
+      '<div style="padding:16px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;">' +
+          '<div><div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gastou em '+ym+'</div>' +
+          '<div style="font-family:var(--font-display);font-size:26px;font-weight:800;">€'+total.toFixed(2)+'</div>' +
+          '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">'+deltaTxt+'</div></div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:14px;">' +
+          '<svg width="176" height="176" viewBox="0 0 '+(C*2)+' '+(C*2)+'" style="flex-shrink:0;">'+segSvg+
+            '<text x="'+C+'" y="'+(C-4)+'" text-anchor="middle" font-size="11" fill="var(--text-4)">total</text>'+
+            '<text x="'+C+'" y="'+(C+12)+'" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text-1)">€'+total.toFixed(0)+'</text>'+
+          '</svg>' +
+          '<div style="flex:1;min-width:0;">'+legend+'</div>' +
+        '</div>' +
+      '</div>' +
+      sectionFixas + sectionVar;
+    lucide.createIcons();
   });
 }
 

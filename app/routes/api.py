@@ -2186,6 +2186,111 @@ def api_pesquisa_semantica():
     return jsonify(interpretar_query(q))
 
 
+@bp.route('/categorias/resumo-mes/<ano_mes>', methods=['GET'])
+def api_categorias_resumo_mes(ano_mes):
+    """Vista enriquecida para 'Despesas por Categoria': inclui orçamento,
+    delta vs média 3M, top comerciantes top 3, separação fixa/variável.
+
+    Exclui categorias de fluxo (TI, Créditos, Transf Terceiros) — não são
+    despesas reais; são movimentos entre contas ou pagamentos de cartões já
+    contabilizados nas utilizações originais.
+    """
+    from collections import defaultdict
+    from ..services.orcamentos import consumo_mes_completo
+    from ..services.money import centimos_to_eur
+    from ..services.categorizador_ia import normalizar_descritivo
+
+    EXCLUIR_NOMES = {
+        'Transferências Internas',
+        'Créditos',
+        'Transferências para Terceiros',
+        'Reembolsos',
+        'Ajuste de Reconciliação',
+    }
+    cats_excluir_ids = {c.id for c in Categoria.query.filter(Categoria.nome.in_(EXCLUIR_NOMES)).all()}
+
+    base = consumo_mes_completo(ano_mes)
+    ano, mes = map(int, ano_mes.split('-'))
+    inicio_mes = date(ano, mes, 1)
+    fim_mes = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
+
+    def _soma_real_no_periodo(inicio, fim):
+        return -(db.session.query(db.func.coalesce(db.func.sum(Transacao.valor), 0)).filter(
+            Transacao.data >= inicio, Transacao.data < fim,
+            Transacao.valor < 0,
+            ~Transacao.categoria_id.in_(cats_excluir_ids) if cats_excluir_ids else True,
+        ).scalar() or 0)
+
+    # Mês anterior (para delta)
+    prev_y, prev_m = (ano, mes - 1) if mes > 1 else (ano - 1, 12)
+    inicio_prev = date(prev_y, prev_m, 1)
+    fim_prev = inicio_mes
+    gasto_prev_cent = _soma_real_no_periodo(inicio_prev, fim_prev)
+
+    # Média 3M anteriores por categoria (excluindo categorias de fluxo)
+    inicio_3m = inicio_mes
+    for _ in range(3):
+        prev = inicio_3m
+        prev_y2, prev_m2 = (prev.year, prev.month - 1) if prev.month > 1 else (prev.year - 1, 12)
+        inicio_3m = date(prev_y2, prev_m2, 1)
+    rows = db.session.query(
+        Transacao.categoria_id,
+        db.func.sum(Transacao.valor),
+    ).filter(
+        Transacao.data >= inicio_3m, Transacao.data < inicio_mes, Transacao.valor < 0
+    ).group_by(Transacao.categoria_id).all()
+    media_3m_por_cat = {cid: -(s or 0) / 3 for cid, s in rows}
+
+    # Top 3 comerciantes por categoria no mês (só categorias de despesa real)
+    rows = Transacao.query.filter(
+        Transacao.data >= inicio_mes, Transacao.data < fim_mes, Transacao.valor < 0
+    ).all()
+    grupos = defaultdict(lambda: defaultdict(int))
+    for t in rows:
+        if t.categoria_id in cats_excluir_ids:
+            continue
+        grupos[t.categoria_id][normalizar_descritivo(t.descricao or '')] += -t.valor
+    top_por_cat = {}
+    for cid, g in grupos.items():
+        top = sorted(g.items(), key=lambda x: -x[1])[:3]
+        top_por_cat[cid] = [
+            {'comerciante': k.title()[:35] if k else '(sem nome)', 'valor': centimos_to_eur(v)} for k, v in top
+        ]
+
+    # Filtrar categorias de fluxo do resumo
+    categorias_filtradas = [c for c in base['categorias'] if c['categoria_id'] not in cats_excluir_ids]
+    cat_ids = {c['categoria_id'] for c in categorias_filtradas}
+    cats_db = {c.id: c for c in Categoria.query.filter(Categoria.id.in_(cat_ids)).all()}
+    fixas, variaveis = [], []
+    for c in categorias_filtradas:
+        cat_db = cats_db.get(c['categoria_id'])
+        media_3m_cent = media_3m_por_cat.get(c['categoria_id'], 0)
+        delta_pct = None
+        if media_3m_cent > 0:
+            delta_pct = round((c['gasto_centimos'] - media_3m_cent) / media_3m_cent * 100, 0)
+        c['camada_maslow'] = cat_db.camada_maslow if cat_db else 3
+        c['peso_hedonico'] = cat_db.peso_hedonico if cat_db else 0.5
+        c['media_3m'] = centimos_to_eur(int(media_3m_cent))
+        c['delta_pct'] = delta_pct
+        c['top_comerciantes'] = top_por_cat.get(c['categoria_id'], [])
+        (fixas if c['fixa'] else variaveis).append(c)
+
+    fixas.sort(key=lambda x: -x['gasto'])
+    variaveis.sort(key=lambda x: -x['gasto'])
+    total_gasto_real = centimos_to_eur(_soma_real_no_periodo(inicio_mes, fim_mes))
+
+    return jsonify({
+        'ano_mes': ano_mes,
+        'total_gasto': total_gasto_real,
+        'total_gasto_anterior': centimos_to_eur(int(gasto_prev_cent)),
+        'delta_total_pct': round((total_gasto_real - centimos_to_eur(int(gasto_prev_cent))) / centimos_to_eur(int(gasto_prev_cent)) * 100, 0) if gasto_prev_cent > 0 else None,
+        'fixas': fixas,
+        'variaveis': variaveis,
+        'total_fixas': sum(c['gasto'] for c in fixas),
+        'total_variaveis': sum(c['gasto'] for c in variaveis),
+    })
+
+
 @bp.route('/transacoes/agrupado', methods=['GET'])
 def api_transacoes_agrupado():
     from ..services.agrupamentos import por_comerciante, por_dia_semana, por_forma_pagamento
