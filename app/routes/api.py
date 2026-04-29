@@ -280,10 +280,21 @@ def criar_transacao():
     return jsonify(t.to_dict()), 201
 
 
+@bp.route('/transacoes/<int:t_id>', methods=['GET'])
+def obter_transacao(t_id):
+    t = Transacao.query.get_or_404(t_id)
+    return jsonify(t.to_dict())
+
+
 @bp.route('/transacoes/<int:t_id>', methods=['PUT'])
 def editar_transacao(t_id):
+    from ..services.event_store import emit
     t = Transacao.query.get_or_404(t_id)
     data = request.get_json()
+    antes = {
+        'descricao': t.descricao, 'valor': t.valor, 'data': t.data.isoformat(),
+        'categoria_id': t.categoria_id, 'conta': t.conta, 'notas': t.notas,
+    }
 
     if 'descricao' in data:
         t.descricao = data['descricao']
@@ -302,15 +313,48 @@ def editar_transacao(t_id):
         t.notas = data['notas']
 
     db.session.commit()
+
+    if t.factura_cartao_id and t.valor != antes['valor']:
+        recalcular_factura(t.factura_cartao_id)
+
+    emit('transacao_editada', {
+        'transacao_id': t.id, 'antes': antes,
+        'depois': {
+            'descricao': t.descricao, 'valor': t.valor, 'data': t.data.isoformat(),
+            'categoria_id': t.categoria_id, 'conta': t.conta, 'notas': t.notas,
+        },
+    }, source='manual', data_evento=t.data)
     return jsonify(t.to_dict())
 
 
 @bp.route('/transacoes/<int:t_id>', methods=['DELETE'])
 def apagar_transacao(t_id):
+    from ..services.event_store import emit
     t = Transacao.query.get_or_404(t_id)
+    snapshot = {
+        'transacao_id': t.id, 'data': t.data.isoformat(), 'descricao': t.descricao,
+        'valor_centimos': t.valor, 'categoria_id': t.categoria_id,
+        'conta': t.conta, 'factura_cartao_id': t.factura_cartao_id,
+    }
+    factura_id = t.factura_cartao_id
     db.session.delete(t)
     db.session.commit()
+    if factura_id:
+        recalcular_factura(factura_id)
+    emit('transacao_apagada', snapshot, source='manual', data_evento=date.fromisoformat(snapshot['data']))
     return jsonify({'ok': True})
+
+
+def recalcular_factura(factura_id):
+    """Recalcula valor_centimos da FacturaCartao com base nas transacoes ligadas."""
+    f = FacturaCartao.query.get(factura_id)
+    if not f:
+        return
+    soma = db.session.query(db.func.coalesce(db.func.sum(Transacao.valor), 0)).filter_by(
+        factura_cartao_id=factura_id
+    ).scalar() or 0
+    f.valor_centimos = abs(int(soma))
+    db.session.commit()
 
 
 # ── Dashboard KPIs ──────────────────────────────────
