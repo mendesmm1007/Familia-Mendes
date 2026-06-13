@@ -6,6 +6,7 @@ import * as cats from './routes/categorias.ts';
 import * as dash from './routes/dashboard.ts';
 import * as nw from './routes/networth_fire.ts';
 import * as fin from './routes/financas.ts';
+import * as fc from './routes/forecast.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -57,6 +58,13 @@ Deno.serve(async (req) => {
     if (seg[0] === 'savings-rate' && m === 'GET') return await fin.savingsRate(url);
     if (seg[0] === 'maslow' && m === 'GET') return await fin.maslow(url);
     if (seg[0] === 'anomalias' && m === 'GET') return await fin.anomalias(url);
+
+    // ── Forecast / recorrências / subscrições / latte ──
+    if (seg[0] === 'forecast' && seg[1] === 'mes-actual' && m === 'GET') return await fc.forecastMes();
+    if (seg[0] === 'calendario-debitos' && m === 'GET') return await fc.calendario(url);
+    if (seg[0] === 'recorrencias' && m === 'GET') return await fc.recorrencias();
+    if (seg[0] === 'subscricoes' && m === 'GET') return await fc.subscricoes();
+    if (seg[0] === 'latte-factor' && m === 'GET') return await fc.latteFactor(url);
 
     // ── Net Worth ──
     if (seg[0] === 'networth') {
