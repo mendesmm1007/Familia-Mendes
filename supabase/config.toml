@@ -1,0 +1,8 @@
+# Projecto Supabase — Familia Mendes
+# project ref em producao: rwavodxbzxwvfyoxwqqn
+project_id = "familia-mendes"
+
+[functions.api]
+# Backend REST unico (espelha o url_prefix='/api' do Flask).
+# verify_jwt = false enquanto a auth nao esta migrada para Supabase Auth.
+verify_jwt = false
