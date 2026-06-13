@@ -18,7 +18,8 @@ class Categoria(db.Model):
     peso_hedonico = db.Column(db.Float, nullable=False, default=0.5)  # 0=utilitário, 1=hedónico
     criada_em = db.Column(db.DateTime, default=datetime.utcnow)
 
-    transacoes = db.relationship('Transacao', backref='categoria', lazy=True)
+    # Relação definida em Transacao com lazy='joined' para evitar N+1 queries.
+    # Não definir backref aqui — evita conflito com a relação explícita.
 
     def to_dict(self):
         return {
@@ -118,6 +119,23 @@ class Transacao(db.Model):
     tipo = db.Column(db.String(15), nullable=False, default='normal', index=True)  # 'normal' | 'ajuste'
     factura_cartao_id = db.Column(db.Integer, db.ForeignKey('facturas_cartao.id', ondelete='SET NULL'), nullable=True, index=True)
     criada_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # lazy='joined' — 1 query com JOIN em vez de N queries separadas ao aceder t.categoria
+    categoria = db.relationship('Categoria', foreign_keys=[categoria_id], lazy='joined')
+
+    @property
+    def montante(self) -> float:
+        """Valor absoluto em EUR (para lógica de display)."""
+        from .services.money import centimos_to_eur
+        return centimos_to_eur(abs(self.valor))
+
+    @property
+    def is_entrada(self) -> bool:
+        return self.valor > 0
+
+    @property
+    def is_saida(self) -> bool:
+        return self.valor < 0
 
     def to_dict(self):
         return {
@@ -310,6 +328,12 @@ class SaldoConta(db.Model):
     data_extrato = db.Column(db.Date, nullable=True)
     atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
 
+    @property
+    def saldo_eur(self) -> float:
+        """Saldo em EUR (fonte da verdade = saldo_centimos)."""
+        from .services.money import centimos_to_eur
+        return centimos_to_eur(self.saldo_centimos)
+
     def to_dict(self):
         from .services.money import centimos_to_eur
         return {
@@ -386,3 +410,49 @@ class ResumoDiario(db.Model):
     resumo_ia = db.Column(db.Text, nullable=False)
     ativos_incluidos = db.Column(db.Text, nullable=True)  # JSON string
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class NetworthSnapshot(db.Model):
+    """Snapshot mensal de rubricas de Net Worth (ativos e passivos).
+
+    Cada linha = 1 rubrica num mês. Upsert por (mes, rubrica).
+    """
+    __tablename__ = 'networth_snapshots'
+    __table_args__ = (
+        db.UniqueConstraint('mes', 'rubrica', name='uq_networth_mes_rubrica'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    mes = db.Column(db.String(7), nullable=False, index=True)
+    grupo = db.Column(db.String(10), nullable=False)
+    rubrica = db.Column(db.String(80), nullable=False)
+    valor_centimos = db.Column(db.Integer, nullable=False, default=0)
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        from .services.money import centimos_to_eur
+        return {
+            'id': self.id,
+            'mes': self.mes,
+            'grupo': self.grupo,
+            'rubrica': self.rubrica,
+            'valor': centimos_to_eur(self.valor_centimos),
+            'valor_centimos': self.valor_centimos,
+        }
+
+
+class Objetivo(db.Model):
+    """Objetivos financeiros. Chaves: 'fire', 'fundo_emergencia', 'net_worth_objetivo'."""
+    __tablename__ = 'objetivos'
+
+    id = db.Column(db.Integer, primary_key=True)
+    chave = db.Column(db.String(40), nullable=False, unique=True, index=True)
+    payload_json = db.Column(db.Text, nullable=False, default='{}')
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        import json
+        return {
+            'chave': self.chave,
+            'payload': json.loads(self.payload_json),
+        }

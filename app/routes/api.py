@@ -1,14 +1,26 @@
 from datetime import date, datetime, timedelta
 from flask import Blueprint, request, jsonify, Response
 import hashlib
+import logging
 from ..models import (
     db, Categoria, Transacao, Ativo, TransacaoInvestimento,
     SaldoCorretora, SaldoConta, Importacao,
     SnapshotSaldo, FacturaCartao, EventoFinanceiro,
     OrcamentoCategoria, RegraCategoria, NarrativaMensal,
+    NetworthSnapshot, Objetivo,
 )
+from ..services.money import eur_to_centimos, centimos_to_eur
+from ..services.event_store import emit
+from ..services.categorizador_ia import (
+    categorizar_via_regras, categorizar_via_keyword, aprender_regra,
+    categorizar_transacoes_pendentes,
+)
+from ..services.cartoes import criar_factura_de_extracto, pairing_automatico, CONTAS_CARTAO
+from ..services.seed import CONTAS_CONHECIDAS
+from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos
 
 bp = Blueprint('api', __name__, url_prefix='/api')
+logger = logging.getLogger('financas.api')
 
 
 def _id_cat_transferencias_internas():
@@ -17,20 +29,14 @@ def _id_cat_transferencias_internas():
     return cat.id if cat else None
 
 
-# Contas de cartão de crédito — valores positivos nestas contas não são entradas reais,
-# são pagamentos/devoluções do cartão. Apenas devoluções (cashback) são entradas reais.
-CONTAS_CARTAO_CREDITO = {'credito_santander', 'bankinter_cc', 'cetelem'}
-
-
-_cat_ids_cache = {}
+# Importar de cartoes.py — fonte única de verdade (evita dessincronização).
+from ..services.cartoes import CONTAS_CARTAO as CONTAS_CARTAO_CREDITO
 
 
 def _get_cat_id(nome):
-    """Retorna o ID de uma categoria pelo nome, com cache."""
-    if nome not in _cat_ids_cache:
-        cat = Categoria.query.filter_by(nome=nome).first()
-        _cat_ids_cache[nome] = cat.id if cat else None
-    return _cat_ids_cache[nome]
+    """Retorna o ID de uma categoria pelo nome (query com índice é <1ms — sem cache)."""
+    cat = Categoria.query.filter_by(nome=nome).first()
+    return cat.id if cat else None
 
 
 def _is_entrada_real(t, cat_ti_id):
@@ -91,7 +97,7 @@ def criar_categoria():
 
 @bp.route('/categorias/<int:cat_id>', methods=['PUT'])
 def editar_categoria(cat_id):
-    cat = Categoria.query.get_or_404(cat_id)
+    cat = db.get_or_404(Categoria, cat_id)
     data = request.get_json()
     cat.nome = data.get('nome', cat.nome)
     cat.cor = data.get('cor', cat.cor)
@@ -102,9 +108,9 @@ def editar_categoria(cat_id):
 
 @bp.route('/categorias/<int:cat_id>', methods=['DELETE'])
 def apagar_categoria(cat_id):
-    cat = Categoria.query.get_or_404(cat_id)
+    cat = db.get_or_404(Categoria, cat_id)
     # Não apagar se tem transações associadas
-    if cat.transacoes:
+    if Transacao.query.filter_by(categoria_id=cat.id).first():
         return jsonify({'erro': 'Categoria tem transações associadas.'}), 400
     db.session.delete(cat)
     db.session.commit()
@@ -288,7 +294,6 @@ def obter_transacao(t_id):
 
 @bp.route('/transacoes/<int:t_id>', methods=['PUT'])
 def editar_transacao(t_id):
-    from ..services.event_store import emit
     t = Transacao.query.get_or_404(t_id)
     data = request.get_json()
     antes = {
@@ -329,7 +334,6 @@ def editar_transacao(t_id):
 
 @bp.route('/transacoes/<int:t_id>', methods=['DELETE'])
 def apagar_transacao(t_id):
-    from ..services.event_store import emit
     t = Transacao.query.get_or_404(t_id)
     snapshot = {
         'transacao_id': t.id, 'data': t.data.isoformat(), 'descricao': t.descricao,
@@ -347,7 +351,7 @@ def apagar_transacao(t_id):
 
 def recalcular_factura(factura_id):
     """Recalcula valor_centimos da FacturaCartao com base nas transacoes ligadas."""
-    f = FacturaCartao.query.get(factura_id)
+    f = db.session.get(FacturaCartao, factura_id)
     if not f:
         return
     soma = db.session.query(db.func.coalesce(db.func.sum(Transacao.valor), 0)).filter_by(
@@ -366,7 +370,6 @@ def dashboard_patrimonio():
 
     Devolve breakdown explícito para a UI distinguir activo de passivo.
     """
-    from ..services.money import centimos_to_eur
 
     CONTAS_NOMES = {
         'santander': 'Santander à ordem',
@@ -411,8 +414,8 @@ def dashboard_patrimonio():
     # 2. Valor da carteira de investimentos (preços atuais)
     valor_carteira = 0
     lucro_carteira = 0
+    carteira_com_dados_mercado = False
     try:
-        from ..services.market_data import obter_precos, obter_taxa_cambio
         ativos = Ativo.query.filter_by(ativo=True).all()
         tickers = [a.ticker for a in ativos]
         precos = obter_precos(tickers) if tickers else {}
@@ -443,25 +446,27 @@ def dashboard_patrimonio():
                 custo_eur = custo
             valor_carteira += val_atual
             lucro_carteira += (val_atual - custo_eur)
-    except Exception:
-        pass
+        carteira_com_dados_mercado = bool(precos)
+    except Exception as e:
+        logger.warning('Erro ao calcular carteira (dashboard): %s', e)
+        valor_carteira = 0
+        carteira_com_dados_mercado = False
 
     valor_carteira = round(valor_carteira, 2)
     lucro_carteira = round(lucro_carteira, 2)
 
     # 3. Saldo disponível nas corretoras
     saldo_corretoras = 0
-    saldos = SaldoCorretora.query.all()
-    for s in saldos:
+    try:
+        eurusd_corr = obter_taxa_cambio()
+    except Exception as e:
+        logger.warning('Erro ao obter taxa câmbio (corretoras): %s', e)
+        eurusd_corr = 1.0
+    for s in SaldoCorretora.query.all():
         if s.moeda == 'EUR':
             saldo_corretoras += s.saldo
-        elif s.moeda == 'USD':
-            try:
-                from ..services.market_data import obter_taxa_cambio
-                eurusd = obter_taxa_cambio()
-                saldo_corretoras += s.saldo / eurusd if eurusd > 0 else 0
-            except Exception:
-                pass
+        elif s.moeda == 'USD' and eurusd_corr > 0:
+            saldo_corretoras += s.saldo / eurusd_corr
     saldo_corretoras = round(saldo_corretoras, 2)
 
     # Património Líquido = Activos − Passivos
@@ -502,7 +507,6 @@ def patrimonio_mensal():
 
     Aplicado a cada conta com sinal correcto (asset positivo, credit negativo).
     """
-    from ..services.money import centimos_to_eur
 
     meses = int(request.args.get('meses', 12))
     hoje = date.today()
@@ -520,6 +524,12 @@ def patrimonio_mensal():
     trans_por_conta = {}
     for t in todas_trans:
         trans_por_conta.setdefault(t.conta, []).append(t)
+
+    # Pré-carregar todas as TransacaoInvestimento — evita N queries dentro do loop de meses
+    todas_ti = TransacaoInvestimento.query.order_by(TransacaoInvestimento.data).all()
+
+    # Pré-carregar saldo corretoras — snapshot actual, igual para todos os meses
+    saldo_corr_actual = sum(sc.saldo for sc in SaldoCorretora.query.all() if sc.moeda == 'EUR')
 
     resultado = []
     for i in range(meses - 1, -1, -1):
@@ -559,7 +569,9 @@ def patrimonio_mensal():
         # 2. Custo investido até ao fim do mês
         custos_por_ativo = {}
         qtds_por_ativo = {}
-        for t in TransacaoInvestimento.query.filter(TransacaoInvestimento.data < fim_mes).all():
+        for t in todas_ti:
+            if t.data >= fim_mes:
+                continue
             aid = t.ativo_id
             custos_por_ativo.setdefault(aid, 0)
             qtds_por_ativo.setdefault(aid, 0)
@@ -573,8 +585,8 @@ def patrimonio_mensal():
                 qtds_por_ativo[aid] -= t.quantidade
         valor_invest = sum(c for c in custos_por_ativo.values() if c > 0)
 
-        # 3. Saldo corretoras (snapshot actual — sem histórico ainda)
-        saldo_corr = sum(sc.saldo for sc in SaldoCorretora.query.all() if sc.moeda == 'EUR')
+        # 3. Saldo corretoras — usar snapshot actual pré-carregado
+        saldo_corr = saldo_corr_actual
 
         patrimonio = round(saldo_contas_eur + valor_invest + saldo_corr, 2)
 
@@ -750,24 +762,32 @@ def ultimas_transacoes():
 @bp.route('/dashboard/insights', methods=['GET'])
 def dashboard_insights():
     """Gera insights financeiros: taxa de poupança, top gastos, tendências, sugestões."""
-    from sqlalchemy import func, extract
-
     cat_transf_id = _id_cat_transferencias_internas()
     hoje = date.today()
 
-    # Período: últimos 3 meses completos
+    def _bounds(ano, mes):
+        inicio = date(ano, mes, 1)
+        fim = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
+        return inicio, fim
+
+    # Últimos 3 meses completos
     meses_analise = []
     for i in range(1, 4):
-        d = date(hoje.year, hoje.month, 1) - timedelta(days=i * 28)
-        meses_analise.append((d.year, d.month))
+        m, a = hoje.month - i, hoje.year
+        while m <= 0:
+            m += 12; a -= 1
+        meses_analise.append((a, m))
 
     insights = {'taxa_poupanca': None, 'top_gastos': [], 'tendencias': [], 'sugestoes': []}
 
-    # --- Taxa de poupança (último mês completo) ---
+    # Pré-carregar categorias numa só query — elimina N+1
+    cats_map = {c.id: c for c in Categoria.query.all()}
+
+    # Taxa de poupança (último mês completo) — range de datas usa índice
     ultimo_ano, ultimo_mes = meses_analise[0]
+    ini, fim = _bounds(ultimo_ano, ultimo_mes)
     trans_mes = Transacao.query.filter(
-        extract('year', Transacao.data) == ultimo_ano,
-        extract('month', Transacao.data) == ultimo_mes,
+        Transacao.data >= ini, Transacao.data < fim,
     ).all()
 
     entradas_cent = float(sum(t.valor for t in trans_mes if _is_entrada_real(t, cat_transf_id)))
@@ -785,19 +805,17 @@ def dashboard_insights():
             'mes': f'{ultimo_ano}-{ultimo_mes:02d}',
         }
 
-    # --- Top 5 categorias de gasto (último mês) ---
-    # Usar Python filtering para excluir pagamentos de CC correctamente
+    # Top 5 categorias — sem N+1 (cats_map já em memória)
     gastos_por_cat = {}
     for t in trans_mes:
         if not _is_saida_real(t, cat_transf_id):
             continue
-        cat = Categoria.query.get(t.categoria_id) if t.categoria_id else None
+        cat = cats_map.get(t.categoria_id)
         if not cat or cat.tipo != 'saida':
             continue
-        key = cat.id
-        if key not in gastos_por_cat:
-            gastos_por_cat[key] = {'nome': cat.nome, 'cor': cat.cor, 'icone': cat.icone, 'total': 0}
-        gastos_por_cat[key]['total'] += abs(float(t.valor))
+        if cat.id not in gastos_por_cat:
+            gastos_por_cat[cat.id] = {'nome': cat.nome, 'cor': cat.cor, 'icone': cat.icone, 'total': 0}
+        gastos_por_cat[cat.id]['total'] += abs(float(t.valor))
 
     top_gastos_list = sorted(gastos_por_cat.values(), key=lambda x: x['total'], reverse=True)[:5]
     insights['top_gastos'] = [{
@@ -805,83 +823,64 @@ def dashboard_insights():
         'total': round(g['total'] / 100, 2),
     } for g in top_gastos_list]
 
-    # --- Tendência mensal de gastos (3 meses) ---
+    # Tendência 3 meses — 1 query cobre tudo
+    anos_meses = sorted(meses_analise)
+    a_min, m_min = anos_meses[0]
+    a_max, m_max = anos_meses[-1]
+    ini_total = date(a_min, m_min, 1)
+    fim_total = date(a_max + 1, 1, 1) if m_max == 12 else date(a_max, m_max + 1, 1)
+    todas_3m = Transacao.query.filter(
+        Transacao.data >= ini_total, Transacao.data < fim_total,
+    ).all()
+
     for ano, mes in meses_analise:
-        trans_periodo = Transacao.query.filter(
-            extract('year', Transacao.data) == ano,
-            extract('month', Transacao.data) == mes,
-        ).all()
+        ini_m, fim_m = _bounds(ano, mes)
+        trans_periodo = [t for t in todas_3m if ini_m <= t.data < fim_m]
         total_saidas_periodo = sum(t.valor for t in trans_periodo if _is_saida_real(t, cat_transf_id))
         insights['tendencias'].append({
             'mes': f'{ano}-{mes:02d}',
             'total_gastos': round(abs(float(total_saidas_periodo)) / 100, 2),
         })
-    insights['tendencias'].reverse()  # ordenar cronologicamente
+    insights['tendencias'].reverse()
 
-    # --- Sugestões ---
+    # Sugestões
     sugestoes = []
-
-    # 1. Taxa de poupança
     if insights['taxa_poupanca']:
         taxa = insights['taxa_poupanca']['percentagem']
         if taxa < 0:
-            sugestoes.append({
-                'tipo': 'alerta',
-                'titulo': 'Gastas mais do que ganhas',
-                'texto': f'No último mês gastaste {abs(taxa):.0f}% mais do que recebeste. Revê os gastos não essenciais.',
-            })
+            sugestoes.append({'tipo': 'alerta', 'titulo': 'Gastas mais do que ganhas',
+                'texto': f'No último mês gastaste {abs(taxa):.0f}% mais do que recebeste. Revê os gastos não essenciais.'})
         elif taxa < 10:
-            sugestoes.append({
-                'tipo': 'aviso',
-                'titulo': 'Taxa de poupança baixa',
-                'texto': f'A tua taxa de poupança é {taxa:.0f}%. O ideal é poupar pelo menos 20% do rendimento.',
-            })
+            sugestoes.append({'tipo': 'aviso', 'titulo': 'Taxa de poupança baixa',
+                'texto': f'A tua taxa de poupança é {taxa:.0f}%. O ideal é poupar pelo menos 20% do rendimento.'})
         elif taxa >= 20:
-            sugestoes.append({
-                'tipo': 'positivo',
-                'titulo': 'Boa taxa de poupança',
-                'texto': f'Estás a poupar {taxa:.0f}% do rendimento — acima da meta de 20%. Continua assim!',
-            })
+            sugestoes.append({'tipo': 'positivo', 'titulo': 'Boa taxa de poupança',
+                'texto': f'Estás a poupar {taxa:.0f}% do rendimento — acima da meta de 20%. Continua assim!'})
 
-    # 2. Tendência de gastos
     if len(insights['tendencias']) >= 2:
         t = insights['tendencias']
         if t[-1]['total_gastos'] > t[-2]['total_gastos'] * 1.15:
             aumento = ((t[-1]['total_gastos'] - t[-2]['total_gastos']) / t[-2]['total_gastos'] * 100) if t[-2]['total_gastos'] else 0
-            sugestoes.append({
-                'tipo': 'aviso',
-                'titulo': 'Gastos em aumento',
-                'texto': f'Os gastos subiram {aumento:.0f}% face ao mês anterior. Verifica se há despesas extraordinárias.',
-            })
+            sugestoes.append({'tipo': 'aviso', 'titulo': 'Gastos em aumento',
+                'texto': f'Os gastos subiram {aumento:.0f}% face ao mês anterior. Verifica se há despesas extraordinárias.'})
         elif t[-1]['total_gastos'] < t[-2]['total_gastos'] * 0.85:
-            sugestoes.append({
-                'tipo': 'positivo',
-                'titulo': 'Gastos em queda',
-                'texto': 'Os gastos desceram significativamente face ao mês anterior. Bom trabalho!',
-            })
+            sugestoes.append({'tipo': 'positivo', 'titulo': 'Gastos em queda',
+                'texto': 'Os gastos desceram significativamente face ao mês anterior. Bom trabalho!'})
 
-    # 3. Maior categoria de gasto
     if insights['top_gastos']:
         maior = insights['top_gastos'][0]
         if saidas > 0:
             pct_maior = round(maior['total'] / saidas * 100, 0)
             if pct_maior > 40:
-                sugestoes.append({
-                    'tipo': 'aviso',
-                    'titulo': f'{maior["nome"]} domina os gastos',
-                    'texto': f'{maior["nome"]} representa {pct_maior:.0f}% das despesas. Considera se há margem para reduzir.',
-                })
+                sugestoes.append({'tipo': 'aviso', 'titulo': f'{maior["nome"]} domina os gastos',
+                    'texto': f'{maior["nome"]} representa {pct_maior:.0f}% das despesas. Considera se há margem para reduzir.'})
 
-    # 4. Transações sem categoria
     sem_cat = Transacao.query.filter(
         (Transacao.categoria_id == None) | (Transacao.categoria_id == 0)
     ).count()
     if sem_cat > 0:
-        sugestoes.append({
-            'tipo': 'info',
-            'titulo': f'{sem_cat} transações sem categoria',
-            'texto': 'Categoriza estas transações para teres uma visão completa dos teus gastos.',
-        })
+        sugestoes.append({'tipo': 'info', 'titulo': f'{sem_cat} transações sem categoria',
+            'texto': 'Categoriza estas transações para teres uma visão completa dos teus gastos.'})
 
     insights['sugestoes'] = sugestoes
     return jsonify(insights)
@@ -936,10 +935,6 @@ def confirmar_importacao():
     Devolve `warning` no payload se houver desvio > €0.01.
     Comparação de datas como `date`, nunca como string.
     """
-    from ..services.money import eur_to_centimos, centimos_to_eur
-    from ..services.seed import CONTAS_CONHECIDAS
-    from ..services.cartoes import criar_factura_de_extracto, pairing_automatico, CONTAS_CARTAO
-    from ..services.event_store import emit
 
     data = request.get_json()
     linhas = data.get('linhas', [])
@@ -1309,38 +1304,42 @@ CONTAS_CHECKLIST = [
 @bp.route('/checklist-importacoes', methods=['GET'])
 def checklist_importacoes():
     """Retorna checklist: quais contas têm extratos importados por mês."""
-    from sqlalchemy import extract, func
+    from sqlalchemy import func
 
     ano = request.args.get('ano', date.today().year, type=int)
+    ini_ano = date(ano, 1, 1)
+    fim_ano = date(ano + 1, 1, 1)
 
     # Transações bancárias importadas: agrupar por (mês, conta)
     banco_data = db.session.query(
-        extract('month', Transacao.data).label('mes'),
+        Transacao.data,
         Transacao.conta,
     ).filter(
         Transacao.importada == True,
-        extract('year', Transacao.data) == ano,
-    ).distinct().all()
+        Transacao.data >= ini_ano,
+        Transacao.data < fim_ano,
+    ).all()
 
     # Transações XTB: agrupar por (mês, moeda do ativo)
     xtb_data = db.session.query(
-        extract('month', TransacaoInvestimento.data).label('mes'),
+        TransacaoInvestimento.data,
         Ativo.moeda,
     ).join(Ativo).filter(
-        extract('year', TransacaoInvestimento.data) == ano,
-    ).distinct().all()
+        TransacaoInvestimento.data >= ini_ano,
+        TransacaoInvestimento.data < fim_ano,
+    ).all()
 
     # Construir mapa: {mês: [contas importadas]}
     importados = {}
-    for mes, conta in banco_data:
-        mes_key = f'{ano}-{int(mes):02d}'
+    for data_t, conta in banco_data:
+        mes_key = f'{ano}-{data_t.month:02d}'
         if mes_key not in importados:
             importados[mes_key] = []
         if conta not in importados[mes_key]:
             importados[mes_key].append(conta)
 
-    for mes, moeda in xtb_data:
-        mes_key = f'{ano}-{int(mes):02d}'
+    for data_ti, moeda in xtb_data:
+        mes_key = f'{ano}-{data_ti.month:02d}'
         xtb_key = f'xtb_{moeda.lower()}'
         if mes_key not in importados:
             importados[mes_key] = []
@@ -1473,7 +1472,6 @@ def transacoes_investimento():
 @bp.route('/investimentos/precos', methods=['GET'])
 def precos_atuais():
     """Retorna preços de fecho + cálculo de P&L. Detecta mercado fechado."""
-    from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos
 
     ativos = Ativo.query.filter_by(ativo=True).all()
     tickers = [a.ticker for a in ativos]
@@ -1808,8 +1806,6 @@ def api_reconciliacao_conta(conta):
 @bp.route('/reconciliacao/ajuste', methods=['POST'])
 def api_reconciliacao_ajuste():
     from ..services.reconciliacao import criar_ajuste
-    from ..services.money import eur_to_centimos
-    from ..services.event_store import emit
     data = request.get_json() or {}
     conta = data.get('conta')
     valor_eur = data.get('valor')
@@ -1845,7 +1841,6 @@ def api_cartoes_pendentes():
 @bp.route('/cartoes/pairing', methods=['POST'])
 def api_cartoes_pairing():
     from ..services.cartoes import pairing_manual
-    from ..services.event_store import emit
     data = request.get_json() or {}
     transacao_id = data.get('transacao_id')
     factura_id = data.get('factura_id')
@@ -1892,7 +1887,6 @@ def api_eventos_replay():
 @bp.route('/saldo/<conta>', methods=['GET'])
 def api_saldo_em_data(conta):
     from ..services.event_store import saldo_em_data
-    from ..services.money import centimos_to_eur
     data_str = request.args.get('data')
     if not data_str:
         return jsonify({'erro': 'parâmetro data=YYYY-MM-DD obrigatório'}), 400
@@ -1921,8 +1915,6 @@ def api_categorizar_auto():
 
 @bp.route('/categorizar/regra', methods=['POST'])
 def api_categorizar_regra():
-    from ..services.categorizador_ia import aprender_regra
-    from ..services.event_store import emit
     data = request.get_json() or {}
     descritivo = data.get('descritivo')
     categoria_id = data.get('categoria_id')
@@ -1953,7 +1945,6 @@ def api_orcamento_mes(ano_mes):
 @bp.route('/orcamento', methods=['POST'])
 def api_orcamento_definir():
     from ..services.orcamentos import definir_orcamento
-    from ..services.event_store import emit
     data = request.get_json() or {}
     ano_mes = data.get('ano_mes')
     categoria_id = data.get('categoria_id')
@@ -2078,9 +2069,6 @@ def api_importar_foto_preview():
 @bp.route('/importar/foto/confirmar', methods=['POST'])
 def api_importar_foto_confirmar():
     """Confirma e grava as transacções extraídas, com auto-categorização."""
-    from ..services.money import eur_to_centimos
-    from ..services.categorizador_ia import categorizar_via_regras, categorizar_via_keyword, aprender_regra
-    from ..services.event_store import emit
 
     data = request.get_json() or {}
     linhas = data.get('linhas', [])
@@ -2136,6 +2124,9 @@ def api_importar_foto_confirmar():
         imp.num_transacoes = importadas
         db.session.commit()
 
+        # Auto-categorização Claude para transacções sem categoria (igual ao fluxo CSV/PDF)
+        relatorio_cat = categorizar_transacoes_pendentes(limite=importadas)
+
         # Emitir eventos
         for tid, dta, val, desc, cid in ids_novas:
             emit('transacao_importada', {
@@ -2146,7 +2137,10 @@ def api_importar_foto_confirmar():
                 'origem': 'foto',
             }, source='parser', data_evento=dta)
 
-        return jsonify({'ok': True, 'importadas': importadas, 'importacao_id': imp.id})
+        return jsonify({
+            'ok': True, 'importadas': importadas, 'importacao_id': imp.id,
+            'categorizacao': relatorio_cat,
+        })
     except Exception as e:
         db.session.rollback()
         return jsonify({'erro': f'Erro ao importar: {str(e)}'}), 500
@@ -2197,7 +2191,6 @@ def api_categorias_resumo_mes(ano_mes):
     """
     from collections import defaultdict
     from ..services.orcamentos import consumo_mes_completo
-    from ..services.money import centimos_to_eur
     from ..services.categorizador_ia import normalizar_descritivo
 
     EXCLUIR_NOMES = {
@@ -2320,8 +2313,6 @@ def api_categoria_drilldown(categoria_id):
 @bp.route('/transacoes/recategorizar-bulk', methods=['POST'])
 def api_recategorizar_bulk():
     """Re-categoriza um conjunto de transacções e aprende uma única regra."""
-    from ..services.categorizador_ia import aprender_regra
-    from ..services.event_store import emit
     data = request.get_json() or {}
     ids = data.get('transacao_ids', [])
     nova_cat = data.get('categoria_id')
@@ -2342,3 +2333,103 @@ def api_recategorizar_bulk():
         'transacoes': len(ids), 'categoria_id': nova_cat, 'descritivos_unicos': len(descritivos_unicos),
     }, source='manual')
     return jsonify({'ok': True, 'actualizadas': actualizadas, 'regras_criadas': len(descritivos_unicos)})
+
+
+# ── Coach Financeiro IA ──────────────────────────────
+@bp.route('/coach', methods=['GET'])
+def api_coach():
+    """Coach financeiro IA — 4-6 frases accionáveis sobre o mês."""
+    from ..services.coach import gerar_coach
+    ano_mes = request.args.get('mes')
+    return jsonify(gerar_coach(ano_mes))
+
+
+# ── Net Worth ────────────────────────────────────────
+@bp.route('/networth', methods=['GET'])
+def api_networth_actual():
+    from ..services.fire_networth import networth_actual
+    return jsonify(networth_actual())
+
+
+@bp.route('/networth/serie', methods=['GET'])
+def api_networth_serie():
+    from ..services.fire_networth import networth_serie
+    return jsonify(networth_serie())
+
+
+@bp.route('/networth/<mes>', methods=['GET'])
+def api_networth_mes(mes):
+    from ..services.fire_networth import networth_mes
+    return jsonify(networth_mes(mes))
+
+
+@bp.route('/networth', methods=['POST'])
+def api_networth_upsert():
+    from ..services.fire_networth import networth_snapshot_upsert
+    d = request.get_json() or {}
+    if not all(k in d for k in ('mes', 'grupo', 'rubrica', 'valor')):
+        return jsonify({'erro': 'mes, grupo, rubrica e valor são obrigatórios'}), 400
+    if d['grupo'] not in ('ativo', 'passivo'):
+        return jsonify({'erro': 'grupo deve ser "ativo" ou "passivo"'}), 400
+    snap = networth_snapshot_upsert(
+        mes=d['mes'], grupo=d['grupo'], rubrica=d['rubrica'],
+        valor_centimos=eur_to_centimos(d['valor']),
+    )
+    return jsonify(snap), 201
+
+
+@bp.route('/networth/<mes>/<rubrica>', methods=['DELETE'])
+def api_networth_apagar(mes, rubrica):
+    snap = NetworthSnapshot.query.filter_by(mes=mes, rubrica=rubrica).first()
+    if not snap:
+        return jsonify({'erro': 'Rubrica não encontrada'}), 404
+    db.session.delete(snap)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+# ── Objetivos ────────────────────────────────────────
+@bp.route('/objetivos', methods=['GET'])
+def api_objetivos_todos():
+    from ..services.fire_networth import objetivos_todos
+    return jsonify(objetivos_todos())
+
+
+@bp.route('/objetivos/<chave>', methods=['GET'])
+def api_objetivo_get(chave):
+    from ..services.fire_networth import objetivo_get
+    return jsonify(objetivo_get(chave))
+
+
+@bp.route('/objetivos/<chave>', methods=['PUT'])
+def api_objetivo_set(chave):
+    from ..services.fire_networth import objetivo_set
+    payload = request.get_json() or {}
+    return jsonify(objetivo_set(chave, payload))
+
+
+@bp.route('/fundo-emergencia', methods=['GET'])
+def api_fundo_emergencia():
+    from ..services.fire_networth import calcular_fundo_emergencia
+    return jsonify(calcular_fundo_emergencia())
+
+
+# ── FIRE ─────────────────────────────────────────────
+@bp.route('/fire', methods=['GET'])
+def api_fire():
+    from ..services.fire_networth import projecao_fire, objetivo_get
+    p = objetivo_get('fire')
+    return jsonify(projecao_fire(p))
+
+
+@bp.route('/fire/monte-carlo', methods=['POST'])
+def api_fire_monte_carlo():
+    from ..services.fire_networth import monte_carlo_fire, objetivo_get
+    body = request.get_json() or {}
+    p = objetivo_get('fire')
+    return jsonify(monte_carlo_fire(
+        p,
+        n=int(body.get('n', 1000)),
+        sigma=float(body.get('sigma', 0.16)),
+        horizonte=int(body.get('horizonte', 40)),
+    ))

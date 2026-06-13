@@ -105,6 +105,7 @@ def create_app():
     from .routes.portfolio import bp as portfolio_bp
     from .routes.auditoria import bp as auditoria_bp
     from .routes.orcamentos import bp as orcamentos_bp
+    from .routes.objetivos import bp as objetivos_bp
 
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(financas_bp)
@@ -117,6 +118,7 @@ def create_app():
     app.register_blueprint(noticias_bp)
     app.register_blueprint(auditoria_bp)
     app.register_blueprint(orcamentos_bp)
+    app.register_blueprint(objetivos_bp)
     app.register_blueprint(api_bp)
 
     # Error handlers

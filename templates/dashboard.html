@@ -178,10 +178,27 @@
   </div>
 </div>
 
-<!-- Insights Financeiros -->
+<!-- Coach Financeiro IA -->
+<div class="card" style="margin-bottom:20px;border-left:3px solid #6366f1;background:linear-gradient(135deg,var(--bg-card),rgba(99,102,241,0.04));" id="coachCard">
+  <div class="card-header">
+    <span class="card-title" style="display:flex;align-items:center;gap:8px;">
+      <i data-lucide="sparkles" style="width:15px;height:15px;color:#6366f1;"></i>
+      Coach Financeiro IA
+      <span id="coachFonte" style="font-size:10px;font-weight:400;color:var(--text-4);"></span>
+    </span>
+    <button class="btn btn-ghost btn-sm" id="coachRefreshBtn" onclick="loadCoach()" title="Reanalisar">
+      <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+    </button>
+  </div>
+  <div id="coachContent" style="padding:4px 20px 16px;">
+    <p style="color:var(--text-4);font-size:12px;">A analisar o teu mês...</p>
+  </div>
+</div>
+
+<!-- Estatísticas do Mês -->
 <div class="card" style="margin-bottom:20px;" id="insightsCard">
   <div class="card-header">
-    <span class="card-title">Insights Financeiros</span>
+    <span class="card-title">Estatísticas do Mês</span>
   </div>
   <div id="insightsContent" style="padding:4px 20px 16px;">
     <p style="color:var(--text-4);font-size:12px;">A analisar...</p>
@@ -691,6 +708,33 @@ fetch('/api/investimentos/precos').then(r=>r.json()).then(data => {
     }).join('') + '</div>';
   lucide.createIcons();
 }).catch(()=>{ console.warn('Erro ao carregar dados do dashboard'); });
+
+// Coach Financeiro IA — carrega automaticamente
+function loadCoach() {
+  const el = document.getElementById('coachContent');
+  const btn = document.getElementById('coachRefreshBtn');
+  const fonte = document.getElementById('coachFonte');
+  if (btn) btn.disabled = true;
+  el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">A cruzar métricas com IA...</p>';
+  fetch('/api/coach')
+    .then(r => r.json())
+    .then(data => {
+      if (data.erro) {
+        el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">' + (data.erro || 'Erro') + '</p>';
+        return;
+      }
+      el.innerHTML = '<p style="font-size:13px;line-height:1.75;color:var(--text-2);">'
+        + esc(data.texto || '') + '</p>';
+      if (fonte) fonte.textContent = data.fonte === 'ia' ? '· IA' : '· análise automática';
+      if (btn) btn.disabled = false;
+      lucide.createIcons();
+    })
+    .catch(() => {
+      el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">Não foi possível gerar análise.</p>';
+      if (btn) btn.disabled = false;
+    });
+}
+loadCoach();
 
 // Insights Financeiros
 fetch('/api/dashboard/insights').then(r=>r.json()).then(data => {

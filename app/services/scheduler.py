@@ -40,9 +40,14 @@ def init_scheduler(app):
 
 
 def _em_horario_mercado():
-    """Verifica se estamos em horário razoável para buscar preços (7h-23h UTC)."""
-    hora = datetime.utcnow().hour
-    return 7 <= hora <= 23
+    """Verifica se estamos em horário de mercado (exclui fins de semana).
+
+    Janela 8h-21h UTC cobre EU (8h-16:30) + EUA (14:30-21h).
+    """
+    agora = datetime.utcnow()
+    if agora.weekday() >= 5:   # Sábado=5, Domingo=6
+        return False
+    return 8 <= agora.hour <= 21
 
 
 def _atualizar_precos(app):
