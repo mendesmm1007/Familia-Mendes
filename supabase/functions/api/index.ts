@@ -7,6 +7,7 @@ import * as dash from './routes/dashboard.ts';
 import * as nw from './routes/networth_fire.ts';
 import * as fin from './routes/financas.ts';
 import * as fc from './routes/forecast.ts';
+import * as agr from './routes/agrupamentos.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -65,6 +66,20 @@ Deno.serve(async (req) => {
     if (seg[0] === 'recorrencias' && m === 'GET') return await fc.recorrencias();
     if (seg[0] === 'subscricoes' && m === 'GET') return await fc.subscricoes();
     if (seg[0] === 'latte-factor' && m === 'GET') return await fc.latteFactor(url);
+
+    // ── Agrupamentos (vistas power-user) ──
+    if (seg[0] === 'transacoes' && seg[1] === 'agrupado' && m === 'GET') {
+      const por = url.searchParams.get('por') ?? 'comerciante';
+      const periodo = url.searchParams.get('periodo');
+      const tipo = url.searchParams.get('tipo') ?? 'saida';
+      if (por === 'comerciante') return await agr.porComerciante(periodo, tipo, parseInt(url.searchParams.get('limite') ?? '50'));
+      if (por === 'dia_semana') return await agr.porDiaSemana(periodo, tipo);
+      if (por === 'forma_pagamento') return await agr.porFormaPagamento(periodo, tipo);
+      return erro('Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento');
+    }
+    if (seg[0] === 'categoria' && seg[2] === 'drilldown' && m === 'GET') {
+      return await agr.categoriaDrilldown(Number(seg[1]), url.searchParams.get('periodo'));
+    }
 
     // ── Net Worth ──
     if (seg[0] === 'networth') {
