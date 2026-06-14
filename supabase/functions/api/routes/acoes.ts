@@ -50,6 +50,17 @@ export async function reconciliacaoAjuste(body: Record<string, unknown>): Promis
   return json({ ok: true, transacao: { id: t.id, data: new Date(t.data).toISOString().slice(0, 10), descricao: t.descricao, valor: t.valor, categoria_id: t.categoria_id, conta: t.conta, tipo: t.tipo } });
 }
 
+export async function saldoCorretora(body: Record<string, unknown>): Promise<Response> {
+  const moeda = (body.moeda as string) || 'EUR';
+  const saldo = body.saldo;
+  if (saldo === undefined || saldo === null) return erro('Saldo não fornecido');
+  const v = Number(saldo);
+  const [ex] = await sql<{ id: number }[]>`SELECT id FROM saldos_corretora WHERE corretora = 'xtb' AND moeda = ${moeda} LIMIT 1`;
+  if (ex) await sql`UPDATE saldos_corretora SET saldo = ${v}, atualizado_em = NOW() WHERE id = ${ex.id}`;
+  else await sql`INSERT INTO saldos_corretora (corretora, moeda, saldo, atualizado_em) VALUES ('xtb', ${moeda}, ${v}, NOW())`;
+  return json({ ok: true, moeda, saldo: v });
+}
+
 interface AtivoFull { id: number; ticker: string; nome: string; tipo: string; moeda: string; yahoo_ticker: string | null; ativo: boolean }
 
 export async function editarAtivo(id: number, body: Record<string, unknown>): Promise<Response> {

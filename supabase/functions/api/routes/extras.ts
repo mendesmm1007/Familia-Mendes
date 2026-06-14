@@ -173,6 +173,15 @@ export async function importacoesList(): Promise<Response> {
   }));
 }
 
+export async function apagarImportacao(id: number): Promise<Response> {
+  const [imp] = await sql<{ id: number }[]>`SELECT id FROM importacoes WHERE id = ${id}`;
+  if (!imp) return json({ erro: 'Importação não encontrada' }, 404);
+  const t = await sql`DELETE FROM transacoes WHERE importacao_id = ${id}`;
+  const ti = await sql`DELETE FROM transacoes_investimento WHERE importacao_id = ${id}`;
+  await sql`DELETE FROM importacoes WHERE id = ${id}`;
+  return json({ ok: true, transacoes_apagadas: t.count, investimentos_apagados: ti.count });
+}
+
 // ── Regras de categoria ──
 export async function regrasCategoria(): Promise<Response> {
   const regras = await sql<{ id: number; padrao_norm: string; categoria_id: number; origem: string; confianca: number; vezes_aplicada: number }[]>`

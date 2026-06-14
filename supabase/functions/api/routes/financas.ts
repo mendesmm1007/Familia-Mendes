@@ -2,6 +2,8 @@
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO, boundsMes } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { dadosConsumoMes } from './orcamentos.ts';
 
 interface TRow { valor: number; categoria_id: number | null; descricao: string }
 interface CatFull {
@@ -254,4 +256,83 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
   }
   out.sort((x, y) => y.z_score - x.z_score);
   return out;
+}
+
+// ── Resumo enriquecido de categorias do mês (porto de api_categorias_resumo_mes) ──
+const EXCLUIR_RESUMO = ['Transferências Internas', 'Créditos', 'Transferências para Terceiros', 'Reembolsos', 'Ajuste de Reconciliação'];
+
+export async function resumoMes(anoMes: string): Promise<Response> {
+  const catsExcl = (await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ANY(${EXCLUIR_RESUMO})`).map((c) => c.id);
+  const base = await dadosConsumoMes(anoMes);
+  const [ano, mes] = anoMes.split('-').map(Number);
+  const [inicioMes, fimMes] = boundsMes(ano, mes);
+
+  // NOT (categoria_id = ANY(excl)) replica ~in_ do Python (null tambem excluido).
+  async function somaReal(ini: string, fim: string): Promise<number> {
+    const [{ s }] = await sql<{ s: number }[]>`
+      SELECT COALESCE(SUM(valor), 0)::int AS s FROM transacoes
+      WHERE data >= ${ini} AND data < ${fim} AND valor < 0 AND NOT (categoria_id = ANY(${catsExcl}))`;
+    return -s;
+  }
+
+  const [pAno, pMes] = mes > 1 ? [ano, mes - 1] : [ano - 1, 12];
+  const [iniPrev] = boundsMes(pAno, pMes);
+  const gastoPrev = await somaReal(iniPrev, inicioMes);
+
+  // Média 3M por categoria
+  let i3 = inicioMes;
+  for (let k = 0; k < 3; k++) { const d = new Date(i3 + 'T00:00:00Z'); const y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); const mm = d.getUTCMonth() === 0 ? 12 : d.getUTCMonth(); i3 = `${y}-${String(mm).padStart(2, '0')}-01`; }
+  const rows3m = await sql<{ categoria_id: number | null; s: number }[]>`
+    SELECT categoria_id, SUM(valor)::int AS s FROM transacoes
+    WHERE data >= ${i3} AND data < ${inicioMes} AND valor < 0 GROUP BY categoria_id`;
+  const media3m = new Map<number | null, number>();
+  for (const r of rows3m) media3m.set(r.categoria_id, -(r.s ?? 0) / 3);
+
+  // Top 3 comerciantes por categoria
+  const trans = await sql<{ categoria_id: number | null; valor: number; descricao: string }[]>`
+    SELECT categoria_id, valor, descricao FROM transacoes WHERE data >= ${inicioMes} AND data < ${fimMes} AND valor < 0`;
+  const grupos = new Map<number, Map<string, number>>();
+  for (const t of trans) {
+    if (t.categoria_id === null || catsExcl.includes(t.categoria_id)) continue;
+    const g = grupos.get(t.categoria_id) ?? new Map<string, number>();
+    const norm = normalizarDescritivo(t.descricao);
+    g.set(norm, (g.get(norm) ?? 0) + Math.abs(t.valor));
+    grupos.set(t.categoria_id, g);
+  }
+  const topPorCat = new Map<number, { comerciante: string; valor: number }[]>();
+  for (const [cid, g] of grupos) {
+    const top = [...g.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => ({ comerciante: k ? (k.charAt(0).toUpperCase() + k.slice(1)).slice(0, 35) : '(sem nome)', valor: centimosToEur(v) }));
+    topPorCat.set(cid, top);
+  }
+
+  const cats = await sql<{ id: number; camada_maslow: number; peso_hedonico: number }[]>`SELECT id, camada_maslow, peso_hedonico FROM categorias`;
+  const catsById = new Map(cats.map((c) => [c.id, c]));
+
+  // deno-lint-ignore no-explicit-any
+  const filtradas = (base.categorias as any[]).filter((c) => !catsExcl.includes(c.categoria_id));
+  // deno-lint-ignore no-explicit-any
+  const fixas: any[] = [], variaveis: any[] = [];
+  for (const c of filtradas) {
+    const cdb = catsById.get(c.categoria_id);
+    const m3 = media3m.get(c.categoria_id) ?? 0;
+    c.camada_maslow = cdb?.camada_maslow ?? 3;
+    c.peso_hedonico = cdb?.peso_hedonico ?? 0.5;
+    c.media_3m = centimosToEur(Math.trunc(m3));
+    c.delta_pct = m3 > 0 ? Math.round((c.gasto_centimos - m3) / m3 * 100) : null;
+    c.top_comerciantes = topPorCat.get(c.categoria_id) ?? [];
+    (c.fixa ? fixas : variaveis).push(c);
+  }
+  fixas.sort((a, b) => b.gasto - a.gasto);
+  variaveis.sort((a, b) => b.gasto - a.gasto);
+  const totalReal = centimosToEur(await somaReal(inicioMes, fimMes));
+  const totalPrev = centimosToEur(Math.trunc(gastoPrev));
+
+  return json({
+    ano_mes: anoMes, total_gasto: totalReal, total_gasto_anterior: totalPrev,
+    delta_total_pct: totalPrev > 0 ? Math.round((totalReal - totalPrev) / totalPrev * 100) : null,
+    fixas, variaveis,
+    total_fixas: fixas.reduce((s, c) => s + c.gasto, 0),
+    total_variaveis: variaveis.reduce((s, c) => s + c.gasto, 0),
+  });
 }

@@ -64,9 +64,21 @@ Deno.serve(async (req) => {
       if (seg.length === 1 && m === 'POST') return await tx.criar(await body(req));
       if (seg[1] === 'exportar' && m === 'GET') return await tx.exportar(url);
       if (seg[1] === 'recategorizar-bulk' && m === 'POST') return await acoes.recategorizarBulk(await body(req));
-      if (seg.length === 2 && m === 'GET') return await tx.obter(Number(seg[1]));
-      if (seg.length === 2 && m === 'PUT') return await tx.editar(Number(seg[1]), await body(req));
-      if (seg.length === 2 && m === 'DELETE') return await tx.apagar(Number(seg[1]));
+      if (seg[1] === 'agrupado' && m === 'GET') {
+        const por = url.searchParams.get('por') ?? 'comerciante';
+        const periodo = url.searchParams.get('periodo');
+        const tipo = url.searchParams.get('tipo') ?? 'saida';
+        if (por === 'comerciante') return await agr.porComerciante(periodo, tipo, parseInt(url.searchParams.get('limite') ?? '50'));
+        if (por === 'dia_semana') return await agr.porDiaSemana(periodo, tipo);
+        if (por === 'forma_pagamento') return await agr.porFormaPagamento(periodo, tipo);
+        return erro('Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento');
+      }
+      // Só /<id> numérico (evita colidir com sub-rotas como /agrupado)
+      if (/^\d+$/.test(seg[1] ?? '')) {
+        if (seg.length === 2 && m === 'GET') return await tx.obter(Number(seg[1]));
+        if (seg.length === 2 && m === 'PUT') return await tx.editar(Number(seg[1]), await body(req));
+        if (seg.length === 2 && m === 'DELETE') return await tx.apagar(Number(seg[1]));
+      }
     }
 
     // ── Acções (categorizar, ajuste, ativo) ──
@@ -95,6 +107,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'carteira' && m === 'GET') return await inv.carteira();
       if (seg[1] === 'transacoes' && m === 'GET') return await inv.transacoesInvestimento(url);
       if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
+      if (seg[1] === 'saldo' && m === 'POST') return await acoes.saldoCorretora(await body(req));
     }
 
     // ── Cartões ──
@@ -133,6 +146,7 @@ Deno.serve(async (req) => {
 
     // ── Auditoria / eventos ──
     if (seg[0] === 'eventos' && seg.length === 1 && m === 'GET') return await aud.eventos(url);
+    if (seg[0] === 'eventos' && seg[1] === 'replay' && m === 'POST') return await aud.replay();
     if (seg[0] === 'saldo' && seg.length === 2 && m === 'GET') return await aud.saldoEmDataEndpoint(seg[1], url);
 
     // ── Reconciliação / checklist / regras ──
@@ -146,7 +160,8 @@ Deno.serve(async (req) => {
       return json({ total_em_falta_urgente: 0, total_em_curso: 0, total_gaps_no_meio: 0, lista_accionavel: [] });
     }
     if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
-    if (seg[0] === 'importacoes' && m === 'GET') return await ext.importacoesList();
+    if (seg[0] === 'importacoes' && seg.length === 1 && m === 'GET') return await ext.importacoesList();
+    if (seg[0] === 'importacoes' && seg.length === 2 && m === 'DELETE') return await ext.apagarImportacao(Number(seg[1]));
 
     // ── Coach IA ──
     if (seg[0] === 'coach' && m === 'GET') {
@@ -165,18 +180,13 @@ Deno.serve(async (req) => {
     if (seg[0] === 'subscricoes' && m === 'GET') return await fc.subscricoes();
     if (seg[0] === 'latte-factor' && m === 'GET') return await fc.latteFactor(url);
 
-    // ── Agrupamentos (vistas power-user) ──
-    if (seg[0] === 'transacoes' && seg[1] === 'agrupado' && m === 'GET') {
-      const por = url.searchParams.get('por') ?? 'comerciante';
-      const periodo = url.searchParams.get('periodo');
-      const tipo = url.searchParams.get('tipo') ?? 'saida';
-      if (por === 'comerciante') return await agr.porComerciante(periodo, tipo, parseInt(url.searchParams.get('limite') ?? '50'));
-      if (por === 'dia_semana') return await agr.porDiaSemana(periodo, tipo);
-      if (por === 'forma_pagamento') return await agr.porFormaPagamento(periodo, tipo);
-      return erro('Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento');
-    }
+    // ── Drilldown de categoria ──
     if (seg[0] === 'categoria' && seg[2] === 'drilldown' && m === 'GET') {
       return await agr.categoriaDrilldown(Number(seg[1]), url.searchParams.get('periodo'));
+    }
+    // ── Resumo enriquecido de categorias do mês ──
+    if (seg[0] === 'categorias' && seg[1] === 'resumo-mes' && seg.length === 3 && m === 'GET') {
+      return await fin.resumoMes(seg[2]);
     }
 
     // ── Net Worth ──

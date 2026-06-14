@@ -13,6 +13,11 @@ function estadoSemaforo(pct: number): string {
 interface CatRow { id: number; nome: string; cor: string; icone: string; fixa: boolean }
 
 export async function consumoMes(anoMes: string): Promise<Response> {
+  return json(await dadosConsumoMes(anoMes));
+}
+
+// deno-lint-ignore no-explicit-any
+export async function dadosConsumoMes(anoMes: string): Promise<any> {
   const [a, m] = anoMes.split('-').map(Number);
   const [inicio, fim] = boundsMes(a, m);
   const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
@@ -47,11 +52,11 @@ export async function consumoMes(anoMes: string): Promise<Response> {
   });
   const totalOrc = resultado.reduce((s, r) => s + r.limite_centimos, 0);
   const totalGasto = resultado.reduce((s, r) => s + r.gasto_centimos, 0);
-  return json({
+  return {
     ano_mes: anoMes, categorias: resultado,
     total_orcado: centimosToEur(totalOrc), total_gasto: centimosToEur(totalGasto),
     pct_total: totalOrc > 0 ? Math.round(totalGasto / totalOrc * 1000) / 10 : null,
-  });
+  };
 }
 
 export async function definir(body: Record<string, unknown>): Promise<Response> {
