@@ -122,6 +122,97 @@ export async function gastosCategoria(url: URL): Promise<Response> {
   })));
 }
 
+// GET /dashboard/insights
+export async function insights(): Promise<Response> {
+  const ids = await carregarCatIds();
+  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
+
+  const mesesAnalise: [number, number][] = [];
+  for (let i = 1; i <= 3; i++) {
+    let m = mHoje - i, a = yHoje;
+    while (m <= 0) { m += 12; a -= 1; }
+    mesesAnalise.push([a, m]);
+  }
+
+  // deno-lint-ignore no-explicit-any
+  const ins: any = { taxa_poupanca: null, top_gastos: [], tendencias: [], sugestoes: [] };
+
+  const cats = await sql<{ id: number; nome: string; cor: string; icone: string; tipo: string }[]>`
+    SELECT id, nome, cor, icone, tipo FROM categorias`;
+  const catsMap = new Map(cats.map((c) => [c.id, c]));
+
+  const [ultimoAno, ultimoMes] = mesesAnalise[0];
+  const [ini, fim] = boundsMes(ultimoAno, ultimoMes);
+  const transMes = await sql<(TransRow & { cat_nome?: string })[]>`
+    SELECT valor, categoria_id, conta FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
+  const entradas = transMes.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0) / 100;
+  const saidas = Math.abs(transMes.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0)) / 100;
+
+  if (entradas > 0) {
+    const taxa = Math.round((entradas - saidas) / entradas * 1000) / 10;
+    ins.taxa_poupanca = {
+      percentagem: taxa, entradas: Math.round(entradas * 100) / 100, saidas: Math.round(saidas * 100) / 100,
+      poupanca: Math.round((entradas - saidas) * 100) / 100, mes: `${ultimoAno}-${String(ultimoMes).padStart(2, '0')}`,
+    };
+  }
+
+  const gastosPorCat = new Map<number, { nome: string; cor: string; icone: string; total: number }>();
+  for (const t of transMes) {
+    if (!isSaidaReal(t, ids)) continue;
+    const cat = catsMap.get(t.categoria_id as number);
+    if (!cat || cat.tipo !== 'saida') continue;
+    const cur = gastosPorCat.get(cat.id) ?? { nome: cat.nome, cor: cat.cor, icone: cat.icone, total: 0 };
+    cur.total += Math.abs(t.valor);
+    gastosPorCat.set(cat.id, cur);
+  }
+  ins.top_gastos = [...gastosPorCat.values()].sort((a, b) => b.total - a.total).slice(0, 5)
+    .map((g) => ({ nome: g.nome, cor: g.cor, icone: g.icone, total: Math.round(g.total / 100 * 100) / 100 }));
+
+  const ordenados = [...mesesAnalise].sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+  const [aMin, mMin] = ordenados[0], [aMax, mMax] = ordenados[ordenados.length - 1];
+  const iniTotal = `${aMin}-${String(mMin).padStart(2, '0')}-01`;
+  const fimTotal = mMax === 12 ? `${aMax + 1}-01-01` : `${aMax}-${String(mMax + 1).padStart(2, '0')}-01`;
+  const todas3m = await sql<(TransRow & { data: Date })[]>`
+    SELECT valor, categoria_id, conta, data FROM transacoes WHERE data >= ${iniTotal} AND data < ${fimTotal}`;
+  for (const [ano, mes] of mesesAnalise) {
+    const [im, fm] = boundsMes(ano, mes);
+    const periodo = todas3m.filter((t) => {
+      const d = new Date(t.data).toISOString().slice(0, 10);
+      return d >= im && d < fm;
+    });
+    const totalSaidas = periodo.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
+    ins.tendencias.push({ mes: `${ano}-${String(mes).padStart(2, '0')}`, total_gastos: Math.round(Math.abs(totalSaidas) / 100 * 100) / 100 });
+  }
+  ins.tendencias.reverse();
+
+  const sug = ins.sugestoes;
+  if (ins.taxa_poupanca) {
+    const taxa = ins.taxa_poupanca.percentagem;
+    if (taxa < 0) sug.push({ tipo: 'alerta', titulo: 'Gastas mais do que ganhas', texto: `No último mês gastaste ${Math.abs(Math.round(taxa))}% mais do que recebeste. Revê os gastos não essenciais.` });
+    else if (taxa < 10) sug.push({ tipo: 'aviso', titulo: 'Taxa de poupança baixa', texto: `A tua taxa de poupança é ${Math.round(taxa)}%. O ideal é poupar pelo menos 20% do rendimento.` });
+    else if (taxa >= 20) sug.push({ tipo: 'positivo', titulo: 'Boa taxa de poupança', texto: `Estás a poupar ${Math.round(taxa)}% do rendimento — acima da meta de 20%. Continua assim!` });
+  }
+  if (ins.tendencias.length >= 2) {
+    const t = ins.tendencias;
+    if (t[t.length - 1].total_gastos > t[t.length - 2].total_gastos * 1.15) {
+      const aumento = t[t.length - 2].total_gastos ? (t[t.length - 1].total_gastos - t[t.length - 2].total_gastos) / t[t.length - 2].total_gastos * 100 : 0;
+      sug.push({ tipo: 'aviso', titulo: 'Gastos em aumento', texto: `Os gastos subiram ${Math.round(aumento)}% face ao mês anterior. Verifica se há despesas extraordinárias.` });
+    } else if (t[t.length - 1].total_gastos < t[t.length - 2].total_gastos * 0.85) {
+      sug.push({ tipo: 'positivo', titulo: 'Gastos em queda', texto: 'Os gastos desceram significativamente face ao mês anterior. Bom trabalho!' });
+    }
+  }
+  if (ins.top_gastos.length && saidas > 0) {
+    const maior = ins.top_gastos[0];
+    const pct = Math.round(maior.total / saidas * 100);
+    if (pct > 40) sug.push({ tipo: 'aviso', titulo: `${maior.nome} domina os gastos`, texto: `${maior.nome} representa ${pct}% das despesas. Considera se há margem para reduzir.` });
+  }
+  const [{ semcat }] = await sql<{ semcat: number }[]>`
+    SELECT COUNT(*)::int AS semcat FROM transacoes WHERE categoria_id IS NULL OR categoria_id = 0`;
+  if (semcat > 0) sug.push({ tipo: 'info', titulo: `${semcat} transações sem categoria`, texto: 'Categoriza estas transações para teres uma visão completa dos teus gastos.' });
+
+  return json(ins);
+}
+
 // GET /dashboard/ultimas-transacoes?limite=10
 export async function ultimasTransacoes(url: URL): Promise<Response> {
   const limite = parseInt(url.searchParams.get('limite') ?? '10');

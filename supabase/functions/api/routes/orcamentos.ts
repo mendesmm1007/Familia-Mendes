@@ -1,0 +1,102 @@
+// Orçamentos mensais por categoria — porto de orcamentos.py.
+import { sql } from '../../_shared/db.ts';
+import { json, erro, boundsMes, hojeISO } from '../../_shared/http.ts';
+import { centimosToEur, eurToCentimos } from '../../_shared/money.ts';
+import { emit } from '../../_shared/event_store.ts';
+
+function estadoSemaforo(pct: number): string {
+  if (pct < 70) return 'verde';
+  if (pct <= 100) return 'amarelo';
+  return 'vermelho';
+}
+
+interface CatRow { id: number; nome: string; cor: string; icone: string; fixa: boolean }
+
+export async function consumoMes(anoMes: string): Promise<Response> {
+  const [a, m] = anoMes.split('-').map(Number);
+  const [inicio, fim] = boundsMes(a, m);
+  const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
+  const gastosRows = await sql<{ categoria_id: number | null; soma: number }[]>`
+    SELECT categoria_id, SUM(valor)::int AS soma FROM transacoes
+    WHERE data >= ${inicio} AND data < ${fim} AND valor < 0
+    GROUP BY categoria_id`;
+  const gastos = new Map(gastosRows.map((g) => [g.categoria_id, g.soma]));
+  const orcRows = await sql<{ categoria_id: number; limite_centimos: number }[]>`
+    SELECT categoria_id, limite_centimos FROM orcamentos_categoria WHERE ano_mes = ${anoMes}`;
+  const orcs = new Map(orcRows.map((o) => [o.categoria_id, o.limite_centimos]));
+
+  const resultado = [];
+  for (const c of cats) {
+    const gastoCent = -(gastos.get(c.id) ?? 0);
+    const limiteCent = orcs.get(c.id) ?? 0;
+    if (gastoCent === 0 && limiteCent === 0) continue;
+    const pct = limiteCent > 0 ? Math.round(gastoCent / limiteCent * 1000) / 10 : null;
+    resultado.push({
+      categoria_id: c.id, categoria_nome: c.nome, categoria_cor: c.cor, categoria_icone: c.icone,
+      fixa: Boolean(c.fixa),
+      gasto: centimosToEur(gastoCent), gasto_centimos: gastoCent,
+      limite: centimosToEur(limiteCent), limite_centimos: limiteCent,
+      pct, estado: pct !== null ? estadoSemaforo(pct) : 'sem_orcamento',
+    });
+  }
+  resultado.sort((x, y) => {
+    const sx = x.estado === 'sem_orcamento' ? 1 : 0, sy = y.estado === 'sem_orcamento' ? 1 : 0;
+    if (sx !== sy) return sx - sy;
+    if ((y.pct ?? 0) !== (x.pct ?? 0)) return (y.pct ?? 0) - (x.pct ?? 0);
+    return y.gasto - x.gasto;
+  });
+  const totalOrc = resultado.reduce((s, r) => s + r.limite_centimos, 0);
+  const totalGasto = resultado.reduce((s, r) => s + r.gasto_centimos, 0);
+  return json({
+    ano_mes: anoMes, categorias: resultado,
+    total_orcado: centimosToEur(totalOrc), total_gasto: centimosToEur(totalGasto),
+    pct_total: totalOrc > 0 ? Math.round(totalGasto / totalOrc * 1000) / 10 : null,
+  });
+}
+
+export async function definir(body: Record<string, unknown>): Promise<Response> {
+  const anoMes = body.ano_mes as string;
+  const categoriaId = body.categoria_id;
+  const limite = body.limite;
+  if (!anoMes || !categoriaId || limite === undefined || limite === null) {
+    return erro('ano_mes, categoria_id, limite obrigatórios');
+  }
+  const cent = eurToCentimos(Number(limite));
+  await sql`
+    INSERT INTO orcamentos_categoria (ano_mes, categoria_id, limite_centimos, atualizado_em)
+    VALUES (${anoMes}, ${Number(categoriaId)}, ${cent}, NOW())
+    ON CONFLICT (ano_mes, categoria_id) DO UPDATE SET limite_centimos = EXCLUDED.limite_centimos, atualizado_em = NOW()
+  `;
+  await emit('orcamento_definido', { ano_mes: anoMes, categoria_id: categoriaId, limite_centimos: cent }, 'manual');
+  return json({ ano_mes: anoMes, categoria_id: Number(categoriaId), limite: centimosToEur(cent), limite_centimos: cent });
+}
+
+export async function sugerir(url: URL): Promise<Response> {
+  const anoMes = url.searchParams.get('ano_mes') ?? hojeISO().slice(0, 7);
+  const meses = parseInt(url.searchParams.get('meses') ?? '3');
+  const [ano, mes] = anoMes.split('-').map(Number);
+  const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
+  const sugestoes = [];
+  for (const c of cats) {
+    let soma = 0, n = 0;
+    for (let i = 1; i <= meses; i++) {
+      let m = mes - i, a = ano;
+      while (m <= 0) { m += 12; a -= 1; }
+      const [ini, fim] = boundsMes(a, m);
+      const [{ v }] = await sql<{ v: number }[]>`
+        SELECT COALESCE(SUM(valor), 0)::int AS v FROM transacoes
+        WHERE categoria_id = ${c.id} AND data >= ${ini} AND data < ${fim} AND valor < 0`;
+      soma += -v; n += 1;
+    }
+    const mediaCent = n > 0 ? Math.trunc(soma / n) : 0;
+    if (mediaCent <= 0) continue;
+    const sugerido = Math.trunc((mediaCent + 500) / 1000) * 1000;
+    sugestoes.push({
+      categoria_id: c.id, categoria_nome: c.nome, fixa: Boolean(c.fixa),
+      media_centimos: mediaCent, media: centimosToEur(mediaCent),
+      sugerido: centimosToEur(sugerido), sugerido_centimos: sugerido,
+    });
+  }
+  sugestoes.sort((a, b) => b.media_centimos - a.media_centimos);
+  return json(sugestoes);
+}

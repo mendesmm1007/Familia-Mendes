@@ -8,6 +8,10 @@ import * as nw from './routes/networth_fire.ts';
 import * as fin from './routes/financas.ts';
 import * as fc from './routes/forecast.ts';
 import * as agr from './routes/agrupamentos.ts';
+import * as tx from './routes/transacoes.ts';
+import * as cc from './routes/cartoes.ts';
+import * as orc from './routes/orcamentos.ts';
+import * as aud from './routes/auditoria.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -42,13 +46,42 @@ Deno.serve(async (req) => {
       if (seg.length === 2 && m === 'DELETE') return await cats.apagar(Number(seg[1]));
     }
 
+    // ── Transacções ──
+    if (seg[0] === 'transacoes') {
+      if (seg.length === 1 && m === 'GET') return await tx.listar(url);
+      if (seg.length === 1 && m === 'POST') return await tx.criar(await body(req));
+      if (seg[1] === 'exportar' && m === 'GET') return await tx.exportar(url);
+      if (seg.length === 2 && m === 'GET') return await tx.obter(Number(seg[1]));
+      if (seg.length === 2 && m === 'PUT') return await tx.editar(Number(seg[1]), await body(req));
+      if (seg.length === 2 && m === 'DELETE') return await tx.apagar(Number(seg[1]));
+    }
+
     // ── Dashboard ──
     if (seg[0] === 'dashboard') {
       if (seg[1] === 'kpis' && m === 'GET') return await dash.kpis(url);
       if (seg[1] === 'saldo-mensal' && m === 'GET') return await dash.saldoMensal(url);
       if (seg[1] === 'gastos-categoria' && m === 'GET') return await dash.gastosCategoria(url);
       if (seg[1] === 'ultimas-transacoes' && m === 'GET') return await dash.ultimasTransacoes(url);
+      if (seg[1] === 'insights' && m === 'GET') return await dash.insights();
+      if (seg[1] === 'liquidez' && m === 'GET') return await cc.liquidezReal();
     }
+
+    // ── Cartões ──
+    if (seg[0] === 'cartoes') {
+      if (seg[1] === 'facturas' && m === 'GET') return await cc.facturas();
+      if (seg[1] === 'pendentes' && m === 'GET') return await cc.cartoesEmUso();
+    }
+
+    // ── Orçamentos ──
+    if (seg[0] === 'orcamento') {
+      if (seg[1] === 'sugerir' && m === 'GET') return await orc.sugerir(url);
+      if (seg.length === 1 && m === 'POST') return await orc.definir(await body(req));
+      if (seg.length === 2 && m === 'GET') return await orc.consumoMes(seg[1]);
+    }
+
+    // ── Auditoria / eventos ──
+    if (seg[0] === 'eventos' && seg.length === 1 && m === 'GET') return await aud.eventos(url);
+    if (seg[0] === 'saldo' && seg.length === 2 && m === 'GET') return await aud.saldoEmDataEndpoint(seg[1], url);
 
     // ── Coach IA ──
     if (seg[0] === 'coach' && m === 'GET') {
