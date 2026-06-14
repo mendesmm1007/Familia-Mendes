@@ -261,17 +261,16 @@ function updateChartDefaults(theme) {
   Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
   Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
 }
-// Carregar tema guardado
+// Carregar tema guardado (default: claro)
 (function() {
-  const saved = localStorage.getItem('theme') || 'dark';
+  const saved = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
   updateThemeIcon(saved);
 })();
 
-// Chart.js defaults
-Chart.defaults.color = '#94a3b8';
-Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+// Chart.js defaults (respeitam o tema actual)
 Chart.defaults.font.family = "'DM Sans', sans-serif";
+updateChartDefaults(document.documentElement.getAttribute('data-theme') || 'light');
 
 // Toast system
 function showToast(msg, type='success') {
