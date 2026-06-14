@@ -120,7 +120,8 @@ Deno.serve(async (req) => {
     if (seg[0] === 'narrativa-mes' && m === 'GET') return await narrativaMes(url);
 
     // ── Notícias (não migrado — stubs para as páginas não falharem) ──
-    if (seg[0] === 'noticias' && m === 'GET') return json({ noticias: [], indices: [], aviso: 'Feed de notícias ainda não migrado.' });
+    if (seg[0] === 'noticias' && seg[1] === 'resumo') return json({ resumo: null, aviso: 'Resumo de notícias ainda não migrado.' });
+    if (seg[0] === 'noticias') return json({ noticias: [], indices: [], aviso: 'Feed de notícias ainda não migrado.' });
     if (seg[0] === 'indices' && m === 'GET') return json([]);
 
     // ── Orçamentos ──
@@ -140,7 +141,12 @@ Deno.serve(async (req) => {
       if (seg.length === 2 && m === 'GET') return await ext.reconciliarConta(seg[1]);
     }
     if (seg[0] === 'checklist-importacoes' && m === 'GET') return await ext.checklistImportacoes(url);
+    if (seg[0] === 'checklist' && seg[1] === 'extratos-em-falta' && m === 'GET') {
+      // Detector de extractos em falta ainda não migrado — resposta neutra.
+      return json({ total_em_falta_urgente: 0, total_em_curso: 0, total_gaps_no_meio: 0, lista_accionavel: [] });
+    }
     if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
+    if (seg[0] === 'importacoes' && m === 'GET') return await ext.importacoesList();
 
     // ── Coach IA ──
     if (seg[0] === 'coach' && m === 'GET') {

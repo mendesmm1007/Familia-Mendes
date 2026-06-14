@@ -11,10 +11,13 @@ if (!connString) {
 }
 
 // prepare:false e recomendado com o pooler em modo transaction.
+// max baixo: cada isolate abre poucas ligacoes -> menos pressao no pooler sob rajada
+// (uma pagina dispara 10-17 pedidos em paralelo).
 const _sql = postgres(connString, {
   prepare: false,
-  max: 5,
+  max: 2,
   idle_timeout: 20,
+  connect_timeout: 15,
 });
 
 // Wrapper tipado: o .d.ts do driver nao propaga bem o tipo das linhas, o que

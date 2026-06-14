@@ -162,6 +162,17 @@ export async function checklistImportacoes(url: URL): Promise<Response> {
   return json({ contas: CONTAS_CHECKLIST, meses, importados, ano });
 }
 
+// ── Importações (histórico) ──
+export async function importacoesList(): Promise<Response> {
+  const imps = await sql<{ id: number; nome_ficheiro: string; tipo: string; banco: string | null; num_transacoes: number; importada_em: Date }[]>`
+    SELECT id, nome_ficheiro, tipo, banco, num_transacoes, importada_em FROM importacoes ORDER BY importada_em DESC LIMIT 200`;
+  return json(imps.map((i) => {
+    const d = i.importada_em ? new Date(i.importada_em) : null;
+    const fmt = d ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}` : null;
+    return { id: i.id, nome_ficheiro: i.nome_ficheiro, tipo: i.tipo, banco: i.banco, num_transacoes: i.num_transacoes, importada_em: fmt };
+  }));
+}
+
 // ── Regras de categoria ──
 export async function regrasCategoria(): Promise<Response> {
   const regras = await sql<{ id: number; padrao_norm: string; categoria_id: number; origem: string; confianca: number; vezes_aplicada: number }[]>`
