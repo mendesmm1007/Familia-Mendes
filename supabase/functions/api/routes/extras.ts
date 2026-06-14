@@ -1,0 +1,171 @@
+// Reconciliação, checklist de importações e regras de categoria.
+// Porto de reconciliacao.py, api.py (checklist), RegraCategoria.
+import { sql } from '../../_shared/db.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { centimosToEur } from '../../_shared/money.ts';
+
+async function catId(nome: string): Promise<number | null> {
+  const r = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ${nome} LIMIT 1`;
+  return r[0]?.id ?? null;
+}
+
+// Σ valores de transacoes da conta em (inicioExcl, fimIncl].
+async function somaMovimentos(conta: string, inicioExcl: string | null, fimIncl: string): Promise<number> {
+  if (inicioExcl) {
+    const [{ s }] = await sql<{ s: number }[]>`
+      SELECT COALESCE(SUM(valor), 0)::int AS s FROM transacoes
+      WHERE conta = ${conta} AND data > ${inicioExcl} AND data <= ${fimIncl}`;
+    return s;
+  }
+  const [{ s }] = await sql<{ s: number }[]>`
+    SELECT COALESCE(SUM(valor), 0)::int AS s FROM transacoes WHERE conta = ${conta} AND data <= ${fimIncl}`;
+  return s;
+}
+
+interface SnapRow { data: Date; saldo_centimos: number }
+
+// deno-lint-ignore no-explicit-any
+async function reconciliarTemporal(conta: string): Promise<any> {
+  const snaps = await sql<SnapRow[]>`SELECT data, saldo_centimos FROM snapshots_saldo WHERE conta = ${conta} ORDER BY data`;
+  if (!snaps.length) return { conta, estado: 'sem_snapshots', delta_centimos: 0 };
+  const iso = (d: Date) => new Date(d).toISOString().slice(0, 10);
+  if (snaps.length === 1) {
+    const s = snaps[0];
+    const soma = await somaMovimentos(conta, null, iso(s.data));
+    return { conta, estado: 'unico_snapshot', snapshot_data: iso(s.data), snapshot_saldo: centimosToEur(s.saldo_centimos), soma_movimentos_ate: centimosToEur(soma), delta_centimos: 0, delta: 0 };
+  }
+  const sa = snaps[snaps.length - 2], sn = snaps[snaps.length - 1];
+  const soma = await somaMovimentos(conta, iso(sa.data), iso(sn.data));
+  const esperado = sa.saldo_centimos + soma;
+  const delta = sn.saldo_centimos - esperado;
+  return {
+    conta, estado: Math.abs(delta) <= 1 ? 'ok' : 'gap',
+    snapshot_anterior_data: iso(sa.data), snapshot_anterior_saldo: centimosToEur(sa.saldo_centimos),
+    snapshot_actual_data: iso(sn.data), snapshot_actual_saldo: centimosToEur(sn.saldo_centimos),
+    soma_movimentos: centimosToEur(soma), esperado: centimosToEur(esperado), delta_centimos: delta, delta: centimosToEur(delta),
+  };
+}
+
+// deno-lint-ignore no-explicit-any
+async function reconciliarHistorico(conta: string): Promise<any> {
+  const [sc] = await sql<{ saldo_centimos: number }[]>`SELECT saldo_centimos FROM saldos_conta WHERE conta = ${conta} LIMIT 1`;
+  if (!sc) return { conta, estado: 'sem_conta', delta_centimos: 0 };
+  const [snap] = await sql<SnapRow[]>`SELECT data, saldo_centimos FROM snapshots_saldo WHERE conta = ${conta} ORDER BY data LIMIT 1`;
+  if (!snap) return { conta, estado: 'sem_snapshots', delta_centimos: 0 };
+  const iso = new Date(snap.data).toISOString().slice(0, 10);
+  const soma = await somaMovimentos(conta, iso, hojeISO());
+  const esperado = snap.saldo_centimos + soma;
+  const delta = sc.saldo_centimos - esperado;
+  return {
+    conta, estado: Math.abs(delta) <= 1 ? 'ok' : 'drift',
+    snapshot_inicial_data: iso, snapshot_inicial_saldo: centimosToEur(snap.saldo_centimos),
+    soma_movimentos_desde_entao: centimosToEur(soma), esperado: centimosToEur(esperado),
+    saldo_actual: centimosToEur(sc.saldo_centimos), delta_centimos: delta, delta: centimosToEur(delta),
+  };
+}
+
+// deno-lint-ignore no-explicit-any
+async function reconciliarCruzado(): Promise<any> {
+  const catCred = await catId('Créditos');
+  if (!catCred) return [];
+  const pagamentos = await sql<{ valor: number; factura_cartao_id: number | null }[]>`
+    SELECT valor, factura_cartao_id FROM transacoes WHERE categoria_id = ${catCred} AND valor < 0`;
+  const relevantes = pagamentos.filter((p) => -p.valor >= 100);
+  const somaPag = -relevantes.reduce((s, p) => s + p.valor, 0);
+  const facturas = await sql<{ valor_centimos: number; valor_pago_centimos: number; estado: string }[]>`
+    SELECT valor_centimos, valor_pago_centimos, estado FROM facturas_cartao`;
+  const somaAloc = facturas.reduce((s, f) => s + f.valor_pago_centimos, 0);
+  const somaPagas = facturas.filter((f) => f.estado === 'paga').reduce((s, f) => s + f.valor_centimos, 0);
+  const delta = somaPag - somaAloc;
+  const credito = Math.max(0, delta);
+  const estado = Math.abs(delta) <= 100 ? 'ok' : (delta > 0 ? 'credito_adiantado' : 'gap');
+  return {
+    soma_pagamentos_centimos: somaPag, soma_pagamentos: centimosToEur(somaPag),
+    soma_alocado_a_facturas_centimos: somaAloc, soma_alocado_a_facturas: centimosToEur(somaAloc),
+    soma_facturas_totalmente_pagas: centimosToEur(somaPagas),
+    delta_centimos: delta, delta: centimosToEur(delta), estado,
+    num_pagamentos_por_emparelhar: relevantes.filter((p) => p.factura_cartao_id === null).length,
+    credito_adiantado_centimos: credito, credito_adiantado: centimosToEur(credito),
+  };
+}
+
+export async function reconciliarConta(conta: string): Promise<Response> {
+  return json({ temporal: await reconciliarTemporal(conta), historico: await reconciliarHistorico(conta) });
+}
+
+export async function saudeGlobal(): Promise<Response> {
+  const contas = (await sql<{ conta: string }[]>`SELECT conta FROM saldos_conta`).map((r) => r.conta);
+  // deno-lint-ignore no-explicit-any
+  const problemas: any[] = [];
+  let pior = 'verde';
+  // deno-lint-ignore no-explicit-any
+  const detalhes: Record<string, any> = {};
+  for (const conta of contas) {
+    const det = { temporal: await reconciliarTemporal(conta), historico: await reconciliarHistorico(conta) };
+    detalhes[conta] = det;
+    for (const [eixoNome, eixo] of Object.entries(det)) {
+      if (eixo.estado === 'gap' || eixo.estado === 'drift') {
+        const d = eixo.delta_centimos ?? 0;
+        if (Math.abs(d) > 100) { problemas.push({ conta, eixo: eixoNome, delta: eixo.delta ?? 0, estado: eixo.estado }); pior = 'vermelho'; }
+        else { problemas.push({ conta, eixo: eixoNome, delta: eixo.delta ?? 0, estado: 'menor' }); if (pior === 'verde') pior = 'amarelo'; }
+      }
+    }
+  }
+  const cruzado = await reconciliarCruzado();
+  if (cruzado && !Array.isArray(cruzado)) {
+    if (cruzado.estado === 'gap') {
+      problemas.push({ conta: '(cruzado)', eixo: 'cruzado', delta: cruzado.delta, estado: 'gap' });
+      if (Math.abs(cruzado.delta_centimos) > 100 && pior !== 'vermelho') pior = 'vermelho';
+      else if (pior === 'verde') pior = 'amarelo';
+    } else if (cruzado.estado === 'credito_adiantado') {
+      problemas.push({ conta: '(cruzado)', eixo: 'cruzado', delta: cruzado.delta, estado: 'credito_adiantado', mensagem: `Crédito adiantado: pagaste €${cruzado.credito_adiantado} além das facturas existentes (será absorvido por factura futura).` });
+      if (pior === 'verde') pior = 'amarelo';
+    }
+  }
+  return json({ estado: pior, problemas, detalhes, cruzado });
+}
+
+// ── Checklist de importações ──
+const CONTAS_CHECKLIST = [
+  { key: 'santander', label: 'Santander (conta)' }, { key: 'credito_santander', label: 'Santander (CC)' },
+  { key: 'bankinter', label: 'Bankinter (conta)' }, { key: 'bankinter_cc', label: 'Bankinter (CC)' },
+  { key: 'cetelem', label: 'Cetelem Black' }, { key: 'trade_republic', label: 'Trade Republic' },
+  { key: 'xtb_eur', label: 'XTB (EUR)' }, { key: 'xtb_usd', label: 'XTB (USD)' },
+];
+
+export async function checklistImportacoes(url: URL): Promise<Response> {
+  const ano = parseInt(url.searchParams.get('ano') ?? hojeISO().slice(0, 4));
+  const iniAno = `${ano}-01-01`, fimAno = `${ano + 1}-01-01`;
+  const banco = await sql<{ data: Date; conta: string }[]>`
+    SELECT data, conta FROM transacoes WHERE importada = true AND data >= ${iniAno} AND data < ${fimAno}`;
+  const xtb = await sql<{ data: Date; moeda: string }[]>`
+    SELECT ti.data, a.moeda FROM transacoes_investimento ti JOIN ativos a ON a.id = ti.ativo_id
+    WHERE ti.data >= ${iniAno} AND ti.data < ${fimAno}`;
+  const importados: Record<string, string[]> = {};
+  for (const t of banco) {
+    const d = new Date(t.data);
+    const k = `${ano}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    (importados[k] ??= []);
+    if (!importados[k].includes(t.conta)) importados[k].push(t.conta);
+  }
+  for (const t of xtb) {
+    const d = new Date(t.data);
+    const k = `${ano}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const xk = `xtb_${t.moeda.toLowerCase()}`;
+    (importados[k] ??= []);
+    if (!importados[k].includes(xk)) importados[k].push(xk);
+  }
+  const [yHoje] = hojeISO().split('-').map(Number);
+  const ultimoMes = ano === yHoje ? parseInt(hojeISO().slice(5, 7)) : 12;
+  const meses = [];
+  for (let m = ultimoMes; m >= 1; m--) meses.push(`${ano}-${String(m).padStart(2, '0')}`);
+  return json({ contas: CONTAS_CHECKLIST, meses, importados, ano });
+}
+
+// ── Regras de categoria ──
+export async function regrasCategoria(): Promise<Response> {
+  const regras = await sql<{ id: number; padrao_norm: string; categoria_id: number; origem: string; confianca: number; vezes_aplicada: number }[]>`
+    SELECT id, padrao_norm, categoria_id, origem, confianca, vezes_aplicada FROM regras_categoria
+    ORDER BY vezes_aplicada DESC LIMIT 500`;
+  return json(regras);
+}

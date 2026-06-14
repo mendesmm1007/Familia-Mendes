@@ -14,6 +14,7 @@ import * as orc from './routes/orcamentos.ts';
 import * as aud from './routes/auditoria.ts';
 import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
+import * as ext from './routes/extras.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -94,6 +95,14 @@ Deno.serve(async (req) => {
     // ── Auditoria / eventos ──
     if (seg[0] === 'eventos' && seg.length === 1 && m === 'GET') return await aud.eventos(url);
     if (seg[0] === 'saldo' && seg.length === 2 && m === 'GET') return await aud.saldoEmDataEndpoint(seg[1], url);
+
+    // ── Reconciliação / checklist / regras ──
+    if (seg[0] === 'reconciliacao') {
+      if (seg[1] === 'saude' && m === 'GET') return await ext.saudeGlobal();
+      if (seg.length === 2 && m === 'GET') return await ext.reconciliarConta(seg[1]);
+    }
+    if (seg[0] === 'checklist-importacoes' && m === 'GET') return await ext.checklistImportacoes(url);
+    if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
 
     // ── Coach IA ──
     if (seg[0] === 'coach' && m === 'GET') {
