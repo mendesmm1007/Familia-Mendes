@@ -264,6 +264,28 @@ ENTIDADES_MB = {
 }
 
 
+def _e_pagamento_cartao(descricao):
+    """True se o descritivo é um pagamento da conta à ordem para liquidar
+    um cartão de crédito do próprio utilizador.
+
+    Fonte de verdade única: o mesmo MAPEAMENTO_DESCRITIVO_CARTAO usado pelo
+    pairing. Necessário porque a entidade MB do Cetelem (20839) colide com
+    'Subscrições' em ENTIDADES_MB; sem isto, um pagamento Cetelem novo (sem
+    regra aprendida) seria contado como despesa e ficava fora do pairing.
+    """
+    try:
+        from app.services.cartoes import (
+            MAPEAMENTO_DESCRITIVO_CARTAO,
+            DESCRITIVOS_NAO_SAO_PAGAMENTO_CARTAO,
+        )
+    except Exception:
+        return False
+    desc = (descricao or '').upper()
+    if any(padrao in desc for padrao in DESCRITIVOS_NAO_SAO_PAGAMENTO_CARTAO):
+        return False
+    return any(chave.upper() in desc for chave in MAPEAMENTO_DESCRITIVO_CARTAO)
+
+
 def _auto_categorizar(descricao, categorias_db, valor=None):
     """Tenta categorizar automaticamente uma transação pela descrição.
     Retorna o categoria_id ou None.
@@ -312,6 +334,12 @@ def _auto_categorizar(descricao, categorias_db, valor=None):
     desc_limpo = desc_norm.strip()
     if desc_limpo in CATEGORIAS_EXATAS:
         return safe_find(CATEGORIAS_EXATAS[desc_limpo])
+
+    # 0.5 Pagamento de cartão de crédito do próprio utilizador → Créditos.
+    # Prioritário sobre a resolução de entidade MB (a entidade do Cetelem
+    # colide com 'Subscrições'). Mantém os 3 cartões garantidos pela lógica.
+    if _e_pagamento_cartao(descricao):
+        return safe_find('Créditos')
 
     # 1. Verificar entidades MB (PAG SERVICOS *5551 ENTIDADE-REF)
     pag_match = re.search(r'pag servicos.*?(\d{5})-', desc_norm)
