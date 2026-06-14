@@ -186,24 +186,6 @@
   </div>
 </div>
 
-<!-- Fila de Importações (Email) -->
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-header">
-    <span class="card-title">Fila de Importações (Email)</span>
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:12px;color:var(--text-4);" id="gmailEstado">A verificar ligação…</span>
-      <button class="btn btn-secondary btn-sm" id="btnGmail" onclick="ligarGmail()" style="display:none;">
-        <i data-lucide="mail" style="width:13px;height:13px;"></i> Ligar Gmail
-      </button>
-    </div>
-  </div>
-  <div id="pendentesList">
-    <div class="empty-state" style="padding:24px;">
-      <div class="empty-title">A carregar…</div>
-    </div>
-  </div>
-</div>
-
 <!-- Histórico de importações -->
 <div class="card">
   <div class="card-header">
@@ -526,105 +508,6 @@ function loadHistorico() {
 // Reload histórico after banco import too
 const _origImportarBanco = importarBanco;
 
-// ── Fila de Importações (Email) ──
-const CONTAS_OPCOES = [
-  ['santander','Santander (conta à ordem)'],
-  ['credito_santander','Santander (cartão crédito)'],
-  ['bankinter','Bankinter (conta à ordem)'],
-  ['bankinter_cc','Bankinter (cartão crédito)'],
-  ['cetelem','Cetelem Black'],
-  ['trade_republic','Trade Republic'],
-];
-let pendentesCache = {};
-
-function loadGmailEstado() {
-  fetch('/api/gmail/estado').then(r=>r.json()).then(d => {
-    const est = document.getElementById('gmailEstado');
-    const btn = document.getElementById('btnGmail');
-    if (d.ligado) {
-      est.textContent = 'Ligado: ' + (d.email || '—');
-      btn.style.display = 'inline-flex';
-      btn.innerHTML = '<i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Reconectar';
-    } else {
-      est.textContent = 'Gmail não ligado';
-      btn.style.display = 'inline-flex';
-    }
-    lucide.createIcons();
-  }).catch(() => { document.getElementById('gmailEstado').textContent = ''; });
-}
-
-function ligarGmail() {
-  fetch('/api/gmail/oauth/iniciar').then(r=>r.json()).then(d => {
-    if (d.url) window.location = d.url;
-    else showToast(d.erro || 'Não foi possível iniciar a ligação.', 'error');
-  }).catch(() => showToast('Erro ao iniciar ligação Gmail.', 'error'));
-}
-
-function loadPendentes() {
-  fetch('/api/importacoes-pendentes').then(r=>r.json()).then(rows => {
-    const el = document.getElementById('pendentesList');
-    if (!Array.isArray(rows) || !rows.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:24px;"><div class="empty-icon"><i data-lucide="inbox" style="width:24px;height:24px;"></i></div><div class="empty-title">Sem extractos por rever</div><div class="empty-sub">Os extractos detectados no email aparecem aqui.</div></div>';
-      lucide.createIcons();
-      return;
-    }
-    pendentesCache = {};
-    el.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;">' + rows.map(p => {
-      pendentesCache[p.id] = p;
-      const txs = (p.payload_json && p.payload_json.transacoes) || [];
-      const isErro = p.estado === 'erro';
-      const contaSel = '<select class="form-control" id="contaPend'+p.id+'" style="width:auto;padding:4px 8px;font-size:12px;">' +
-        CONTAS_OPCOES.map(([v,t]) => '<option value="'+v+'"'+(v===p.conta_sugerida?' selected':'')+'>'+t+'</option>').join('') + '</select>';
-      const linhasTabela = txs.map(l => {
-        const cls = l.valor >= 0 ? 'val-pos' : 'val-neg';
-        return '<tr><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);">'+esc(l.descricao)+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td></tr>';
-      }).join('');
-      return '<div style="padding:12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:1px solid var(--border);">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<div style="min-width:0;">' +
-            '<div style="font-size:13px;font-weight:600;color:var(--text-1);">'+esc(p.nome_ficheiro)+'</div>' +
-            '<div style="font-size:11px;color:var(--text-4);">'+esc(p.remetente||'')+(p.assunto?' · '+esc(p.assunto):'')+'</div>' +
-          '</div>' +
-          '<div style="display:flex;gap:6px;align-items:center;">' +
-            (isErro ? '' : contaSel) +
-            (isErro ? '' : '<button class="btn btn-primary btn-sm" onclick="confirmarPendente('+p.id+')"><i data-lucide="check" style="width:13px;height:13px;"></i> Confirmar</button>') +
-            '<button class="btn btn-secondary btn-sm" onclick="rejeitarPendente('+p.id+')"><i data-lucide="x" style="width:13px;height:13px;"></i> '+(isErro?'Descartar':'Rejeitar')+'</button>' +
-          '</div>' +
-        '</div>' +
-        (isErro
-          ? '<div style="font-size:12px;color:var(--danger);">Erro: '+esc(p.erro_msg||'')+'</div>'
-          : '<div style="font-size:12px;color:var(--text-3);margin-bottom:6px;">'+txs.length+' transações'+(p.banco_inferido?' · banco: '+esc(p.banco_inferido):'')+'</div>' +
-            '<div class="table-wrap" style="max-height:240px;overflow-y:auto;"><table><thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right;">Valor</th></tr></thead><tbody>'+linhasTabela+'</tbody></table></div>') +
-      '</div>';
-    }).join('') + '</div>';
-    lucide.createIcons();
-  }).catch(() => {});
-}
-
-function confirmarPendente(id) {
-  const p = pendentesCache[id];
-  if (!p) return;
-  const conta = document.getElementById('contaPend'+id).value;
-  const linhas = (p.payload_json && p.payload_json.transacoes) || [];
-  fetch('/api/importacoes-pendentes/'+id+'/confirmar', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({conta:conta, linhas:linhas})
-  }).then(r=>r.json()).then(data => {
-    if (data.erro) { showToast(data.erro, 'error'); return; }
-    showToast((data.importadas||0) + ' transações importadas!');
-    loadPendentes();
-    loadHistorico();
-  }).catch(() => showToast('Erro ao confirmar.', 'error'));
-}
-
-function rejeitarPendente(id) {
-  fetch('/api/importacoes-pendentes/'+id+'/rejeitar', {method:'POST'})
-    .then(r=>r.json()).then(() => { showToast('Removido da fila.'); loadPendentes(); })
-    .catch(() => showToast('Erro ao rejeitar.', 'error'));
-}
-
-loadGmailEstado();
-loadPendentes();
 loadHistorico();
 lucide.createIcons();
 </script>

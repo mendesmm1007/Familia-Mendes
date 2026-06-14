@@ -475,8 +475,13 @@ document.addEventListener('keydown', function(e) {
 // Patrimônio Total
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',manual:'Manual'};
 
-fetch('/api/dashboard/patrimonio').then(r=>r.json()).then(data => {
-  const liquido = data.patrimonio_liquido != null ? data.patrimonio_liquido : data.patrimonio_total;
+Promise.all([
+  fetch('/api/dashboard/patrimonio').then(r=>r.json()),
+  fetch('/api/patrimonio/bens').then(r=>r.json()).catch(()=>({total:0,total_ativos:0,total_passivos:0})),
+]).then(([data, bensResp]) => {
+  const bensNet = bensResp.total || 0;
+  const autoLiquido = data.patrimonio_liquido != null ? data.patrimonio_liquido : data.patrimonio_total;
+  const liquido = autoLiquido + bensNet;
   document.getElementById('patrimonioValor').textContent = fmtEurVal(liquido);
 
   const parts = [];
@@ -491,6 +496,12 @@ fetch('/api/dashboard/patrimonio').then(r=>r.json()).then(data => {
   }
   if (data.passivos_cc != null && data.passivos_cc > 0) {
     parts.push({label:'Dívida cartões', valor: -data.passivos_cc, cor:'#f43f5e', icon:'credit-card', isPositive:false});
+  }
+  if ((bensResp.total_ativos||0) > 0) {
+    parts.push({label:'Bens próprios', valor: bensResp.total_ativos, cor:'#34d399', icon:'home', isPositive:true});
+  }
+  if ((bensResp.total_passivos||0) > 0) {
+    parts.push({label:'Crédito / empréstimos', valor: -bensResp.total_passivos, cor:'#f43f5e', icon:'landmark', isPositive:false});
   }
 
   const bd = document.getElementById('patrimonioBreakdown');
@@ -785,7 +796,11 @@ function loadPatrimonioChart(meses, btn) {
     btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
     btn.classList.add('active');
   }
-  fetch('/api/dashboard/patrimonio-mensal?meses='+meses).then(r=>r.json()).then(data => {
+  Promise.all([
+    fetch('/api/dashboard/patrimonio-mensal?meses='+meses).then(r=>r.json()),
+    fetch('/api/patrimonio/bens').then(r=>r.json()).catch(()=>({total:0})),
+  ]).then(([data, bensResp]) => {
+    const bensNet = bensResp.total || 0;
     const ctx = document.getElementById('patrimonioChart').getContext('2d');
     const gradTotal = ctx.createLinearGradient(0,0,0,200);
     gradTotal.addColorStop(0,'rgba(251,191,36,0.25)');
@@ -795,7 +810,7 @@ function loadPatrimonioChart(meses, btn) {
     const datasets = [
       {
         label:'Património Líquido',
-        data: data.map(d=>d.patrimonio),
+        data: data.map(d=>d.patrimonio + bensNet),
         borderColor:'#fbbf24', borderWidth:2.5,
         pointBackgroundColor:'#fbbf24', pointRadius:4, pointHoverRadius:6,
         fill:true, backgroundColor:gradTotal, tension:0.4,
