@@ -12,6 +12,8 @@ import * as tx from './routes/transacoes.ts';
 import * as cc from './routes/cartoes.ts';
 import * as orc from './routes/orcamentos.ts';
 import * as aud from './routes/auditoria.ts';
+import * as inv from './routes/investimentos.ts';
+import * as pat from './routes/patrimonio.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -64,6 +66,16 @@ Deno.serve(async (req) => {
       if (seg[1] === 'ultimas-transacoes' && m === 'GET') return await dash.ultimasTransacoes(url);
       if (seg[1] === 'insights' && m === 'GET') return await dash.insights();
       if (seg[1] === 'liquidez' && m === 'GET') return await cc.liquidezReal();
+      if (seg[1] === 'patrimonio' && m === 'GET') return await pat.patrimonio();
+      if (seg[1] === 'patrimonio-mensal' && m === 'GET') return await pat.patrimonioMensal(url);
+    }
+
+    // ── Investimentos ──
+    if (seg[0] === 'ativos' && seg.length === 1 && m === 'GET') return await inv.ativos();
+    if (seg[0] === 'investimentos') {
+      if (seg[1] === 'carteira' && m === 'GET') return await inv.carteira();
+      if (seg[1] === 'transacoes' && m === 'GET') return await inv.transacoesInvestimento(url);
+      if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
     }
 
     // ── Cartões ──

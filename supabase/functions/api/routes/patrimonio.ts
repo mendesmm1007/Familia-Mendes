@@ -1,0 +1,148 @@
+// Património — porto de api.py (dashboard/patrimonio + patrimonio-mensal).
+import { sql } from '../../_shared/db.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { centimosToEur } from '../../_shared/money.ts';
+import { carregarCatIds } from '../../_shared/regras.ts';
+import { obterPrecos, obterTaxaCambio } from '../../_shared/market_data.ts';
+
+interface ContaRow { conta: string; saldo_centimos: number; tipo: string; descritivo: string | null; data_extrato: Date | null }
+interface Ativo { id: number; ticker: string; moeda: string; yahoo_ticker: string | null }
+interface TI { ativo_id: number; data: Date; tipo: string; quantidade: number; preco_unitario: number }
+
+const CONTAS_NOMES: Record<string, string> = {
+  santander: 'Santander à ordem', credito_santander: 'Cartão Santander', bankinter: 'Bankinter à ordem',
+  bankinter_cc: 'Cartão Bankinter', cetelem: 'Cartão Cetelem', trade_republic: 'Trade Republic',
+};
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+async function valorCarteira(): Promise<number> {
+  try {
+    const ativos = await sql<Ativo[]>`SELECT id, ticker, moeda, yahoo_ticker FROM ativos WHERE ativo = true`;
+    if (!ativos.length) return 0;
+    const todasTi = await sql<TI[]>`SELECT ativo_id, data, tipo, quantidade, preco_unitario FROM transacoes_investimento ORDER BY data`;
+    const [precos, eurusd] = await Promise.all([obterPrecos(ativos.map((a) => ({ ticker: a.ticker, yahoo_ticker: a.yahoo_ticker }))), obterTaxaCambio()]);
+    let valor = 0;
+    for (const a of ativos) {
+      let qty = 0;
+      for (const t of todasTi.filter((x) => x.ativo_id === a.id)) {
+        if (t.tipo === 'compra') qty += t.quantidade;
+        else if (t.tipo === 'venda') qty -= t.quantidade;
+      }
+      if (qty <= 0.0001) continue;
+      let v = qty * (precos[a.ticker]?.preco ?? 0);
+      if (a.moeda === 'USD' && eurusd > 0) v = v / eurusd;
+      valor += v;
+    }
+    return valor;
+  } catch (_) {
+    return 0;
+  }
+}
+
+export async function patrimonio(): Promise<Response> {
+  // deno-lint-ignore no-explicit-any
+  const contasAsset: Record<string, any> = {};
+  // deno-lint-ignore no-explicit-any
+  const contasCredit: Record<string, any> = {};
+  let activosC = 0, passivosC = 0, saldoFavorCredit = 0;
+
+  for (const s of await sql<ContaRow[]>`SELECT * FROM saldos_conta`) {
+    const info = {
+      saldo: centimosToEur(s.saldo_centimos), saldo_centimos: s.saldo_centimos,
+      nome: s.descritivo ?? CONTAS_NOMES[s.conta] ?? s.conta, tipo: s.tipo,
+      data: s.data_extrato ? new Date(s.data_extrato).toISOString().slice(0, 10) : null,
+    };
+    if (s.tipo === 'credit') {
+      contasCredit[s.conta] = info;
+      if (s.saldo_centimos < 0) passivosC += -s.saldo_centimos; else saldoFavorCredit += s.saldo_centimos;
+    } else { contasAsset[s.conta] = info; activosC += s.saldo_centimos; }
+  }
+
+  const activosLiquidos = centimosToEur(activosC + saldoFavorCredit);
+  const passivosCc = centimosToEur(passivosC);
+
+  const valorCart = r2(await valorCarteira());
+
+  let saldoCorretoras = 0;
+  let eurusd = 1.0;
+  try { eurusd = await obterTaxaCambio(); } catch (_) { eurusd = 1.0; }
+  for (const s of await sql<{ moeda: string; saldo: number }[]>`SELECT moeda, saldo FROM saldos_corretora`) {
+    if (s.moeda === 'EUR') saldoCorretoras += s.saldo;
+    else if (s.moeda === 'USD' && eurusd > 0) saldoCorretoras += s.saldo / eurusd;
+  }
+  saldoCorretoras = r2(saldoCorretoras);
+
+  const activosTotais = r2(activosLiquidos + valorCart + saldoCorretoras);
+  const patrimonioV = r2(activosTotais - passivosCc);
+  const detalhe = { ...contasAsset, ...contasCredit };
+
+  return json({
+    patrimonio_total: patrimonioV, patrimonio_liquido: patrimonioV,
+    activos_liquidos: activosLiquidos, passivos_cc: passivosCc, activos_totais: activosTotais,
+    contas_bancarias: { total: r2(activosLiquidos - passivosCc), activos: activosLiquidos, passivos: passivosCc, detalhe, asset: contasAsset, credit: contasCredit },
+    investimentos: { valor_carteira: valorCart, lucro: 0 },
+    saldo_corretoras: saldoCorretoras,
+  });
+}
+
+const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+export async function patrimonioMensal(url: URL): Promise<Response> {
+  const meses = parseInt(url.searchParams.get('meses') ?? '12');
+  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
+  const ids = await carregarCatIds();
+
+  const saldos = await sql<ContaRow[]>`SELECT conta, saldo_centimos, tipo FROM saldos_conta`;
+  const saldosActuais = new Map(saldos.map((s) => [s.conta, s.saldo_centimos]));
+  const saldoTipo = new Map(saldos.map((s) => [s.conta, s.tipo]));
+
+  const todasTrans = await sql<{ conta: string; valor: number; data: Date; categoria_id: number | null }[]>`
+    SELECT conta, valor, data, categoria_id FROM transacoes WHERE categoria_id IS DISTINCT FROM ${ids.transferenciasInternas}`;
+  const transPorConta = new Map<string, { valor: number; data: string }[]>();
+  for (const t of todasTrans) {
+    const arr = transPorConta.get(t.conta) ?? [];
+    arr.push({ valor: t.valor, data: new Date(t.data).toISOString().slice(0, 10) });
+    transPorConta.set(t.conta, arr);
+  }
+
+  const todasTi = await sql<TI[]>`SELECT ativo_id, data, tipo, quantidade, preco_unitario FROM transacoes_investimento ORDER BY data`;
+  const saldoCorrActual = (await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`).reduce((s, x) => s + x.saldo, 0);
+
+  const resultado = [];
+  for (let i = meses - 1; i >= 0; i--) {
+    let m = mHoje - i, a = yHoje;
+    while (m <= 0) { m += 12; a -= 1; }
+    const fimMes = m < 12 ? `${a}-${String(m + 1).padStart(2, '0')}-01` : `${a + 1}-01-01`;
+
+    let activos = 0, passivos = 0;
+    for (const [conta, saldoActual] of saldosActuais) {
+      const posteriores = (transPorConta.get(conta) ?? []).filter((t) => t.data >= fimMes).reduce((s, t) => s + t.valor, 0);
+      const saldoMes = saldoActual - posteriores;
+      if (saldoTipo.get(conta) === 'credit') { if (saldoMes < 0) passivos += -saldoMes; else activos += saldoMes; }
+      else activos += saldoMes;
+    }
+    for (const [conta, lst] of transPorConta) {
+      if (saldosActuais.has(conta)) continue;
+      activos += lst.filter((t) => t.data < fimMes).reduce((s, t) => s + t.valor, 0);
+    }
+    const saldoContasEur = centimosToEur(activos - passivos);
+
+    const custos = new Map<number, number>(), qtds = new Map<number, number>();
+    for (const t of todasTi) {
+      if (new Date(t.data).toISOString().slice(0, 10) >= fimMes) continue;
+      const aid = t.ativo_id;
+      custos.set(aid, custos.get(aid) ?? 0); qtds.set(aid, qtds.get(aid) ?? 0);
+      if (t.tipo === 'compra') { custos.set(aid, custos.get(aid)! + t.quantidade * t.preco_unitario); qtds.set(aid, qtds.get(aid)! + t.quantidade); }
+      else if (t.tipo === 'venda') { if (qtds.get(aid)! > 0) custos.set(aid, custos.get(aid)! - t.quantidade * (custos.get(aid)! / qtds.get(aid)!)); qtds.set(aid, qtds.get(aid)! - t.quantidade); }
+    }
+    const valorInvest = [...custos.values()].filter((c) => c > 0).reduce((s, c) => s + c, 0);
+
+    resultado.push({
+      mes: MESES_PT[m - 1], mes_ano: `${a}-${String(m).padStart(2, '0')}`,
+      patrimonio: r2(saldoContasEur + valorInvest + saldoCorrActual),
+      contas: r2(saldoContasEur), activos_liquidos: centimosToEur(activos), passivos_cc: centimosToEur(passivos),
+      investimentos: r2(valorInvest), corretoras: r2(saldoCorrActual),
+    });
+  }
+  return json(resultado);
+}
