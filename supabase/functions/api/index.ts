@@ -15,6 +15,7 @@ import * as aud from './routes/auditoria.ts';
 import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
 import * as ext from './routes/extras.ts';
+import * as acoes from './routes/acoes.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -54,10 +55,19 @@ Deno.serve(async (req) => {
       if (seg.length === 1 && m === 'GET') return await tx.listar(url);
       if (seg.length === 1 && m === 'POST') return await tx.criar(await body(req));
       if (seg[1] === 'exportar' && m === 'GET') return await tx.exportar(url);
+      if (seg[1] === 'recategorizar-bulk' && m === 'POST') return await acoes.recategorizarBulk(await body(req));
       if (seg.length === 2 && m === 'GET') return await tx.obter(Number(seg[1]));
       if (seg.length === 2 && m === 'PUT') return await tx.editar(Number(seg[1]), await body(req));
       if (seg.length === 2 && m === 'DELETE') return await tx.apagar(Number(seg[1]));
     }
+
+    // ── Acções (categorizar, ajuste, ativo) ──
+    if (seg[0] === 'categorizar') {
+      if (seg[1] === 'auto' && m === 'POST') return await acoes.categorizarAuto(await body(req));
+      if (seg[1] === 'regra' && m === 'POST') return await acoes.categorizarRegra(await body(req));
+    }
+    if (seg[0] === 'reconciliacao' && seg[1] === 'ajuste' && m === 'POST') return await acoes.reconciliacaoAjuste(await body(req));
+    if (seg[0] === 'ativos' && seg.length === 2 && m === 'PUT') return await acoes.editarAtivo(Number(seg[1]), await body(req));
 
     // ── Dashboard ──
     if (seg[0] === 'dashboard') {

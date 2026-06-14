@@ -3,6 +3,8 @@
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { normalizarDescritivo } from '../../_shared/texto.ts';
+export { normalizarDescritivo };
 
 // ── helpers de data (UTC, strings YYYY-MM-DD) ──
 function diasNoMes(ano: number, mes: number): number {
@@ -16,17 +18,6 @@ function addDias(iso: string, n: number): string {
 }
 function diffDias(aIso: string, bIso: string): number {
   return Math.round((dt(aIso) - dt(bIso)) / 86400000);
-}
-
-// Porto de categorizador_ia.normalizar_descritivo
-export function normalizarDescritivo(s: string | null): string {
-  if (!s) return '';
-  let r = s.toLowerCase().trim();
-  r = r.replace(/[/\\.\-_,;:]+/g, ' ');
-  r = r.replace(/\b\d{1,2}\s+\d{1,2}(\s+\d{2,4})?\b/g, '');
-  r = r.replace(/\b\d{1,3}\b/g, '');
-  r = r.replace(/\s+/g, ' ').trim();
-  return r;
 }
 
 async function catId(nome: string): Promise<number | null> {

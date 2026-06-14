@@ -1,0 +1,138 @@
+// Categorização IA — porto de categorizador_ia.py (camadas: cache local + Claude).
+// Nota: a camada keyword curada (parsers._auto_categorizar) fica para depois;
+// descritivos não-cacheados vão directos à Claude (resultado correcto, +custo).
+import { sql } from './db.ts';
+import { emit } from './event_store.ts';
+import { normalizarDescritivo } from './texto.ts';
+
+const MODEL = 'claude-haiku-4-5-20251001';
+const BATCH_SIZE = 25;
+
+interface CatRow { id: number; nome: string; tipo: string }
+
+export async function aprenderRegra(descritivo: string, categoriaId: number, origem = 'manual', confianca = 100): Promise<{ padrao_norm: string; categoria_id: number; origem: string } | null> {
+  const norm = normalizarDescritivo(descritivo);
+  if (!norm || !categoriaId) return null;
+  await sql`
+    INSERT INTO regras_categoria (padrao_norm, categoria_id, origem, confianca, vezes_aplicada, criada_em, atualizada_em)
+    VALUES (${norm}, ${categoriaId}, ${origem}, ${confianca}, 0, NOW(), NOW())
+    ON CONFLICT (padrao_norm) DO UPDATE SET
+      categoria_id = ${categoriaId}, origem = ${origem},
+      confianca = GREATEST(regras_categoria.confianca, ${confianca}), atualizada_em = NOW()
+  `;
+  return { padrao_norm: norm, categoria_id: categoriaId, origem };
+}
+
+async function categorizarViaRegras(descritivo: string): Promise<number | null> {
+  const norm = normalizarDescritivo(descritivo);
+  if (!norm) return null;
+  const [r] = await sql<{ categoria_id: number }[]>`SELECT categoria_id FROM regras_categoria WHERE padrao_norm = ${norm} LIMIT 1`;
+  if (r) {
+    await sql`UPDATE regras_categoria SET vezes_aplicada = vezes_aplicada + 1, atualizada_em = NOW() WHERE padrao_norm = ${norm}`;
+    return r.categoria_id;
+  }
+  return null;
+}
+
+function buildSystem(cats: CatRow[]): string {
+  const linhas = [...cats].sort((a, b) => (a.tipo + a.nome).localeCompare(b.tipo + b.nome))
+    .map((c) => `  ${c.id}. ${c.nome} (${c.tipo})`).join('\n');
+  return `És um classificador de transações bancárias portuguesas. Recebes descritivos de extractos e atribuis cada um a UMA das categorias abaixo.
+
+Categorias disponíveis (id. nome (tipo)):
+${linhas}
+
+REGRAS:
+- Pagamentos a cartões de crédito do próprio utilizador (Pag.Cta.Cart, deb. mensal) -> "Créditos"
+- Transferências entre contas próprias -> "Transferências Internas"
+- Cashback ou devoluções -> "Reembolsos"
+- Salário, ordenado, vencimento -> "Salário"
+- Se incerto com confiança <40, usa "Outros"
+- Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
+}
+
+async function categorizarBatchClaude(descritivos: string[], cats: CatRow[]): Promise<Record<string, { categoria_id: number; confianca: number }>> {
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey || !descritivos.length) return {};
+  const arr = descritivos.map((d, i) => `  ${i + 1}. "${d}"`).join('\n');
+  const user = `Classifica os seguintes ${descritivos.length} descritivos:\n\n${arr}\n\nDevolve JSON: {"resultados":[{"i":1,"categoria_id":<int>,"confianca":<int 0-100>}]}`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 2000,
+        system: [{ type: 'text', text: buildSystem(cats), cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: user }],
+      }),
+    });
+    if (!resp.ok) return {};
+    const data = await resp.json();
+    let raw = (data.content?.[0]?.text ?? '').trim();
+    raw = raw.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+    const parsed = JSON.parse(raw);
+    const validos = new Set(cats.map((c) => c.id));
+    const out: Record<string, { categoria_id: number; confianca: number }> = {};
+    for (const e of parsed.resultados ?? []) {
+      const idx = (e.i ?? 0) - 1;
+      if (idx >= 0 && idx < descritivos.length && validos.has(e.categoria_id)) {
+        out[descritivos[idx]] = { categoria_id: e.categoria_id, confianca: e.confianca ?? 50 };
+      }
+    }
+    return out;
+  } catch (_) {
+    return {};
+  }
+}
+
+// deno-lint-ignore no-explicit-any
+export async function categorizarTransacoesPendentes(limite = 1000): Promise<any> {
+  const cats = await sql<CatRow[]>`SELECT id, nome, tipo FROM categorias`;
+  const catOutros = cats.find((c) => c.nome === 'Outros' && c.tipo === 'saida')?.id ?? null;
+  // catOutros pode ser null: nesse caso `categoria_id = NULL` nunca dá match, equivale a só IS NULL.
+  const pendentes = await sql<{ id: number; descricao: string }[]>`
+    SELECT id, descricao FROM transacoes
+    WHERE categoria_id IS NULL OR categoria_id = ${catOutros}
+    LIMIT ${limite}`;
+  // deno-lint-ignore no-explicit-any
+  const rel: any = { total_pendentes: pendentes.length, por_regra_local: 0, por_keyword: 0, por_claude: 0, sem_classificacao: 0, descritivos_unicos: 0, batches_claude: 0, custo_usd_total: 0 };
+  if (!pendentes.length) return rel;
+
+  // Camada 1: cache de regras
+  const paraClaude: { id: number; descricao: string }[] = [];
+  for (const t of pendentes) {
+    const catId = await categorizarViaRegras(t.descricao);
+    if (catId) { await sql`UPDATE transacoes SET categoria_id = ${catId} WHERE id = ${t.id}`; rel.por_regra_local += 1; }
+    else paraClaude.push(t);
+  }
+
+  // Camada 3: Claude por descritivo único
+  const unicos = new Map<string, { original: string; ids: number[] }>();
+  for (const t of paraClaude) {
+    const norm = normalizarDescritivo(t.descricao);
+    if (!norm) continue;
+    const u = unicos.get(norm) ?? { original: t.descricao, ids: [] };
+    u.ids.push(t.id); unicos.set(norm, u);
+  }
+  rel.descritivos_unicos = unicos.size;
+
+  const lista = [...unicos.values()];
+  for (let i = 0; i < lista.length; i += BATCH_SIZE) {
+    const batch = lista.slice(i, i + BATCH_SIZE);
+    const resultados = await categorizarBatchClaude(batch.map((b) => b.original), cats);
+    rel.batches_claude += 1;
+    for (const [desc, info] of Object.entries(resultados)) {
+      await aprenderRegra(desc, info.categoria_id, 'claude', info.confianca);
+      const norm = normalizarDescritivo(desc);
+      const u = unicos.get(norm);
+      if (u) { await sql`UPDATE transacoes SET categoria_id = ${info.categoria_id} WHERE id = ANY(${u.ids})`; rel.por_claude += u.ids.length; }
+    }
+  }
+  rel.sem_classificacao = paraClaude.length - rel.por_claude;
+
+  const aplicadas = rel.por_regra_local + rel.por_claude;
+  if (aplicadas > 0) {
+    await emit('categorizacao_aplicada', { total: aplicadas, por_regra_local: rel.por_regra_local, por_claude: rel.por_claude, descritivos_novos: unicos.size }, 'sistema');
+  }
+  return rel;
+}
