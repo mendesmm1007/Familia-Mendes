@@ -6,16 +6,17 @@ import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
 
 interface BemRow { id: number; nome: string; grupo: string; categoria: string; valor_centimos: number }
 
-const CATEGORIAS = ['imovel', 'veiculo', 'poupanca', 'divida', 'outro'];
+const CATEGORIAS = ['imovel', 'veiculo', 'poupanca', 'credito_habitacao', 'emprestimo', 'divida', 'outro'];
+const CATEGORIAS_PASSIVO = new Set(['credito_habitacao', 'emprestimo', 'divida']);
 
 function dict(b: BemRow) {
   return { id: b.id, nome: b.nome, grupo: b.grupo, categoria: b.categoria, valor: centimosToEur(b.valor_centimos), valor_centimos: b.valor_centimos };
 }
 
-// Dívida -> passivo; restantes -> ativo (a menos que 'grupo' venha explícito).
+// Categorias de passivo -> passivo; restantes -> ativo (a menos que 'grupo' venha explícito).
 function grupoDe(categoria: string, grupo?: unknown): string {
   if (grupo === 'ativo' || grupo === 'passivo') return grupo;
-  return categoria === 'divida' ? 'passivo' : 'ativo';
+  return CATEGORIAS_PASSIVO.has(categoria) ? 'passivo' : 'ativo';
 }
 
 export async function listarBens(): Promise<Response> {

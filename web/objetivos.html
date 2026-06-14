@@ -154,17 +154,23 @@
 
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <select class="form-control" id="bemCategoria" style="width:auto;padding:6px 24px 6px 8px;">
-        <option value="imovel">🏠 Imóvel</option>
-        <option value="veiculo">🚗 Veículo</option>
-        <option value="poupanca">🏦 Poupança</option>
-        <option value="divida">💳 Dívida</option>
-        <option value="outro">📦 Outro</option>
+        <optgroup label="Ativos">
+          <option value="imovel">🏠 Imóvel</option>
+          <option value="veiculo">🚗 Veículo</option>
+          <option value="poupanca">🏦 Poupança</option>
+          <option value="outro">📦 Outro</option>
+        </optgroup>
+        <optgroup label="Passivos (descontam)">
+          <option value="credito_habitacao">🏚️ Crédito habitação</option>
+          <option value="emprestimo">💶 Empréstimo</option>
+          <option value="divida">💳 Outra dívida</option>
+        </optgroup>
       </select>
       <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
       <input type="number" class="form-control" id="bemValor" placeholder="€" step="0.01" style="width:90px;">
       <button class="btn btn-primary btn-sm" onclick="addBem()">Adicionar</button>
     </div>
-    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Dívida conta como passivo; o resto como ativo.</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">No crédito habitação/empréstimo, mete o valor que ainda falta pagar — desconta do património.</div>
   </div>
 </div>
 
@@ -360,7 +366,7 @@ document.addEventListener('keydown', function(e) {
 let networthChart = null;
 let fireChart = null;
 let BENS_NET = 0;        // Σ bens (ativo − passivo) em EUR
-const ICONES_BEM = { imovel:'🏠', veiculo:'🚗', poupanca:'🏦', divida:'💳', outro:'📦' };
+const ICONES_BEM = { imovel:'🏠', veiculo:'🚗', poupanca:'🏦', outro:'📦', credito_habitacao:'🏚️', emprestimo:'💶', divida:'💳' };
 
 // ── Património: combina automático (app) + bens ──
 function loadPatrimonio() {
