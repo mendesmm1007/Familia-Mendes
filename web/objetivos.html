@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Net Worth & FIRE · Família Mendes</title>
+  <title>Património & FIRE · Família Mendes</title>
   <link rel="stylesheet" href="/static/css/main.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -38,7 +38,7 @@
         <i data-lucide="wallet" class="nav-icon"></i> Finanças
       </a>
       <a href="/objetivos" class="nav-item active">
-        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+        <i data-lucide="landmark" class="nav-icon"></i> Património & FIRE
       </a>
 
       <span class="nav-section-label">Investimentos</span>
@@ -89,7 +89,7 @@
         <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
           <i data-lucide="menu" style="width:18px;height:18px;"></i>
         </button>
-        <h1 class="page-title">Net Worth & FIRE</h1>
+        <h1 class="page-title">Património & FIRE</h1>
       </div>
       <div class="topbar-right">
         <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
@@ -108,30 +108,12 @@
     <div class="page-body">
       
 
-<!-- Coach Financeiro IA -->
-<div class="card" style="margin-bottom:14px;border-left:3px solid #6366f1;background:linear-gradient(135deg,var(--bg-card),rgba(99,102,241,0.04));" id="coachCard">
-  <div class="card-header">
-    <span class="card-title" style="display:flex;align-items:center;gap:8px;">
-      <i data-lucide="sparkles" style="width:15px;height:15px;color:#6366f1;"></i>
-      Coach Financeiro IA
-      <span id="coachFonte" style="font-size:10px;font-weight:400;color:var(--text-4);"></span>
-    </span>
-    <button class="btn btn-ghost btn-sm" id="coachRefreshBtn" onclick="loadCoach()" title="Reanalisar">
-      <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
-    </button>
-  </div>
-  <div id="coachContent" style="padding:4px 20px 16px;">
-    <p style="color:var(--text-4);font-size:12px;">A analisar o teu mês...</p>
-  </div>
-</div>
-
 <!-- Net Worth — hero -->
 <div class="card" style="padding:18px 22px;margin-bottom:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
     <div style="display:flex;align-items:center;gap:10px;">
       <i data-lucide="scale" style="width:18px;height:18px;color:#6366f1;"></i>
-      <span style="font-weight:700;font-size:15px;">Net Worth</span>
-      <select class="form-control" id="mesSelect" onchange="loadMes()" style="width:auto;padding:6px 28px 6px 10px;font-weight:700;"></select>
+      <span style="font-weight:700;font-size:15px;">Património Líquido</span>
     </div>
     <div style="display:flex;gap:22px;flex-wrap:wrap;">
       <div>
@@ -143,40 +125,46 @@
         <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:#f43f5e;" id="nwPassivos">—</div>
       </div>
       <div>
-        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Património Líquido</div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Total</div>
         <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-1);" id="nwTotal">—</div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Net Worth — evolução + editor -->
+<!-- Net Worth — evolução + listas -->
 <div class="grid-main" style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:14px;">
   <div class="card" style="padding:18px 20px;">
-    <div class="card-title" style="margin-bottom:10px;">Evolução</div>
-    <div style="height:240px;"><canvas id="networthChart"></canvas></div>
+    <div class="card-title" style="margin-bottom:10px;">Evolução do património</div>
+    <div style="height:300px;"><canvas id="networthChart"></canvas></div>
   </div>
 
   <div class="card" style="padding:18px 20px;">
-    <div class="card-title" style="margin-bottom:10px;">Rubricas do mês <span id="mesLabel" style="color:var(--text-4);font-weight:400;"></span></div>
-
-    <div style="font-size:11px;color:#10b981;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Ativos</div>
-    <div id="listaAtivos" style="margin-bottom:14px;"></div>
-
-    <div style="font-size:11px;color:#f43f5e;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Passivos</div>
-    <div id="listaPassivos" style="margin-bottom:14px;"></div>
-
-    <div style="border-top:1px solid var(--border);padding-top:12px;">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-        <select class="form-control" id="addGrupo" style="width:auto;padding:6px 24px 6px 8px;">
-          <option value="ativo">Ativo</option>
-          <option value="passivo">Passivo</option>
-        </select>
-        <input type="text" class="form-control" id="addRubrica" placeholder="Rubrica (ex: Conta Santander)" style="flex:1;min-width:130px;">
-        <input type="number" class="form-control" id="addValor" placeholder="€" step="0.01" style="width:90px;">
-        <button class="btn btn-primary btn-sm" onclick="addRubrica()">Adicionar</button>
-      </div>
+    <!-- Da app (automático) -->
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-4);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
+      <i data-lucide="zap" style="width:12px;height:12px;color:#6366f1;"></i> Da app (automático)
     </div>
+    <div id="listaAuto" style="margin-bottom:16px;"></div>
+
+    <!-- Os teus bens -->
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-4);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;border-top:1px solid var(--border);padding-top:12px;">
+      <i data-lucide="home" style="width:12px;height:12px;color:#10b981;"></i> Os teus bens
+    </div>
+    <div id="listaBens" style="margin-bottom:12px;"></div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <select class="form-control" id="bemCategoria" style="width:auto;padding:6px 24px 6px 8px;">
+        <option value="imovel">🏠 Imóvel</option>
+        <option value="veiculo">🚗 Veículo</option>
+        <option value="poupanca">🏦 Poupança</option>
+        <option value="divida">💳 Dívida</option>
+        <option value="outro">📦 Outro</option>
+      </select>
+      <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
+      <input type="number" class="form-control" id="bemValor" placeholder="€" step="0.01" style="width:90px;">
+      <button class="btn btn-primary btn-sm" onclick="addBem()">Adicionar</button>
+    </div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Dívida conta como passivo; o resto como ativo.</div>
   </div>
 </div>
 
@@ -369,110 +357,125 @@ document.addEventListener('keydown', function(e) {
 
 
 <script>
-let MES_ACTUAL = null;
 let networthChart = null;
 let fireChart = null;
+let BENS_NET = 0;        // Σ bens (ativo − passivo) em EUR
+const ICONES_BEM = { imovel:'🏠', veiculo:'🚗', poupanca:'🏦', divida:'💳', outro:'📦' };
 
-function ym(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+// ── Património: combina automático (app) + bens ──
+function loadPatrimonio() {
+  Promise.all([
+    fetch('/api/dashboard/patrimonio').then(r=>r.json()),
+    fetch('/api/patrimonio/bens').then(r=>r.json()),
+  ]).then(([pat, bensResp]) => {
+    // Auto (da app)
+    const autoAtivos = [], autoPassivos = [];
+    const cb = pat.contas_bancarias || {};
+    Object.values(cb.asset || {}).forEach(c => autoAtivos.push({nome:c.nome, valor:c.saldo}));
+    if ((pat.investimentos||{}).valor_carteira > 0) autoAtivos.push({nome:'Carteira de investimentos', valor:pat.investimentos.valor_carteira});
+    if (pat.saldo_corretoras > 0) autoAtivos.push({nome:'Saldo corretora', valor:pat.saldo_corretoras});
+    Object.values(cb.credit || {}).forEach(c => {
+      if (c.saldo < 0) autoPassivos.push({nome:c.nome, valor:-c.saldo});
+      else if (c.saldo > 0) autoAtivos.push({nome:c.nome, valor:c.saldo});
+    });
+    const autoAtivosTot = (pat.activos_liquidos||0) + ((pat.investimentos||{}).valor_carteira||0) + (pat.saldo_corretoras||0);
+    const autoPassivosTot = pat.passivos_cc || 0;
 
-// ── Coach ──
-function loadCoach() {
-  const el = document.getElementById('coachContent');
-  const btn = document.getElementById('coachRefreshBtn');
-  const fonte = document.getElementById('coachFonte');
-  if (btn) btn.disabled = true;
-  el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">A cruzar métricas com IA...</p>';
-  fetch('/api/coach').then(r=>r.json()).then(data => {
-    el.innerHTML = '<p style="font-size:13px;line-height:1.75;color:var(--text-2);">' + esc(data.texto || '') + '</p>';
-    if (fonte) fonte.textContent = data.fonte === 'ia' ? '· IA' : '· análise automática';
-    if (btn) btn.disabled = false;
-  }).catch(()=>{ el.innerHTML='<p style="color:var(--text-4);font-size:12px;">Não foi possível gerar análise.</p>'; if(btn)btn.disabled=false; });
-}
+    // Bens
+    const bens = bensResp.bens || [];
+    const bensAtivos = bensResp.total_ativos || 0;
+    const bensPassivos = bensResp.total_passivos || 0;
+    BENS_NET = (bensResp.total || 0);
 
-// ── Selector de meses ──
-function preencherMeses(serie) {
-  const sel = document.getElementById('mesSelect');
-  const hoje = new Date();
-  const set = new Set();
-  for (let i=0;i<12;i++){ const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1); set.add(ym(d)); }
-  (serie||[]).forEach(s => set.add(s.mes));
-  const meses = Array.from(set).sort().reverse();
-  if (!MES_ACTUAL) MES_ACTUAL = ym(hoje);
-  sel.innerHTML = meses.map(m => `<option value="${m}" ${m===MES_ACTUAL?'selected':''}>${m}</option>`).join('');
-}
+    // Hero
+    const ativos = autoAtivosTot + bensAtivos;
+    const passivos = autoPassivosTot + bensPassivos;
+    document.getElementById('nwAtivos').textContent = fmtEurVal(ativos);
+    document.getElementById('nwPassivos').textContent = fmtEurVal(passivos);
+    document.getElementById('nwTotal').textContent = fmtEurVal(ativos - passivos);
 
-// ── Net Worth ──
-function loadNetworth() {
-  fetch('/api/networth/serie').then(r=>r.json()).then(serie => {
-    preencherMeses(serie);
-    desenharNetworthChart(serie);
-    loadMes();
+    renderAuto(autoAtivos, autoPassivos);
+    renderBens(bens);
+    loadEvolucao();
   });
 }
 
-function desenharNetworthChart(serie) {
-  const ctx = document.getElementById('networthChart');
-  const labels = serie.map(s=>s.mes);
-  if (networthChart) networthChart.destroy();
-  networthChart = new Chart(ctx, {
-    type:'line',
-    data:{ labels, datasets:[
-      {label:'Ativos', data:serie.map(s=>s.ativos), borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.08)', tension:0.3, fill:true},
-      {label:'Passivos', data:serie.map(s=>s.passivos), borderColor:'#f43f5e', backgroundColor:'transparent', tension:0.3},
-      {label:'Net Worth', data:serie.map(s=>s.total), borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.10)', borderWidth:2, tension:0.3, fill:true},
-    ]},
-    options:{ responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
-      scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }
-  });
+function linhaItem(nome, valor, cor, extraHtml) {
+  return `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;">
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%;">${esc(nome)}</span>
+    <span style="display:flex;align-items:center;gap:8px;"><strong style="color:${cor};">${fmtEurVal(valor)}</strong>${extraHtml||''}</span>
+  </div>`;
 }
 
-function loadMes() {
-  MES_ACTUAL = document.getElementById('mesSelect').value;
-  document.getElementById('mesLabel').textContent = MES_ACTUAL;
-  fetch('/api/networth/' + MES_ACTUAL).then(r=>r.json()).then(d => {
-    document.getElementById('nwAtivos').textContent = fmtEurVal(d.ativos);
-    document.getElementById('nwPassivos').textContent = fmtEurVal(d.passivos);
-    document.getElementById('nwTotal').textContent = fmtEurVal(d.total);
-    renderLista('listaAtivos', d.ativos_lista, '#10b981');
-    renderLista('listaPassivos', d.passivos_lista, '#f43f5e');
-  });
+function renderAuto(ativos, passivos) {
+  const el = document.getElementById('listaAuto');
+  let html = '';
+  ativos.forEach(a => html += linhaItem(a.nome, a.valor, '#10b981', ''));
+  passivos.forEach(p => html += linhaItem(p.nome, -p.valor, '#f43f5e', ''));
+  if (!html) html = '<div style="font-size:12px;color:var(--text-4);padding:4px 0;">Sem dados da app.</div>';
+  el.innerHTML = html;
 }
 
-function renderLista(elId, lista, cor) {
-  const el = document.getElementById(elId);
-  if (!lista || !lista.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text-4);padding:4px 0;">Sem rubricas.</div>'; return; }
-  el.innerHTML = lista.map(r =>
-    `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;">
-      <span>${esc(r.rubrica)}</span>
-      <span style="display:flex;align-items:center;gap:8px;">
-        <strong style="color:${cor};">${fmtEurVal(r.valor)}</strong>
-        <button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="apagarRubrica('${encodeURIComponent(r.rubrica)}')" title="Apagar">
-          <i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>
-      </span>
-    </div>`).join('');
+function renderBens(bens) {
+  const el = document.getElementById('listaBens');
+  if (!bens.length) { el.innerHTML = '<div style="font-size:12px;color:var(--text-4);padding:4px 0;">Ainda não adicionaste bens (imóveis, carros, mota...).</div>'; return; }
+  el.innerHTML = bens.map(b => {
+    const cor = b.grupo === 'passivo' ? '#f43f5e' : '#10b981';
+    const val = b.grupo === 'passivo' ? -b.valor : b.valor;
+    const acoes = `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="editarBem(${b.id}, ${b.valor})" title="Editar valor"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>`
+      + `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="apagarBem(${b.id})" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>`;
+    return linhaItem((ICONES_BEM[b.categoria]||'📦') + ' ' + b.nome, val, cor, acoes);
+  }).join('');
   lucide.createIcons();
 }
 
-function addRubrica() {
-  const grupo = document.getElementById('addGrupo').value;
-  const rubrica = document.getElementById('addRubrica').value.trim();
-  const valor = parseFloat(document.getElementById('addValor').value);
-  if (!rubrica || isNaN(valor)) { showToast('Indica rubrica e valor.', 'warning'); return; }
-  fetch('/api/networth', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({mes:MES_ACTUAL, grupo, rubrica, valor})
+function addBem() {
+  const categoria = document.getElementById('bemCategoria').value;
+  const nome = document.getElementById('bemNome').value.trim();
+  const valor = parseFloat(document.getElementById('bemValor').value);
+  if (!nome || isNaN(valor)) { showToast('Indica nome e valor.', 'warning'); return; }
+  fetch('/api/patrimonio/bens', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({nome, categoria, valor})
   }).then(r=>r.json()).then(d => {
     if (d.erro) { showToast(d.erro, 'error'); return; }
-    document.getElementById('addRubrica').value=''; document.getElementById('addValor').value='';
-    showToast('Rubrica guardada.');
-    loadNetworth();
+    document.getElementById('bemNome').value=''; document.getElementById('bemValor').value='';
+    showToast('Bem adicionado.');
+    loadPatrimonio();
   });
 }
 
-function apagarRubrica(rubricaEnc) {
-  if (!confirm('Apagar esta rubrica?')) return;
-  fetch('/api/networth/' + MES_ACTUAL + '/' + rubricaEnc, {method:'DELETE'})
-    .then(r=>r.json()).then(()=>{ showToast('Rubrica apagada.'); loadNetworth(); });
+function editarBem(id, valorActual) {
+  const novo = prompt('Novo valor (€):', valorActual);
+  if (novo === null) return;
+  const v = parseFloat(novo);
+  if (isNaN(v)) { showToast('Valor inválido.', 'warning'); return; }
+  fetch('/api/patrimonio/bens/' + id, {method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({valor:v})}).then(r=>r.json()).then(()=>{ showToast('Valor actualizado.'); loadPatrimonio(); });
+}
+
+function apagarBem(id) {
+  if (!confirm('Apagar este bem?')) return;
+  fetch('/api/patrimonio/bens/' + id, {method:'DELETE'}).then(r=>r.json()).then(()=>{ showToast('Bem apagado.'); loadPatrimonio(); });
+}
+
+// ── Evolução (histórico app + bens constantes) ──
+function loadEvolucao() {
+  fetch('/api/dashboard/patrimonio-mensal?meses=12').then(r=>r.json()).then(serie => {
+    const labels = serie.map(s => s.mes_ano);
+    const ativos = serie.map(s => (s.activos_liquidos||0) + (s.investimentos||0) + (s.corretoras||0));
+    const total = serie.map((s,i) => ativos[i] - (s.passivos_cc||0) + BENS_NET);
+    const ctx = document.getElementById('networthChart');
+    if (networthChart) networthChart.destroy();
+    networthChart = new Chart(ctx, {
+      type:'line',
+      data:{ labels, datasets:[
+        {label:'Património Líquido', data:total, borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.12)', borderWidth:2, tension:0.3, fill:true, pointRadius:2},
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+        scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }
+    });
+  });
 }
 
 // ── Fundo de Emergência ──
@@ -484,7 +487,6 @@ function loadFE() {
     renderFE();
   });
 }
-
 function renderFE() {
   fetch('/api/fundo-emergencia').then(r=>r.json()).then(f => {
     document.getElementById('feResumo').textContent =
@@ -493,7 +495,6 @@ function renderFE() {
     document.getElementById('feBar').style.width = Math.min(f.progresso_pct,100) + '%';
   });
 }
-
 function guardarFE() {
   const payload = {
     meses: parseFloat(document.getElementById('feMeses').value) || 6,
@@ -517,7 +518,6 @@ function loadFireParams() {
     loadFireProjecao();
   });
 }
-
 function guardarFire() {
   const payload = {
     ano_actual: new Date().getFullYear(),
@@ -533,7 +533,6 @@ function guardarFire() {
   fetch('/api/objetivos/fire', {method:'PUT', headers:{'Content-Type':'application/json'},
     body: JSON.stringify(payload)}).then(r=>r.json()).then(()=>{ showToast('Parâmetros guardados.'); loadFireProjecao(); });
 }
-
 function loadFireProjecao() {
   fetch('/api/fire').then(r=>r.json()).then(d => {
     document.getElementById('fireNumber').textContent = fmtEurVal(d.fire_number);
@@ -547,56 +546,42 @@ function loadFireProjecao() {
     desenharFireChart(d);
     const tb = document.getElementById('fireTabela');
     tb.innerHTML = d.rows.map(r =>
-      `<tr>
-        <td style="padding:6px 10px;">${r.ano}</td>
-        <td style="padding:6px 10px;text-align:right;">${r.idade}</td>
-        <td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.inicio)}</td>
-        <td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.contrib)}</td>
-        <td style="padding:6px 10px;text-align:right;color:#10b981;">${fmtEurVal(r.crescimento)}</td>
-        <td style="padding:6px 10px;text-align:right;font-weight:600;">${fmtEurVal(r.fim)}</td>
-        <td style="padding:6px 10px;text-align:right;">${(r.fi_ratio*100).toFixed(0)}%</td>
-      </tr>`).join('');
+      `<tr><td style="padding:6px 10px;">${r.ano}</td><td style="padding:6px 10px;text-align:right;">${r.idade}</td>
+        <td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.inicio)}</td><td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.contrib)}</td>
+        <td style="padding:6px 10px;text-align:right;color:#10b981;">${fmtEurVal(r.crescimento)}</td><td style="padding:6px 10px;text-align:right;font-weight:600;">${fmtEurVal(r.fim)}</td>
+        <td style="padding:6px 10px;text-align:right;">${(r.fi_ratio*100).toFixed(0)}%</td></tr>`).join('');
   });
 }
-
 function desenharFireChart(d) {
   const ctx = document.getElementById('fireChart');
   const labels = d.rows.map(r=>r.ano);
-  const fireLine = labels.map(()=>d.fire_number);
   if (fireChart) fireChart.destroy();
   fireChart = new Chart(ctx, {
     type:'line',
     data:{ labels, datasets:[
       {label:'Património projectado', data:d.rows.map(r=>r.fim), borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.12)', tension:0.25, fill:true, pointRadius:0},
-      {label:'FIRE Number', data:fireLine, borderColor:'#f59e0b', borderDash:[6,4], borderWidth:1.5, pointRadius:0},
+      {label:'FIRE Number', data:labels.map(()=>d.fire_number), borderColor:'#f59e0b', borderDash:[6,4], borderWidth:1.5, pointRadius:0},
     ]},
-    options:{ responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
-      scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }
   });
 }
-
 function correrMonteCarlo() {
   document.getElementById('mcP50').textContent = '...';
-  fetch('/api/fire/monte-carlo', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({n:1000, sigma:0.16, horizonte:40})
-  }).then(r=>r.json()).then(d => {
-    document.getElementById('mcP50').textContent = fmtEurVal(d.p50);
-    document.getElementById('mcRange').textContent = `P10 ${fmtEurVal(d.p10)} · P90 ${fmtEurVal(d.p90)}`;
-  });
+  fetch('/api/fire/monte-carlo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({n:1000, sigma:0.16, horizonte:40})})
+    .then(r=>r.json()).then(d => {
+      document.getElementById('mcP50').textContent = fmtEurVal(d.p50);
+      document.getElementById('mcRange').textContent = `P10 ${fmtEurVal(d.p10)} · P90 ${fmtEurVal(d.p90)}`;
+    });
 }
-
 function toggleTabela() {
-  const w = document.getElementById('fireTabelaWrap');
-  const b = document.getElementById('btnTabela');
+  const w = document.getElementById('fireTabelaWrap'), b = document.getElementById('btnTabela');
   const aberto = w.style.display !== 'none';
   w.style.display = aberto ? 'none' : 'block';
   b.textContent = aberto ? 'Ver tabela ano a ano' : 'Esconder tabela';
 }
 
 // ── Init ──
-loadCoach();
-loadNetworth();
+loadPatrimonio();
 loadFE();
 loadFireParams();
 </script>

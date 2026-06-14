@@ -1,0 +1,66 @@
+// Bens próprios (imóveis, veículos, poupanças, dívidas) — itens permanentes
+// que a app não conhece e que somam ao património líquido.
+import { sql } from '../../_shared/db.ts';
+import { json, erro } from '../../_shared/http.ts';
+import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
+
+interface BemRow { id: number; nome: string; grupo: string; categoria: string; valor_centimos: number }
+
+const CATEGORIAS = ['imovel', 'veiculo', 'poupanca', 'divida', 'outro'];
+
+function dict(b: BemRow) {
+  return { id: b.id, nome: b.nome, grupo: b.grupo, categoria: b.categoria, valor: centimosToEur(b.valor_centimos), valor_centimos: b.valor_centimos };
+}
+
+// Dívida -> passivo; restantes -> ativo (a menos que 'grupo' venha explícito).
+function grupoDe(categoria: string, grupo?: unknown): string {
+  if (grupo === 'ativo' || grupo === 'passivo') return grupo;
+  return categoria === 'divida' ? 'passivo' : 'ativo';
+}
+
+export async function listarBens(): Promise<Response> {
+  const bens = await sql<BemRow[]>`SELECT id, nome, grupo, categoria, valor_centimos FROM bens ORDER BY grupo, valor_centimos DESC`;
+  const ativos = bens.filter((b) => b.grupo === 'ativo').reduce((s, b) => s + b.valor_centimos, 0);
+  const passivos = bens.filter((b) => b.grupo === 'passivo').reduce((s, b) => s + b.valor_centimos, 0);
+  return json({
+    bens: bens.map(dict),
+    total_ativos: centimosToEur(ativos),
+    total_passivos: centimosToEur(passivos),
+    total: centimosToEur(ativos - passivos),
+  });
+}
+
+export async function criarBem(body: Record<string, unknown>): Promise<Response> {
+  const nome = String(body.nome ?? '').trim();
+  const categoria = String(body.categoria ?? 'outro');
+  if (!nome) return erro('Nome obrigatório.');
+  if (!CATEGORIAS.includes(categoria)) return erro('Categoria inválida.');
+  if (body.valor === undefined || body.valor === null) return erro('Valor obrigatório.');
+  const grupo = grupoDe(categoria, body.grupo);
+  const vc = eurToCentimos(Number(body.valor));
+  const [b] = await sql<BemRow[]>`
+    INSERT INTO bens (nome, grupo, categoria, valor_centimos, atualizado_em)
+    VALUES (${nome}, ${grupo}, ${categoria}, ${vc}, NOW())
+    RETURNING id, nome, grupo, categoria, valor_centimos`;
+  return json(dict(b), 201);
+}
+
+export async function editarBem(id: number, body: Record<string, unknown>): Promise<Response> {
+  const [b] = await sql<BemRow[]>`SELECT id, nome, grupo, categoria, valor_centimos FROM bens WHERE id = ${id}`;
+  if (!b) return erro('Bem não encontrado.', 404);
+  const nome = 'nome' in body ? String(body.nome).trim() : b.nome;
+  const categoria = 'categoria' in body ? String(body.categoria) : b.categoria;
+  if (!CATEGORIAS.includes(categoria)) return erro('Categoria inválida.');
+  const grupo = 'grupo' in body || 'categoria' in body ? grupoDe(categoria, body.grupo) : b.grupo;
+  const vc = 'valor' in body ? eurToCentimos(Number(body.valor)) : b.valor_centimos;
+  const [upd] = await sql<BemRow[]>`
+    UPDATE bens SET nome = ${nome}, grupo = ${grupo}, categoria = ${categoria}, valor_centimos = ${vc}, atualizado_em = NOW()
+    WHERE id = ${id} RETURNING id, nome, grupo, categoria, valor_centimos`;
+  return json(dict(upd));
+}
+
+export async function apagarBem(id: number): Promise<Response> {
+  const res = await sql`DELETE FROM bens WHERE id = ${id}`;
+  if (res.count === 0) return erro('Bem não encontrado.', 404);
+  return json({ ok: true });
+}

@@ -456,3 +456,28 @@ class Objetivo(db.Model):
             'chave': self.chave,
             'payload': json.loads(self.payload_json),
         }
+
+
+class Bem(db.Model):
+    """Património próprio que a app não conhece (imóveis, veículos, poupanças
+    externas, dívidas). Itens permanentes — somam ao net worth no valor actual.
+    """
+    __tablename__ = 'bens'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(120), nullable=False)
+    grupo = db.Column(db.String(10), nullable=False)       # 'ativo' | 'passivo'
+    categoria = db.Column(db.String(20), nullable=False)   # imovel|veiculo|poupanca|divida|outro
+    valor_centimos = db.Column(db.Integer, nullable=False, default=0)
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        from .services.money import centimos_to_eur
+        return {
+            'id': self.id,
+            'nome': self.nome,
+            'grupo': self.grupo,
+            'categoria': self.categoria,
+            'valor': centimos_to_eur(self.valor_centimos),
+            'valor_centimos': self.valor_centimos,
+        }

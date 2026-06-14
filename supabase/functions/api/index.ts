@@ -15,6 +15,7 @@ import * as orc from './routes/orcamentos.ts';
 import * as aud from './routes/auditoria.ts';
 import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
+import * as bens from './routes/bens.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
@@ -99,6 +100,14 @@ Deno.serve(async (req) => {
       if (seg[1] === 'liquidez' && m === 'GET') return await cc.liquidezReal();
       if (seg[1] === 'patrimonio' && m === 'GET') return await pat.patrimonio();
       if (seg[1] === 'patrimonio-mensal' && m === 'GET') return await pat.patrimonioMensal(url);
+    }
+
+    // ── Património: bens próprios (imóveis, veículos, etc.) ──
+    if (seg[0] === 'patrimonio' && seg[1] === 'bens') {
+      if (seg.length === 2 && m === 'GET') return await bens.listarBens();
+      if (seg.length === 2 && m === 'POST') return await bens.criarBem(await body(req));
+      if (seg.length === 3 && /^\d+$/.test(seg[2]) && m === 'PUT') return await bens.editarBem(Number(seg[2]), await body(req));
+      if (seg.length === 3 && /^\d+$/.test(seg[2]) && m === 'DELETE') return await bens.apagarBem(Number(seg[2]));
     }
 
     // ── Investimentos ──
