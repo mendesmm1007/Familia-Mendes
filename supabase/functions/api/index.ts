@@ -2,6 +2,7 @@
 // Router por (metodo, path). Cada lote de endpoints vive em ./routes/*.
 import { preflight } from '../_shared/cors.ts';
 import { json, erro } from '../_shared/http.ts';
+import { verificarAuth } from '../_shared/auth.ts';
 import * as cats from './routes/categorias.ts';
 import * as dash from './routes/dashboard.ts';
 import * as nw from './routes/networth_fire.ts';
@@ -40,6 +41,9 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const seg = segmentos(url);
   const m = req.method;
+
+  // Gate de autenticação: exige sessão de utilizador Supabase válida.
+  if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
 
   try {
     // ── Categorias ──

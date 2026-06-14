@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="/app-config.js"></script>
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; background:var(--bg, #0b0f1a); }
+    .login-card { width:100%; max-width:360px; padding:32px 28px; background:var(--bg-card, #141a2a); border:1px solid var(--border, rgba(255,255,255,0.08)); border-radius:16px; }
+    .login-logo { display:flex; align-items:center; gap:10px; margin-bottom:22px; }
+    .login-logo .ico { width:38px; height:38px; border-radius:10px; background:#6366f1; display:flex; align-items:center; justify-content:center; font-size:20px; color:#fff; }
+    .login-logo b { font-size:16px; color:var(--text-1,#e8edf7); } .login-logo span { display:block; font-size:11px; color:var(--text-4,#64748b); }
+    label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-4,#64748b); margin:14px 0 5px; }
+    input { width:100%; box-sizing:border-box; padding:11px 12px; border-radius:9px; border:1px solid var(--border,rgba(255,255,255,0.1)); background:var(--bg,#0b0f1a); color:var(--text-1,#e8edf7); font-size:14px; }
+    button { width:100%; margin-top:20px; padding:12px; border:none; border-radius:9px; background:#6366f1; color:#fff; font-size:14px; font-weight:700; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:default; }
+    .erro { margin-top:14px; font-size:12px; color:#f43f5e; min-height:16px; }
+  </style>
+</head>
+<body>
+  <form class="login-card" id="loginForm" data-theme="dark">
+    <div class="login-logo">
+      <div class="ico">€</div>
+      <div><b>Família Mendes</b><span>Gestão Financeira</span></div>
+    </div>
+    <label for="email">Email</label>
+    <input type="email" id="email" autocomplete="username" required>
+    <label for="password">Palavra-passe</label>
+    <input type="password" id="password" autocomplete="current-password" required>
+    <button type="submit" id="btn">Entrar</button>
+    <div class="erro" id="erro"></div>
+  </form>
+  <script>
+    document.documentElement.setAttribute('data-theme', 'dark');
+    // Se já tem sessão, vai directo ao dashboard.
+    if (localStorage.getItem('fm_token')) location.replace('/');
+
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btn'), erro = document.getElementById('erro');
+      btn.disabled = true; erro.textContent = '';
+      fetch(window.SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: window.SUPABASE_ANON, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: document.getElementById('email').value.trim(), password: document.getElementById('password').value })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.access_token) {
+          localStorage.setItem('fm_token', d.access_token);
+          if (d.refresh_token) localStorage.setItem('fm_refresh', d.refresh_token);
+          location.replace('/');
+        } else {
+          erro.textContent = d.error_description || d.msg || 'Email ou palavra-passe incorrectos.';
+          btn.disabled = false;
+        }
+      }).catch(function () { erro.textContent = 'Erro de ligação. Tenta de novo.'; btn.disabled = false; });
+    });
+  </script>
+</body>
+</html>
