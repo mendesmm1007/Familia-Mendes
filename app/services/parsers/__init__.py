@@ -39,18 +39,23 @@ def _parse_valor_pt(val):
     return float(s)
 
 
-def parse_extrato(ficheiro, banco):
-    """Parse de extrato bancário. Retorna dict com 'linhas', 'saldo_final', 'data_extrato'."""
+def parse_extrato(ficheiro, banco=None):
+    """Parse de extrato bancário. Retorna dict com 'linhas', 'saldo_final',
+    'data_extrato', 'banco_detectado' e 'iban_detectado'.
+
+    A conta é detectada a partir do conteúdo (PDF/CSV/Excel). O argumento
+    `banco` é apenas um hint usado quando a detecção não identifica nada.
+    """
     conteudo = ficheiro.read()
     filename = getattr(ficheiro, 'filename', '') or ''
     is_pdf = filename.lower().endswith('.pdf') or conteudo[:4] == b'%PDF'
 
+    deteccao = detectar_banco(conteudo, filename)
+    banco_final = deteccao['banco'] or banco or 'santander'
+
     resultado = None
 
     if is_pdf:
-        banco_detectado = _detectar_banco_pdf(conteudo)
-        banco_final = banco_detectado or banco
-
         if banco_final == 'credito_santander':
             resultado = _parse_santander_cc_pdf(conteudo)
         elif banco_final == 'santander':
@@ -62,22 +67,22 @@ def parse_extrato(ficheiro, banco):
         else:
             resultado = _parse_extrato_pdf(conteudo, banco_final)
     else:
-        if banco == 'santander':
+        if banco_final in ('santander', 'credito_santander'):
             resultado = _parse_santander(conteudo, filename)
-        elif banco in ('bankinter', 'bankinter_cc'):
+        elif banco_final in ('bankinter', 'bankinter_cc'):
             resultado = _parse_bankinter(conteudo, filename)
-        elif banco == 'cetelem':
+        elif banco_final == 'cetelem':
             resultado = _parse_cetelem(conteudo, filename)
-        elif banco == 'credito_santander':
-            resultado = _parse_santander(conteudo, filename)
-        elif banco == 'trade_republic':
+        elif banco_final == 'trade_republic':
             raise ValueError('Trade Republic: importa o PDF do extrato.')
         else:
-            raise ValueError(f'Banco não suportado: {banco}')
+            raise ValueError(f'Banco não suportado: {banco_final}')
 
     # Normalizar resultado: pode ser lista (parsers antigos) ou dict (parsers novos)
     if isinstance(resultado, list):
-        return {'linhas': resultado, 'saldo_final': None, 'data_extrato': None}
+        resultado = {'linhas': resultado, 'saldo_final': None, 'data_extrato': None}
+    resultado['banco_detectado'] = deteccao['banco']
+    resultado['iban_detectado'] = deteccao['iban']
     return resultado
 
 
@@ -90,43 +95,110 @@ def _get_pdf_passwords():
         return []
 
 
-def _detectar_banco_pdf(conteudo):
-    """Tenta abrir o PDF e detectar o banco pelo conteúdo."""
+# Código de banco no IBAN português (PT50 + 4 dígitos de banco)
+IBAN_BANCO_PT = {
+    '0018': 'santander',   # Santander Totta
+    '0019': 'santander',   # Santander Totta
+    '0269': 'bankinter',   # Bankinter PT
+}
+
+
+def _sem_acentos(s):
+    import unicodedata
+    nfkd = unicodedata.normalize('NFKD', s or '')
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
+def _abrir_pdf_para_deteccao(conteudo):
+    """Abre o PDF tentando sem password e com as passwords conhecidas
+    (inclui a do Cetelem). Retorna o objecto pdfplumber ou None."""
     import pdfplumber
+    tentativas = [None] + list(_get_pdf_passwords() or []) + ['19966960']
+    for pw in tentativas:
+        try:
+            if pw is None:
+                return pdfplumber.open(io.BytesIO(conteudo))
+            return pdfplumber.open(io.BytesIO(conteudo), password=pw)
+        except Exception:
+            continue
+    return None
 
-    pdf = None
-    try:
-        pdf = pdfplumber.open(io.BytesIO(conteudo))
-    except Exception:
-        for pw in _get_pdf_passwords():
-            try:
-                pdf = pdfplumber.open(io.BytesIO(conteudo), password=pw)
-                break
-            except Exception:
-                continue
 
-    if not pdf:
-        return None
+def _texto_para_deteccao(conteudo, filename):
+    """Extrai um blob de texto representativo do ficheiro para detecção de banco.
+    Suporta PDF (primeiras páginas), Excel (primeiras linhas) e CSV/texto."""
+    fn = (filename or '').lower()
+    is_pdf = fn.endswith('.pdf') or conteudo[:4] == b'%PDF'
 
-    try:
-        text = (pdf.pages[0].extract_text() or '').lower()
-        pdf.close()
-
-        if 'trade republic' in text:
-            return 'trade_republic'
-        elif 'santander' in text:
-            if 'cartao de credito' in text or 'conta cartão' in text or 'conta-cartão' in text or 'saldo em dívida' in text or 'saldo em divida' in text:
-                return 'credito_santander'
-            return 'santander'
-        elif 'cetelem' in text or 'cartão de crédito black' in text:
-            return 'cetelem'
-        elif 'bankinter' in text:
-            return 'bankinter'
-    except Exception:
-        if pdf:
+    if is_pdf:
+        pdf = _abrir_pdf_para_deteccao(conteudo)
+        if not pdf:
+            return ''
+        try:
+            return '\n'.join((pdf.pages[i].extract_text() or '')
+                             for i in range(min(2, len(pdf.pages))))
+        finally:
             pdf.close()
 
-    return None
+    is_xls = fn.endswith('.xls') or fn.endswith('.xlsx') \
+        or conteudo[:4] == b'PK\x03\x04' or conteudo[:4] == b'\xd0\xcf\x11\xe0'
+    if is_xls:
+        try:
+            df_raw = pd.read_excel(io.BytesIO(conteudo), header=None, nrows=25)
+            return '\n'.join(
+                ' '.join('' if pd.isna(v) else str(v) for v in row)
+                for _, row in df_raw.iterrows()
+            )
+        except Exception:
+            pass
+
+    try:
+        enc = _detect_encoding(conteudo)
+        return conteudo[:8000].decode(enc, errors='replace')
+    except Exception:
+        return ''
+
+
+def detectar_banco(conteudo, filename=''):
+    """Detecta a conta a que um extrato corresponde, a partir do conteúdo.
+    Funciona para PDF, CSV e Excel.
+
+    Camadas (por ordem de confiança): nome do banco no conteúdo/ficheiro →
+    IBAN (código de banco) → assinatura de colunas (CSV Santander à ordem).
+
+    Retorna dict {'banco': <chave|None>, 'iban': <str|None>}.
+    """
+    texto = (filename or '') + '\n' + _texto_para_deteccao(conteudo, filename)
+    low = _sem_acentos(texto)
+
+    # IBAN português: PT50 + 21 dígitos (pode vir com espaços)
+    iban = None
+    m = re.search(r'pt50[\s]?((?:\d[\s]?){21})', low)
+    if m:
+        iban = 'PT50' + re.sub(r'\D', '', m.group(1))[:21]
+
+    # Indicadores de que é cartão de crédito (não conta à ordem)
+    indic_cartao = any(k in low for k in [
+        'cartao de credito', 'cartao credito', 'conta cartao', 'saldo em divida',
+        'data factura', 'data fatura', 'data de processamento', 'data processamento',
+    ])
+
+    banco = None
+    if 'trade republic' in low or 'traderepublic' in low:
+        banco = 'trade_republic'
+    elif 'cetelem' in low or 'credito black' in low:
+        banco = 'cetelem'
+    elif 'santander' in low:
+        banco = 'credito_santander' if indic_cartao else 'santander'
+    elif 'bankinter' in low:
+        banco = 'bankinter_cc' if indic_cartao else 'bankinter'
+    elif iban:
+        banco = IBAN_BANCO_PT.get(iban[4:8])
+    elif 'debito' in low and 'credito' in low and 'saldo' in low:
+        # Assinatura típica do CSV Santander à ordem (colunas Débito/Crédito/Saldo)
+        banco = 'santander'
+
+    return {'banco': banco, 'iban': iban}
 
 
 # ── Auto-categorização por descrição ──────────────────

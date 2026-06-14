@@ -919,6 +919,8 @@ def importar_extrato():
             'linhas': resultado['linhas'],
             'saldo_final': resultado.get('saldo_final'),
             'data_extrato': resultado.get('data_extrato'),
+            'banco_detectado': resultado.get('banco_detectado'),
+            'iban_detectado': resultado.get('iban_detectado'),
             'hash': file_hash,
             'nome_ficheiro': ficheiro.filename,
         })
