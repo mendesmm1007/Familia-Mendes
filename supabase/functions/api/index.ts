@@ -17,6 +17,10 @@ import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
+import * as imp from './routes/importacao.ts';
+import * as pair from './routes/pairing.ts';
+import { pesquisaSemantica } from './routes/pesquisa.ts';
+import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -97,7 +101,23 @@ Deno.serve(async (req) => {
     if (seg[0] === 'cartoes') {
       if (seg[1] === 'facturas' && m === 'GET') return await cc.facturas();
       if (seg[1] === 'pendentes' && m === 'GET') return await cc.cartoesEmUso();
+      if (seg[1] === 'pairing' && seg[2] === 'automatico' && m === 'POST') return await pair.pairingAutomatico();
+      if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await pair.pairingManual(await body(req));
     }
+
+    // ── Importação (IA) ──
+    if (seg[0] === 'importar' && seg[1] === 'ia') {
+      if (seg.length === 2 && m === 'POST') return await imp.importarIA(req);
+      if (seg[2] === 'confirmar' && m === 'POST') return await imp.confirmarIA(await body(req));
+    }
+
+    // ── Pesquisa semântica / narrativa ──
+    if (seg[0] === 'pesquisa' && seg[1] === 'semantica' && m === 'POST') return await pesquisaSemantica(await body(req));
+    if (seg[0] === 'narrativa-mes' && m === 'GET') return await narrativaMes(url);
+
+    // ── Notícias (não migrado — stubs para as páginas não falharem) ──
+    if (seg[0] === 'noticias' && m === 'GET') return json({ noticias: [], indices: [], aviso: 'Feed de notícias ainda não migrado.' });
+    if (seg[0] === 'indices' && m === 'GET') return json([]);
 
     // ── Orçamentos ──
     if (seg[0] === 'orcamento') {

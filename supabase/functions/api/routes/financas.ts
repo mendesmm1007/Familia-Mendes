@@ -195,7 +195,11 @@ export async function maslow(url: URL): Promise<Response> {
 
 // ── Anomalias (porto de anomalias.py) ──
 export async function anomalias(url: URL): Promise<Response> {
-  const meses = parseInt(url.searchParams.get('meses') ?? '6');
+  return json(await dadosAnomalias(parseInt(url.searchParams.get('meses') ?? '6')));
+}
+
+// deno-lint-ignore no-explicit-any
+export async function dadosAnomalias(meses = 6): Promise<any[]> {
   const [yHoje, mHoje] = hojeISO().split('-').map(Number);
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
@@ -249,5 +253,5 @@ export async function anomalias(url: URL): Promise<Response> {
     }
   }
   out.sort((x, y) => y.z_score - x.z_score);
-  return json(out);
+  return out;
 }
