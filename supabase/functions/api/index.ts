@@ -105,10 +105,14 @@ Deno.serve(async (req) => {
       if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await pair.pairingManual(await body(req));
     }
 
-    // ── Importação (IA) ──
-    if (seg[0] === 'importar' && seg[1] === 'ia') {
-      if (seg.length === 2 && m === 'POST') return await imp.importarIA(req);
-      if (seg[2] === 'confirmar' && m === 'POST') return await imp.confirmarIA(await body(req));
+    // ── Importação (IA) — inclui aliases dos caminhos antigos do frontend ──
+    if (seg[0] === 'importar') {
+      const isPreview = (seg[1] === 'ia' && seg.length === 2) || (seg[1] === 'foto' && seg[2] === 'preview') || (seg[1] === 'extrato' && seg.length === 2);
+      const isConfirm = (seg[1] === 'ia' && seg[2] === 'confirmar') || (seg[1] === 'foto' && seg[2] === 'confirmar') || (seg[1] === 'confirmar' && seg.length === 2);
+      if (isPreview && m === 'POST') return await imp.importarIA(req);
+      if (isConfirm && m === 'POST') return await imp.confirmarIA(await body(req));
+      // XTB (investimentos) ainda não migrado
+      if (seg[1] === 'xtb' && m === 'POST') return erro('Importação XTB ainda não migrada. Usa a app antiga (Render) para importar XTB, ou regista os investimentos manualmente.', 501);
     }
 
     // ── Pesquisa semântica / narrativa ──

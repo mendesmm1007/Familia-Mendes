@@ -76,7 +76,8 @@ export async function importarIA(req: Request): Promise<Response> {
   let form: FormData;
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
-  const conta = String(form.get('conta') ?? '').trim();
+  // Aceita 'conta' (fluxo foto) ou 'banco' (fluxo extrato) — compatibilidade frontend.
+  const conta = String(form.get('conta') ?? form.get('banco') ?? '').trim();
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
@@ -109,9 +110,13 @@ export async function importarIA(req: Request): Promise<Response> {
 
   return json({
     transacoes,
+    linhas: transacoes, // alias p/ o fluxo importar.html (banco)
     saldo_final_detectado: resultado.saldo_final_detectado ?? null,
+    saldo_final: resultado.saldo_final_detectado ?? null,
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
+    data_extrato: resultado.data_extrato_detectada ?? null,
     banco_inferido: resultado.banco_inferido ?? null,
+    custo_usd: 0,
     hash, nome_ficheiro: file.name || 'extracto', tamanho_bytes: buf.length, tipo_detectado: mt,
   });
 }
