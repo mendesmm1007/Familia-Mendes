@@ -163,3 +163,121 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
 
   return json({ ok: true, importadas, importacao_id: imp.id, categorizacao: relatorioCat });
 }
+
+// ── Importação XTB (investimentos) via Claude ──
+const ETF_PREFIXES = ['EUNL', 'SXR8', 'XAIX', 'GOAI', 'EXUS', 'SEC0', 'VVSM', 'IMAE'];
+
+function systemXtb(): string {
+  const ano = hojeISO().slice(0, 4);
+  return `És um extractor de movimentos de investimentos de extractos da corretora XTB (PT). Recebes um extracto (PDF ou CSV) e extrais TODAS as transacções de compra/venda num JSON estrito.
+
+REGRAS:
+- Ano actual ${ano}. Datas YYYY-MM-DD.
+- ticker no formato XTB (ex: NVDA.US, EUNL.DE, SXR8.DE).
+- tipo: "compra" | "venda" | "dividendo".
+- quantidade e preco como floats (ponto decimal). preco = preço unitário na moeda do activo.
+- Inclui o nome do activo se visível.
+- Se o extracto mostrar saldo de conta (cash disponível), captura-o e a moeda.
+
+Devolve EXCLUSIVAMENTE este JSON:
+{"linhas":[{"data":"YYYY-MM-DD","ticker":"<XTB>","tipo":"compra|venda|dividendo","quantidade":<float>,"preco":<float>,"nome":"<nome>"}],"saldo":<float ou null>,"moeda_conta":"EUR"}`;
+}
+
+export async function importarXtbIA(req: Request): Promise<Response> {
+  let form: FormData;
+  try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
+  const file = form.get('ficheiro');
+  if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if (buf.length === 0) return erro('Ficheiro vazio.');
+  if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
+
+  const mt = mediaType(buf);
+  if (mt !== 'application/pdf' && mt !== 'text') {
+    return erro('Para XTB usa o export em PDF ou CSV. XLSX não é suportado pela leitura IA (converte para CSV primeiro).', 400);
+  }
+  const hash = await sha256(buf);
+  const [dup] = await sql<{ id: number }[]>`SELECT id FROM importacoes WHERE hash_ficheiro = ${hash} LIMIT 1`;
+  if (dup) return erro('Este ficheiro XTB já foi importado.');
+
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
+  // deno-lint-ignore no-explicit-any
+  let content: any;
+  if (mt === 'application/pdf') content = [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64(buf) } }, { type: 'text', text: 'Extrai os movimentos de investimento.' }];
+  else content = [{ type: 'text', text: `Extracto XTB (CSV/texto):\n\n${new TextDecoder().decode(buf).slice(0, 60000)}\n\nExtrai os movimentos.` }];
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 4000, system: systemXtb(), messages: [{ role: 'user', content }] }),
+    });
+    if (!resp.ok) return erro(`Claude ${resp.status}`, 400);
+    const data = await resp.json();
+    let raw = (data.content?.[0]?.text ?? '').trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+    const parsed = JSON.parse(raw);
+    // deno-lint-ignore no-explicit-any
+    const linhas = (parsed.linhas ?? []).filter((l: any) => l.ticker && l.data && l.quantidade != null && l.preco != null);
+    return json({ linhas, saldo: parsed.saldo ?? null, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb' });
+  } catch (e) {
+    return erro(String(e).slice(0, 200), 400);
+  }
+}
+
+export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Response> {
+  const linhas = (body.linhas as Record<string, unknown>[]) ?? [];
+  const hash = body.hash as string | undefined;
+  const nome = (body.nome_ficheiro as string) ?? 'xtb';
+
+  let impId: number | null = null;
+  if (hash) {
+    const [imp] = await sql<{ id: number }[]>`
+      INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, importada_em)
+      VALUES (${nome}, 'xtb', 'xtb', 0, ${hash}, NOW()) RETURNING id`;
+    impId = imp.id;
+  }
+
+  let importadas = 0, ativosCriados = 0;
+  for (const l of linhas) {
+    const ticker = String(l.ticker ?? '').trim();
+    if (!ticker) continue;
+    const tipo = String(l.tipo ?? 'compra');
+    if (tipo === 'dividendo') continue;
+
+    let [ativo] = await sql<{ id: number; moeda: string; nome: string; ticker: string }[]>`SELECT id, moeda, nome, ticker FROM ativos WHERE ticker = ${ticker} LIMIT 1`;
+    if (!ativo) {
+      const moeda = ticker.endsWith('.US') ? 'USD' : 'EUR';
+      let nomeA = String(l.nome ?? ticker);
+      if (nomeA === 'nan' || !nomeA) nomeA = ticker;
+      const tipoA = ETF_PREFIXES.some((x) => ticker.includes(x)) ? 'etf' : 'acao';
+      [ativo] = await sql<{ id: number; moeda: string; nome: string; ticker: string }[]>`
+        INSERT INTO ativos (ticker, nome, tipo, moeda, ativo) VALUES (${ticker}, ${nomeA}, ${tipoA}, ${moeda}, true)
+        RETURNING id, moeda, nome, ticker`;
+      ativosCriados += 1;
+    } else {
+      const nomeA = String(l.nome ?? '');
+      if (nomeA && nomeA !== 'nan' && nomeA !== ativo.ticker && ativo.nome === ativo.ticker) {
+        await sql`UPDATE ativos SET nome = ${nomeA} WHERE id = ${ativo.id}`;
+      }
+    }
+    await sql`
+      INSERT INTO transacoes_investimento (ativo_id, data, tipo, quantidade, preco_unitario, moeda, comissao, notas, importacao_id)
+      VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${Number(l.quantidade)}, ${Number(l.preco)}, ${ativo.moeda}, 0, ${(l.comment as string) ?? ''}, ${impId})`;
+    importadas += 1;
+  }
+
+  const saldo = body.saldo;
+  const moedaConta = (body.moeda_conta as string) ?? 'EUR';
+  if (saldo !== undefined && saldo !== null) {
+    const [ex] = await sql<{ id: number }[]>`SELECT id FROM saldos_corretora WHERE corretora='xtb' AND moeda=${moedaConta} LIMIT 1`;
+    if (ex) await sql`UPDATE saldos_corretora SET saldo=${Number(saldo)}, atualizado_em=NOW() WHERE id=${ex.id}`;
+    else await sql`INSERT INTO saldos_corretora (corretora, moeda, saldo, atualizado_em) VALUES ('xtb', ${moedaConta}, ${Number(saldo)}, NOW())`;
+  }
+
+  if (impId !== null) {
+    if (importadas === 0) await sql`DELETE FROM importacoes WHERE id = ${impId}`;
+    else await sql`UPDATE importacoes SET num_transacoes = ${importadas} WHERE id = ${impId}`;
+  }
+  return json({ importadas, ativos_criados: ativosCriados, saldo_guardado: saldo !== undefined && saldo !== null });
+}
