@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orçamentos · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <i data-lucide="landmark" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/" class="nav-item ">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+      </a>
+      <a href="/financas" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      </a>
+      <a href="/objetivos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+      </a>
+
+      <span class="nav-section-label">Investimentos</span>
+      <a href="/portfolio" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+      </a>
+      <a href="/investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+      </a>
+      <a href="/noticias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      </a>
+
+      <span class="nav-section-label">Importações</span>
+      <a href="/importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      </a>
+      <a href="/historico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
+      <a href="/checklist" class="nav-item ">
+        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      </a>
+      <a href="/orcamentos" class="nav-item active">
+        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      </a>
+
+      <span class="nav-section-label">Configuração</span>
+      <a href="/categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      </a>
+      <a href="/auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge" id="versionBadge">
+        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
+        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Orçamentos Mensais</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<!-- Selector de mês + KPIs totais -->
+<div class="card" style="padding:18px 22px;margin-bottom:14px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <select class="form-control" id="mesSelect" onchange="loadOrcamentos()" style="width:auto;padding:6px 28px 6px 10px;font-weight:700;"></select>
+      <button class="btn btn-secondary btn-sm" onclick="sugerirOrcamentos()">
+        <i data-lucide="wand-sparkles" style="width:13px;height:13px;"></i> Sugerir baseado em média 3M
+      </button>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;">
+      <div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gasto / Orçamento</div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-1);" id="totaisHeader">—</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">% utilizado</div>
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:700;" id="totaisPct">—</div>
+      </div>
+    </div>
+  </div>
+  <div style="height:8px;background:rgba(255,255,255,0.05);border-radius:4px;margin-top:14px;overflow:hidden;">
+    <div id="totaisBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#f43f5e);transition:width 0.4s;"></div>
+  </div>
+</div>
+
+<!-- Tabela -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="padding:10px 12px;">Categoria</th>
+          <th style="padding:10px 12px;">Tipo</th>
+          <th style="padding:10px 12px;text-align:right;">Gasto</th>
+          <th style="padding:10px 12px;text-align:right;">Orçamento</th>
+          <th style="padding:10px 12px;text-align:right;">%</th>
+          <th style="padding:10px 12px;width:200px;">Progresso</th>
+          <th style="padding:10px 12px;text-align:right;">Acção</th>
+        </tr>
+      </thead>
+      <tbody id="orcBody"><tr><td colspan="7" style="padding:30px;text-align:center;color:var(--text-4);">A carregar...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal editar limite -->
+<div id="editarModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;" onclick="if(event.target===this)fecharEditar()">
+  <div class="card" style="max-width:380px;width:100%;padding:20px;">
+    <div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:12px;" id="editarTitulo">Editar limite</div>
+    <input type="number" class="form-control" id="editarValor" step="10" min="0" placeholder="Limite €" style="margin-bottom:12px;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-ghost btn-sm" onclick="fecharEditar()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarLimite()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Host info na sidebar (mostra IP real ao acessar via rede)
+(function() {
+  const el = document.getElementById('hostInfo');
+  if (el) el.textContent = window.location.host;
+})();
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
+  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+}
+// Carregar tema guardado
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// Toast system
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
+  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
+    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  c.appendChild(t);
+  lucide.createIcons();
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling — mostra toast em caso de falha
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => {
+    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
+    return r.json();
+  });
+}
+
+// Fechar modais com Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    if (typeof closeSidebar === 'function') closeSidebar();
+  }
+});
+</script>
+
+
+<script>
+let editandoCatId = null;
+
+(function() {
+  const sel = document.getElementById('mesSelect');
+  const now = new Date();
+  for (let i = -2; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    const lbl = d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+    if (i === 0) opt.selected = true;
+    sel.appendChild(opt);
+  }
+})();
+
+function corEstado(estado) {
+  return {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e', sem_orcamento:'#475569'}[estado] || '#94a3b8';
+}
+
+function loadOrcamentos() {
+  const ym = document.getElementById('mesSelect').value;
+  fetch('/api/orcamento/'+ym).then(r=>r.json()).then(d => {
+    document.getElementById('totaisHeader').textContent = fmtEurVal(d.total_gasto)+' / '+fmtEurVal(d.total_orcado);
+    const pct = d.pct_total;
+    document.getElementById('totaisPct').textContent = pct != null ? pct.toFixed(0)+'%' : '—';
+    document.getElementById('totaisPct').style.color = pct == null ? 'var(--text-1)' : (pct>100?'#f43f5e':pct>70?'#f59e0b':'#10b981');
+    document.getElementById('totaisBar').style.width = Math.min(pct||0, 100) + '%';
+
+    const body = document.getElementById('orcBody');
+    if (!d.categorias.length) {
+      body.innerHTML = '<tr><td colspan="7" style="padding:30px;text-align:center;color:var(--text-4);">Sem dados neste mês.</td></tr>';
+      return;
+    }
+    body.innerHTML = d.categorias.map(c => {
+      const cor = corEstado(c.estado);
+      const pctTxt = c.pct != null ? c.pct.toFixed(0)+'%' : '—';
+      const limiteTxt = c.limite > 0 ? fmtEurVal(c.limite) : '<span style="color:var(--text-4);">não definido</span>';
+      const tipoBadge = c.fixa ? '<span style="background:rgba(99,102,241,0.15);color:#6366f1;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;">FIXA</span>'
+                              : '<span style="background:rgba(34,211,238,0.10);color:#22d3ee;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:600;">VARIÁVEL</span>';
+      const barW = Math.min(c.pct || 0, 100);
+      return '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">' +
+        '<td style="padding:8px 12px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+c.categoria_cor+';margin-right:8px;"></span>'+c.categoria_nome+'</td>' +
+        '<td style="padding:8px 12px;">'+tipoBadge+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;font-family:var(--font-display);">'+fmtEurVal(c.gasto)+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;color:var(--text-3);">'+limiteTxt+'</td>' +
+        '<td style="padding:8px 12px;text-align:right;color:'+cor+';font-weight:700;">'+pctTxt+'</td>' +
+        '<td style="padding:8px 12px;"><div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div></td>' +
+        '<td style="padding:8px 12px;text-align:right;"><button class="btn btn-ghost btn-sm" style="padding:3px 8px;font-size:11px;" onclick="editar('+c.categoria_id+',\''+c.categoria_nome.replace(/\'/g,"\\'")+'\','+(c.limite||0)+')">Editar</button></td>' +
+      '</tr>';
+    }).join('');
+  });
+}
+
+function sugerirOrcamentos() {
+  const ym = document.getElementById('mesSelect').value;
+  if (!confirm('Vou propor orçamentos baseados na média dos últimos 3 meses. Aplicar?')) return;
+  fetch('/api/orcamento/sugerir?ano_mes='+ym+'&meses=3').then(r=>r.json()).then(sugestoes => {
+    if (!sugestoes.length) { alert('Sem dados históricos suficientes.'); return; }
+    Promise.all(sugestoes.map(s =>
+      fetch('/api/orcamento', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ano_mes: ym, categoria_id: s.categoria_id, limite: s.sugerido})})
+    )).then(()=> loadOrcamentos());
+  });
+}
+
+function editar(catId, catNome, limite) {
+  editandoCatId = catId;
+  document.getElementById('editarTitulo').textContent = 'Limite mensal: '+catNome;
+  document.getElementById('editarValor').value = limite || '';
+  document.getElementById('editarModal').style.display = 'flex';
+  document.getElementById('editarValor').focus();
+}
+function fecharEditar() { document.getElementById('editarModal').style.display = 'none'; editandoCatId = null; }
+function guardarLimite() {
+  const ym = document.getElementById('mesSelect').value;
+  const v = parseFloat(document.getElementById('editarValor').value);
+  if (isNaN(v) || v < 0) { alert('Valor inválido'); return; }
+  fetch('/api/orcamento', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ano_mes: ym, categoria_id: editandoCatId, limite: v})})
+    .then(()=> { fecharEditar(); loadOrcamentos(); });
+}
+
+loadOrcamentos();
+lucide.createIcons();
+</script>
+
+
+</body>
+</html>

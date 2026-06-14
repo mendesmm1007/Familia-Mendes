@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditoria · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <i data-lucide="landmark" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/" class="nav-item ">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+      </a>
+      <a href="/financas" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      </a>
+      <a href="/objetivos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+      </a>
+
+      <span class="nav-section-label">Investimentos</span>
+      <a href="/portfolio" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+      </a>
+      <a href="/investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+      </a>
+      <a href="/noticias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      </a>
+
+      <span class="nav-section-label">Importações</span>
+      <a href="/importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      </a>
+      <a href="/historico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
+      <a href="/checklist" class="nav-item ">
+        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      </a>
+      <a href="/orcamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      </a>
+
+      <span class="nav-section-label">Configuração</span>
+      <a href="/categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      </a>
+      <a href="/auditoria" class="nav-item active">
+        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge" id="versionBadge">
+        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
+        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Auditoria · Event Sourcing</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<!-- Time-travel + Replay -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;">
+  <div class="card" style="padding:18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.05));border-left:3px solid #6366f1;">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Time-travel · saldo em qualquer data</div>
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
+      <div class="form-group" style="margin:0;min-width:140px;">
+        <label class="form-label" style="font-size:10px;">Conta</label>
+        <select class="form-control" id="ttConta" style="padding:6px 10px;font-size:12px;"></select>
+      </div>
+      <div class="form-group" style="margin:0;min-width:140px;">
+        <label class="form-label" style="font-size:10px;">Data</label>
+        <input type="date" class="form-control" id="ttData" style="padding:6px 10px;font-size:12px;">
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="consultarSaldo()">Consultar</button>
+    </div>
+    <div id="ttResultado" style="margin-top:14px;font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-1);"></div>
+    <div id="ttDetalhe" style="font-size:11px;color:var(--text-4);margin-top:4px;"></div>
+  </div>
+  <div class="card" style="padding:18px;">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Replay completo</div>
+    <div style="font-size:11px;color:var(--text-3);margin-bottom:10px;">Reaplica todos os eventos para regenerar projecções (idempotente).</div>
+    <button class="btn btn-secondary btn-sm" onclick="correrReplay()">
+      <i data-lucide="refresh-ccw" style="width:13px;height:13px;"></i> Correr Replay
+    </button>
+    <div id="replayResultado" style="font-size:11px;margin-top:10px;color:var(--text-2);"></div>
+  </div>
+</div>
+
+<!-- Filtros + tabela eventos -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid rgba(255,255,255,0.05);">
+    <span style="font-family:var(--font-display);font-size:14px;font-weight:700;">Eventos</span>
+    <select class="form-control" id="filtroTipo" onchange="loadEventos()" style="width:auto;padding:5px 10px;font-size:11px;">
+      <option value="">Todos os tipos</option>
+      <option value="transacao_importada">Transação importada</option>
+      <option value="transacao_manual_criada">Transação manual</option>
+      <option value="snapshot_saldo">Snapshot saldo</option>
+      <option value="ajuste_manual_criado">Ajuste manual</option>
+      <option value="pairing_cc_estabelecido">Pairing cartão</option>
+      <option value="factura_cartao_emitida">Factura emitida</option>
+      <option value="extracto_importado">Extracto importado</option>
+    </select>
+    <input type="text" class="form-control" id="filtroConta" placeholder="Filtrar por conta..." oninput="loadEventos()" style="width:auto;padding:5px 10px;font-size:11px;">
+    <span id="totalEventos" style="font-size:11px;color:var(--text-4);margin-left:auto;"></span>
+  </div>
+  <div class="table-wrap">
+    <table style="font-size:11.5px;">
+      <thead>
+        <tr>
+          <th style="padding:6px 10px;">Quando</th>
+          <th style="padding:6px 10px;">Tipo</th>
+          <th style="padding:6px 10px;">Source</th>
+          <th style="padding:6px 10px;">Data evento</th>
+          <th style="padding:6px 10px;">Payload</th>
+        </tr>
+      </thead>
+      <tbody id="eventosBody"></tbody>
+    </table>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Host info na sidebar (mostra IP real ao acessar via rede)
+(function() {
+  const el = document.getElementById('hostInfo');
+  if (el) el.textContent = window.location.host;
+})();
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
+  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+}
+// Carregar tema guardado
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// Toast system
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
+  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
+    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  c.appendChild(t);
+  lucide.createIcons();
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling — mostra toast em caso de falha
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => {
+    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
+    return r.json();
+  });
+}
+
+// Fechar modais com Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    if (typeof closeSidebar === 'function') closeSidebar();
+  }
+});
+</script>
+
+
+<script>
+const CONTAS_CONHECIDAS_TT = ['santander','bankinter','trade_republic','credito_santander','bankinter_cc','cetelem'];
+
+(function() {
+  const sel = document.getElementById('ttConta');
+  CONTAS_CONHECIDAS_TT.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+  document.getElementById('ttData').value = new Date().toISOString().slice(0,10);
+})();
+
+function consultarSaldo() {
+  const conta = document.getElementById('ttConta').value;
+  const data = document.getElementById('ttData').value;
+  fetch('/api/saldo/'+conta+'?data='+data).then(r=>r.json()).then(d => {
+    if (d.erro) { document.getElementById('ttResultado').textContent = 'Erro: '+d.erro; return; }
+    document.getElementById('ttResultado').textContent = '€'+d.saldo.toFixed(2);
+    document.getElementById('ttDetalhe').textContent = 'Saldo de '+conta+' a '+data+' (calculado a partir de snapshots + transações)';
+  });
+}
+
+function correrReplay() {
+  if (!confirm('Vai re-aplicar todos os eventos. Operação idempotente — não destrói dados. Continuar?')) return;
+  document.getElementById('replayResultado').textContent = 'A correr...';
+  fetch('/api/eventos/replay', {method:'POST'}).then(r=>r.json()).then(d => {
+    if (d.erro) { document.getElementById('replayResultado').textContent = 'Erro: '+d.erro+' (aplicados: '+d.aplicados+')'; return; }
+    document.getElementById('replayResultado').textContent = '✓ '+d.aplicados+' / '+d.total_eventos+' eventos aplicados';
+  });
+}
+
+function loadEventos() {
+  const tipo = document.getElementById('filtroTipo').value;
+  const conta = document.getElementById('filtroConta').value;
+  let url = '/api/eventos?limite=300';
+  if (tipo) url += '&tipo='+tipo;
+  if (conta) url += '&conta='+conta;
+  fetch(url).then(r=>r.json()).then(eventos => {
+    document.getElementById('totalEventos').textContent = eventos.length + ' evento(s)';
+    document.getElementById('eventosBody').innerHTML = eventos.map(e => {
+      const ts = e.timestamp.slice(0,19).replace('T',' ');
+      const dataEv = e.data_evento || '—';
+      const tipoCor = {
+        'transacao_importada':'#22d3ee','transacao_manual_criada':'#10b981',
+        'snapshot_saldo':'#fbbf24','ajuste_manual_criado':'#f43f5e',
+        'pairing_cc_estabelecido':'#8b5cf6','factura_cartao_emitida':'#ec4899',
+        'extracto_importado':'#6366f1','transacao_editada':'#f59e0b','transacao_apagada':'#94a3b8',
+      }[e.tipo] || '#94a3b8';
+      const payloadStr = JSON.stringify(e.payload);
+      const payloadShort = payloadStr.length > 90 ? payloadStr.slice(0,90)+'…' : payloadStr;
+      return '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);">' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-family:monospace;font-size:10.5px;">'+ts+'</td>' +
+        '<td style="padding:5px 10px;"><span style="background:'+tipoCor+'22;color:'+tipoCor+';padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:600;">'+e.tipo+'</span></td>' +
+        '<td style="padding:5px 10px;color:var(--text-4);font-size:10.5px;">'+e.source+'</td>' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-size:10.5px;">'+dataEv+'</td>' +
+        '<td style="padding:5px 10px;color:var(--text-3);font-family:monospace;font-size:10px;" title="'+payloadStr.replace(/"/g,'&quot;')+'">'+payloadShort+'</td>' +
+      '</tr>';
+    }).join('');
+  });
+}
+loadEventos();
+lucide.createIcons();
+</script>
+
+
+</body>
+</html>

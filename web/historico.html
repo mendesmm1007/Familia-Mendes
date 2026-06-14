@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <i data-lucide="landmark" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/" class="nav-item ">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+      </a>
+      <a href="/financas" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      </a>
+      <a href="/objetivos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+      </a>
+
+      <span class="nav-section-label">Investimentos</span>
+      <a href="/portfolio" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+      </a>
+      <a href="/investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+      </a>
+      <a href="/noticias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      </a>
+
+      <span class="nav-section-label">Importações</span>
+      <a href="/importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      </a>
+      <a href="/historico" class="nav-item active">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
+      <a href="/checklist" class="nav-item ">
+        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      </a>
+      <a href="/orcamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      </a>
+
+      <span class="nav-section-label">Configuração</span>
+      <a href="/categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      </a>
+      <a href="/auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge" id="versionBadge">
+        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
+        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Histórico de Importações</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<div class="card">
+  <div class="card-header">
+    <span class="card-title" id="importTitle">Ficheiros Importados</span>
+    <a href="/importar" class="btn btn-primary btn-sm">
+      <i data-lucide="upload" style="width:13px;height:13px;"></i> Nova Importação
+    </a>
+  </div>
+  <div id="historicoList"></div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Host info na sidebar (mostra IP real ao acessar via rede)
+(function() {
+  const el = document.getElementById('hostInfo');
+  if (el) el.textContent = window.location.host;
+})();
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
+  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+}
+// Carregar tema guardado
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// Toast system
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
+  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
+    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  c.appendChild(t);
+  lucide.createIcons();
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling — mostra toast em caso de falha
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => {
+    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
+    return r.json();
+  });
+}
+
+// Fechar modais com Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    if (typeof closeSidebar === 'function') closeSidebar();
+  }
+});
+</script>
+
+
+<style>
+.imp-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  transition: background 0.1s;
+}
+.imp-row:hover { background: var(--bg-glass); }
+.imp-row:last-child { border-bottom: none; }
+.imp-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.imp-main { flex: 1; min-width: 0; }
+.imp-name {
+  font-size: 13.5px; font-weight: 600; color: var(--text-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.imp-meta {
+  font-size: 11.5px; color: var(--text-4);
+  display: flex; align-items: center; gap: 6px; margin-top: 2px;
+}
+.imp-badge {
+  font-size: 11px; font-weight: 600;
+  padding: 2px 8px; border-radius: 20px;
+}
+</style>
+
+<script>
+const TIPO_LABELS = {extrato:'Extrato Bancário', xtb:'Transações XTB'};
+const BANCO_LABELS = {santander:'Santander',bankinter:'Bankinter',cetelem:'Cetelem',credito_santander:'Créd. Santander',xtb:'XTB',manual:'Manual'};
+const TIPO_ICONS = {extrato:'file-text', xtb:'trending-up'};
+const TIPO_CORES = {extrato:'#6366f1', xtb:'#fbbf24'};
+
+function loadHistorico() {
+  fetch('/api/importacoes').then(r=>r.json()).then(data => {
+    const el = document.getElementById('historicoList');
+    document.getElementById('importTitle').textContent = 'Ficheiros Importados (' + data.length + ')';
+
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="inbox" style="width:40px;height:40px;"></i></div><div class="empty-title">Nenhuma importação registada</div><div class="empty-sub">Vai a "Importar Ficheiros" para importar extratos bancários ou transações XTB.</div><div style="margin-top:12px;"><a href="/importar" class="btn btn-primary btn-sm"><i data-lucide="upload" style="width:13px;height:13px;"></i> Importar</a></div></div>';
+      lucide.createIcons();
+      return;
+    }
+
+    el.innerHTML = data.map(imp => {
+      const cor = TIPO_CORES[imp.tipo] || '#6366f1';
+      const icon = TIPO_ICONS[imp.tipo] || 'file';
+      const banco = BANCO_LABELS[imp.banco] || imp.banco || '';
+      const tipoLabel = TIPO_LABELS[imp.tipo] || imp.tipo;
+
+      return '<div class="imp-row">' +
+        '<div class="imp-icon" style="background:' + cor + '15;">' +
+          '<i data-lucide="' + icon + '" style="width:18px;height:18px;color:' + cor + ';"></i>' +
+        '</div>' +
+        '<div class="imp-main">' +
+          '<div class="imp-name">' + imp.nome_ficheiro + '</div>' +
+          '<div class="imp-meta">' +
+            '<span class="imp-badge" style="background:' + cor + '20;color:' + cor + ';">' + tipoLabel + '</span>' +
+            (banco && banco !== 'XTB' ? '<span>' + banco + '</span>' : '') +
+            '<span style="opacity:0.4;">·</span>' +
+            '<span>' + imp.num_transacoes + ' transações</span>' +
+            '<span style="opacity:0.4;">·</span>' +
+            '<span>' + imp.importada_em + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;"></div><span style="font-size:11px;color:var(--text-4);">Importado</span></div>' +
+          '<button class="btn btn-danger btn-sm" onclick="eliminarImportacao('+imp.id+',\''+imp.nome_ficheiro.replace(/'/g,"\\'")+'\')" style="padding:4px 8px;font-size:11px;"><i data-lucide="trash-2" style="width:12px;height:12px;"></i> Eliminar</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    lucide.createIcons();
+  });
+}
+
+function eliminarImportacao(id, nome) {
+  if (!confirm('Eliminar a importação "' + nome + '"?\n\nTodas as transações associadas serão apagadas permanentemente.')) return;
+  fetch('/api/importacoes/' + id, {method:'DELETE'})
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        let msg = 'Importação eliminada';
+        if (data.transacoes_apagadas > 0) msg += ' (' + data.transacoes_apagadas + ' transações apagadas)';
+        if (data.investimentos_apagados > 0) msg += ' (' + data.investimentos_apagados + ' transações investimento apagadas)';
+        showToast(msg + '.');
+        loadHistorico();
+      }
+    })
+    .catch(() => showToast('Erro ao eliminar.', 'error'));
+}
+
+loadHistorico();
+lucide.createIcons();
+</script>
+
+
+</body>
+</html>

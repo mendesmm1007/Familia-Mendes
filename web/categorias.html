@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categorias · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <i data-lucide="landmark" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/" class="nav-item ">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+      </a>
+      <a href="/financas" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      </a>
+      <a href="/objetivos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+      </a>
+
+      <span class="nav-section-label">Investimentos</span>
+      <a href="/portfolio" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+      </a>
+      <a href="/investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+      </a>
+      <a href="/noticias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      </a>
+
+      <span class="nav-section-label">Importações</span>
+      <a href="/importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      </a>
+      <a href="/historico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
+      <a href="/checklist" class="nav-item ">
+        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      </a>
+      <a href="/orcamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      </a>
+
+      <span class="nav-section-label">Configuração</span>
+      <a href="/categorias" class="nav-item active">
+        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      </a>
+      <a href="/auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge" id="versionBadge">
+        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
+        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Categorias</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Saídas</span>
+      <button class="btn btn-primary btn-sm" onclick="openModal('saida')">
+        <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar
+      </button>
+    </div>
+    <div id="listaSaidas" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-icon"><i data-lucide="tag" style="width:28px;height:28px;"></i></div>
+        <div class="empty-title">A carregar...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Entradas</span>
+      <button class="btn btn-primary btn-sm" onclick="openModal('entrada')">
+        <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar
+      </button>
+    </div>
+    <div id="listaEntradas" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-icon"><i data-lucide="tag" style="width:28px;height:28px;"></i></div>
+        <div class="empty-title">A carregar...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nova Categoria</h2>
+      <button class="btn btn-ghost btn-icon" onclick="closeModal()"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <input type="hidden" id="editId" value="">
+      <input type="hidden" id="editTipo" value="saida">
+      <div class="form-group">
+        <label class="form-label">Nome</label>
+        <input type="text" class="form-control" id="catNome" placeholder="Ex: Ginásio">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cor</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="corPicker"></div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+        <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarCategoria()"><i data-lucide="check" style="width:15px;height:15px;"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Host info na sidebar (mostra IP real ao acessar via rede)
+(function() {
+  const el = document.getElementById('hostInfo');
+  if (el) el.textContent = window.location.host;
+})();
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
+  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+}
+// Carregar tema guardado
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// Toast system
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
+  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
+    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  c.appendChild(t);
+  lucide.createIcons();
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling — mostra toast em caso de falha
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => {
+    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
+    return r.json();
+  });
+}
+
+// Fechar modais com Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    if (typeof closeSidebar === 'function') closeSidebar();
+  }
+});
+</script>
+
+
+<script>
+const CORES = ['#10b981','#6366f1','#f43f5e','#f59e0b','#22d3ee','#8b5cf6','#ec4899','#14b8a6','#ef4444','#a855f7','#fbbf24','#475569'];
+let corSelecionada = '#6366f1';
+
+function renderCorPicker() {
+  const el = document.getElementById('corPicker');
+  el.innerHTML = CORES.map(c =>
+    '<div onclick="selecionarCor(\''+c+'\',this)" style="width:28px;height:28px;border-radius:50%;background:'+c+';cursor:pointer;border:2px solid '+(c===corSelecionada?'white':'transparent')+';transition:all 0.15s;" data-cor="'+c+'"></div>'
+  ).join('');
+}
+
+function selecionarCor(cor, el) {
+  corSelecionada = cor;
+  document.querySelectorAll('#corPicker div').forEach(d => d.style.borderColor = 'transparent');
+  el.style.borderColor = 'white';
+}
+
+function renderCategorias(cats, tipo) {
+  const el = document.getElementById(tipo === 'saida' ? 'listaSaidas' : 'listaEntradas');
+  const filtradas = cats.filter(c => c.tipo === tipo);
+  if (!filtradas.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="tag" style="width:28px;height:28px;"></i></div><div class="empty-title">Sem categorias</div></div>';
+    lucide.createIcons();
+    return;
+  }
+  el.innerHTML = filtradas.map(c => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${c.cor};flex-shrink:0;"></span>
+        <span style="font-size:14px;font-weight:500;color:var(--text-1);">${c.nome}</span>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="editarCategoria(${c.id},'${c.nome}','${c.cor}','${c.tipo}')" title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="apagarCategoria(${c.id})" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+
+function loadCategorias() {
+  fetch('/api/categorias').then(r=>r.json()).then(cats => {
+    renderCategorias(cats, 'saida');
+    renderCategorias(cats, 'entrada');
+  });
+}
+
+function openModal(tipo) {
+  document.getElementById('editId').value = '';
+  document.getElementById('editTipo').value = tipo;
+  document.getElementById('modalTitle').textContent = 'Nova Categoria de ' + (tipo === 'saida' ? 'Saída' : 'Entrada');
+  document.getElementById('catNome').value = '';
+  corSelecionada = '#6366f1';
+  renderCorPicker();
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+function editarCategoria(id, nome, cor, tipo) {
+  document.getElementById('editId').value = id;
+  document.getElementById('editTipo').value = tipo;
+  document.getElementById('modalTitle').textContent = 'Editar Categoria';
+  document.getElementById('catNome').value = nome;
+  corSelecionada = cor;
+  renderCorPicker();
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function guardarCategoria() {
+  const id = document.getElementById('editId').value;
+  const payload = {
+    nome: document.getElementById('catNome').value,
+    tipo: document.getElementById('editTipo').value,
+    cor: corSelecionada,
+  };
+
+  if (!payload.nome) { showToast('Indica um nome.', 'warning'); return; }
+
+  const url = id ? '/api/categorias/' + id : '/api/categorias';
+  const method = id ? 'PUT' : 'POST';
+
+  fetch(url, {method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+    .then(r => {
+      if (!r.ok) throw new Error();
+      return r.json();
+    })
+    .then(() => {
+      closeModal();
+      showToast(id ? 'Categoria atualizada!' : 'Categoria criada!');
+      loadCategorias();
+    })
+    .catch(() => showToast('Erro ao guardar.', 'error'));
+}
+
+function apagarCategoria(id) {
+  if (!confirm('Tens a certeza?')) return;
+  fetch('/api/categorias/'+id, {method:'DELETE'})
+    .then(r => {
+      if (!r.ok) return r.json().then(d => { throw new Error(d.erro); });
+      showToast('Categoria apagada.');
+      loadCategorias();
+    })
+    .catch(e => showToast(e.message || 'Erro ao apagar.', 'error'));
+}
+
+loadCategorias();
+renderCorPicker();
+lucide.createIcons();
+</script>
+
+
+</body>
+</html>

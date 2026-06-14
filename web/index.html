@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Família Mendes</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <i data-lucide="landmark" style="width:18px;height:18px;"></i>
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/" class="nav-item active">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+      </a>
+      <a href="/financas" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      </a>
+      <a href="/objetivos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Net Worth & FIRE
+      </a>
+
+      <span class="nav-section-label">Investimentos</span>
+      <a href="/portfolio" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+      </a>
+      <a href="/investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+      </a>
+      <a href="/noticias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      </a>
+
+      <span class="nav-section-label">Importações</span>
+      <a href="/importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      </a>
+      <a href="/historico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
+      <a href="/checklist" class="nav-item ">
+        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      </a>
+      <a href="/orcamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      </a>
+
+      <span class="nav-section-label">Configuração</span>
+      <a href="/categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      </a>
+      <a href="/auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="version-badge" id="versionBadge">
+        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
+        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<!-- Liquidez Real Disponível (número principal) + Património Líquido (secundário) -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px;" class="kpi-hero-grid">
+  <div class="card" style="padding:22px 24px;background:linear-gradient(135deg, var(--bg-card), rgba(16,185,129,0.06));border-left:3px solid #10b981;">
+    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Liquidez Real Disponível</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;" title="Σ contas à ordem + corretora − utilizações cartão não-facturadas − facturas pendentes">(activos − dívidas curtas)</div>
+    <div style="font-family:var(--font-display);font-size:36px;font-weight:800;color:#10b981;line-height:1.1;margin-top:6px;word-break:keep-all;" id="liquidezValor">—</div>
+    <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;line-height:1.5;" id="liquidezBreakdown">A carregar...</div>
+  </div>
+  <div class="card" style="padding:22px 24px;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));border-left:3px solid #fbbf24;">
+    <div style="font-size:11px;font-weight:600;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Património Líquido</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;">(activos − passivos)</div>
+    <div style="font-family:var(--font-display);font-size:30px;font-weight:800;color:var(--gold);line-height:1.1;margin-top:6px;word-break:keep-all;" id="patrimonioValor">—</div>
+    <div style="font-size:11.5px;color:var(--text-4);margin-top:4px;" id="patrimonioSub">A carregar...</div>
+  </div>
+</div>
+
+<!-- Breakdown patrimonial + saúde reconciliação -->
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;" class="kpi-hero-grid">
+  <div class="card" style="padding:14px 18px;">
+    <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Composição</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;" id="patrimonioBreakdown"></div>
+  </div>
+  <div class="card" style="padding:14px 18px;cursor:pointer;" onclick="abrirReconciliacaoModal()" id="saudeCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div>
+        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Saúde da reconciliação</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+          <div id="saudeBadge" style="width:10px;height:10px;border-radius:50%;background:var(--text-4);"></div>
+          <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);" id="saudeTexto">A verificar...</span>
+        </div>
+        <div style="font-size:10px;color:var(--text-4);margin-top:2px;" id="saudeSub"></div>
+      </div>
+      <i data-lucide="chevron-right" style="width:14px;height:14px;color:var(--text-4);"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Cartões em uso -->
+<div class="card" style="margin-bottom:18px;padding:14px 18px;" id="cartoesCard">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+    <span style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Cartões em uso</span>
+    <span style="font-size:10px;color:var(--text-4);" id="cartoesPendentesTotal"></span>
+  </div>
+  <div id="cartoesGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;"></div>
+</div>
+
+<!-- ───── Fase 5: Orientação do mês ───── -->
+
+<!-- Mês actual: burn rate + projecção + categorias -->
+<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;" id="mesActualCard">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-bottom:14px;">
+    <div>
+      <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Mês actual · burn rate</div>
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--text-1);line-height:1.1;margin-top:4px;" id="burnGasto">—</div>
+      <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;" id="burnDetalhe"></div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Projecção fim do mês</div>
+      <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--gold);line-height:1.1;margin-top:4px;" id="burnProjeccao">—</div>
+      <div style="font-size:11.5px;color:var(--text-4);margin-top:4px;" id="burnVar"></div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
+    Top categorias do mês
+    <a href="/orcamentos" style="color:var(--accent);float:right;text-decoration:none;">Gerir orçamentos →</a>
+  </div>
+  <div id="orcCategorias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"></div>
+</div>
+
+<!-- Calendário próximos 30 dias -->
+<div class="card" style="margin-bottom:14px;padding:14px 18px;" id="calendarioCard">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+    <span style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Próximos 30 dias · débitos previstos</span>
+    <span style="font-size:11px;color:var(--text-3);" id="calendarioTotal"></span>
+  </div>
+  <div id="calendarioLista" style="display:flex;flex-direction:column;gap:6px;"></div>
+</div>
+
+<!-- Savings rate + Anomalias + Subscrições -->
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;" class="kpi-hero-grid">
+  <!-- Savings rate -->
+  <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(16,185,129,0.04));border-left:3px solid #10b981;">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Savings Rate</div>
+    <div style="font-family:var(--font-display);font-size:30px;font-weight:800;color:#10b981;line-height:1.1;margin-top:4px;" id="srTaxa">—</div>
+    <div style="font-size:11px;color:var(--text-4);margin-top:4px;" id="srDetalhe"></div>
+    <div style="font-size:10.5px;color:var(--text-3);margin-top:4px;" id="srComparativo"></div>
+  </div>
+  <!-- Anomalias -->
+  <div class="card" style="padding:14px 18px;" id="anomaliasCard">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Anomalias detectadas</div>
+    <div id="anomaliasContent" style="margin-top:8px;font-size:11.5px;"><span style="color:var(--text-4);">A verificar...</span></div>
+  </div>
+  <!-- Subscrições -->
+  <div class="card" style="padding:14px 18px;" id="subsCard">
+    <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Subscrições activas</div>
+    <div style="font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--text-1);line-height:1.1;margin-top:4px;" id="subsCount">—</div>
+    <div style="font-size:11.5px;color:var(--text-3);margin-top:4px;" id="subsCusto"></div>
+    <div id="subsLista" style="margin-top:8px;font-size:10.5px;color:var(--text-4);max-height:90px;overflow:auto;"></div>
+  </div>
+</div>
+
+<!-- Modal Reconciliação -->
+<div id="reconciliacaoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharReconciliacaoModal()">
+  <div class="card" style="max-width:720px;width:100%;padding:22px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;">Reconciliação Tridimensional</span>
+      <button class="btn btn-ghost btn-sm" onclick="fecharReconciliacaoModal()" style="padding:4px 10px;">x</button>
+    </div>
+    <div id="reconciliacaoConteudo" style="font-size:12px;">A carregar...</div>
+  </div>
+</div>
+
+<!-- Período selector + KPI Cards -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+  <select class="form-control" style="width:auto;padding:6px 28px 6px 10px;" id="kpiPeriodo" onchange="loadKPIs()"></select>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.12);">
+    <div class="kpi-header">
+      <span class="kpi-label">Saldo</span>
+      <div class="kpi-icon"><i data-lucide="wallet" style="width:16px;height:16px;"></i></div>
+    </div>
+    <div class="kpi-value" id="kpiSaldo">—</div>
+    <div class="kpi-sub" id="kpiSaldoVar"></div>
+  </div>
+  <div class="kpi-card" style="--kpi-color:#22d3ee;--kpi-bg:rgba(34,211,238,0.12);">
+    <div class="kpi-header">
+      <span class="kpi-label">Entradas</span>
+      <div class="kpi-icon"><i data-lucide="arrow-down-circle" style="width:16px;height:16px;"></i></div>
+    </div>
+    <div class="kpi-value" id="kpiEntradas">—</div>
+    <div class="kpi-sub" id="kpiEntradasSub"></div>
+  </div>
+  <div class="kpi-card" style="--kpi-color:#f43f5e;--kpi-bg:rgba(244,63,94,0.12);">
+    <div class="kpi-header">
+      <span class="kpi-label">Saídas</span>
+      <div class="kpi-icon"><i data-lucide="arrow-up-circle" style="width:16px;height:16px;"></i></div>
+    </div>
+    <div class="kpi-value" id="kpiSaidas">—</div>
+    <div class="kpi-sub" id="kpiSaidasSub"></div>
+  </div>
+  <div class="kpi-card" style="--kpi-color:#fbbf24;--kpi-bg:rgba(251,191,36,0.12);">
+    <div class="kpi-header">
+      <span class="kpi-label">Carteira</span>
+      <div class="kpi-icon"><i data-lucide="bar-chart-2" style="width:16px;height:16px;"></i></div>
+    </div>
+    <div class="kpi-value" id="kpiCarteira">—</div>
+    <div class="kpi-sub" id="kpiCarteiraVar"></div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="grid-main-side" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Evolução do Patrimônio</span>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="loadPatrimonioChart(6,this)">6M</button>
+        <button class="tab-btn" onclick="loadPatrimonioChart(12,this)">12M</button>
+      </div>
+    </div>
+    <canvas id="patrimonioChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Gastos por Categoria</span>
+      <select class="form-control" style="width:auto;padding:4px 26px 4px 8px;font-size:12px;" id="donutMesSelect" onchange="loadDonut()"></select>
+    </div>
+    <canvas id="donutChart" height="180" style="max-width:180px;margin:0 auto;display:block;"></canvas>
+    <ul class="legend-list" style="margin-top:16px;" id="donutLegend"></ul>
+  </div>
+</div>
+
+<!-- Coach Financeiro IA -->
+<div class="card" style="margin-bottom:20px;border-left:3px solid #6366f1;background:linear-gradient(135deg,var(--bg-card),rgba(99,102,241,0.04));" id="coachCard">
+  <div class="card-header">
+    <span class="card-title" style="display:flex;align-items:center;gap:8px;">
+      <i data-lucide="sparkles" style="width:15px;height:15px;color:#6366f1;"></i>
+      Coach Financeiro IA
+      <span id="coachFonte" style="font-size:10px;font-weight:400;color:var(--text-4);"></span>
+    </span>
+    <button class="btn btn-ghost btn-sm" id="coachRefreshBtn" onclick="loadCoach()" title="Reanalisar">
+      <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i>
+    </button>
+  </div>
+  <div id="coachContent" style="padding:4px 20px 16px;">
+    <p style="color:var(--text-4);font-size:12px;">A analisar o teu mês...</p>
+  </div>
+</div>
+
+<!-- Estatísticas do Mês -->
+<div class="card" style="margin-bottom:20px;" id="insightsCard">
+  <div class="card-header">
+    <span class="card-title">Estatísticas do Mês</span>
+  </div>
+  <div id="insightsContent" style="padding:4px 20px 16px;">
+    <p style="color:var(--text-4);font-size:12px;">A analisar...</p>
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="grid-main-side">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Últimas Transações</span>
+      <a href="/financas" class="btn btn-ghost btn-sm">Ver todas <i data-lucide="arrow-right" style="width:13px;height:13px;"></i></a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Conta</th><th style="text-align:right;">Valor</th></tr>
+        </thead>
+        <tbody id="recentTableBody">
+          <tr><td colspan="5"><div class="empty-state"><div class="empty-icon"><i data-lucide="inbox" style="width:32px;height:32px;"></i></div><div class="empty-title">Sem transações ainda</div><div class="empty-sub">Importa um extrato ou adiciona uma transação manualmente.</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Carteira</span>
+        <a href="/investimentos" class="btn btn-ghost btn-sm">Detalhes</a>
+      </div>
+      <div id="portfolioWidget">
+        <div class="empty-state" style="padding:24px;">
+          <div class="empty-icon"><i data-lucide="pie-chart" style="width:28px;height:28px;"></i></div>
+          <div class="empty-title">Sem ativos</div>
+          <div class="empty-sub">Importa o CSV da XTB para ver a tua carteira.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Notícias Hoje</span>
+        <a href="/noticias" class="btn btn-ghost btn-sm">Ver mais</a>
+      </div>
+      <div id="newsPreview">
+        <div class="empty-state" style="padding:24px;">
+          <div class="empty-icon"><i data-lucide="newspaper" style="width:28px;height:28px;"></i></div>
+          <div class="empty-title">Sem notícias</div>
+          <div class="empty-sub">Vai à página de Notícias para gerar o resumo diário.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Host info na sidebar (mostra IP real ao acessar via rede)
+(function() {
+  const el = document.getElementById('hostInfo');
+  if (el) el.textContent = window.location.host;
+})();
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
+  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+}
+// Carregar tema guardado
+(function() {
+  const saved = localStorage.getItem('theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+})();
+
+// Chart.js defaults
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+
+// Toast system
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
+  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
+    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  c.appendChild(t);
+  lucide.createIcons();
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling — mostra toast em caso de falha
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => {
+    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
+    return r.json();
+  });
+}
+
+// Fechar modais com Escape
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+    if (typeof closeSidebar === 'function') closeSidebar();
+  }
+});
+</script>
+
+
+<script>
+// Patrimônio Total
+const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',manual:'Manual'};
+
+fetch('/api/dashboard/patrimonio').then(r=>r.json()).then(data => {
+  const liquido = data.patrimonio_liquido != null ? data.patrimonio_liquido : data.patrimonio_total;
+  document.getElementById('patrimonioValor').textContent = fmtEurVal(liquido);
+
+  const parts = [];
+  if (data.contas_bancarias.activos != null && data.contas_bancarias.activos !== 0) {
+    parts.push({label:'Contas à ordem', valor: data.contas_bancarias.activos, cor:'#6366f1', icon:'landmark', isPositive:true});
+  }
+  if (data.investimentos.valor_carteira > 0) {
+    parts.push({label:'Investimentos', valor: data.investimentos.valor_carteira, cor:'#fbbf24', icon:'trending-up', isPositive:true});
+  }
+  if (data.saldo_corretoras > 0) {
+    parts.push({label:'Saldo Corretoras', valor: data.saldo_corretoras, cor:'#10b981', icon:'piggy-bank', isPositive:true});
+  }
+  if (data.passivos_cc != null && data.passivos_cc > 0) {
+    parts.push({label:'Dívida cartões', valor: -data.passivos_cc, cor:'#f43f5e', icon:'credit-card', isPositive:false});
+  }
+
+  const bd = document.getElementById('patrimonioBreakdown');
+  bd.innerHTML = parts.map(p => {
+    const cls = p.isPositive ? 'color:var(--text-1);' : 'color:var(--danger);';
+    const prefix = p.isPositive ? '' : '';
+    return '<div style="text-align:center;min-width:120px;">' +
+      '<div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-bottom:4px;">' +
+        '<i data-lucide="'+p.icon+'" style="width:14px;height:14px;color:'+p.cor+';"></i>' +
+        '<span style="font-size:11px;color:var(--text-4);">'+p.label+'</span>' +
+      '</div>' +
+      '<div style="font-family:var(--font-display);font-size:18px;font-weight:700;'+cls+'">'+prefix+fmtEurVal(p.valor)+'</div>' +
+    '</div>';
+  }).join('<div style="width:1px;height:40px;background:var(--border);"></div>');
+
+  // Sub: dívida total + lucro investimentos
+  const subParts = [];
+  if (data.passivos_cc > 0) {
+    subParts.push('Dívida cartões: <span style="color:var(--danger);font-weight:600;">' + fmtEurVal(data.passivos_cc) + '</span>');
+  }
+  const lucro = data.investimentos.lucro;
+  if (lucro !== 0) {
+    const sinal = lucro >= 0 ? '+' : '';
+    const cls = lucro >= 0 ? 'badge-up' : 'badge-down';
+    subParts.push('Lucro investimentos: <span class="'+cls+'">'+sinal+fmtEurVal(lucro)+'</span>');
+  }
+  document.getElementById('patrimonioSub').innerHTML = subParts.join(' &nbsp;·&nbsp; ');
+
+  lucide.createIcons();
+}).catch(()=>{ console.warn('Erro ao carregar dados do dashboard'); });
+
+// ── Liquidez Real Disponível (Fase 3) ──
+fetch('/api/dashboard/liquidez').then(r=>r.json()).then(d => {
+  document.getElementById('liquidezValor').textContent = fmtEurVal(d.liquidez_real);
+  const linhas = [];
+  linhas.push('<div>Activos: <strong>' + fmtEurVal(d.activos) + '</strong></div>');
+  if (d.cartao_aberto > 0) linhas.push('<div>− Cartão em uso: <span style="color:var(--danger);font-weight:600;">' + fmtEurVal(d.cartao_aberto) + '</span></div>');
+  if (d.facturas_pendentes > 0) linhas.push('<div>− Facturas pendentes: <span style="color:var(--danger);font-weight:600;">' + fmtEurVal(d.facturas_pendentes) + '</span></div>');
+  document.getElementById('liquidezBreakdown').innerHTML = linhas.join('');
+}).catch(()=>{});
+
+// ── Saúde da Reconciliação (Fase 2) ──
+fetch('/api/reconciliacao/saude').then(r=>r.json()).then(d => {
+  const cores = {verde: '#10b981', amarelo: '#f59e0b', vermelho: '#f43f5e'};
+  const labels = {verde: 'Tudo bate', amarelo: 'Pequenos gaps', vermelho: 'Drift detectado'};
+  document.getElementById('saudeBadge').style.background = cores[d.estado] || '#94a3b8';
+  document.getElementById('saudeTexto').textContent = labels[d.estado] || d.estado;
+  const sub = d.problemas.length === 0
+    ? 'Saldos coerentes em todos os eixos'
+    : d.problemas.length + ' ponto(s) a verificar — clica para detalhe';
+  document.getElementById('saudeSub').textContent = sub;
+}).catch(()=>{});
+
+// ── Cartões em uso (Fase 3) ──
+fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
+  const grid = document.getElementById('cartoesGrid');
+  let totalPend = 0;
+  const cards = Object.values(d).map(c => {
+    totalPend += c.facturas_pendentes.reduce((s,f) => s + f.valor, 0);
+    const corCartao = c.utilizacao_aberta > 0 || c.facturas_pendentes.length > 0 ? '#f43f5e' : '#475569';
+    let html = '<div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid '+corCartao+';border-radius:6px;">';
+    html += '<div style="font-size:11.5px;font-weight:700;color:var(--text-1);">'+c.descritivo+'</div>';
+    if (c.utilizacao_aberta > 0) {
+      html += '<div style="font-size:10px;color:var(--text-4);margin-top:4px;">Ciclo aberto</div>';
+      html += '<div style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--danger);">'+fmtEurVal(c.utilizacao_aberta)+'</div>';
+    }
+    if (c.facturas_pendentes.length > 0) {
+      html += '<div style="font-size:10px;color:var(--text-4);margin-top:6px;">Pendente</div>';
+      c.facturas_pendentes.forEach(f => {
+        html += '<div style="font-size:11px;color:var(--text-2);">€'+f.valor.toFixed(2)+' — débito '+(f.data_debito||'?')+'</div>';
+      });
+    }
+    if (c.utilizacao_aberta === 0 && c.facturas_pendentes.length === 0) {
+      html += '<div style="font-size:11px;color:var(--success);margin-top:4px;">Sem dívida</div>';
+    }
+    html += '</div>';
+    return html;
+  });
+  grid.innerHTML = cards.join('');
+  if (totalPend > 0) {
+    document.getElementById('cartoesPendentesTotal').textContent = 'Total pendente: ' + fmtEurVal(totalPend);
+  }
+}).catch(()=>{});
+
+// Modal reconciliação
+function abrirReconciliacaoModal() {
+  const modal = document.getElementById('reconciliacaoModal');
+  modal.style.display = 'flex';
+  fetch('/api/reconciliacao/saude').then(r=>r.json()).then(d => {
+    let html = '<div style="margin-bottom:14px;">';
+    html += '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;">Estado global</div>';
+    const cores = {verde: '#10b981', amarelo: '#f59e0b', vermelho: '#f43f5e'};
+    html += '<div style="display:flex;align-items:center;gap:8px;margin-top:4px;">';
+    html += '<div style="width:10px;height:10px;border-radius:50%;background:'+(cores[d.estado]||'#94a3b8')+';"></div>';
+    html += '<span style="font-weight:700;">'+d.estado.toUpperCase()+'</span></div></div>';
+
+    // Eixo cruzado
+    if (d.cruzado) {
+      const c = d.cruzado;
+      html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:10px;">';
+      html += '<div style="font-weight:700;color:var(--text-1);">Eixo Cruzado (pagamentos CC ↔ facturas)</div>';
+      html += '<div style="margin-top:6px;color:var(--text-3);">Σ pagamentos: '+fmtEurVal(c.soma_pagamentos)+' · Σ facturas pagas: '+fmtEurVal(c.soma_facturas_pagas)+'</div>';
+      html += '<div style="margin-top:4px;color:'+(c.estado==='ok'?'var(--success)':'var(--danger)')+';">Δ: '+fmtEurVal(c.delta)+'</div>';
+      if (c.num_pagamentos_por_emparelhar > 0) {
+        html += '<div style="font-size:11px;color:var(--text-4);margin-top:4px;">'+c.num_pagamentos_por_emparelhar+' pagamento(s) sem factura emparelhada</div>';
+      }
+      html += '</div>';
+    }
+
+    // Eixos por conta
+    Object.entries(d.detalhes).forEach(([conta, det]) => {
+      html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:8px;">';
+      html += '<div style="font-weight:700;color:var(--text-1);margin-bottom:6px;">'+conta+'</div>';
+      ['temporal','historico'].forEach(eixo => {
+        const e = det[eixo];
+        if (!e) return;
+        const cor = (e.estado === 'ok' || e.estado === 'unico_snapshot' || e.estado === 'sem_snapshots') ? 'var(--text-3)' : 'var(--danger)';
+        html += '<div style="margin-top:4px;font-size:11px;color:'+cor+';">'+eixo+': '+e.estado+(e.delta!=null?' · Δ '+fmtEurVal(e.delta):'')+'</div>';
+      });
+      // botão criar ajuste
+      const tempDelta = det.temporal && det.temporal.delta_centimos;
+      const histDelta = det.historico && det.historico.delta_centimos;
+      const deltaUtil = (tempDelta && Math.abs(tempDelta) > 1) ? tempDelta : (histDelta && Math.abs(histDelta) > 1 ? histDelta : 0);
+      if (deltaUtil) {
+        html += '<button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="criarAjuste(\''+conta+'\','+(-deltaUtil)+')">Criar ajuste de '+fmtEurVal(-deltaUtil/100)+'</button>';
+      }
+      html += '</div>';
+    });
+
+    document.getElementById('reconciliacaoConteudo').innerHTML = html;
+  });
+}
+function fecharReconciliacaoModal() { document.getElementById('reconciliacaoModal').style.display = 'none'; }
+function criarAjuste(conta, deltaCentimos) {
+  if (!confirm('Criar ajuste de ' + (deltaCentimos/100).toFixed(2) + '€ em ' + conta + '?')) return;
+  fetch('/api/reconciliacao/ajuste', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({conta, valor: deltaCentimos/100, descricao:'Ajuste manual via dashboard'})
+  }).then(r=>r.json()).then(()=>{ location.reload(); });
+}
+
+// ── Fase 5: Mês actual (burn rate + categorias) ──
+fetch('/api/forecast/mes-actual').then(r=>r.json()).then(d => {
+  document.getElementById('burnGasto').textContent = fmtEurVal(d.gasto_acumulado);
+  document.getElementById('burnDetalhe').textContent =
+    'Dia ' + d.dias_decorridos + '/' + d.dias_total + ' · ritmo ' + fmtEurVal(d.ritmo_diario) + '/dia';
+  document.getElementById('burnProjeccao').textContent = fmtEurVal(d.projeccao_fim_mes);
+  if (d.variacao_pct_vs_mes_anterior != null) {
+    const v = d.variacao_pct_vs_mes_anterior;
+    const cor = v > 10 ? 'var(--danger)' : v < -10 ? 'var(--success)' : 'var(--text-4)';
+    const sinal = v >= 0 ? '+' : '';
+    document.getElementById('burnVar').innerHTML =
+      '<span style="color:'+cor+';">'+sinal+v.toFixed(1)+'%</span> vs mês anterior (mesmo período)';
+  }
+});
+
+const ymActual = (function(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');})();
+fetch('/api/orcamento/'+ymActual).then(r=>r.json()).then(d => {
+  const el = document.getElementById('orcCategorias');
+  const top = d.categorias.slice(0, 6);
+  if (!top.length) { el.innerHTML = '<div style="color:var(--text-4);font-size:11px;">Sem dados de gastos. <a href="/orcamentos" style="color:var(--accent);">Define orçamentos →</a></div>'; return; }
+  el.innerHTML = top.map(c => {
+    const cor = {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e', sem_orcamento:'#475569'}[c.estado] || '#94a3b8';
+    const pctTxt = c.pct != null ? c.pct.toFixed(0) + '%' : '—';
+    const limTxt = c.limite > 0 ? '/ '+fmtEurVal(c.limite) : '<span style="color:var(--text-4);">sem orçamento</span>';
+    const barW = Math.min(c.pct || 0, 100);
+    return '<div style="padding:8px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-left:3px solid '+cor+';border-radius:5px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--text-1);">' +
+        '<span>'+c.categoria_nome+'</span><span style="color:'+cor+';">'+pctTxt+'</span>' +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">'+fmtEurVal(c.gasto)+' '+limTxt+'</div>' +
+      '<div style="height:4px;background:rgba(255,255,255,0.05);border-radius:2px;margin-top:5px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div>' +
+    '</div>';
+  }).join('');
+});
+
+// ── Fase 5: Calendário 30 dias ──
+fetch('/api/calendario-debitos?dias=30').then(r=>r.json()).then(d => {
+  document.getElementById('calendarioTotal').textContent = 'Total: ' + fmtEurVal(d.total);
+  const el = document.getElementById('calendarioLista');
+  if (!d.eventos.length) { el.innerHTML = '<div style="color:var(--text-4);font-size:11px;text-align:center;padding:14px;">Sem débitos previstos nos próximos 30 dias</div>'; return; }
+  el.innerHTML = d.eventos.slice(0, 12).map(ev => {
+    const cor = ev.tipo === 'factura_cartao' ? '#f43f5e' : (ev.fixa ? '#6366f1' : '#22d3ee');
+    const dia = new Date(ev.data).toLocaleDateString('pt-PT', {day:'2-digit', month:'short'});
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(255,255,255,0.02);border-radius:5px;border-left:3px solid '+cor+';">' +
+      '<div style="min-width:60px;font-family:var(--font-display);font-weight:700;color:var(--text-2);font-size:11px;">'+dia+'</div>' +
+      '<div style="flex:1;font-size:11.5px;color:var(--text-2);">'+ev.descricao.substring(0, 50)+'</div>' +
+      '<div style="font-family:var(--font-display);font-weight:700;color:var(--danger);font-size:13px;">'+fmtEurVal(ev.valor)+'</div>' +
+    '</div>';
+  }).join('');
+});
+
+// ── Fase 5: Savings Rate ──
+fetch('/api/savings-rate').then(r=>r.json()).then(d => {
+  if (d.taxa != null) {
+    document.getElementById('srTaxa').textContent = d.taxa.toFixed(1) + '%';
+    document.getElementById('srTaxa').style.color = d.taxa < 0 ? '#f43f5e' : (d.taxa >= 20 ? '#10b981' : '#f59e0b');
+  } else { document.getElementById('srTaxa').textContent = '—'; }
+  document.getElementById('srDetalhe').textContent =
+    'Entradas ' + fmtEurVal(d.entradas) + ' − Saídas ' + fmtEurVal(d.saidas);
+  const m3 = d.media_3m && d.media_3m.taxa_media;
+  const m12 = d.media_12m && d.media_12m.taxa_media;
+  let comp = '';
+  if (m3 != null) comp += 'Média 3M: ' + m3.toFixed(1) + '%';
+  if (m12 != null) comp += (comp?' · ':'') + '12M: ' + m12.toFixed(1) + '%';
+  document.getElementById('srComparativo').textContent = comp;
+});
+
+// ── Fase 5: Anomalias ──
+fetch('/api/anomalias').then(r=>r.json()).then(arr => {
+  const el = document.getElementById('anomaliasContent');
+  if (!arr.length) { el.innerHTML = '<span style="color:var(--success);">Sem anomalias detectadas</span>'; return; }
+  el.innerHTML = arr.slice(0, 5).map(a => {
+    const cor = a.severidade === 'alta' ? '#f43f5e' : '#f59e0b';
+    return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">' +
+      '<span style="color:var(--text-2);">'+a.categoria_nome+'</span>' +
+      '<span style="color:'+cor+';font-weight:700;">+'+fmtEurVal(a.delta_eur)+' (z='+a.z_score+')</span>' +
+    '</div>';
+  }).join('');
+});
+
+// ── Fase 5: Subscrições ──
+fetch('/api/subscricoes').then(r=>r.json()).then(d => {
+  document.getElementById('subsCount').textContent = d.activas.total_subscricoes;
+  document.getElementById('subsCusto').textContent =
+    fmtEurVal(d.activas.custo_mensal_estimado) + '/mês · ' + fmtEurVal(d.activas.custo_anual_estimado) + '/ano';
+  const lista = document.getElementById('subsLista');
+  if (d.activas.lista.length) {
+    lista.innerHTML = d.activas.lista.slice(0, 5).map(s =>
+      '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>'+s.descritivo.substring(0,28)+'</span><span style="color:var(--text-2);">€'+s.valor_medio.toFixed(2)+'</span></div>'
+    ).join('');
+  }
+  if (d.esquecidas && d.esquecidas.length) {
+    lista.innerHTML += '<div style="margin-top:6px;color:#f59e0b;font-weight:600;">⚠ '+d.esquecidas.length+' possivelmente esquecidas</div>';
+  }
+});
+
+// Período selector
+(function() {
+  const sel = document.getElementById('kpiPeriodo');
+  const now = new Date();
+  // Ano inteiro (default)
+  const optAno = document.createElement('option');
+  optAno.value = '';
+  optAno.textContent = 'Ano ' + now.getFullYear();
+  optAno.selected = true;
+  sel.appendChild(optAno);
+  // Últimos 12 meses
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    const label = d.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    sel.appendChild(opt);
+  }
+})();
+
+function loadKPIs() {
+  const mes = document.getElementById('kpiPeriodo').value;
+  const url = mes ? '/api/dashboard/kpis?mes=' + mes : '/api/dashboard/kpis';
+  const isAno = !mes;
+
+  fetch(url).then(r=>r.json()).then(d => {
+    document.getElementById('kpiSaldo').textContent = fmtEurVal(d.saldo);
+    document.getElementById('kpiEntradas').textContent = fmtEurVal(d.total_entradas);
+    document.getElementById('kpiSaidas').textContent = fmtEurVal(d.total_saidas);
+    document.getElementById('kpiCarteira').textContent = fmtEurVal(d.valor_carteira);
+
+    const periodoLabel = isAno ? 'Ano ' + new Date().getFullYear() : document.getElementById('kpiPeriodo').selectedOptions[0].textContent;
+    document.getElementById('kpiEntradasSub').textContent = periodoLabel;
+    document.getElementById('kpiSaidasSub').textContent = periodoLabel;
+
+    const v = d.var_saldo;
+    const el = document.getElementById('kpiSaldoVar');
+    const vsLabel = isAno ? 'vs ano anterior' : 'vs período anterior';
+    if (v !== 0) {
+      el.innerHTML = '<i data-lucide="'+(v>=0?'trending-up':'trending-down')+'" style="width:12px;height:12px;" class="'+(v>=0?'badge-up':'badge-down')+'"></i><span class="'+(v>=0?'badge-up':'badge-down')+'">'+(v>=0?'+':'')+v+'%</span> '+vsLabel;
+    } else {
+      el.textContent = periodoLabel;
+    }
+    lucide.createIcons();
+  }).catch(()=>{ console.warn('Erro ao carregar dados do dashboard'); });
+}
+loadKPIs();
+
+// Patrimônio chart
+let patrimonioChartInstance = null;
+function loadPatrimonioChart(meses, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  fetch('/api/dashboard/patrimonio-mensal?meses='+meses).then(r=>r.json()).then(data => {
+    const ctx = document.getElementById('patrimonioChart').getContext('2d');
+    const gradTotal = ctx.createLinearGradient(0,0,0,200);
+    gradTotal.addColorStop(0,'rgba(251,191,36,0.25)');
+    gradTotal.addColorStop(1,'rgba(251,191,36,0)');
+
+    if (patrimonioChartInstance) patrimonioChartInstance.destroy();
+    const datasets = [
+      {
+        label:'Património Líquido',
+        data: data.map(d=>d.patrimonio),
+        borderColor:'#fbbf24', borderWidth:2.5,
+        pointBackgroundColor:'#fbbf24', pointRadius:4, pointHoverRadius:6,
+        fill:true, backgroundColor:gradTotal, tension:0.4,
+      },
+      {
+        label:'Contas',
+        data: data.map(d=>d.contas),
+        borderColor:'#6366f1', borderWidth:1.5,
+        borderDash:[4,4], pointRadius:0, fill:false, tension:0.4,
+      },
+      {
+        label:'Investimentos',
+        data: data.map(d=>d.investimentos),
+        borderColor:'#10b981', borderWidth:1.5,
+        borderDash:[4,4], pointRadius:0, fill:false, tension:0.4,
+      },
+    ];
+    if (data.some(d => d.passivos_cc > 0)) {
+      datasets.push({
+        label:'Dívida cartões',
+        data: data.map(d => -(d.passivos_cc || 0)),
+        borderColor:'#f43f5e', borderWidth:1.5,
+        borderDash:[2,3], pointRadius:0, fill:false, tension:0.4,
+      });
+    }
+    patrimonioChartInstance = new Chart(ctx, {
+      type:'line',
+      data:{ labels: data.map(d=>d.mes), datasets },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{labels:{color:'#94a3b8',font:{size:11},usePointStyle:true,pointStyle:'line'}},
+          tooltip:{
+            backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10,
+            callbacks:{label:ctx=>' '+ctx.dataset.label+': €'+ctx.raw.toLocaleString('pt-PT',{minimumFractionDigits:2})}
+          }
+        },
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.04)'}},
+          y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'€'+v.toLocaleString('pt-PT')}}
+        }
+      }
+    });
+  });
+}
+loadPatrimonioChart(6);
+
+// Donut — seletor de mês
+(function() {
+  const sel = document.getElementById('donutMesSelect');
+  const now = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    const label = d.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    if (i === 0) opt.selected = true;
+    sel.appendChild(opt);
+  }
+})();
+
+let donutChart = null;
+function loadDonut() {
+  const mes = document.getElementById('donutMesSelect').value;
+  fetch('/api/dashboard/gastos-categoria?mes=' + mes).then(r=>r.json()).then(data => {
+    const leg = document.getElementById('donutLegend');
+    if (!data.length) {
+      if (donutChart) { donutChart.destroy(); donutChart = null; }
+      document.getElementById('donutChart').style.display = 'none';
+      leg.innerHTML = '<li style="text-align:center;color:var(--text-4);font-size:12px;padding:20px;">Sem gastos neste mês</li>';
+      return;
+    }
+    document.getElementById('donutChart').style.display = 'block';
+    const ctx = document.getElementById('donutChart').getContext('2d');
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(ctx, {
+      type:'doughnut',
+      data:{
+        labels: data.map(d=>d.nome),
+        datasets:[{
+          data: data.map(d=>d.percentagem),
+          backgroundColor: data.map(d=>d.cor),
+          borderColor:'#0f0f1a', borderWidth:2, hoverOffset:6,
+        }]
+      },
+      options:{
+        cutout:'68%',
+        plugins:{legend:{display:false},tooltip:{
+          backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+          callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw+'%'}
+        }}
+      }
+    });
+    leg.innerHTML = data.map(d=>'<li class="legend-item"><span class="legend-left"><span class="legend-color" style="background:'+d.cor+'"></span><span class="legend-name">'+d.nome+'</span></span><span class="legend-pct">'+d.percentagem+'%</span></li>').join('');
+  });
+}
+loadDonut();
+
+// Portfolio widget com P&L
+fetch('/api/investimentos/precos').then(r=>r.json()).then(data => {
+  if (!data.ativos || !data.ativos.length) return;
+  const w = document.getElementById('portfolioWidget');
+  const t = data.totais;
+  document.getElementById('kpiCarteira').textContent = fmtEurVal(t.valor_atual);
+  const lucroClass = t.lucro_total >= 0 ? 'badge-up' : 'badge-down';
+  const sinal = t.lucro_total >= 0 ? '+' : '';
+  document.getElementById('kpiCarteiraVar').innerHTML = '<span class="'+lucroClass+'">'+sinal+fmtEurVal(t.lucro_total)+' ('+sinal+t.lucro_total_pct.toFixed(1)+'%)</span>';
+  // Top 5 por valor
+  const top5 = data.ativos.sort((a,b) => b.valor_atual_eur - a.valor_atual_eur).slice(0,5);
+  w.innerHTML = '<div style="display:flex;flex-direction:column;gap:8px;">' +
+    top5.map(a => {
+      const cls = a.lucro_total_pct >= 0 ? 'val-pos' : 'val-neg';
+      const s = a.lucro_total_pct >= 0 ? '+' : '';
+      return '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<span style="font-size:13px;font-weight:700;color:var(--text-1);font-family:var(--font-display);min-width:70px;">'+esc(a.ticker)+'</span>' +
+        '</div>' +
+        '<div style="text-align:right;">' +
+          '<div style="font-size:13px;font-weight:600;color:var(--text-2);">'+fmtEurVal(a.valor_atual_eur)+'</div>' +
+          '<div style="font-size:11px;" class="'+cls+'">'+s+a.lucro_total_pct.toFixed(1)+'%</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+  lucide.createIcons();
+}).catch(()=>{ console.warn('Erro ao carregar dados do dashboard'); });
+
+// Coach Financeiro IA — carrega automaticamente
+function loadCoach() {
+  const el = document.getElementById('coachContent');
+  const btn = document.getElementById('coachRefreshBtn');
+  const fonte = document.getElementById('coachFonte');
+  if (btn) btn.disabled = true;
+  el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">A cruzar métricas com IA...</p>';
+  fetch('/api/coach')
+    .then(r => r.json())
+    .then(data => {
+      if (data.erro) {
+        el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">' + (data.erro || 'Erro') + '</p>';
+        return;
+      }
+      el.innerHTML = '<p style="font-size:13px;line-height:1.75;color:var(--text-2);">'
+        + esc(data.texto || '') + '</p>';
+      if (fonte) fonte.textContent = data.fonte === 'ia' ? '· IA' : '· análise automática';
+      if (btn) btn.disabled = false;
+      lucide.createIcons();
+    })
+    .catch(() => {
+      el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">Não foi possível gerar análise.</p>';
+      if (btn) btn.disabled = false;
+    });
+}
+loadCoach();
+
+// Insights Financeiros
+fetch('/api/dashboard/insights').then(r=>r.json()).then(data => {
+  const el = document.getElementById('insightsContent');
+  let html = '';
+
+  // Layout: 3 colunas — Poupança | Top Gastos | Sugestões
+  html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;">';
+
+  // Coluna 1: Taxa de poupança + tendência
+  html += '<div>';
+  if (data.taxa_poupanca) {
+    const tp = data.taxa_poupanca;
+    const cor = tp.percentagem >= 20 ? '#10b981' : tp.percentagem >= 0 ? '#f59e0b' : '#f43f5e';
+    html += '<div style="text-align:center;margin-bottom:16px;">' +
+      '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Taxa de Poupança</div>' +
+      '<div style="font-family:var(--font-display);font-size:36px;font-weight:800;color:'+cor+';">'+tp.percentagem+'%</div>' +
+      '<div style="font-size:11px;color:var(--text-3);margin-top:4px;">'+fmtEurVal(tp.poupanca)+' poupados em '+tp.mes+'</div>' +
+    '</div>';
+    // Mini barras entradas vs saídas
+    const pctSaidas = tp.entradas > 0 ? Math.round(tp.saidas / tp.entradas * 100) : 100;
+    html += '<div style="margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-bottom:4px;"><span>Entradas: '+fmtEurVal(tp.entradas)+'</span><span>Saidas: '+fmtEurVal(tp.saidas)+'</span></div>' +
+      '<div style="height:8px;border-radius:4px;background:rgba(16,185,129,0.2);overflow:hidden;">' +
+        '<div style="height:100%;width:'+pctSaidas+'%;border-radius:4px;background:#f43f5e;"></div>' +
+      '</div>' +
+    '</div>';
+  }
+  // Tendência mensal
+  if (data.tendencias && data.tendencias.length) {
+    const maxT = Math.max(...data.tendencias.map(t=>t.total_gastos));
+    html += '<div style="margin-top:12px;"><div style="font-size:11px;color:var(--text-4);margin-bottom:8px;">Evolução de Gastos</div>';
+    data.tendencias.forEach(t => {
+      const w = maxT > 0 ? Math.round(t.total_gastos / maxT * 100) : 0;
+      html += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">' +
+        '<span style="font-size:11px;color:var(--text-3);min-width:52px;">'+t.mes+'</span>' +
+        '<div style="flex:1;height:6px;border-radius:3px;background:var(--bg-tertiary);overflow:hidden;">' +
+          '<div style="height:100%;width:'+w+'%;border-radius:3px;background:#f43f5e;transition:width 0.5s;"></div>' +
+        '</div>' +
+        '<span style="font-size:11px;font-weight:600;color:var(--text-2);min-width:70px;text-align:right;">'+fmtEurVal(t.total_gastos)+'</span>' +
+      '</div>';
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+
+  // Coluna 2: Top gastos
+  html += '<div>';
+  if (data.top_gastos && data.top_gastos.length) {
+    html += '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Onde mais gastas</div>';
+    const maxG = data.top_gastos[0].total;
+    data.top_gastos.forEach((g,i) => {
+      const w = maxG > 0 ? Math.round(g.total / maxG * 100) : 0;
+      html += '<div style="margin-bottom:10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+          '<span style="font-size:12px;color:var(--text-1);font-weight:600;">'+g.icone+' '+esc(g.nome)+'</span>' +
+          '<span style="font-size:12px;font-weight:700;color:var(--text-2);">'+fmtEurVal(g.total)+'</span>' +
+        '</div>' +
+        '<div style="height:6px;border-radius:3px;background:var(--bg-tertiary);overflow:hidden;">' +
+          '<div style="height:100%;width:'+w+'%;border-radius:3px;background:'+g.cor+';transition:width 0.5s;"></div>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+  html += '</div>';
+
+  // Coluna 3: Sugestões
+  html += '<div>';
+  if (data.sugestoes && data.sugestoes.length) {
+    html += '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;">Sugestões</div>';
+    const tipoConfig = {
+      alerta: {bg:'rgba(244,63,94,0.08)', border:'#f43f5e', icon:'alert-triangle'},
+      aviso: {bg:'rgba(245,158,11,0.08)', border:'#f59e0b', icon:'alert-circle'},
+      positivo: {bg:'rgba(16,185,129,0.08)', border:'#10b981', icon:'check-circle'},
+      info: {bg:'rgba(99,102,241,0.08)', border:'#6366f1', icon:'info'},
+    };
+    data.sugestoes.forEach(s => {
+      const cfg = tipoConfig[s.tipo] || tipoConfig.info;
+      html += '<div style="padding:10px 12px;margin-bottom:8px;border-radius:8px;background:'+cfg.bg+';border-left:3px solid '+cfg.border+';">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+          '<i data-lucide="'+cfg.icon+'" style="width:14px;height:14px;color:'+cfg.border+';"></i>' +
+          '<span style="font-size:12px;font-weight:700;color:var(--text-1);">'+esc(s.titulo)+'</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--text-3);line-height:1.5;">'+esc(s.texto)+'</div>' +
+      '</div>';
+    });
+  }
+  html += '</div>';
+
+  html += '</div>';  // fechar grid
+  el.innerHTML = html;
+  lucide.createIcons();
+}).catch(()=>{
+  document.getElementById('insightsContent').innerHTML = '<p style="color:var(--text-4);font-size:12px;">Sem dados suficientes para gerar insights.</p>';
+});
+
+// Recent transactions
+fetch('/api/dashboard/ultimas-transacoes?limite=10').then(r=>r.json()).then(data => {
+  if (!data.length) return;
+  const tb = document.getElementById('recentTableBody');
+  tb.innerHTML = data.map(t => {
+    const cls = t.valor > 0 ? 'val-pos' : 'val-neg';
+    const cat = t.categoria_nome
+      ? '<span class="cat-badge" style="background:'+t.categoria_cor+'20;color:'+t.categoria_cor+'"><span class="cat-dot" style="background:'+t.categoria_cor+'"></span>'+t.categoria_nome+'</span>'
+      : '<span style="color:var(--text-4)">—</span>';
+    return '<tr><td>'+fmtData(t.data)+'</td><td style="color:var(--text-1);font-weight:500;">'+t.descricao+'</td><td>'+cat+'</td><td style="text-transform:capitalize;">'+t.conta+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEur(t.valor)+'</td></tr>';
+  }).join('');
+  lucide.createIcons();
+});
+</script>
+
+
+</body>
+</html>
