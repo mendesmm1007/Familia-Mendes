@@ -103,6 +103,47 @@ curl "http://localhost:54321/functions/v1/api/categorias"
 
 ---
 
+## Ingestão automática de extractos via Gmail (gmail-sync)
+
+Função separada `gmail-sync` que lê o Gmail por OAuth2, deteta emails de bancos com
+extractos em anexo, parseia-os com a IA (reutiliza `_shared/extracao_ia.ts`) e enche a
+fila `importacoes_pendentes` para revisão manual em `/importar`. Nunca importa directo.
+
+Setup:
+
+1. **Migrações BD** (criam `gmail_oauth`, `importacoes_pendentes` e o cron):
+   ```bash
+   supabase db push     # aplica supabase/migrations/0001_* e 0002_*
+   ```
+2. **Google Cloud Console**: criar projecto, activar **Gmail API**, OAuth consent screen
+   *External* em modo *Production* (não-verificada serve para uso pessoal; em *Testing* o
+   refresh_token expira em 7 dias). Criar **OAuth client ID → Web application** com redirect
+   URI `https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/gmail-sync/callback`.
+   Scope usado: `gmail.modify` (necessário para o label `processado`).
+3. **Secrets** (no projecto, partilhados pelas funções):
+   ```bash
+   supabase secrets set GOOGLE_CLIENT_ID=<...>
+   supabase secrets set GOOGLE_CLIENT_SECRET=<...>
+   supabase secrets set GOOGLE_REDIRECT_URI=https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/gmail-sync/callback
+   supabase secrets set CRON_SECRET=<gerar forte>
+   # E no Vault, para o pg_cron usar no header:
+   #   SELECT vault.create_secret('<o mesmo CRON_SECRET>', 'CRON_SECRET');
+   ```
+4. **Deploy**:
+   ```bash
+   supabase functions deploy api
+   supabase functions deploy gmail-sync
+   ```
+5. **Ligar**: em `/importar`, botão "Ligar Gmail" → consentir com `alexandremendes1007@gmail.com`.
+6. **Correr o poller à mão** (o cron fá-lo de 30 em 30 min):
+   ```bash
+   curl -X POST https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/gmail-sync/run \
+     -H "x-cron-secret: <CRON_SECRET>"
+   ```
+
+Notas: anexos protegidos por password ou >12 MB ficam em `estado='erro'` na fila (importar à
+mão pelo fluxo normal). Os remetentes vigiados estão em `REMETENTES` no `gmail-sync/index.ts`.
+
 ## Notas de portabilidade
 
 - **Dinheiro**: cêntimos Integer na BD; EUR Float no JSON — igual ao Flask, via `money.ts`.

@@ -6,3 +6,9 @@ project_id = "familia-mendes"
 # Backend REST unico (espelha o url_prefix='/api' do Flask).
 # verify_jwt = false enquanto a auth nao esta migrada para Supabase Auth.
 verify_jwt = false
+
+[functions.gmail-sync]
+# Poller de extractos por email + callback OAuth do Gmail.
+# verify_jwt = false: o callback e chamado pelo Google e o /run pelo pg_cron;
+# a seguranca e feita em runtime (state HMAC no callback, CRON_SECRET no /run).
+verify_jwt = false

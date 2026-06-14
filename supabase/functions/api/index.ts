@@ -19,6 +19,8 @@ import * as bens from './routes/bens.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
+import * as pend from './routes/pendentes.ts';
+import * as gm from './routes/gmail.ts';
 import * as pair from './routes/pairing.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
@@ -136,6 +138,17 @@ Deno.serve(async (req) => {
       if (seg[1] === 'xtb' && seg.length === 2 && m === 'POST') return await imp.importarXtbIA(req);
       if (isPreview && m === 'POST') return await imp.importarIA(req);
       if (isConfirm && m === 'POST') return await imp.confirmarIA(await body(req));
+    }
+
+    // ── Gmail (ligação OAuth) ──
+    if (seg[0] === 'gmail' && seg[1] === 'oauth' && seg[2] === 'iniciar' && m === 'GET') return await gm.oauthIniciar();
+    if (seg[0] === 'gmail' && seg[1] === 'estado' && m === 'GET') return await gm.oauthEstado();
+
+    // ── Fila de importações pendentes (extractos vindos do email) ──
+    if (seg[0] === 'importacoes-pendentes') {
+      if (seg.length === 1 && m === 'GET') return await pend.listarPendentes(url);
+      if (seg[2] === 'confirmar' && m === 'POST') return await pend.confirmarPendente(Number(seg[1]), await body(req));
+      if (seg[2] === 'rejeitar' && m === 'POST') return await pend.rejeitarPendente(Number(seg[1]));
     }
 
     // ── Pesquisa semântica / narrativa ──
