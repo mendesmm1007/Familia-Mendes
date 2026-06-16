@@ -48,7 +48,11 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage2', env: {
+    url: !!Deno.env.get('SUPABASE_URL'),
+    srk: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+    dburl: !!Deno.env.get('SUPABASE_DB_URL'),
+  } });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
