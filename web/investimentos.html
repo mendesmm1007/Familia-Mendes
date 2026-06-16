@@ -295,6 +295,31 @@
       Reconstruído com fechos mensais (Yahoo) das tuas posições. Não inclui o saldo disponível por investir (sem histórico de cash).
     </p>
   </div>
+
+  <!-- Tabela mensal -->
+  <div class="card" style="padding:0;overflow:hidden;">
+    <div class="card-header" style="padding:16px 18px;">
+      <span class="card-title">Ganhos / Perdas Mensais</span>
+      <span style="font-size:11px;color:var(--text-4);">Desempenho de mercado mês a mês</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mês</th>
+            <th style="text-align:right;">Valor Mercado</th>
+            <th style="text-align:right;">Investido</th>
+            <th style="text-align:right;">Ganho/Perda Mês (€)</th>
+            <th style="text-align:right;">Ganho/Perda Mês (%)</th>
+            <th style="text-align:right;">Lucro Acum. (€)</th>
+          </tr>
+        </thead>
+        <tbody id="evoTabelaBody">
+          <tr><td colspan="6"><div class="empty-state"><div class="empty-title">A carregar...</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div><!-- /tabEvolucao -->
 
 <!-- Tab Projeções -->
@@ -937,6 +962,35 @@ function carregarEvolucao() {
           }
         }
       });
+
+      // Tabela mensal (mais recente primeiro)
+      const linhas = [];
+      for (let i = 0; i < serie.length; i++) {
+        const p = serie[i];
+        const lucroAcum = p.valor_mercado - p.investido;
+        let ganhoMes = null, ganhoMesPct = null;
+        if (i > 0) {
+          const ant = serie[i-1];
+          ganhoMes = (p.valor_mercado - p.investido) - (ant.valor_mercado - ant.investido);
+          ganhoMesPct = ant.valor_mercado > 0 ? (ganhoMes / ant.valor_mercado * 100) : null;
+        }
+        linhas.push({mes: p.mes, valor: p.valor_mercado, investido: p.investido, ganhoMes, ganhoMesPct, lucroAcum});
+      }
+      document.getElementById('evoTabelaBody').innerHTML = linhas.slice().reverse().map(l => {
+        const gMes = l.ganhoMes === null ? '<span style="color:var(--text-4);">—</span>'
+          : '<span class="' + varClass(l.ganhoMes) + '">' + fmtLucro(l.ganhoMes) + '</span>';
+        const gPct = l.ganhoMesPct === null ? '<span style="color:var(--text-4);">—</span>'
+          : '<span class="' + varClass(l.ganhoMesPct) + '">' + fmtPct(l.ganhoMesPct) + '</span>';
+        return '<tr>' +
+          '<td style="font-weight:600;color:var(--text-1);">' + fmtMes(l.mes) + '</td>' +
+          '<td style="text-align:right;color:var(--text-2);">' + fmtEurVal(l.valor) + '</td>' +
+          '<td style="text-align:right;color:var(--text-4);">' + fmtEurVal(l.investido) + '</td>' +
+          '<td style="text-align:right;">' + gMes + '</td>' +
+          '<td style="text-align:right;">' + gPct + '</td>' +
+          '<td style="text-align:right;font-weight:600;"><span class="' + varClass(l.lucroAcum) + '">' + fmtLucro(l.lucroAcum) + '</span></td>' +
+        '</tr>';
+      }).join('');
+
       lucide.createIcons();
     })
     .catch(() => {
