@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage2', env: {
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage3', env: {
     url: !!Deno.env.get('SUPABASE_URL'),
     srk: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
     dburl: !!Deno.env.get('SUPABASE_DB_URL'),
@@ -56,6 +56,17 @@ Deno.serve(async (req) => {
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
+
+  if (seg[0] === '_storage_test') {
+    const SB = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
+    const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const r = await fetch(`${SB}/storage/v1/object/extratos/_diag_test.txt`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'text/plain', 'x-upsert': 'true' },
+      body: new TextEncoder().encode('diag'),
+    });
+    return json({ status: r.status, body: (await r.text()).slice(0, 300) });
+  }
 
   try {
     // ── Categorias ──
