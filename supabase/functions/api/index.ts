@@ -119,6 +119,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'carteira' && m === 'GET') return await inv.carteira();
       if (seg[1] === 'transacoes' && m === 'GET') return await inv.transacoesInvestimento(url);
       if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
+      if (seg[1] === 'evolucao' && m === 'GET') return await inv.evolucao();
       if (seg[1] === 'saldo' && m === 'POST') return await acoes.saldoCorretora(await body(req));
     }
 

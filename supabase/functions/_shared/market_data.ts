@@ -15,12 +15,12 @@ interface Chart { ts: number[]; closes: number[]; marketState: string; regularPr
 const _cache = new Map<string, { data: Chart; at: number }>();
 const TTL_MS = 120_000;
 
-async function fetchChart(symbol: string, range: string): Promise<Chart | null> {
-  const key = `${symbol}|${range}`;
+async function fetchChart(symbol: string, range: string, interval = '1d'): Promise<Chart | null> {
+  const key = `${symbol}|${range}|${interval}`;
   const c = _cache.get(key);
   if (c && Date.now() - c.at < TTL_MS) return c.data;
   try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=1d`;
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
     const resp = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
     if (!resp.ok) return null;
     const j = await resp.json();
@@ -70,6 +70,19 @@ export async function obterPrecos(tickers: { ticker: string; yahoo_ticker?: stri
       mercado_aberto: ch.marketState === 'REGULAR', estado_mercado: ch.marketState,
     };
   }));
+  return out;
+}
+
+// Fechos de fim de mês {'YYYY-MM': close} via barras mensais. Para reconstruir histórico.
+export async function obterFechosMensais(symbol: string, range = '5y'): Promise<Record<string, number>> {
+  const ch = await fetchChart(symbol, range, '1mo');
+  const out: Record<string, number> = {};
+  if (!ch) return out;
+  for (let i = 0; i < ch.ts.length; i++) {
+    const d = new Date(ch.ts[i] * 1000);
+    const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    out[key] = ch.closes[i];
+  }
   return out;
 }
 

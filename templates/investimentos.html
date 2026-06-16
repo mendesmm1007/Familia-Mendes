@@ -7,6 +7,7 @@
 <!-- Tabs: Carteira / Projeções -->
 <div class="tabs" style="margin-bottom:20px;">
   <button class="tab-btn active" onclick="switchTab('carteira',this)">Carteira</button>
+  <button class="tab-btn" onclick="switchTab('evolucao',this)">Evolução</button>
   <button class="tab-btn" onclick="switchTab('projecoes',this)">Projeções</button>
 </div>
 
@@ -148,6 +149,44 @@
   </div>
 </div>
 </div><!-- /tabCarteira -->
+
+<!-- Tab Evolução -->
+<div id="tabEvolucao" style="display:none;">
+  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:24px;">
+    <div class="kpi-card" style="--kpi-color:#6366f1;--kpi-bg:rgba(99,102,241,0.12);">
+      <div class="kpi-header"><span class="kpi-label">Valor Atual</span><div class="kpi-icon"><i data-lucide="briefcase" style="width:16px;height:16px;"></i></div></div>
+      <div class="kpi-value" id="evoValorAtual">—</div>
+      <div class="kpi-sub" id="evoValorSub">Valor de mercado da carteira</div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.12);">
+      <div class="kpi-header"><span class="kpi-label">Variação no Período</span><div class="kpi-icon"><i data-lucide="trending-up" style="width:16px;height:16px;"></i></div></div>
+      <div class="kpi-value" id="evoVariacao">—</div>
+      <div class="kpi-sub" id="evoVariacaoSub"></div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#fbbf24;--kpi-bg:rgba(251,191,36,0.12);">
+      <div class="kpi-header"><span class="kpi-label">Melhor Mês</span><div class="kpi-icon"><i data-lucide="arrow-up-right" style="width:16px;height:16px;"></i></div></div>
+      <div class="kpi-value" id="evoMelhorMes">—</div>
+      <div class="kpi-sub" id="evoMelhorMesSub"></div>
+    </div>
+    <div class="kpi-card" style="--kpi-color:#f43f5e;--kpi-bg:rgba(244,63,94,0.12);">
+      <div class="kpi-header"><span class="kpi-label">Pior Mês</span><div class="kpi-icon"><i data-lucide="arrow-down-right" style="width:16px;height:16px;"></i></div></div>
+      <div class="kpi-value" id="evoPiorMes">—</div>
+      <div class="kpi-sub" id="evoPiorMesSub"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-header">
+      <span class="card-title">Património ao longo dos meses</span>
+      <span style="font-size:11px;color:var(--text-4);">Valor de mercado vs capital investido (EUR)</span>
+    </div>
+    <div style="height:360px;position:relative;"><canvas id="evoChart"></canvas></div>
+    <div id="evoEmpty" style="display:none;"></div>
+    <p style="font-size:11px;color:var(--text-4);margin-top:12px;">
+      Reconstruído com fechos mensais (Yahoo) das tuas posições. Não inclui o saldo disponível por investir (sem histórico de cash).
+    </p>
+  </div>
+</div><!-- /tabEvolucao -->
 
 <!-- Tab Projeções -->
 <div id="tabProjecoes" style="display:none;">
@@ -549,10 +588,121 @@ function switchTab(tab, btn) {
   btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('tabCarteira').style.display = tab === 'carteira' ? '' : 'none';
+  document.getElementById('tabEvolucao').style.display = tab === 'evolucao' ? '' : 'none';
   document.getElementById('tabProjecoes').style.display = tab === 'projecoes' ? '' : 'none';
   if (tab === 'projecoes' && !projCalculado) {
     calcularProjecoes();
   }
+  if (tab === 'evolucao' && !evoCarregada) {
+    carregarEvolucao();
+  }
+}
+
+// ── Evolução ──
+let evoChartInstance = null;
+let evoCarregada = false;
+
+function fmtMes(mes) {
+  const [y, m] = mes.split('-');
+  const nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  return nomes[parseInt(m) - 1] + '/' + y.slice(2);
+}
+
+function carregarEvolucao() {
+  evoCarregada = true;
+  fetch('/api/investimentos/evolucao')
+    .then(r => r.json())
+    .then(data => {
+      const serie = (data.serie || []).filter(p => p.valor_mercado > 0 || p.investido > 0);
+      if (!serie.length) {
+        document.getElementById('evoEmpty').style.display = '';
+        document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-icon"><i data-lucide="line-chart" style="width:36px;height:36px;"></i></div><div class="empty-title">Sem histórico</div><div class="empty-sub">Importa o ficheiro da XTB para reconstruir a evolução.</div></div>';
+        document.getElementById('evoChart').style.display = 'none';
+        lucide.createIcons();
+        return;
+      }
+
+      const labels = serie.map(p => fmtMes(p.mes));
+      const valores = serie.map(p => p.valor_mercado);
+      const investidos = serie.map(p => p.investido);
+
+      // KPIs
+      const ultimo = valores[valores.length - 1];
+      const primeiro = valores[0];
+      document.getElementById('evoValorAtual').textContent = fmtEurVal(ultimo);
+      const varAbs = ultimo - primeiro;
+      const varPct = primeiro > 0 ? (varAbs / primeiro * 100) : 0;
+      document.getElementById('evoVariacao').textContent = fmtLucro(varAbs);
+      document.getElementById('evoVariacao').className = 'kpi-value ' + varClass(varAbs);
+      document.getElementById('evoVariacaoSub').textContent = fmtPct(varPct) + ' desde ' + labels[0];
+
+      // Melhor / pior mês (variação mês-a-mês do valor de mercado)
+      let melhor = {pct: -Infinity, mes: ''}, pior = {pct: Infinity, mes: ''};
+      for (let i = 1; i < valores.length; i++) {
+        if (valores[i-1] <= 0) continue;
+        const pct = (valores[i] - valores[i-1]) / valores[i-1] * 100;
+        if (pct > melhor.pct) melhor = {pct, mes: labels[i]};
+        if (pct < pior.pct) pior = {pct, mes: labels[i]};
+      }
+      if (melhor.mes) {
+        document.getElementById('evoMelhorMes').textContent = fmtPct(melhor.pct);
+        document.getElementById('evoMelhorMes').className = 'kpi-value val-pos';
+        document.getElementById('evoMelhorMesSub').textContent = melhor.mes;
+      }
+      if (pior.mes) {
+        document.getElementById('evoPiorMes').textContent = fmtPct(pior.pct);
+        document.getElementById('evoPiorMes').className = 'kpi-value ' + varClass(pior.pct);
+        document.getElementById('evoPiorMesSub').textContent = pior.mes;
+      }
+
+      // Gráfico
+      const ctx = document.getElementById('evoChart').getContext('2d');
+      if (evoChartInstance) evoChartInstance.destroy();
+      const grad = ctx.createLinearGradient(0, 0, 0, 360);
+      grad.addColorStop(0, 'rgba(99,102,241,0.30)');
+      grad.addColorStop(1, 'rgba(99,102,241,0.00)');
+      evoChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Valor de mercado', data: valores,
+              borderColor: '#6366f1', backgroundColor: grad,
+              borderWidth: 2.5, fill: true, tension: 0.25,
+              pointRadius: 3, pointBackgroundColor: '#6366f1', pointHoverRadius: 5,
+            },
+            {
+              label: 'Capital investido', data: investidos,
+              borderColor: '#fbbf24', backgroundColor: 'transparent',
+              borderWidth: 1.5, borderDash: [5, 4], fill: false, tension: 0.25,
+              pointRadius: 0, pointHoverRadius: 4,
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: 'var(--text-3)', usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: '#111120', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+              callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw) }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: 'var(--text-4)', font: { size: 10 }, maxRotation: 0, autoSkipPadding: 12 } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'var(--text-4)', font: { size: 10 }, callback: v => fmtEurVal(v) } }
+          }
+        }
+      });
+      lucide.createIcons();
+    })
+    .catch(() => {
+      document.getElementById('evoEmpty').style.display = '';
+      document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-title">Erro ao carregar evolução</div></div>';
+      document.getElementById('evoChart').style.display = 'none';
+    });
 }
 
 // ── Projeções ──

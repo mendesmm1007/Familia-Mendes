@@ -201,6 +201,21 @@ def _calc_periodos(closes, ref_1w, ref_1m, ref_3m, ref_1y):
     return result
 
 
+def obter_fechos_mensais(yahoo_symbol, period='5y'):
+    """Fechos de fim de mes {'YYYY-MM': close} via barras mensais yfinance."""
+    try:
+        hist = yf.Ticker(yahoo_symbol).history(period=period, interval='1mo')
+        out = {}
+        for idx, row in hist.iterrows():
+            close = row.get('Close')
+            if close is None or close != close:  # NaN
+                continue
+            out[idx.strftime('%Y-%m')] = float(close)
+        return out
+    except Exception:
+        return {}
+
+
 def obter_taxa_cambio():
     """Obtém taxa EUR/USD atual. Cache de 10 min."""
     with _lock:

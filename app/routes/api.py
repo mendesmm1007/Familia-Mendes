@@ -17,7 +17,7 @@ from ..services.categorizador_ia import (
 )
 from ..services.cartoes import criar_factura_de_extracto, pairing_automatico, CONTAS_CARTAO
 from ..services.seed import CONTAS_CONHECIDAS
-from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos
+from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos, obter_fechos_mensais, _yahoo_ticker
 
 bp = Blueprint('api', __name__, url_prefix='/api')
 logger = logging.getLogger('financas.api')
@@ -1668,6 +1668,76 @@ def precos_atuais():
         'mercado_aberto': mercado_aberto,
         'estado_mercado': estado_mercado,
     })
+
+
+@bp.route('/investimentos/evolucao', methods=['GET'])
+def evolucao_carteira():
+    """Valor de mercado da carteira (EUR) reconstruído mês a mês desde a 1ª compra.
+
+    Fechos mensais via Yahoo; cash não incluído (sem histórico de saldo).
+    """
+    ativos = Ativo.query.filter_by(ativo=True).all()
+    todas = TransacaoInvestimento.query.order_by(TransacaoInvestimento.data).all()
+    if not todas:
+        return jsonify({'serie': [], 'moeda': 'EUR'})
+
+    data_min = min(t.data for t in todas)
+    hoje = date.today()
+
+    meses = []
+    y, mo = data_min.year, data_min.month
+    while (y, mo) <= (hoje.year, hoje.month):
+        meses.append(f'{y}-{mo:02d}')
+        mo += 1
+        if mo > 12:
+            mo = 1
+            y += 1
+
+    fechos = {a.ticker: obter_fechos_mensais(_yahoo_ticker(a.ticker, a.yahoo_ticker)) for a in ativos}
+    eurusd_mensal = obter_fechos_mensais('EURUSD=X')
+
+    def ultimo_conhecido(mapa, mes):
+        if mapa.get(mes) is not None:
+            return mapa[mes]
+        anteriores = [k for k in mapa if k <= mes]
+        return mapa[max(anteriores)] if anteriores else None
+
+    def posicao(trans):
+        qty, custo = 0.0, 0.0
+        for t in trans:
+            if t.tipo == 'compra':
+                custo += t.quantidade * t.preco_unitario + (t.comissao or 0)
+                qty += t.quantidade
+            elif t.tipo == 'venda':
+                if qty > 0:
+                    custo -= t.quantidade * (custo / qty)
+                qty -= t.quantidade
+        return qty, custo
+
+    serie = []
+    for mes in meses:
+        yy, mm = int(mes[:4]), int(mes[5:])
+        fim_mes = date(yy + (mm // 12), (mm % 12) + 1, 1) - timedelta(days=1)
+        eurusd = ultimo_conhecido(eurusd_mensal, mes) or 0
+        valor_mercado, investido = 0.0, 0.0
+        for a in ativos:
+            trans = [t for t in todas if t.ativo_id == a.id and t.data <= fim_mes]
+            if not trans:
+                continue
+            qty, custo = posicao(trans)
+            if qty <= 0.0001:
+                continue
+            preco = ultimo_conhecido(fechos.get(a.ticker, {}), mes)
+            if preco is None:
+                continue
+            val, cst = qty * preco, custo
+            if a.moeda == 'USD' and eurusd > 0:
+                val, cst = val / eurusd, cst / eurusd
+            valor_mercado += val
+            investido += cst
+        serie.append({'mes': mes, 'valor_mercado': round(valor_mercado, 2), 'investido': round(investido, 2)})
+
+    return jsonify({'serie': serie, 'moeda': 'EUR'})
 
 
 # ── Notícias ────────────────────────────────────────

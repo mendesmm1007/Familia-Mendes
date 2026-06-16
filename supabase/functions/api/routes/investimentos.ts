@@ -1,7 +1,7 @@
 // Investimentos (carteira XTB) — porto de api.py (ativos/carteira/transacoes/precos).
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
-import { obterPrecos, obterTaxaCambio, obterVariacaoPeriodos } from '../../_shared/market_data.ts';
+import { obterFechosMensais, obterPrecos, obterTaxaCambio, obterVariacaoPeriodos, yahooSymbol } from '../../_shared/market_data.ts';
 
 interface Ativo { id: number; ticker: string; nome: string; tipo: string; moeda: string; yahoo_ticker: string | null }
 interface TI { ativo_id: number; data: Date; tipo: string; quantidade: number; preco_unitario: number; moeda: string; comissao: number }
@@ -69,6 +69,60 @@ export async function transacoesInvestimento(url: URL): Promise<Response> {
     })),
     total, pages: Math.max(1, Math.ceil(total / perPage)), page,
   });
+}
+
+// Valor de mercado da carteira (EUR) reconstruído mês a mês desde a 1ª compra.
+// Histórico via fechos mensais do Yahoo; cash não é incluído (sem histórico de saldo).
+function ultimoConhecido(map: Record<string, number>, mes: string): number | null {
+  if (map[mes] != null) return map[mes];
+  let best: string | null = null;
+  for (const k of Object.keys(map)) if (k <= mes && (best === null || k > best)) best = k;
+  return best ? map[best] : null;
+}
+
+export async function evolucao(): Promise<Response> {
+  const ativosL = await sql<Ativo[]>`SELECT * FROM ativos WHERE ativo = true`;
+  const todasTi = await sql<TI[]>`SELECT * FROM transacoes_investimento ORDER BY data`;
+  if (!todasTi.length) return json({ serie: [], moeda: 'EUR' });
+
+  let minTs = new Date(todasTi[0].data).getTime();
+  for (const t of todasTi) { const ms = new Date(t.data).getTime(); if (ms < minTs) minTs = ms; }
+  const min = new Date(minTs);
+  const hoje = new Date(hojeISO() + 'T00:00:00Z');
+
+  const meses: string[] = [];
+  let y = min.getUTCFullYear(), mo = min.getUTCMonth();
+  while (y < hoje.getUTCFullYear() || (y === hoje.getUTCFullYear() && mo <= hoje.getUTCMonth())) {
+    meses.push(`${y}-${String(mo + 1).padStart(2, '0')}`);
+    mo++; if (mo > 11) { mo = 0; y++; }
+  }
+
+  const fechos: Record<string, Record<string, number>> = {};
+  await Promise.all(ativosL.map(async (a) => {
+    fechos[a.ticker] = await obterFechosMensais(yahooSymbol(a.ticker, a.yahoo_ticker));
+  }));
+  const eurusdMensal = await obterFechosMensais('EURUSD=X');
+
+  const serie = meses.map((mes) => {
+    const [yy, mm] = mes.split('-').map(Number);
+    const fimMes = Date.UTC(yy, mm, 0, 23, 59, 59); // dia 0 do mês seguinte = último dia deste
+    const eurusd = ultimoConhecido(eurusdMensal, mes) ?? 0;
+    let valorMercado = 0, investido = 0;
+    for (const a of ativosL) {
+      const trans = todasTi.filter((t) => t.ativo_id === a.id && new Date(t.data).getTime() <= fimMes);
+      if (!trans.length) continue;
+      const { qty, custo } = posicao(trans);
+      if (qty <= 0.0001) continue;
+      const preco = ultimoConhecido(fechos[a.ticker] || {}, mes);
+      if (preco == null) continue;
+      let val = qty * preco, cst = custo;
+      if (a.moeda === 'USD' && eurusd > 0) { val /= eurusd; cst /= eurusd; }
+      valorMercado += val; investido += cst;
+    }
+    return { mes, valor_mercado: r2(valorMercado), investido: r2(investido) };
+  });
+
+  return json({ serie, moeda: 'EUR' });
 }
 
 export async function precos(): Promise<Response> {
