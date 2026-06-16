@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage3', env: {
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage4', env: {
     url: !!Deno.env.get('SUPABASE_URL'),
     srk: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
     dburl: !!Deno.env.get('SUPABASE_DB_URL'),
@@ -59,13 +59,14 @@ Deno.serve(async (req) => {
 
   if (seg[0] === '_storage_test') {
     const SB = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
-    const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const KEY = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
+    const info = { startsEyJ: KEY.startsWith('eyJ'), len: KEY.length, segs: KEY.split('.').length };
     const r = await fetch(`${SB}/storage/v1/object/extratos/_diag_test.txt`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'text/plain', 'x-upsert': 'true' },
+      headers: { Authorization: `Bearer ${KEY}`, apikey: KEY, 'Content-Type': 'text/plain', 'x-upsert': 'true' },
       body: new TextEncoder().encode('diag'),
     });
-    return json({ status: r.status, body: (await r.text()).slice(0, 300) });
+    return json({ info, status: r.status, body: (await r.text()).slice(0, 300) });
   }
 
   try {
