@@ -41,6 +41,7 @@
   --radius-xl: 16px;
 
   --sidebar-width: 240px;
+  --sidebar-width-collapsed: 68px;
   --topbar-height: 56px;
 
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
@@ -87,6 +88,7 @@ h1, h2, h3, h4, h5, h6 {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  transition: margin-left 0.3s ease;
 }
 
 .page-body {
@@ -178,6 +180,7 @@ h1, h2, h3, h4, h5, h6 {
 .nav-section-label:first-child { padding-top: 0; }
 
 .nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -196,22 +199,106 @@ h1, h2, h3, h4, h5, h6 {
 .nav-item.active {
   background: var(--accent-dim);
   color: var(--accent-light);
+  font-weight: 600;
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent-light);
 }
 
 .nav-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.7; }
 .nav-item.active .nav-icon { opacity: 1; }
 
 .sidebar-footer {
-  padding: 16px;
+  padding: 12px;
   border-top: 1px solid var(--border);
-}
-
-.version-badge {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+}
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+.user-meta strong {
+  font-size: 13px;
+  color: var(--text-1);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-meta span {
   font-size: 11px;
   color: var(--text-4);
+}
+.collapse-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.collapse-btn:hover {
+  background: var(--bg-glass);
+  color: var(--text-1);
+}
+
+/* ── Sidebar colapsada (apenas desktop) ── */
+@media (min-width: 769px) {
+  .app-layout.collapsed .sidebar { width: var(--sidebar-width-collapsed); }
+  .app-layout.collapsed .main-content { margin-left: var(--sidebar-width-collapsed); }
+
+  .app-layout.collapsed .sidebar-logo { padding: 20px 0 16px; }
+  .app-layout.collapsed .logo-mark { justify-content: center; }
+  .app-layout.collapsed .logo-text { display: none; }
+
+  .app-layout.collapsed .nav-section-label { display: none; }
+  .app-layout.collapsed .nav-label { display: none; }
+  .app-layout.collapsed .nav-item { justify-content: center; padding: 9px 0; gap: 0; }
+  .app-layout.collapsed .nav-item.active::before { left: 0; }
+
+  .app-layout.collapsed .sidebar-footer { flex-direction: column; gap: 10px; padding: 12px 0; }
+  .app-layout.collapsed .user-chip { justify-content: center; flex: none; }
+  .app-layout.collapsed .user-meta { display: none; }
 }
 
 /* ── Top Bar ───────────────────────────── */
@@ -866,6 +953,18 @@ html, body {
   .grid-2,
   .grid-main-side {
     grid-template-columns: 1fr !important;
+  }
+  /* Grid items têm min-width:auto por defeito → expandem além da track 1fr
+     quando o conteúdo (tabelas, widgets) não encolhe, sendo cortados pelo
+     overflow:hidden global. min-width:0 deixa-os respeitar a largura do ecrã. */
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-main-side > *,
+  .kpi-grid > *,
+  .kpi-hero-grid > *,
+  [style*="display:grid"] > *,
+  [style*="display: grid"] > * {
+    min-width: 0;
   }
   .kpi-grid,
   .kpi-hero-grid {

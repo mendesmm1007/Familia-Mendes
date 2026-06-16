@@ -954,6 +954,18 @@ html, body {
   .grid-main-side {
     grid-template-columns: 1fr !important;
   }
+  /* Grid items têm min-width:auto por defeito → expandem além da track 1fr
+     quando o conteúdo (tabelas, widgets) não encolhe, sendo cortados pelo
+     overflow:hidden global. min-width:0 deixa-os respeitar a largura do ecrã. */
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-main-side > *,
+  .kpi-grid > *,
+  .kpi-hero-grid > *,
+  [style*="display:grid"] > *,
+  [style*="display: grid"] > * {
+    min-width: 0;
+  }
   .kpi-grid,
   .kpi-hero-grid {
     grid-template-columns: 1fr 1fr !important;
