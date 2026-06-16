@@ -3,6 +3,7 @@
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { urlAssinado } from '../../_shared/storage.ts';
 
 async function catId(nome: string): Promise<number | null> {
   const r = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ${nome} LIMIT 1`;
@@ -241,13 +242,24 @@ export async function extratosEmFalta(): Promise<Response> {
 
 // ── Importações (histórico) ──
 export async function importacoesList(): Promise<Response> {
-  const imps = await sql<{ id: number; nome_ficheiro: string; tipo: string; banco: string | null; num_transacoes: number; importada_em: Date }[]>`
-    SELECT id, nome_ficheiro, tipo, banco, num_transacoes, importada_em FROM importacoes ORDER BY importada_em DESC LIMIT 200`;
+  const imps = await sql<{ id: number; nome_ficheiro: string; tipo: string; banco: string | null; num_transacoes: number; importada_em: Date; ficheiro_path: string | null }[]>`
+    SELECT id, nome_ficheiro, tipo, banco, num_transacoes, importada_em, ficheiro_path FROM importacoes ORDER BY importada_em DESC LIMIT 200`;
   return json(imps.map((i) => {
     const d = i.importada_em ? new Date(i.importada_em) : null;
     const fmt = d ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}` : null;
-    return { id: i.id, nome_ficheiro: i.nome_ficheiro, tipo: i.tipo, banco: i.banco, num_transacoes: i.num_transacoes, importada_em: fmt };
+    return { id: i.id, nome_ficheiro: i.nome_ficheiro, tipo: i.tipo, banco: i.banco, num_transacoes: i.num_transacoes, importada_em: fmt, tem_ficheiro: Boolean(i.ficheiro_path) };
   }));
+}
+
+// Devolve um URL assinado temporário para abrir o ficheiro original arquivado.
+export async function ficheiroImportacao(id: number): Promise<Response> {
+  const [imp] = await sql<{ ficheiro_path: string | null; nome_ficheiro: string }[]>`
+    SELECT ficheiro_path, nome_ficheiro FROM importacoes WHERE id = ${id}`;
+  if (!imp) return json({ erro: 'Importação não encontrada' }, 404);
+  if (!imp.ficheiro_path) return json({ erro: 'Sem ficheiro original arquivado para esta importação.' }, 404);
+  const url = await urlAssinado(imp.ficheiro_path, imp.nome_ficheiro);
+  if (!url) return json({ erro: 'Não foi possível gerar o link do ficheiro.' }, 500);
+  return json({ url });
 }
 
 export async function apagarImportacao(id: number): Promise<Response> {

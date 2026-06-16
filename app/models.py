@@ -376,6 +376,7 @@ class Importacao(db.Model):
     banco = db.Column(db.String(30), nullable=True)  # 'santander', 'bankinter', etc.
     num_transacoes = db.Column(db.Integer, nullable=False, default=0)
     hash_ficheiro = db.Column(db.String(64), nullable=True, unique=True)
+    ficheiro_path = db.Column(db.String(512), nullable=True)  # chave no Supabase Storage (bucket 'extratos'); só prod
     importada_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
@@ -386,6 +387,7 @@ class Importacao(db.Model):
             'banco': self.banco,
             'num_transacoes': self.num_transacoes,
             'importada_em': self.importada_em.strftime('%d/%m/%Y %H:%M') if self.importada_em else None,
+            'tem_ficheiro': bool(self.ficheiro_path),
         }
 
 

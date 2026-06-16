@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-cutover' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-06-16-storage' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -171,6 +171,7 @@ Deno.serve(async (req) => {
     if (seg[0] === 'checklist' && seg[1] === 'extratos-em-falta' && m === 'GET') return await ext.extratosEmFalta();
     if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
     if (seg[0] === 'importacoes' && seg.length === 1 && m === 'GET') return await ext.importacoesList();
+    if (seg[0] === 'importacoes' && seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await ext.ficheiroImportacao(Number(seg[1]));
     if (seg[0] === 'importacoes' && seg.length === 2 && m === 'DELETE') return await ext.apagarImportacao(Number(seg[1]));
 
     // ── Coach IA ──

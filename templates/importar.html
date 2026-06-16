@@ -479,10 +479,24 @@ function loadHistorico() {
             '<span style="opacity:0.4;">·</span><span>'+imp.importada_em+'</span>' +
           '</div>' +
         '</div>' +
+        (imp.tem_ficheiro ? '<button class="btn btn-ghost btn-sm" style="flex-shrink:0;" onclick="abrirFicheiroOriginal('+imp.id+',this)" title="Ver ficheiro original"><i data-lucide="file-down" style="width:14px;height:14px;"></i></button>' : '') +
       '</div>';
     }).join('') + '</div>';
     lucide.createIcons();
   });
+}
+
+// Abre o ficheiro original arquivado (link assinado temporário do Supabase Storage)
+function abrirFicheiroOriginal(id, btn) {
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+  fetch('/api/importacoes/'+id+'/ficheiro')
+    .then(r => r.json())
+    .then(d => {
+      if (d.url) { window.open(d.url, '_blank'); }
+      else { showToast(d.erro || 'Sem ficheiro original.', 'error'); }
+    })
+    .catch(() => showToast('Erro ao abrir o ficheiro.', 'error'))
+    .finally(() => { if (btn) { btn.disabled = false; btn.style.opacity = ''; } });
 }
 
 // ── FOTO: importar transacções via screenshot/foto ──

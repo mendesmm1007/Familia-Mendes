@@ -6,6 +6,11 @@ import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { eurToCentimos } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes } from '../../_shared/categorizador.ts';
+import { guardarFicheiro } from '../../_shared/storage.ts';
+
+function contentTypeDe(mt: string): string {
+  return mt === 'text' ? 'text/csv' : mt;
+}
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
@@ -94,6 +99,9 @@ export async function importarIA(req: Request): Promise<Response> {
   const resultado = await chamarClaude(buf, mt, conta);
   if (resultado.erro) return erro(resultado.erro, 400);
 
+  // Arquivar o ficheiro original (best-effort; chave = hash).
+  await guardarFicheiro(hash, buf, contentTypeDe(mt));
+
   // Validar + detectar duplicados
   // deno-lint-ignore no-explicit-any
   const transacoes: any[] = [];
@@ -134,8 +142,8 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   if (dup) return erro('Este ficheiro já foi importado anteriormente.');
 
   const [imp] = await sql<{ id: number }[]>`
-    INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, importada_em)
-    VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, NOW()) RETURNING id`;
+    INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em)
+    VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW()) RETURNING id`;
 
   let importadas = 0;
   const novas: { id: number; data: string; valor: number; descricao: string; cat: number | null }[] = [];
@@ -202,6 +210,9 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   const [dup] = await sql<{ id: number }[]>`SELECT id FROM importacoes WHERE hash_ficheiro = ${hash} LIMIT 1`;
   if (dup) return erro('Este ficheiro XTB já foi importado.');
 
+  // Arquivar o ficheiro original (best-effort; chave = hash).
+  await guardarFicheiro(hash, buf, contentTypeDe(mt));
+
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
   // deno-lint-ignore no-explicit-any
@@ -235,8 +246,8 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
   let impId: number | null = null;
   if (hash) {
     const [imp] = await sql<{ id: number }[]>`
-      INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, importada_em)
-      VALUES (${nome}, 'xtb', 'xtb', 0, ${hash}, NOW()) RETURNING id`;
+      INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em)
+      VALUES (${nome}, 'xtb', 'xtb', 0, ${hash}, ${hash}, NOW()) RETURNING id`;
     impId = imp.id;
   }
 
