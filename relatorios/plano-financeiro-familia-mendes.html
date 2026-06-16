@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Plano de Optimizacao Financeira — Familia Mendes</title>
+<style>
+  :root{
+    --ink:#16202b; --muted:#5b6b7a; --line:#dce3ea;
+    --navy:#13314f; --teal:#0f6b54; --gold:#b08512;
+    --green:#2f9e44; --amber:#d99413; --red:#c0392b;
+    --bg-soft:#f6f8fa; --bg-card:#fbfcfd;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  body{
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink); margin:0; font-size:11.5px; line-height:1.55;
+  }
+  h1,h2,h3,.display{font-family:Georgia,"Times New Roman",serif;}
+  @page{ size:A4; margin:18mm 16mm 16mm 16mm; }
+  .page{ page-break-after:always; }
+  .page:last-child{ page-break-after:auto; }
+  .nobreak{ break-inside:avoid; }
+
+  /* COVER */
+  .cover{
+    height:255mm; display:flex; flex-direction:column; justify-content:space-between;
+    background:linear-gradient(160deg,#13314f 0%,#0f6b54 100%); color:#fff;
+    margin:-18mm -16mm 0 -16mm; padding:30mm 22mm;
+  }
+  .cover .kicker{ letter-spacing:.32em; text-transform:uppercase; font-size:10px; opacity:.8; }
+  .cover h1{ font-size:42px; line-height:1.12; margin:14px 0 0; font-weight:600; }
+  .cover .sub{ font-size:15px; opacity:.92; margin-top:18px; max-width:130mm; line-height:1.5; }
+  .cover .lenses{ display:flex; gap:14px; margin-top:26px; }
+  .lens{ background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.22);
+    border-radius:10px; padding:14px 16px; flex:1; }
+  .lens .lt{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; opacity:.75; }
+  .lens .lv{ font-family:Georgia,serif; font-size:15px; margin-top:4px; }
+  .cover .meta{ font-size:11px; opacity:.85; border-top:1px solid rgba(255,255,255,.25);
+    padding-top:14px; display:flex; justify-content:space-between; }
+
+  /* HEADINGS */
+  h2{ font-size:21px; color:var(--navy); margin:0 0 4px; border-bottom:2px solid var(--gold);
+    padding-bottom:7px; }
+  .h2sub{ color:var(--muted); margin:0 0 16px; font-size:11px; }
+  h3{ font-size:14px; color:var(--teal); margin:18px 0 6px; }
+  p{ margin:0 0 9px; }
+  strong{ color:var(--navy); }
+  .lead{ font-size:13px; color:var(--ink); }
+
+  /* TABLES */
+  table{ width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:10.8px; }
+  th,td{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th{ color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; font-size:9px; }
+  td.num,th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+  tr.total td{ border-top:2px solid var(--navy); border-bottom:none; font-weight:700; color:var(--navy); }
+
+  /* CARDS / CALLOUTS */
+  .grid{ display:flex; gap:10px; margin:10px 0; }
+  .card{ flex:1; background:var(--bg-card); border:1px solid var(--line); border-radius:9px; padding:12px 13px; }
+  .card .lab{ font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .card .big{ font-family:Georgia,serif; font-size:23px; color:var(--navy); margin:3px 0; }
+  .card .note{ font-size:9.5px; color:var(--muted); }
+  .pill{ display:inline-block; padding:2px 9px; border-radius:20px; font-size:9px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.05em; }
+  .p-red{ background:#fbe4e1; color:var(--red); } .p-amber{ background:#fbf0d8; color:#9a6a08; }
+  .p-green{ background:#e0f3e5; color:#1e7a31; }
+
+  .callout{ border-left:4px solid var(--gold); background:var(--bg-soft); padding:11px 14px;
+    border-radius:0 8px 8px 0; margin:11px 0; }
+  .callout .qt{ font-family:Georgia,serif; font-style:italic; color:var(--navy); font-size:12.5px; }
+  .callout .src{ font-size:9.5px; color:var(--muted); margin-top:5px; }
+  .voice{ font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+    padding:1px 7px; border-radius:4px; margin-right:6px; }
+  .v-bb{ background:#0f6b54; color:#fff; } .v-ec{ background:#13314f; color:#fff; }
+
+  /* BARS */
+  .bar-row{ display:flex; align-items:center; gap:9px; margin:4px 0; font-size:10px; }
+  .bar-row .nm{ width:120px; flex:none; color:var(--ink); }
+  .bar-track{ flex:1; background:#eef2f5; border-radius:4px; height:13px; overflow:hidden; }
+  .bar-fill{ height:100%; border-radius:4px; }
+  .bar-row .vl{ width:64px; flex:none; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
+
+  /* SEGMENT 50/30/20 */
+  .seg{ display:flex; height:26px; border-radius:6px; overflow:hidden; margin:8px 0 4px; font-size:9.5px; }
+  .seg div{ display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; }
+  .leg{ display:flex; gap:16px; font-size:9.5px; color:var(--muted); margin-bottom:6px; }
+  .leg span b{ color:var(--ink); }
+  .dot{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+
+  /* PILLAR */
+  .pillar{ border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:11px 0; break-inside:avoid; }
+  .pillar h3{ margin-top:0; display:flex; align-items:center; gap:9px; }
+  .pnum{ background:var(--teal); color:#fff; width:24px; height:24px; border-radius:50%;
+    display:inline-flex; align-items:center; justify-content:center; font-family:Georgia,serif; font-size:13px; flex:none; }
+  .action{ font-size:10px; }
+  .action li{ margin-bottom:3px; }
+
+  /* ACTION PLAN */
+  .plan th:first-child, .plan td:first-child{ width:18%; }
+  .map td:first-child{ width:34%; }
+
+  .foot{ font-size:9px; color:var(--muted); border-top:1px solid var(--line); margin-top:18px; padding-top:9px; }
+  ul{ margin:5px 0 9px; padding-left:18px; } li{ margin-bottom:2px; }
+  .small{ font-size:9.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<div class="page">
+  <div class="cover">
+    <div>
+      <div class="kicker">Aconselhamento de Financas Pessoais</div>
+      <h1>Plano de Optimizacao<br>Financeira da Familia</h1>
+      <div class="sub">Diagnostico e recomendacoes para Alexandre e Sara, construidos sobre os movimentos reais
+      registados na aplicacao de gestao (periodo de referencia: Janeiro a Marco de 2026, os tres meses com
+      cobertura completa de extractos).</div>
+      <div class="lenses">
+        <div class="lens"><div class="lt">Lente 1</div><div class="lv">Literacia financeira pratica</div>
+          <div class="small" style="opacity:.8;color:#dfe;">na linha do que a Barbara Barroso divulga</div></div>
+        <div class="lens"><div class="lt">Lente 2</div><div class="lv">Analise de economista</div>
+          <div class="small" style="opacity:.8;color:#dfe;">taxa de esforco, custo do dinheiro, risco</div></div>
+      </div>
+    </div>
+    <div class="meta">
+      <span>Familia Mendes</span>
+      <span>Preparado em Junho de 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ENQUADRAMENTO + SUMARIO ============ -->
+<div class="page">
+  <h2>Enquadramento e como ler este documento</h2>
+  <p class="h2sub">Dois pontos de vista a olhar para o mesmo dinheiro</p>
+
+  <p class="lead">Este relatorio responde a uma pergunta simples: se um educador financeiro e um economista
+  fossem responsaveis por gerir o dinheiro desta familia, o que mudariam primeiro? Cada recomendacao e
+  apresentada com a voz que melhor a explica.</p>
+
+  <div class="grid">
+    <div class="card"><div class="lab">Lente 1 — Habito e comportamento</div>
+      <p style="margin:6px 0 0;font-size:10.5px;">A abordagem de literacia financeira popularizada pela
+      <strong>Barbara Barroso</strong>: orcamento consciente, fundo de emergencia, pagar-se a si primeiro,
+      matar a divida cara e investir cedo e de forma simples. Foco no comportamento e na consistencia.</p></div>
+    <div class="card"><div class="lab">Lente 2 — Numeros e risco</div>
+      <p style="margin:6px 0 0;font-size:10.5px;">A leitura de um <strong>economista</strong>: taxa de esforco,
+      custo de oportunidade, juro composto, liquidez e estrutura de divida. Foco em decidir onde cada euro rende
+      ou custa mais.</p></div>
+  </div>
+
+  <div class="callout">
+    <div class="qt">"O orcamento nao serve para nos privar. Serve para sabermos para onde vai o dinheiro,
+    e so depois decidirmos com intencao."</div>
+    <div class="src">Espirito da abordagem de literacia financeira adoptada neste relatorio.</div>
+  </div>
+
+  <h2 style="margin-top:22px;">Sumario executivo</h2>
+  <p class="h2sub">As quatro mensagens que importam</p>
+
+  <table>
+    <thead><tr><th style="width:30px;">#</th><th>Conclusao</th><th style="width:90px;">Estado</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>O orcamento esta globalmente equilibrado.</strong> Depois de retirar a dupla contagem
+        dos cartoes, entram cerca de 4.070 EUR/mes e gasta-se cerca de 3.790 EUR/mes: um excedente medio de cerca de
+        280 EUR/mes. A oscilacao entre meses e que e grande (de −455 a +1.590 EUR).</td>
+        <td><span class="pill p-green">Solido</span></td></tr>
+      <tr><td>2</td><td><strong>Nao ha divida cara.</strong> Os cartoes (Santander, Bankinter, Cetelem) sao liquidados a
+        100% todos os meses, sem juros. Usa-los como meio de pagamento e manter a liquidez no fundo e gestao de
+        tesouraria correcta, nao um problema.</td>
+        <td><span class="pill p-green">Bem gerido</span></td></tr>
+      <tr><td>3</td><td><strong>O fundo de emergencia esta perto do bom.</strong> A liquidez liquida (cerca de 9.900 EUR)
+        cobre aproximadamente 4 meses de despesa essencial. Falta pouco para o patamar de tranquilidade (6 meses).</td>
+        <td><span class="pill p-amber">A reforcar</span></td></tr>
+      <tr><td>4</td><td><strong>A maior incognita sao as transferencias para terceiros.</strong> Cerca de 559 EUR/mes
+        saem para varias pessoas. E preciso esclarecer o que e apoio, o que e reembolsavel e o que e despesa pura: e a
+        rubrica com mais potencial de poupanca ou de mal-entendido.</td>
+        <td><span class="pill p-amber">A esclarecer</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout" style="border-color:var(--navy);">
+    <p style="margin:0;font-size:11px;"><span class="voice v-ec">Economista</span>
+    A base esta solida: contas equilibradas, sem divida cara e com uma rede de seguranca quase formada. A prioridade
+    deixa de ser estancar e passa a ser <strong>consistencia</strong>: reduzir a volatilidade entre meses e automatizar a
+    poupanca, para transformar o excedente em patrimonio em vez de o deixar diluir.</p>
+  </div>
+</div>
+
+<!-- ============ DIAGNOSTICO ============ -->
+<div class="page">
+  <h2>Diagnostico financeiro</h2>
+  <p class="h2sub">Retrato com base nos movimentos de Janeiro a Marco de 2026</p>
+
+  <div class="grid">
+    <div class="card"><div class="lab">Entradas / mes</div><div class="big">4.070&thinsp;€</div>
+      <div class="note">Salarios e transferencias recebidas</div></div>
+    <div class="card"><div class="lab">Despesa real / mes</div><div class="big">3.790&thinsp;€</div>
+      <div class="note">Sem transferencias internas nem cartoes</div></div>
+    <div class="card"><div class="lab">Saldo / mes</div><div class="big" style="color:var(--green);">+280&thinsp;€</div>
+      <div class="note">Excedente medio (volatil)</div></div>
+    <div class="card"><div class="lab">Liquidez liquida</div><div class="big">9.900&thinsp;€</div>
+      <div class="note">Cerca de 4 meses de despesa essencial</div></div>
+  </div>
+  <p class="small">Nota importante: os pagamentos de cartao de credito (cerca de 1.030 EUR/mes) foram excluidos da despesa,
+  porque os cartoes sao liquidados a 100% sem juros e as compras ja estao contadas nas suas categorias reais
+  (Supermercado, Restaurantes, etc.). Conta-las tambem como pagamento de cartao seria contar duas vezes.</p>
+
+  <h3>Para onde vai o dinheiro (despesa real, media mensal)</h3>
+  <div class="nobreak">
+    <div class="bar-row"><span class="nm">Habitacao</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--navy);"></div></div><span class="vl">1.387 €</span></div>
+    <div class="bar-row"><span class="nm">Supermercado</span><div class="bar-track"><div class="bar-fill" style="width:47%;background:var(--teal);"></div></div><span class="vl">646 €</span></div>
+    <div class="bar-row"><span class="nm">Transf. p/ terceiros</span><div class="bar-track"><div class="bar-fill" style="width:40%;background:var(--amber);"></div></div><span class="vl">559 €</span></div>
+    <div class="bar-row"><span class="nm">Emprestimos (capital)</span><div class="bar-track"><div class="bar-fill" style="width:14%;background:#7a8794;"></div></div><span class="vl">200 €</span></div>
+    <div class="bar-row"><span class="nm">Levantamentos</span><div class="bar-track"><div class="bar-fill" style="width:11%;background:#9aa6b2;"></div></div><span class="vl">150 €</span></div>
+    <div class="bar-row"><span class="nm">Restaurantes</span><div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--amber);"></div></div><span class="vl">136 €</span></div>
+    <div class="bar-row"><span class="nm">Lazer</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:var(--amber);"></div></div><span class="vl">113 €</span></div>
+    <div class="bar-row"><span class="nm">Seguros</span><div class="bar-track"><div class="bar-fill" style="width:8%;background:var(--teal);"></div></div><span class="vl">109 €</span></div>
+    <div class="bar-row"><span class="nm">Subscricoes</span><div class="bar-track"><div class="bar-fill" style="width:7.5%;background:var(--amber);"></div></div><span class="vl">104 €</span></div>
+    <div class="bar-row"><span class="nm">Educacao</span><div class="bar-track"><div class="bar-fill" style="width:6%;background:var(--teal);"></div></div><span class="vl">80 €</span></div>
+    <div class="bar-row"><span class="nm">Transportes + Combustivel</span><div class="bar-track"><div class="bar-fill" style="width:7.5%;background:var(--teal);"></div></div><span class="vl">103 €</span></div>
+  </div>
+  <p class="small">Habitacao inclui a prestacao de credito a habitacao (cerca de 1.063 EUR/mes), electricidade, agua e
+  seguro do lar: o unico credito de peso, e com taxa de esforco saudavel. Emprestimos e amortizacao de capital (BKCF),
+  que constroi patrimonio. Os pagamentos de cartao nao aparecem aqui, por nao serem despesa adicional.</p>
+
+  <h3>Regra 50 / 30 / 20: como esta hoje</h3>
+  <p class="small">Modelo de referencia: 50% necessidades, 30% desejos, 20% poupanca e amortizacao. Despesa real, sem cartoes.</p>
+  <div class="seg">
+    <div style="width:60%;background:var(--navy);">Necessidades 60%</div>
+    <div style="width:14%;background:var(--amber);">Desejos 14%</div>
+    <div style="width:14%;background:#7a8794;">Terceiros 14%</div>
+    <div style="width:12%;background:var(--green);">Poupanca 12%</div>
+  </div>
+  <div class="leg">
+    <span><i class="dot" style="background:var(--navy);"></i><b>Necessidades 60%</b> habitacao, alimentacao, seguros, saude</span>
+    <span><i class="dot" style="background:var(--amber);"></i><b>Desejos 14%</b> restaurantes, lazer, subscricoes</span>
+    <span><i class="dot" style="background:#7a8794;"></i><b>Terceiros 14%</b> a esclarecer</span>
+    <span><i class="dot" style="background:var(--green);"></i><b>Poupanca 12%</b> excedente + amortizacao</span>
+  </div>
+  <div class="callout">
+    <p style="margin:0;font-size:11px;"><span class="voice v-bb">Barbara Barroso</span>
+    Os desejos estao contidos (14%) e ja existe poupanca real. O equilibrio e bom. A pergunta-chave esta nos 14% que
+    saem para terceiros: se boa parte for reembolsavel ou prescindivel, esse e o caminho mais rapido para subir a
+    poupanca dos 12% para os 20% sem mexer no estilo de vida.</p>
+  </div>
+
+  <h3>Taxa de esforco e saude financeira</h3>
+  <table>
+    <thead><tr><th>Indicador</th><th class="num">Valor</th><th>Leitura</th></tr></thead>
+    <tbody>
+      <tr><td>Credito a habitacao / rendimento</td><td class="num">~26%</td><td><span class="pill p-green">Saudavel</span> dentro do limite prudente</td></tr>
+      <tr><td>Divida cara (credito ao consumo com juros)</td><td class="num">0 €</td><td><span class="pill p-green">Inexistente</span> cartoes liquidados sem juros</td></tr>
+      <tr><td>Taxa de poupanca media</td><td class="num">~7–12%</td><td><span class="pill p-amber">A subir</span> espaco para chegar aos 20%</td></tr>
+      <tr><td>Fundo de emergencia (meses cobertos)</td><td class="num">~4</td><td><span class="pill p-amber">Quase</span> meta de 6</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Nota: o unico credito com amortizacao de capital ativa e o Emprestimo BKCF (~200 EUR/mes). Vale a pena
+  confirmar a sua TAEG: se for baixa, nada a fazer; se for alta, e o unico candidato a amortizacao antecipada.</p>
+</div>
+
+<!-- ============ PILARES 1-3 ============ -->
+<div class="page">
+  <h2>Recomendacoes: os seis pilares</h2>
+  <p class="h2sub">Por ordem de prioridade. Primeiro estancar, depois construir.</p>
+
+  <div class="pillar">
+    <h3><span class="pnum">1</span> Orcamento consciente e equilibrio mensal</h3>
+    <p><span class="voice v-bb">Barbara Barroso</span> O primeiro passo nao e cortar, e ver. Durante 30 dias,
+    cada euro tem de ter nome e categoria. A aplicacao ja faz isto: falta usar o orcamento todos os meses, nao so um.</p>
+    <ul class="action">
+      <li>Definir orcamento em <strong>todos os meses</strong> (hoje so existe Abril/2026), usando a media dos ultimos 3 meses como base.</li>
+      <li>Meta: subir a taxa de poupanca dos atuais ~12% para <strong>20%</strong>, sem cortar no essencial.</li>
+      <li>Reduzir a <strong>volatilidade entre meses</strong> (de −455 a +1.590 EUR): suavizar gastos pontuais grandes ao longo do trimestre.</li>
+      <li>Esclarecer a rubrica <strong>Transferencias para terceiros</strong> (~559 EUR/mes): separar apoio a familia, valores reembolsaveis e despesa prescindivel.</li>
+    </ul>
+  </div>
+
+  <div class="pillar">
+    <h3><span class="pnum">2</span> Manter a disciplina de credito (e nao mexer no que funciona)</h3>
+    <p><span class="voice v-ec">Economista</span> A familia usa os cartoes da forma certa: como meio de pagamento
+    liquidado a 100% todos os meses, sem juros. Isto da float gratuito (o dinheiro fica na conta ate a data de
+    pagamento) e pode acumular vantagens do cartao. Nao ha divida cara para combater. O risco unico e disciplinar: o
+    cartao so e gratuito enquanto for pago por inteiro.</p>
+    <ul class="action">
+      <li><strong>Regra de ouro mantida:</strong> pagar sempre a totalidade da fatura, nunca o minimo. E o que transforma o cartao de armadilha em ferramenta.</li>
+      <li>Garantir que a conta de pagamento tem sempre saldo para cobrir as faturas na data de debito, para nunca cair em juros por acidente.</li>
+      <li>Confirmar a TAEG do <strong>Emprestimo BKCF</strong> (~200 EUR/mes, unica divida com capital ativo): so vale a pena amortizar antecipadamente se a taxa for elevada.</li>
+    </ul>
+    <div class="callout" style="margin-top:8px;">
+      <p style="margin:0;font-size:10.5px;"><span class="voice v-bb">Barbara Barroso</span>
+      O cartao de credito nao e o inimigo. O inimigo e pagar o minimo. Quem paga a fatura toda todos os meses tem o
+      melhor dos dois mundos: a comodidade do cartao e o custo de um cartao de debito.</p>
+    </div>
+  </div>
+
+  <div class="pillar">
+    <h3><span class="pnum">3</span> Fundo de emergencia: do limite ao conforto</h3>
+    <p><span class="voice v-ec">Economista</span> Liquidez nao e dinheiro parado, e seguro contra ter de
+    recorrer a credito caro num imprevisto. Cobrir 3 meses e o minimo; 6 meses e o patamar de tranquilidade.</p>
+    <ul class="action">
+      <li>Objectivo: passar de ~4 para <strong>6 meses</strong> de despesa essencial (aproximadamente 15.000 EUR).</li>
+      <li>Manter este fundo separado, numa conta de acesso rapido mas distinta da conta do dia-a-dia (a Bankinter parece ja cumprir esse papel).</li>
+      <li>Como nao ha divida cara a competir, o excedente mensal (~280 EUR) e a poupanca automatica podem ir directos para fechar a diferenca ate aos 6 meses. Faltando pouco, e questao de meses.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ PILARES 4-6 ============ -->
+<div class="page">
+  <div class="pillar">
+    <h3><span class="pnum">4</span> Pagar-se a si primeiro (poupanca automatica)</h3>
+    <p><span class="voice v-bb">Barbara Barroso</span> Poupar o que sobra ao fim do mes quase nunca funciona,
+    porque raramente sobra. Inverte-se a ordem: no dia do ordenado, a poupanca sai primeiro, automatica, antes de tudo.</p>
+    <ul class="action">
+      <li>Criar uma <strong>transferencia automatica</strong> no dia do salario para a conta de poupanca/investimento.</li>
+      <li>Comecar pequeno e indolor (por exemplo 5% do rendimento) e subir a cada credito eliminado.</li>
+      <li>Tratar a poupanca como uma fatura fixa, igual a renda. Nao e o que sobra, e o que se paga primeiro.</li>
+    </ul>
+  </div>
+
+  <div class="pillar">
+    <h3><span class="pnum">5</span> Investir a longo prazo, simples e fiscalmente eficiente</h3>
+    <p><span class="voice v-ec">Economista</span> Sem divida cara e com o fundo de emergencia quase completo, esta
+    familia ja esta no patamar onde investir faz todo o sentido. A carteira actual (Trade Republic e XTB) e ainda
+    pequena: o passo seguinte e torna-la regular e automatica, nao maior de uma so vez.</p>
+    <ul class="action">
+      <li>Preferir instrumentos <strong>simples, diversificados e de baixo custo</strong> (ETF global acumulacao) para o longo prazo, em vez de stock-picking.</li>
+      <li>Considerar um <strong>PPR</strong> pela vantagem fiscal: deducao a coleta de 20% das entregas, ate 400 EUR/ano (abaixo dos 35 anos), alem do enquadramento favoravel das mais-valias.</li>
+      <li>Automatizar o reforco mensal (mesma logica do pilar 4). O tempo no mercado vale mais do que acertar o momento.</li>
+      <li>Usar a calculadora de projecoes e Monte Carlo da app para fixar metas realistas, nao para perseguir o cenario optimista.</li>
+    </ul>
+    <div class="callout" style="margin-top:8px;">
+      <p style="margin:0;font-size:10.5px;"><span class="voice v-bb">Barbara Barroso</span>
+      Investir nao e para ricos, e o que torna as pessoas mais tranquilas com o tempo. Mas primeiro arruma-se a casa:
+      sem divida cara e com rede de seguranca, o investimento deixa de ser risco e passa a ser construcao.</p>
+    </div>
+  </div>
+
+  <div class="pillar">
+    <h3><span class="pnum">6</span> Objectivos SMART e revisao a dois</h3>
+    <p><span class="voice v-bb">Barbara Barroso</span> Dinheiro sem objectivo perde-se. Com nome, data e valor,
+    a poupanca ganha sentido e a familia rema para o mesmo lado.</p>
+    <ul class="action">
+      <li>Definir 2 a 3 objectivos concretos (especifico, mensuravel, com prazo): por exemplo "fundo de emergencia a 6 meses ate Junho/2027".</li>
+      <li>Fazer uma <strong>revisao mensal a dois</strong>, de 20 minutos, com o painel da app aberto. Decisao partilhada, sem surpresas.</li>
+      <li>Celebrar marcos: cada credito eliminado e cada objectivo atingido merece registo. Reforca o habito.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ PLANO 90 DIAS ============ -->
+<div class="page">
+  <h2>Plano de accao a 90 dias</h2>
+  <p class="h2sub">Sequencia concreta. Estancar, organizar, acelerar.</p>
+
+  <table class="plan">
+    <thead><tr><th>Prazo</th><th>Accao</th><th>Resultado esperado</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Semana 1–2</strong></td>
+        <td>Definir orcamento mensal em todas as categorias. Esclarecer e classificar as transferencias para terceiros (~559 EUR/mes).</td>
+        <td>Tecto de gastos por categoria e a maior incognita resolvida.</td></tr>
+      <tr><td><strong>Mes 1</strong></td>
+        <td>Configurar transferencia automatica de poupanca no dia do salario (comecar nos 5–7%, alvo 20%).</td>
+        <td>Habito de pagar-se primeiro instalado; poupanca deixa de depender do que sobra.</td></tr>
+      <tr><td><strong>Mes 1–2</strong></td>
+        <td>Confirmar a TAEG do Emprestimo BKCF. Manter os cartoes liquidados a 100% e a conta de pagamento sempre coberta.</td>
+        <td>Certeza de que nao ha custo de juro escondido.</td></tr>
+      <tr><td><strong>Mes 2</strong></td>
+        <td>Canalizar o excedente mensal e a poupanca automatica para completar o fundo de emergencia ate aos 6 meses.</td>
+        <td>Rede de seguranca no patamar de tranquilidade.</td></tr>
+      <tr><td><strong>Mes 3</strong></td>
+        <td>Definir 2–3 objectivos SMART. Automatizar um reforco mensal para ETF/PPR. Primeira revisao mensal a dois.</td>
+        <td>Excedente a transformar-se em patrimonio, com rumo partilhado.</td></tr>
+      <tr><td><strong>Apos 90 dias</strong></td>
+        <td>Com fundo a 6 meses, subir gradualmente o reforco de investimento e usar o PPR pela vantagem fiscal de IRS.</td>
+        <td>Passagem de estabilidade para construcao de patrimonio de longo prazo.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout" style="border-color:var(--teal);">
+    <p style="margin:0;font-size:11px;"><span class="voice v-ec">Economista</span>
+    Esta familia nao precisa de uma reviravolta, precisa de afinacao. A base e solida: sem divida cara, contas
+    equilibradas e fundo quase completo. O valor a criar nos proximos anos vem da consistencia (automatizar a poupanca
+    e o investimento) e nao de cortes dolorosos. Disciplina tranquila, nao austeridade.</p>
+  </div>
+</div>
+
+<!-- ============ APP MELHORIAS ============ -->
+<div class="page">
+  <h2>Como a aplicacao deve evoluir para sustentar o plano</h2>
+  <p class="h2sub">Cada melhoria da app ao servico de uma decisao financeira concreta</p>
+
+  <p class="lead">A ferramenta ja e forte no diagnostico (patrimonio, reconciliacao, anomalias, narrativa IA).
+  As melhorias abaixo transformam-na de painel de observacao em instrumento de accao, alinhado com os seis pilares.</p>
+
+  <table class="map">
+    <thead><tr><th>Melhoria na app</th><th>Pilar que serve e porque importa</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Metas de poupanca com prazo e progresso</strong><br><span class="small">nova entidade em /objetivos, ligada ao savings rate real</span></td>
+        <td>Pilares 4 e 6. Transforma objectivos SMART num indicador vivo: "ao ritmo actual, fundo a 6 meses em Junho/2027".</td></tr>
+      <tr><td><strong>Alertas accionaveis</strong><br><span class="small">orcamento excedido, subscricao esquecida, anomalia, defice mensal</span></td>
+        <td>Pilares 1 e 4. Hoje os sinais existem mas sao passivos. O alerta no momento certo e o que muda o comportamento.</td></tr>
+      <tr><td><strong>Painel de tesouraria dos cartoes</strong><br><span class="small">datas de fecho e debito, fatura a formar-se, saldo necessario na conta</span></td>
+        <td>Pilar 2. Garante que os cartoes continuam a ser pagos a 100% sem nunca cair em juros por falta de saldo na data certa.</td></tr>
+      <tr><td><strong>Recomendacoes quantificadas pela IA</strong><br><span class="small">"poupavas X EUR/ano se cancelasses Y"</span></td>
+        <td>Pilares 1 e 5. Passa a narrativa de descritiva a prescritiva, com numeros e accao sugerida.</td></tr>
+      <tr><td><strong>Historico de patrimonio liquido</strong><br><span class="small">snapshots periodicos e grafico temporal</span></td>
+        <td>Pilar 6. Ver o patrimonio a subir mes a mes e o melhor reforco do habito.</td></tr>
+      <tr><td><strong>Orcamento em todos os meses + tendencia</strong><br><span class="small">comparacao mes a mes, nao so o mes corrente</span></td>
+        <td>Pilar 1. Sem historico de orcamento nao ha controlo real nem deteccao de derrapagem.</td></tr>
+      <tr><td><strong>Correccoes de rigor nos indicadores</strong><br><span class="small">variancia z-score, sazonalidade, deteccao de investimento</span></td>
+        <td>Transversal. Decisoes boas exigem numeros fiaveis: ferias de Agosto nao devem soar como anomalia, nem o PPR escapar a camada de investimento.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p style="margin:0;font-size:11px;"><span class="voice v-bb">Barbara Barroso</span>
+    <span class="voice v-ec">Economista</span>
+    A melhor aplicacao financeira nao e a que mostra mais graficos. E a que, no momento certo, diz o que fazer a seguir
+    e celebra quando o fazemos. E para ai que esta ferramenta deve caminhar.</p>
+  </div>
+
+  <div class="foot">
+    <p><strong>Nota metodologica.</strong> Valores baseados nos movimentos de Janeiro a Marco de 2026 (os tres meses
+    com cobertura completa de extractos na aplicacao). Medias arredondadas. As taxas de esforco e a ordem de
+    amortizacao devem ser confirmadas com o capital em divida e a TAEG exacta de cada credito.</p>
+    <p><strong>Sobre as duas lentes.</strong> A referencia a Barbara Barroso designa a abordagem de literacia
+    financeira que e publicamente associada ao seu trabalho (orcamento, fundo de emergencia, poupanca automatica,
+    eliminacao de divida cara e investimento de longo prazo). Nao representa uma opiniao pessoal sua sobre esta
+    familia nem qualquer associacao oficial. Este documento e de apoio a decisao e nao constitui aconselhamento
+    financeiro regulado.</p>
+  </div>
+</div>
+
+</body>
+</html>

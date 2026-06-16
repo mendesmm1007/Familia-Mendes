@@ -51,11 +51,6 @@
   </div>
   <div id="faltaLista" style="display:flex;flex-direction:column;gap:6px;"></div>
   <div id="faltaGapAviso" style="display:none;margin-top:10px;padding:8px 12px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);border-radius:6px;font-size:11.5px;color:var(--text-2);"></div>
-  <div style="margin-top:12px;text-align:right;">
-    <a href="/checklist" style="font-size:11.5px;color:var(--text-3);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
-      <i data-lucide="table" style="width:13px;height:13px;"></i> Ver grelha histórica completa
-    </a>
-  </div>
 </div>
 
 <!-- ═══ 3. Métodos secundários (recolhidos) ═══ -->
@@ -162,6 +157,32 @@
   </div>
 </details>
 
+<!-- Grelha histórica mês × conta -->
+<details class="imp-details" id="grelhaDetails" ontoggle="if(this.open && !grelhaCarregada) loadChecklist();">
+  <summary>
+    <i data-lucide="table" style="width:16px;height:16px;"></i>
+    <span>Grelha histórica — mês × conta</span>
+  </summary>
+  <div class="imp-details-body">
+    <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;">
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(-1)"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
+      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);min-width:50px;text-align:center;" id="anoLabel"></span>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(1)"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>
+    </div>
+    <div class="table-wrap">
+      <table id="checklistTable">
+        <thead><tr id="checklistHeader"></tr></thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:14px;align-items:center;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div><span style="font-size:12px;color:var(--text-3);">Importado</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#f43f5e;"></div><span style="font-size:12px;color:var(--text-3);">Em falta</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#334155;"></div><span style="font-size:12px;color:var(--text-3);">Mês futuro</span></div>
+    </div>
+  </div>
+</details>
+
 {% endblock %}
 
 {% block scripts %}
@@ -190,6 +211,14 @@
 .imp-details > summary > i { color: var(--text-3); }
 .imp-details[open] > summary { border-bottom: 1px solid var(--border); }
 .imp-details-body { padding: 18px; }
+.ck-cell { text-align: center; padding: 10px 8px !important; min-width: 90px; }
+.ck-ok { color: #10b981; }
+.ck-miss { cursor: pointer; transition: background 0.15s; }
+.ck-miss:hover { background: rgba(244,63,94,0.08); }
+.ck-miss button { color: #f43f5e; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 4px; }
+.ck-miss button:hover { color: #fb7185; }
+.ck-future { color: var(--text-4); opacity: 0.3; }
+.ck-mes { font-family: var(--font-display); font-weight: 600; color: var(--text-1); font-size: 13px; text-transform: capitalize; white-space: nowrap; }
 </style>
 
 <script>
@@ -629,6 +658,45 @@ function confirmarImportacaoFoto() {
     }
   });
 })();
+
+// ── Grelha histórica mês × conta ──
+let anoAtual = new Date().getFullYear();
+let grelhaCarregada = false;
+const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+function changeAno(delta) { anoAtual += delta; loadChecklist(); }
+
+function loadChecklist() {
+  grelhaCarregada = true;
+  document.getElementById('anoLabel').textContent = anoAtual;
+  fetch('/api/checklist-importacoes?ano=' + anoAtual).then(r=>r.json()).then(data => {
+    const contas = data.contas;
+    const meses = data.meses;
+    const importados = data.importados;
+    const hoje = new Date();
+    const mesAtual = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+
+    document.getElementById('checklistHeader').innerHTML = '<th style="text-align:left;">Mês</th>' +
+      contas.map(c => '<th class="ck-cell" style="font-size:11px;">' + esc(c.label) + '</th>').join('');
+
+    document.getElementById('checklistBody').innerHTML = meses.map(mes => {
+      const mesNum = parseInt(mes.split('-')[1]);
+      const mesLabel = MESES_PT[mesNum - 1];
+      const importadosMes = importados[mes] || [];
+      const isFuturo = mes > mesAtual;
+      return '<tr>' +
+        '<td class="ck-mes">' + mesLabel + '</td>' +
+        contas.map(c => {
+          if (isFuturo) return '<td class="ck-cell ck-future"><i data-lucide="minus" style="width:14px;height:14px;"></i></td>';
+          if (importadosMes.includes(c.key)) return '<td class="ck-cell ck-ok"><i data-lucide="check-circle" style="width:18px;height:18px;"></i></td>';
+          const hint = c.key.startsWith('xtb') ? '' : c.key;
+          return '<td class="ck-cell ck-miss"><button onclick="escolherFicheiroPara(\''+hint+'\')" title="Importar ' + esc(c.label) + ' - ' + mesLabel + '"><i data-lucide="alert-circle" style="width:16px;height:16px;"></i></button></td>';
+        }).join('') +
+      '</tr>';
+    }).join('');
+    lucide.createIcons();
+  });
+}
 
 // Pré-selecionar dica de banco se veio de link externo (?banco=)
 (function() {

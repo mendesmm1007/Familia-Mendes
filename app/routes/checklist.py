@@ -1,8 +1,9 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, redirect
 
 bp = Blueprint('checklist', __name__)
 
 
 @bp.route('/checklist')
 def index():
-    return render_template('checklist.html')
+    # Pagina unificada em /importar; mantido para nao quebrar links/bookmarks antigos
+    return redirect('/importar', code=301)
