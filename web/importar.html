@@ -544,17 +544,38 @@ const CONTA_LABELS = {
 
 let bancoHintPendente = null;
 
+// 'banco' pode vir como chave ('santander') ou como nome livre da IA ('Banco Santander').
+// Resolve sempre para uma CHAVE de opção válida (ou null) — nunca esvazia o select.
+function resolverChaveConta(banco) {
+  const sel = document.getElementById('bancoSelect');
+  if (!banco) return null;
+  const b = String(banco).toLowerCase().trim();
+  for (const o of sel.options) if (o.value.toLowerCase() === b) return o.value;  // chave exacta
+  // por nome: 1ª opção cujo label/chave casa com o texto detectado; preferir conta à ordem
+  let cand = null;
+  for (const o of sel.options) {
+    const val = o.value.toLowerCase(), lbl = o.textContent.toLowerCase();
+    const casa = b.includes(val) || lbl.includes(b) || b.split(/\s+/).some(w => w.length > 3 && lbl.includes(w));
+    if (casa) {
+      if (!cand) cand = o.value;
+      if (!/cc|credito|cartao|crédito|cartão/.test(val + ' ' + lbl)) return o.value;
+    }
+  }
+  return cand;
+}
+
 function mostrarDeteccao(banco, iban) {
   const el = document.getElementById('bancoDeteccao');
+  const chave = resolverChaveConta(banco);
+  if (chave) document.getElementById('bancoSelect').value = chave;  // só chaves válidas
   if (banco) {
-    document.getElementById('bancoSelect').value = banco;
-    let txt = '<i data-lucide="check-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Detetado: <strong>' + (CONTA_LABELS[banco] || banco) + '</strong>';
+    let txt = '<i data-lucide="check-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Detetado: <strong>' + (CONTA_LABELS[chave] || banco) + '</strong>';
     if (iban) txt += ' · IBAN ' + iban;
-    txt += ' — confirma ou corrige na tabela abaixo.';
+    txt += chave ? ' — confirma ou corrige a conta abaixo.' : ' — <strong>escolhe a conta certa abaixo</strong> antes de importar.';
     el.innerHTML = txt;
     el.style.display = 'block';
   } else {
-    el.innerHTML = '<i data-lucide="alert-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Não consegui identificar a conta. Escolhe na tabela abaixo antes de importar.';
+    el.innerHTML = '<i data-lucide="alert-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Não consegui identificar a conta. Escolhe abaixo antes de importar.';
     el.style.display = 'block';
   }
   lucide.createIcons();
@@ -589,6 +610,7 @@ function renderPreviewXTB() {
 function importarBanco() {
   if (!linhasBanco.length) return;
   const conta = document.getElementById('bancoSelect').value;
+  if (!conta) { showToast('Escolhe a conta antes de importar.', 'error'); return; }
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -596,6 +618,7 @@ function importarBanco() {
   })
   .then(r=>r.json())
   .then(data => {
+    if (data.erro) { showToast(data.erro, 'error'); return; }
     showToast(data.importadas + ' transações importadas!');
     linhasBanco = [];
     bancoHintPendente = null;
