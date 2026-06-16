@@ -28,38 +28,52 @@
       </a>
     </div>
 
-    <nav class="sidebar-nav">
-      <span class="nav-section-label">Principal</span>
+    {% set _p = request.path %}
+    {% set active_page =
+        'dashboard' if _p == '/' else
+        'financas' if _p.startswith('/financas') else
+        'objetivos' if _p.startswith('/objetivos') else
+        'orcamentos' if _p.startswith('/orcamentos') else
+        'portfolio' if _p.startswith('/portfolio') else
+        'investimentos' if _p.startswith('/investimentos') else
+        'noticias' if _p.startswith('/noticias') else
+        'importar' if _p.startswith('/importar') else
+        'historico' if _p.startswith('/historico') else
+        'categorias' if _p.startswith('/categorias') else
+        'auditoria' if _p.startswith('/auditoria') else '' %}
+    <nav class="sidebar-nav" aria-label="Navegação principal">
+      <span class="nav-section-label">Geral</span>
       <a href="/" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
         <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
       </a>
       <a href="/financas" class="nav-item {% if active_page == 'financas' %}active{% endif %}">
         <i data-lucide="wallet" class="nav-icon"></i> Finanças
       </a>
-      <a href="/objetivos" class="nav-item {% if active_page == 'objetivos' %}active{% endif %}">
-        <i data-lucide="landmark" class="nav-icon"></i> Património & FIRE
-      </a>
       <a href="/orcamentos" class="nav-item {% if active_page == 'orcamentos' %}active{% endif %}">
         <i data-lucide="target" class="nav-icon"></i> Orçamentos
       </a>
 
-      <span class="nav-section-label">Investimentos</span>
+      <span class="nav-section-label">Património</span>
+      <a href="/objetivos" class="nav-item {% if active_page == 'objetivos' %}active{% endif %}">
+        <i data-lucide="gem" class="nav-icon"></i> Objetivos & FIRE
+      </a>
       <a href="/portfolio" class="nav-item {% if active_page == 'portfolio' %}active{% endif %}">
-        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
+        <i data-lucide="pie-chart" class="nav-icon"></i> Visão Global
       </a>
       <a href="/investimentos" class="nav-item {% if active_page == 'investimentos' %}active{% endif %}">
-        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
+        <i data-lucide="trending-up" class="nav-icon"></i> Carteira XTB
       </a>
       <a href="/noticias" class="nav-item {% if active_page == 'noticias' %}active{% endif %}">
         <i data-lucide="newspaper" class="nav-icon"></i> Notícias
       </a>
 
-      <span class="nav-section-label">Importações</span>
+      <span class="nav-section-label">Dados &amp; Config</span>
       <a href="/importar" class="nav-item {% if active_page == 'importar' %}active{% endif %}">
         <i data-lucide="upload" class="nav-icon"></i> Importar
       </a>
-
-      <span class="nav-section-label">Configuração</span>
+      <a href="/historico" class="nav-item {% if active_page == 'historico' %}active{% endif %}">
+        <i data-lucide="history" class="nav-icon"></i> Histórico
+      </a>
       <a href="/categorias" class="nav-item {% if active_page == 'categorias' %}active{% endif %}">
         <i data-lucide="tags" class="nav-icon"></i> Categorias
       </a>
