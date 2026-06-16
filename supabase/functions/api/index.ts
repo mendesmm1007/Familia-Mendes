@@ -165,10 +165,7 @@ Deno.serve(async (req) => {
       if (seg.length === 2 && m === 'GET') return await ext.reconciliarConta(seg[1]);
     }
     if (seg[0] === 'checklist-importacoes' && m === 'GET') return await ext.checklistImportacoes(url);
-    if (seg[0] === 'checklist' && seg[1] === 'extratos-em-falta' && m === 'GET') {
-      // Detector de extractos em falta ainda não migrado — resposta neutra.
-      return json({ total_em_falta_urgente: 0, total_em_curso: 0, total_gaps_no_meio: 0, lista_accionavel: [] });
-    }
+    if (seg[0] === 'checklist' && seg[1] === 'extratos-em-falta' && m === 'GET') return await ext.extratosEmFalta();
     if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
     if (seg[0] === 'importacoes' && seg.length === 1 && m === 'GET') return await ext.importacoesList();
     if (seg[0] === 'importacoes' && seg.length === 2 && m === 'DELETE') return await ext.apagarImportacao(Number(seg[1]));

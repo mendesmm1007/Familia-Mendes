@@ -63,6 +63,12 @@ for p in paginas:
         '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>\n  <script src="/app-config.js"></script>',
     )
 
+    # base.html é auth-aware (Flask): tem Jinja que não existe no estático — resolver/limpar.
+    html = re.sub(r'\{%\s*set\s+_p\s*=.*?%\}', '', html, flags=re.DOTALL)
+    html = re.sub(r'\{%\s*set\s+active_page\s*=.*?%\}', '', html, flags=re.DOTALL)
+    html = html.replace('{{ app_user[0]|upper }}', 'A')
+    html = re.sub(r'\{\{\s*app_user\s*\}\}', 'Alexandre', html)
+
     nome = SAIDA.get(active, f'{active}.html')
     (OUT / nome).write_text(html, encoding='utf-8')
     gerados.append((p.name, nome, active))

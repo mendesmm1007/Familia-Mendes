@@ -12,7 +12,7 @@
 </head>
 <body>
 
-<div class="app-layout">
+<div class="app-layout" id="appLayout">
 
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
@@ -29,57 +29,60 @@
       </a>
     </div>
 
-    <nav class="sidebar-nav">
-      <span class="nav-section-label">Principal</span>
-      <a href="/" class="nav-item active">
-        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+    
+    
+    <nav class="sidebar-nav" aria-label="Navegação principal">
+      <span class="nav-section-label">Geral</span>
+      <a href="/" data-tip="Dashboard" class="nav-item active">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> <span class="nav-label">Dashboard</span>
       </a>
-      <a href="/financas" class="nav-item ">
-        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      <a href="/financas" data-tip="Finanças" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> <span class="nav-label">Finanças</span>
       </a>
-      <a href="/objetivos" class="nav-item ">
-        <i data-lucide="landmark" class="nav-icon"></i> Património & FIRE
-      </a>
-
-      <span class="nav-section-label">Investimentos</span>
-      <a href="/portfolio" class="nav-item ">
-        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
-      </a>
-      <a href="/investimentos" class="nav-item ">
-        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
-      </a>
-      <a href="/noticias" class="nav-item ">
-        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      <a href="/orcamentos" data-tip="Orçamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> <span class="nav-label">Orçamentos</span>
       </a>
 
-      <span class="nav-section-label">Importações</span>
-      <a href="/importar" class="nav-item ">
-        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      <span class="nav-section-label">Património</span>
+      <a href="/objetivos" data-tip="Objetivos & FIRE" class="nav-item ">
+        <i data-lucide="gem" class="nav-icon"></i> <span class="nav-label">Objetivos & FIRE</span>
       </a>
-      <a href="/historico" class="nav-item ">
-        <i data-lucide="history" class="nav-icon"></i> Histórico
+      <a href="/portfolio" data-tip="Visão Global" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> <span class="nav-label">Visão Global</span>
       </a>
-      <a href="/checklist" class="nav-item ">
-        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      <a href="/investimentos" data-tip="Carteira XTB" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> <span class="nav-label">Carteira XTB</span>
       </a>
-      <a href="/orcamentos" class="nav-item ">
-        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      <a href="/noticias" data-tip="Notícias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> <span class="nav-label">Notícias</span>
       </a>
 
-      <span class="nav-section-label">Configuração</span>
-      <a href="/categorias" class="nav-item ">
-        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      <span class="nav-section-label">Dados &amp; Config</span>
+      <a href="/importar" data-tip="Importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> <span class="nav-label">Importar</span>
       </a>
-      <a href="/auditoria" class="nav-item ">
-        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      <a href="/historico" data-tip="Histórico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> <span class="nav-label">Histórico</span>
+      </a>
+      <a href="/categorias" data-tip="Categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> <span class="nav-label">Categorias</span>
+      </a>
+      <a href="/auditoria" data-tip="Auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> <span class="nav-label">Auditoria</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="version-badge" id="versionBadge">
-        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
-        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      <div class="user-chip" title="Alexandre">
+        <div class="user-avatar">A</div>
+        <div class="user-meta">
+          <strong>Alexandre</strong>
+          <span>v1.0.0</span>
+        </div>
       </div>
+      <button class="collapse-btn" id="collapseBtn" onclick="toggleCollapse()" aria-label="Colapsar menu" title="Colapsar menu">
+        <i data-lucide="panel-left-close" id="collapseIcon" style="width:18px;height:18px;"></i>
+      </button>
     </div>
   </aside>
 
@@ -371,12 +374,6 @@ lucide.createIcons();
 const _d = new Date();
 document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
 
-// Host info na sidebar (mostra IP real ao acessar via rede)
-(function() {
-  const el = document.getElementById('hostInfo');
-  if (el) el.textContent = window.location.host;
-})();
-
 // Sidebar mobile
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('open');
@@ -386,6 +383,33 @@ function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('show');
 }
+
+// Colapsar sidebar (desktop) — estado persistido
+function applyCollapseIcon(collapsed) {
+  const icon = document.getElementById('collapseIcon');
+  if (icon) {
+    icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+    lucide.createIcons();
+  }
+  const btn = document.getElementById('collapseBtn');
+  if (btn) btn.title = collapsed ? 'Expandir menu' : 'Colapsar menu';
+  // Tooltip nativo so quando colapsado (evita clipping do overflow da nav)
+  document.querySelectorAll('.nav-item[data-tip]').forEach(a => {
+    if (collapsed) a.setAttribute('title', a.getAttribute('data-tip'));
+    else a.removeAttribute('title');
+  });
+}
+function toggleCollapse() {
+  const layout = document.getElementById('appLayout');
+  const collapsed = layout.classList.toggle('collapsed');
+  localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+  applyCollapseIcon(collapsed);
+}
+(function() {
+  const collapsed = localStorage.getItem('sidebarCollapsed') === '1';
+  if (collapsed) document.getElementById('appLayout').classList.add('collapsed');
+  applyCollapseIcon(collapsed);
+})();
 
 // Theme toggle
 function toggleTheme() {

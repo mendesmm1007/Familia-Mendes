@@ -1,33 +1,36 @@
 # Família Mendes — Gestão Financeira
 
-App Flask de gestão financeira pessoal/familiar (Alexandre Mendes + Sara). Deploy online em Render free, BD em Supabase Postgres, código em GitHub privado.
+App de gestão financeira pessoal/familiar (Alexandre Mendes + Sara). **Produção: Supabase Edge Functions (backend) + Vercel (frontend estático), código em GitHub privado.** Render descontinuado (Junho/2026). BD em Supabase Postgres.
 
 ## Stack
 
-- **Backend**: Flask 3 + SQLAlchemy + APScheduler
-- **BD**: PostgreSQL 17 (Supabase, eu-west-1, Ireland) em produção; SQLite local em dev — mesmo código, diferença só no `DATABASE_URL`
-- **Frontend**: HTML + Vanilla JS + Chart.js + Lucide icons (CDN, sem build)
-- **IA**: Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) — categorização, narrativa mensal, visão (fotos), pesquisa semântica
-- **Auth**: HTTP Basic Auth (flask-httpauth) — 1 utilizador
-- **WSGI prod**: gunicorn 2 workers / 4 threads / timeout 120s
+- **Produção (backend)**: Supabase Edge Functions (Deno/TypeScript) em `supabase/functions/api` — router único que espelha `/api`. Deploy auto via GitHub Action.
+- **Produção (frontend)**: HTML estático gerado por `scripts/build_frontend.py` (templates Jinja → `web/`), servido pelo Vercel com auto-deploy a cada push. `web/app-config.js` aponta os fetch `/api/*` para a Edge Function.
+- **Dev local**: Flask 3 + SQLAlchemy + APScheduler (mesmo código/templates; os templates são a fonte do build estático). Correr com `AUTH_DISABLED=1 python run.py`.
+- **BD**: PostgreSQL 17 (Supabase, eu-west-1, Ireland) — partilhada por Edge Functions e Flask local; SQLite só em dev offline.
+- **Frontend UI**: Vanilla JS + Chart.js + Lucide icons (CDN, sem build de bundler)
+- **IA**: Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) — categorização, narrativa mensal, visão (fotos), pesquisa semântica, importação de extratos
+- **Auth**: Supabase Auth (password grant; token `fm_token` em localStorage) em produção; HTTP Basic Auth no Flask local
 
 ## URLs e contas
 
 | Serviço | URL | Conta |
 |---|---|---|
-| App online | https://familia-mendes.onrender.com | user `alexandre` |
+| App online (Vercel) | https://web-six-self-60.vercel.app | login `alexandremendes1007@gmail.com` (Supabase Auth) |
+| Backend (Edge Fn) | https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/api | header `apikey` + `Authorization: Bearer <token>` |
 | Repo | https://github.com/mendesmm1007/Familia-Mendes | `mendesmm1007` (privado) |
-| Render | dashboard.render.com | `alexandremendes1007@gmail.com` |
+| Vercel | projecto `web` (team `team_bLbtpXDFxE27Gy07s2RlbvfX`) | `mendesmm1007` |
 | Supabase | dashboard project `rwavodxbzxwvfyoxwqqn` | `alexandremendes1007@gmail.com` |
 | Anthropic | console.anthropic.com | `somniumprs@gmail.com` (chave reutilizada) |
+| ~~Render~~ | ~~dashboard.render.com~~ | descontinuado (Junho/2026) |
 
 ⚠ **Estas contas (mendesmm1007 / alexandremendes1007) são EXCLUSIVAS deste projecto.** Outros projectos usam contas diferentes. Não confundir.
 
 ## Credenciais
 
-Todos os secrets em `.env` local (no `.gitignore`). Em produção, env vars do Render. **NUNCA commitar credenciais.**
+Todos os secrets em `.env` local (no `.gitignore`). Em produção: secrets das Edge Functions via `supabase secrets set` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`; `SUPABASE_DB_URL` é injectada pelo runtime). O `SUPABASE_ACCESS_TOKEN` para deploy está como secret no GitHub (usado pelo Action). **NUNCA commitar credenciais.**
 
-Variáveis: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `SECRET_KEY`, `AUTH_USER`, `AUTH_PASSWORD`, `PDF_PASSWORDS`, `PYTHON_VERSION`.
+Variáveis dev (`.env`): `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `SECRET_KEY`, `AUTH_USER`, `AUTH_PASSWORD`, `PDF_PASSWORDS`.
 
 ## Comandos essenciais
 
@@ -45,8 +48,16 @@ python scripts/auditoria_mensal.py           # cruza KPIs/Maslow/Savings/BD dire
 python scripts/categorizar_backfill.py       # IA classifica pendentes
 python scripts/migrar_para_postgres.py       # SQLite → Postgres (idempotente)
 
-# Deploy
-git push origin main    # Render faz redeploy automático em ~3 min
+# Build do frontend estático (templates -> web/) antes de commitar mudanças de UI
+python scripts/build_frontend.py
+
+# Deploy (tudo via GitHub)
+git push origin main
+#   -> Vercel faz auto-deploy do frontend (web/)
+#   -> GitHub Action faz deploy das Edge Functions (em mudanças a supabase/functions/**)
+
+# Deploy manual da Edge Function (se necessário)
+SUPABASE_ACCESS_TOKEN=<sbp_...> npx --yes supabase@latest functions deploy api --project-ref rwavodxbzxwvfyoxwqqn
 
 # Push c/ token (se necessário)
 git push https://mendesmm1007:GHP_TOKEN@github.com/mendesmm1007/Familia-Mendes.git main
@@ -81,13 +92,15 @@ app/
 │   ├── event_store.py           emit / apply / replay / saldo_em_data (time-travel)
 │   ├── checklist_extratos.py    Detecta extractos em falta (bloco contínuo)
 │   └── parsers/                 Santander, Bankinter, Cetelem, Trade Republic, XTB
-templates/                       Jinja2; mobile-first; base.html tem auth-aware sidebar
+templates/                       Jinja2; mobile-first; base.html auth-aware. FONTE do build estático.
 app/static/css/main.css          Design system completo + media queries 1024/768/480/380
+scripts/build_frontend.py        Gera web/ (HTML estático Vercel) a partir dos templates
 scripts/                         Migrações + auditoria
+supabase/functions/api/          Backend de produção (Deno/TS): index.ts router + routes/ + _shared/
+web/                             Frontend estático servido pelo Vercel (gerado; app-config.js = shim API)
+.github/workflows/               GitHub Actions (deploy-supabase.yml: deploy Edge Function)
 data/financas.db                 SQLite local (NÃO no git)
 .env                             Local secrets (NÃO no git)
-render.yaml                      Blueprint Render
-Procfile                         gunicorn config
 ```
 
 ## Convenções de código
@@ -106,10 +119,9 @@ Procfile                         gunicorn config
 
 ## Decisões fechadas (NÃO re-litigar)
 
-- ❌ Vercel/Netlify (serverless incompatível com APScheduler/uploads/Claude Vision >10s)
-- ✅ Render Free com spin-down 15min — aceite
-- ✅ HTTP Basic Auth (não Flask-Login com sessão)
-- ✅ Postgres prod / SQLite dev — mesmo código
+- ✅ **Produção = Supabase Edge Functions (backend) + Vercel (frontend) + GitHub (auto-deploy)**. Render descontinuado (Junho/2026). Reverteu a decisão anterior anti-Vercel: os parsers de extratos passaram a IA (Claude) em vez de libs Python, removendo a dependência de APScheduler/uploads server-side.
+- ✅ Auth produção = Supabase Auth (password grant). HTTP Basic Auth só no Flask local.
+- ✅ Postgres Supabase partilhado por Edge Functions e Flask local; SQLite só dev offline
 - ✅ Claude Haiku 4.5 (não Sonnet) para classificação e narrativa
 - ✅ Categoria nova "Empréstimos" para amortizações de capital BKCF (não confundir com cartão)
 - ✅ Rácio H/U ideal classe média PT: 15-25%
@@ -142,10 +154,10 @@ Procfile                         gunicorn config
 
 1. Identificar página/serviço afectado (procurar por nome do componente em CLAUDE.md ou grep)
 2. Ler APENAS os ficheiros relevantes (não fazer audit completo)
-3. Editar com mudanças mínimas
-4. Testar local: `lsof -i :5050 -t | xargs -r kill -9; sleep 2; AUTH_DISABLED=1 python run.py &`
-5. `git push origin main` → Render redeploy automático em ~3 min
-6. Validar online com `curl -u "alexandre:..."`
+3. Editar com mudanças mínimas. Mudanças de backend → `supabase/functions/`; mudanças de UI → `templates/` (e correr `python scripts/build_frontend.py` para regenerar `web/`)
+4. Testar local: `lsof -i :5050 -t | xargs -r kill -9; sleep 2; AUTH_DISABLED=1 python run.py &`; Edge Functions: `~/.deno/bin/deno check supabase/functions/api/index.ts`
+5. `git push origin main` → Vercel auto-deploy (frontend) + GitHub Action (Edge Functions)
+6. Validar online: `https://web-six-self-60.vercel.app` (login) e `curl` à Edge Function com `apikey`
 7. Reportar de forma concisa
 
 ## Skills Claude Code disponíveis (invocáveis quando relevante)

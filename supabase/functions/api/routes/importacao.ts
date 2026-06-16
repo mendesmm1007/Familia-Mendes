@@ -116,6 +116,8 @@ export async function importarIA(req: Request): Promise<Response> {
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
     data_extrato: resultado.data_extrato_detectada ?? null,
     banco_inferido: resultado.banco_inferido ?? null,
+    banco_detectado: resultado.banco_inferido ?? null,
+    iban_detectado: null,
     custo_usd: 0,
     hash, nome_ficheiro: file.name || 'extracto', tamanho_bytes: buf.length, tipo_detectado: mt,
   });

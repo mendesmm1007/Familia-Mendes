@@ -162,6 +162,83 @@ export async function checklistImportacoes(url: URL): Promise<Response> {
   return json({ contas: CONTAS_CHECKLIST, meses, importados, ano });
 }
 
+// ── Detector de extractos em falta (porto de checklist_extratos.py) ──
+const CONTAS_EXTRATO: { key: string; descritivo: string }[] = [
+  { key: 'santander', descritivo: 'Santander à ordem' },
+  { key: 'bankinter', descritivo: 'Bankinter à ordem' },
+  { key: 'trade_republic', descritivo: 'Trade Republic' },
+  { key: 'credito_santander', descritivo: 'Cartão Santander' },
+  { key: 'bankinter_cc', descritivo: 'Cartão Bankinter' },
+  { key: 'cetelem', descritivo: 'Cartão Cetelem' },
+];
+const MESES_PT_EXT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+function _labelMesPt(ym: string): string {
+  const [a, m] = ym.split('-');
+  return `${MESES_PT_EXT[parseInt(m) - 1]} ${a}`;
+}
+function _proximoMes(ym: string): string {
+  const [a, m] = ym.split('-').map(Number);
+  return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
+}
+function _gerarMeses(inicio: string, fim: string): string[] {
+  const meses: string[] = [];
+  let actual = inicio;
+  while (actual <= fim) { meses.push(actual); actual = _proximoMes(actual); }
+  return meses;
+}
+// Bloco contínuo mais recente (tolera gap ≤ 2 meses) — ignora ilhas antigas.
+function _blocoContinuoMaisRecente(cobertos: string[]): string[] {
+  if (!cobertos.length) return [];
+  const ord = [...cobertos].sort();
+  let bloco: string[] = [ord[0]];
+  const blocos: string[][] = [bloco];
+  for (const ym of ord.slice(1)) {
+    const ant = bloco[bloco.length - 1];
+    const [a1, m1] = ant.split('-').map(Number);
+    const [a2, m2] = ym.split('-').map(Number);
+    const dist = (a2 - a1) * 12 + (m2 - m1);
+    if (dist <= 2) { bloco.push(ym); }
+    else { bloco = [ym]; blocos.push(bloco); }
+  }
+  return blocos[blocos.length - 1];
+}
+
+export async function extratosEmFalta(): Promise<Response> {
+  const ymHoje = hojeISO().slice(0, 7);
+  const rows = await sql<{ conta: string; ym: string; n: number }[]>`
+    SELECT conta, to_char(data, 'YYYY-MM') AS ym, COUNT(id)::int AS n
+    FROM transacoes WHERE importada = true GROUP BY conta, to_char(data, 'YYYY-MM')`;
+  const cobertura: Record<string, Record<string, number>> = {};
+  for (const r of rows) { (cobertura[r.conta] ??= {})[r.ym] = r.n; }
+
+  type Item = { conta: string; descritivo_conta: string; mes: string; label_mes: string; estado: string; prioridade: string; titulo: string; url_importar: string };
+  const lista: Item[] = [];
+  let totalUrgente = 0, totalEmCurso = 0, totalGaps = 0;
+
+  for (const { key: conta, descritivo } of CONTAS_EXTRATO) {
+    const cobertosTodos = Object.keys(cobertura[conta] ?? {}).sort();
+    const cobertos = _blocoContinuoMaisRecente(cobertosTodos);
+    if (!cobertos.length) continue;
+    const primeiro = cobertos[0];
+    const ultimo = cobertos[cobertos.length - 1];
+    for (const ym of _gerarMeses(primeiro, ymHoje)) {
+      const n = cobertura[conta]?.[ym] ?? 0;
+      if (n > 0) continue;
+      let estado: string, prioridade: string;
+      if (ym <= ultimo) { estado = 'gap_no_meio'; prioridade = 'critica'; totalGaps++; }
+      else if (ym === ymHoje) { estado = 'em_curso'; prioridade = 'em_curso'; totalEmCurso++; }
+      else { estado = 'em_falta_urgente'; prioridade = 'urgente'; totalUrgente++; }
+      const labelMes = _labelMesPt(ym);
+      lista.push({ conta, descritivo_conta: descritivo, mes: ym, label_mes: labelMes, estado, prioridade, titulo: `${descritivo} · ${labelMes}`, url_importar: `/importar?banco=${conta}` });
+    }
+  }
+  const ordem: Record<string, number> = { critica: 0, urgente: 1, em_curso: 2 };
+  lista.sort((a, b) => (ordem[a.prioridade] ?? 9) - (ordem[b.prioridade] ?? 9) || a.mes.localeCompare(b.mes));
+
+  return json({ total_em_falta_urgente: totalUrgente, total_em_curso: totalEmCurso, total_gaps_no_meio: totalGaps, lista_accionavel: lista });
+}
+
 // ── Importações (histórico) ──
 export async function importacoesList(): Promise<Response> {
   const imps = await sql<{ id: number; nome_ficheiro: string; tipo: string; banco: string | null; num_transacoes: number; importada_em: Date }[]>`

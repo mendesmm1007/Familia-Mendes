@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Importar Extratos · Família Mendes</title>
+  <title>Importar · Família Mendes</title>
   <link rel="stylesheet" href="/static/css/main.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text y='22' x='7' font-size='18'>€</text></svg>">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -12,7 +12,7 @@
 </head>
 <body>
 
-<div class="app-layout">
+<div class="app-layout" id="appLayout">
 
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
@@ -29,57 +29,60 @@
       </a>
     </div>
 
-    <nav class="sidebar-nav">
-      <span class="nav-section-label">Principal</span>
-      <a href="/" class="nav-item ">
-        <i data-lucide="layout-dashboard" class="nav-icon"></i> Dashboard
+    
+    
+    <nav class="sidebar-nav" aria-label="Navegação principal">
+      <span class="nav-section-label">Geral</span>
+      <a href="/" data-tip="Dashboard" class="nav-item ">
+        <i data-lucide="layout-dashboard" class="nav-icon"></i> <span class="nav-label">Dashboard</span>
       </a>
-      <a href="/financas" class="nav-item ">
-        <i data-lucide="wallet" class="nav-icon"></i> Finanças
+      <a href="/financas" data-tip="Finanças" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> <span class="nav-label">Finanças</span>
       </a>
-      <a href="/objetivos" class="nav-item ">
-        <i data-lucide="landmark" class="nav-icon"></i> Património & FIRE
-      </a>
-
-      <span class="nav-section-label">Investimentos</span>
-      <a href="/portfolio" class="nav-item ">
-        <i data-lucide="pie-chart" class="nav-icon"></i> Portfolio Total
-      </a>
-      <a href="/investimentos" class="nav-item ">
-        <i data-lucide="trending-up" class="nav-icon"></i> Carteira
-      </a>
-      <a href="/noticias" class="nav-item ">
-        <i data-lucide="newspaper" class="nav-icon"></i> Notícias
+      <a href="/orcamentos" data-tip="Orçamentos" class="nav-item ">
+        <i data-lucide="target" class="nav-icon"></i> <span class="nav-label">Orçamentos</span>
       </a>
 
-      <span class="nav-section-label">Importações</span>
-      <a href="/importar" class="nav-item active">
-        <i data-lucide="upload" class="nav-icon"></i> Importar Ficheiros
+      <span class="nav-section-label">Património</span>
+      <a href="/objetivos" data-tip="Objetivos & FIRE" class="nav-item ">
+        <i data-lucide="gem" class="nav-icon"></i> <span class="nav-label">Objetivos & FIRE</span>
       </a>
-      <a href="/historico" class="nav-item ">
-        <i data-lucide="history" class="nav-icon"></i> Histórico
+      <a href="/portfolio" data-tip="Visão Global" class="nav-item ">
+        <i data-lucide="pie-chart" class="nav-icon"></i> <span class="nav-label">Visão Global</span>
       </a>
-      <a href="/checklist" class="nav-item ">
-        <i data-lucide="list-checks" class="nav-icon"></i> Checklist Mensal
+      <a href="/investimentos" data-tip="Carteira XTB" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> <span class="nav-label">Carteira XTB</span>
       </a>
-      <a href="/orcamentos" class="nav-item ">
-        <i data-lucide="target" class="nav-icon"></i> Orçamentos
+      <a href="/noticias" data-tip="Notícias" class="nav-item ">
+        <i data-lucide="newspaper" class="nav-icon"></i> <span class="nav-label">Notícias</span>
       </a>
 
-      <span class="nav-section-label">Configuração</span>
-      <a href="/categorias" class="nav-item ">
-        <i data-lucide="tags" class="nav-icon"></i> Categorias
+      <span class="nav-section-label">Dados &amp; Config</span>
+      <a href="/importar" data-tip="Importar" class="nav-item active">
+        <i data-lucide="upload" class="nav-icon"></i> <span class="nav-label">Importar</span>
       </a>
-      <a href="/auditoria" class="nav-item ">
-        <i data-lucide="shield-check" class="nav-icon"></i> Auditoria
+      <a href="/historico" data-tip="Histórico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> <span class="nav-label">Histórico</span>
+      </a>
+      <a href="/categorias" data-tip="Categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> <span class="nav-label">Categorias</span>
+      </a>
+      <a href="/auditoria" data-tip="Auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> <span class="nav-label">Auditoria</span>
       </a>
     </nav>
 
     <div class="sidebar-footer">
-      <div class="version-badge" id="versionBadge">
-        <i data-lucide="circle-dot" style="width:12px;height:12px;color:#10b981;"></i>
-        v1.0.0 · <span id="hostInfo">localhost:5050</span>
+      <div class="user-chip" title="Alexandre">
+        <div class="user-avatar">A</div>
+        <div class="user-meta">
+          <strong>Alexandre</strong>
+          <span>v1.0.0</span>
+        </div>
       </div>
+      <button class="collapse-btn" id="collapseBtn" onclick="toggleCollapse()" aria-label="Colapsar menu" title="Colapsar menu">
+        <i data-lucide="panel-left-close" id="collapseIcon" style="width:18px;height:18px;"></i>
+      </button>
     </div>
   </aside>
 
@@ -89,7 +92,7 @@
         <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
           <i data-lucide="menu" style="width:18px;height:18px;"></i>
         </button>
-        <h1 class="page-title">Importar Extratos</h1>
+        <h1 class="page-title">Importar</h1>
       </div>
       <div class="topbar-right">
         <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
@@ -107,55 +110,112 @@
 
     <div class="page-body">
       
-<div class="grid-2" style="margin-bottom:20px;">
-  <!-- Extratos bancários -->
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">Extratos Bancários</span>
-      <span style="font-size:12px;color:var(--text-3);">PDF / CSV / Excel</span>
+
+<!-- ═══ 1. Drop zone única (deteta a conta sozinha) ═══ -->
+<div class="card" style="margin-bottom:14px;">
+  <div class="drop-zone" id="dropZoneBanco" onclick="document.getElementById('fileBanco').click()" style="padding:40px 24px;">
+    <div class="drop-zone-icon"><i data-lucide="upload-cloud" style="width:52px;height:52px;"></i></div>
+    <div class="drop-zone-title">Arrasta o extrato aqui ou clica para escolher</div>
+    <div class="drop-zone-sub">PDF, CSV ou Excel · deteto a conta automaticamente</div>
+    <input type="file" id="fileBanco" accept=".csv,.xls,.xlsx,.pdf,.XLS" style="display:none;" onchange="handleFile(this,'banco')">
+  </div>
+
+  <div id="bancoDeteccao" style="display:none;font-size:12.5px;margin-top:14px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--accent-dim);color:var(--accent-light);"></div>
+
+  <div id="previewBanco" style="display:none;margin-top:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <span style="font-size:13px;font-weight:600;color:var(--text-2);" id="previewCount"></span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="font-size:11px;color:var(--text-4);">Conta:</label>
+        <select class="form-control" id="bancoSelect" style="width:auto;padding:5px 10px;font-size:12px;">
+          <option value="santander">Santander (conta à ordem)</option>
+          <option value="credito_santander">Santander (cartão crédito)</option>
+          <option value="bankinter">Bankinter (conta à ordem)</option>
+          <option value="bankinter_cc">Bankinter (cartão crédito)</option>
+          <option value="cetelem">Cetelem Black</option>
+          <option value="trade_republic">Trade Republic</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="importarBanco()">
+          <i data-lucide="check" style="width:13px;height:13px;"></i> Importar
+        </button>
+      </div>
     </div>
-    <div class="form-group" style="margin-bottom:16px;">
-      <label class="form-label">Banco / Cartão <span style="font-weight:400;color:var(--text-4);">(detetado automaticamente)</span></label>
-      <select class="form-control" id="bancoSelect">
-        <option value="santander">Santander (conta à ordem)</option>
-        <option value="credito_santander">Santander (cartão crédito)</option>
-        <option value="bankinter">Bankinter (conta à ordem)</option>
-        <option value="bankinter_cc">Bankinter (cartão crédito)</option>
-        <option value="cetelem">Cetelem Black</option>
+    <div class="table-wrap" style="max-height:400px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right;">Valor</th><th>Categoria</th></tr></thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 2. Extratos em falta ═══ -->
+<div class="card" style="margin-bottom:14px;">
+  <div class="card-header">
+    <span class="card-title">Extratos em falta</span>
+    <span style="font-size:12px;color:var(--text-4);" id="faltaResumoTexto"></span>
+  </div>
+  <div id="faltaLista" style="display:flex;flex-direction:column;gap:6px;"></div>
+  <div id="faltaGapAviso" style="display:none;margin-top:10px;padding:8px 12px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);border-radius:6px;font-size:11.5px;color:var(--text-2);"></div>
+</div>
+
+<!-- ═══ 3. Métodos secundários (recolhidos) ═══ -->
+
+<!-- Foto / screenshot via IA -->
+<details class="imp-details">
+  <summary>
+    <i data-lucide="camera" style="width:16px;height:16px;"></i>
+    <span>Adicionar via foto / screenshot (IA)</span>
+  </summary>
+  <div class="imp-details-body">
+    <div style="font-size:11.5px;color:var(--text-3);margin-bottom:12px;">Tira foto da app do banco ou usa uma captura de ecrã. A IA extrai e categoriza automaticamente (~0,2¢ por foto).</div>
+
+    <div style="margin-bottom:12px;">
+      <label style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:block;margin-bottom:5px;">1. A foto é de qual conta?</label>
+      <select class="form-control" id="fotoConta" style="font-size:13px;">
+        <option value="">Seleccionar conta...</option>
+        <option value="santander">Santander à ordem</option>
+        <option value="bankinter">Bankinter à ordem</option>
         <option value="trade_republic">Trade Republic</option>
+        <option value="credito_santander">Cartão Santander</option>
+        <option value="bankinter_cc">Cartão Bankinter</option>
+        <option value="cetelem">Cartão Cetelem</option>
       </select>
-      <div id="bancoDeteccao" style="display:none;font-size:12px;margin-top:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--accent-dim);color:var(--accent-light);"></div>
     </div>
-    <div class="drop-zone" id="dropZoneBanco" onclick="document.getElementById('fileBanco').click()">
-      <div class="drop-zone-icon"><i data-lucide="upload-cloud" style="width:48px;height:48px;"></i></div>
-      <div class="drop-zone-title">Arrasta o ficheiro aqui</div>
-      <div class="drop-zone-sub">ou clica para selecionar · PDF, CSV, Excel</div>
-      <input type="file" id="fileBanco" accept=".csv,.xls,.xlsx,.pdf,.XLS" style="display:none;" onchange="handleFile(this,'banco')">
-    </div>
-    <div id="previewBanco" style="display:none;margin-top:16px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-        <span style="font-size:13px;font-weight:600;color:var(--text-2);" id="previewCount"></span>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-primary btn-sm" onclick="importarBanco()">
-            <i data-lucide="check" style="width:13px;height:13px;"></i> Importar
+
+    <div style="margin-bottom:12px;">
+      <label style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:block;margin-bottom:5px;">2. Tira foto ou escolhe da galeria</label>
+      <label for="fotoInput" id="fotoDropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;border:2px dashed rgba(99,102,241,0.3);border-radius:10px;cursor:pointer;background:rgba(99,102,241,0.03);transition:all 0.15s;">
+        <i data-lucide="image-plus" style="width:36px;height:36px;color:#6366f1;margin-bottom:8px;"></i>
+        <div style="font-size:13px;font-weight:600;color:var(--text-1);">Toca para tirar foto / escolher imagem</div>
+        <div style="font-size:11px;color:var(--text-4);margin-top:3px;">JPEG, PNG, HEIC, WebP — até 5 MB</div>
+      </label>
+      <input type="file" id="fotoInput" accept="image/*" capture="environment" style="display:none;" onchange="onFotoEscolhida(this)">
+      <div id="fotoPreview" style="display:none;margin-top:10px;">
+        <img id="fotoPreviewImg" style="max-width:100%;max-height:280px;border-radius:8px;border:1px solid var(--border);" />
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-primary" onclick="processarFoto()" id="fotoProcessarBtn" style="flex:1;">
+            <i data-lucide="sparkles" style="width:14px;height:14px;"></i> Extrair transacções (IA)
+          </button>
+          <button class="btn btn-ghost" onclick="resetFoto()" title="Cancelar">
+            <i data-lucide="x" style="width:14px;height:14px;"></i>
           </button>
         </div>
       </div>
-      <div class="table-wrap" style="max-height:400px;overflow-y:auto;">
-        <table>
-          <thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right;">Valor</th><th>Categoria</th></tr></thead>
-          <tbody id="previewBody"></tbody>
-        </table>
-      </div>
     </div>
-  </div>
 
-  <!-- XTB -->
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">Transações XTB</span>
-      <span style="font-size:12px;color:var(--text-3);">CSV</span>
-    </div>
+    <div id="fotoResultado" style="display:none;margin-top:12px;"></div>
+    <div id="fotoStatus" style="display:none;margin-top:10px;padding:10px 14px;background:rgba(99,102,241,0.08);border-radius:6px;font-size:12px;color:var(--text-2);"></div>
+  </div>
+</details>
+
+<!-- XTB -->
+<details class="imp-details">
+  <summary>
+    <i data-lucide="trending-up" style="width:16px;height:16px;"></i>
+    <span>Transações XTB (corretora)</span>
+  </summary>
+  <div class="imp-details-body">
     <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;margin-bottom:16px;">
       <div style="font-size:12px;color:var(--text-3);line-height:1.6;">
         <strong style="color:var(--accent-light);">Como exportar da XTB:</strong><br>
@@ -185,21 +245,50 @@
       </div>
     </div>
   </div>
-</div>
+</details>
 
 <!-- Histórico de importações -->
-<div class="card">
-  <div class="card-header">
-    <span class="card-title">Histórico de Importações</span>
-    <span style="font-size:12px;color:var(--text-4);" id="importCount"></span>
-  </div>
-  <div id="historicoList">
-    <div class="empty-state" style="padding:32px;">
-      <div class="empty-icon"><i data-lucide="history" style="width:28px;height:28px;"></i></div>
-      <div class="empty-title">A carregar...</div>
+<details class="imp-details">
+  <summary>
+    <i data-lucide="history" style="width:16px;height:16px;"></i>
+    <span>Histórico de importações</span>
+    <span style="font-size:11px;color:var(--text-4);font-weight:400;margin-left:auto;" id="importCount"></span>
+  </summary>
+  <div class="imp-details-body">
+    <div id="historicoList">
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-title">A carregar...</div>
+      </div>
     </div>
   </div>
-</div>
+</details>
+
+<!-- Grelha histórica mês × conta -->
+<details class="imp-details" id="grelhaDetails" ontoggle="if(this.open && !grelhaCarregada) loadChecklist();">
+  <summary>
+    <i data-lucide="table" style="width:16px;height:16px;"></i>
+    <span>Grelha histórica — mês × conta</span>
+  </summary>
+  <div class="imp-details-body">
+    <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:12px;">
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(-1)"><i data-lucide="chevron-left" style="width:16px;height:16px;"></i></button>
+      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);min-width:50px;text-align:center;" id="anoLabel"></span>
+      <button class="btn btn-ghost btn-icon btn-sm" onclick="changeAno(1)"><i data-lucide="chevron-right" style="width:16px;height:16px;"></i></button>
+    </div>
+    <div class="table-wrap">
+      <table id="checklistTable">
+        <thead><tr id="checklistHeader"></tr></thead>
+        <tbody id="checklistBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:14px;align-items:center;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div><span style="font-size:12px;color:var(--text-3);">Importado</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#f43f5e;"></div><span style="font-size:12px;color:var(--text-3);">Em falta</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#334155;"></div><span style="font-size:12px;color:var(--text-3);">Mês futuro</span></div>
+    </div>
+  </div>
+</details>
+
 
     </div>
   </div>
@@ -215,12 +304,6 @@ lucide.createIcons();
 const _d = new Date();
 document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
 
-// Host info na sidebar (mostra IP real ao acessar via rede)
-(function() {
-  const el = document.getElementById('hostInfo');
-  if (el) el.textContent = window.location.host;
-})();
-
 // Sidebar mobile
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('open');
@@ -230,6 +313,33 @@ function closeSidebar() {
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarOverlay').classList.remove('show');
 }
+
+// Colapsar sidebar (desktop) — estado persistido
+function applyCollapseIcon(collapsed) {
+  const icon = document.getElementById('collapseIcon');
+  if (icon) {
+    icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+    lucide.createIcons();
+  }
+  const btn = document.getElementById('collapseBtn');
+  if (btn) btn.title = collapsed ? 'Expandir menu' : 'Colapsar menu';
+  // Tooltip nativo so quando colapsado (evita clipping do overflow da nav)
+  document.querySelectorAll('.nav-item[data-tip]').forEach(a => {
+    if (collapsed) a.setAttribute('title', a.getAttribute('data-tip'));
+    else a.removeAttribute('title');
+  });
+}
+function toggleCollapse() {
+  const layout = document.getElementById('appLayout');
+  const collapsed = layout.classList.toggle('collapsed');
+  localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+  applyCollapseIcon(collapsed);
+}
+(function() {
+  const collapsed = localStorage.getItem('sidebarCollapsed') === '1';
+  if (collapsed) document.getElementById('appLayout').classList.add('collapsed');
+  applyCollapseIcon(collapsed);
+})();
 
 // Theme toggle
 function toggleTheme() {
@@ -314,6 +424,41 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 
+<style>
+.imp-details {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.imp-details > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  user-select: none;
+}
+.imp-details > summary::-webkit-details-marker { display: none; }
+.imp-details > summary:hover { color: var(--text-1); }
+.imp-details > summary > i { color: var(--text-3); }
+.imp-details[open] > summary { border-bottom: 1px solid var(--border); }
+.imp-details-body { padding: 18px; }
+.ck-cell { text-align: center; padding: 10px 8px !important; min-width: 90px; }
+.ck-ok { color: #10b981; }
+.ck-miss { cursor: pointer; transition: background 0.15s; }
+.ck-miss:hover { background: rgba(244,63,94,0.08); }
+.ck-miss button { color: #f43f5e; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 4px; }
+.ck-miss button:hover { color: #fb7185; }
+.ck-future { color: var(--text-4); opacity: 0.3; }
+.ck-mes { font-family: var(--font-display); font-weight: 600; color: var(--text-1); font-size: 13px; text-transform: capitalize; white-space: nowrap; }
+</style>
+
 <script>
 let linhasBanco = [];
 let linhasXTB = [];
@@ -327,7 +472,6 @@ let xtbHash = null;
 let xtbNomeFicheiro = null;
 let categorias = [];
 
-// Load categorias for dropdown
 fetch('/api/categorias').then(r=>r.json()).then(cats => { categorias = cats; });
 
 // Drag & drop
@@ -358,7 +502,8 @@ function processFile(file, tipo) {
   formData.append('ficheiro', file);
 
   if (tipo === 'banco') {
-    formData.append('banco', document.getElementById('bancoSelect').value);
+    // banco enviado é só uma dica; o backend deteta e sobrepõe-se
+    formData.append('banco', bancoHintPendente || 'santander');
     fetch('/api/importar/extrato', {method:'POST', body:formData})
       .then(r => r.json())
       .then(data => {
@@ -394,19 +539,22 @@ const CONTA_LABELS = {
   cetelem:'Cetelem Black', trade_republic:'Trade Republic'
 };
 
+let bancoHintPendente = null;
+
 function mostrarDeteccao(banco, iban) {
   const el = document.getElementById('bancoDeteccao');
   if (banco) {
     document.getElementById('bancoSelect').value = banco;
-    let txt = 'Detetado: <strong>' + (CONTA_LABELS[banco] || banco) + '</strong>';
+    let txt = '<i data-lucide="check-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Detetado: <strong>' + (CONTA_LABELS[banco] || banco) + '</strong>';
     if (iban) txt += ' · IBAN ' + iban;
-    txt += ' — confirma ou corrige acima.';
+    txt += ' — confirma ou corrige na tabela abaixo.';
     el.innerHTML = txt;
     el.style.display = 'block';
   } else {
-    el.innerHTML = 'Não foi possível identificar a conta automaticamente. Escolhe acima.';
+    el.innerHTML = '<i data-lucide="alert-circle" style="width:14px;height:14px;vertical-align:-2px;"></i> Não consegui identificar a conta. Escolhe na tabela abaixo antes de importar.';
     el.style.display = 'block';
   }
+  lucide.createIcons();
 }
 
 function renderPreviewBanco() {
@@ -447,11 +595,23 @@ function importarBanco() {
   .then(data => {
     showToast(data.importadas + ' transações importadas!');
     linhasBanco = [];
+    bancoHintPendente = null;
     document.getElementById('previewBanco').style.display = 'none';
     document.getElementById('bancoDeteccao').style.display = 'none';
+    resetDropZoneBanco();
     loadHistorico();
+    loadExtratosEmFalta();
   })
   .catch(() => showToast('Erro ao importar.', 'error'));
+}
+
+function resetDropZoneBanco() {
+  const zone = document.getElementById('dropZoneBanco');
+  zone.querySelector('.drop-zone-title').textContent = 'Arrasta o extrato aqui ou clica para escolher';
+  zone.querySelector('.drop-zone-sub').textContent = 'PDF, CSV ou Excel · deteto a conta automaticamente';
+  zone.style.borderColor = '';
+  zone.style.background = '';
+  document.getElementById('fileBanco').value = '';
 }
 
 function importarXTB() {
@@ -479,6 +639,52 @@ function importarXTB() {
   .catch(() => showToast('Erro ao importar.', 'error'));
 }
 
+// ── Extratos em falta ──
+function loadExtratosEmFalta() {
+  fetch('/api/checklist/extratos-em-falta').then(r=>r.json()).then(d => {
+    const total = d.total_em_falta_urgente + d.total_em_curso + d.total_gaps_no_meio;
+    document.getElementById('faltaResumoTexto').textContent = total === 0
+      ? 'Tudo importado e em dia.'
+      : (d.total_em_falta_urgente + ' atrasado(s) · ' + d.total_em_curso + ' do mês actual · ' + d.total_gaps_no_meio + ' gap(s)');
+
+    const lista = document.getElementById('faltaLista');
+    if (!d.lista_accionavel || d.lista_accionavel.length === 0) {
+      lista.innerHTML = '<div style="padding:14px;text-align:center;color:var(--success);font-size:12.5px;"><i data-lucide="check-circle-2" style="width:22px;height:22px;display:block;margin:0 auto 6px;"></i>Sem extratos em falta — tudo em dia.</div>';
+    } else {
+      const cores = {critica:'#dc2626', urgente:'#f43f5e', em_curso:'#f59e0b'};
+      const labels = {critica:'GAP CRÍTICO', urgente:'ATRASADO', em_curso:'MÊS ACTUAL'};
+      lista.innerHTML = d.lista_accionavel.map(item => {
+        const cor = cores[item.prioridade] || '#94a3b8';
+        const lbl = labels[item.prioridade] || item.prioridade.toUpperCase();
+        const conta = item.conta || '';
+        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(127,127,127,0.04);border:1px solid var(--border);border-left:3px solid '+cor+';border-radius:6px;">' +
+          '<span style="background:'+cor+'22;color:'+cor+';padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:0.5px;min-width:90px;text-align:center;">'+lbl+'</span>' +
+          '<span style="flex:1;font-size:12.5px;font-weight:600;color:var(--text-1);">'+esc(item.titulo)+'</span>' +
+          '<button class="btn btn-primary btn-sm" style="padding:4px 12px;font-size:11px;" onclick="escolherFicheiroPara(\''+conta+'\')"><i data-lucide="upload" style="width:12px;height:12px;"></i> Importar</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    if (d.total_gaps_no_meio > 0) {
+      const av = document.getElementById('faltaGapAviso');
+      av.style.display = 'block';
+      av.innerHTML = '<strong>Atenção:</strong> existem ' + d.total_gaps_no_meio + ' mês(es) sem extrato entre meses cobertos. ' +
+        'Isto compromete a reconciliação e o pairing automático de cartões — importa esses meses primeiro.';
+    } else {
+      document.getElementById('faltaGapAviso').style.display = 'none';
+    }
+
+    lucide.createIcons();
+  });
+}
+
+// Clicar "Importar" na lista em falta: guarda a dica de conta e abre o seletor de ficheiro
+function escolherFicheiroPara(conta) {
+  bancoHintPendente = conta || null;
+  document.getElementById('dropZoneBanco').scrollIntoView({behavior:'smooth', block:'center'});
+  document.getElementById('fileBanco').click();
+}
+
 // ── Histórico de importações ──
 const TIPO_LABELS = {extrato:'Extrato Bancário', xtb:'XTB'};
 const BANCO_LABELS = {santander:'Santander',bankinter:'Bankinter',cetelem:'Cetelem',credito_santander:'Créd. Santander',xtb:'XTB'};
@@ -491,8 +697,7 @@ function loadHistorico() {
     document.getElementById('importCount').textContent = data.length + ' ficheiros';
 
     if (!data.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="history" style="width:28px;height:28px;"></i></div><div class="empty-title">Nenhuma importação</div><div class="empty-sub">Os ficheiros importados aparecerão aqui.</div></div>';
-      lucide.createIcons();
+      el.innerHTML = '<div class="empty-state" style="padding:24px;"><div class="empty-title">Nenhuma importação</div><div class="empty-sub">Os ficheiros importados aparecerão aqui.</div></div>';
       return;
     }
 
@@ -518,19 +723,226 @@ function loadHistorico() {
   });
 }
 
-// Pre-selecionar banco se veio da checklist
-(function() {
-  const params = new URLSearchParams(window.location.search);
-  const banco = params.get('banco');
-  if (banco) {
-    const sel = document.getElementById('bancoSelect');
-    if (sel) sel.value = banco;
+// ── FOTO: importar transacções via screenshot/foto ──
+let fotoFile = null;
+let fotoHash = null;
+let fotoPreviewData = null;
+let fotoCategorias = [];
+
+function _showStatus(msg, tipo) {
+  const el = document.getElementById('fotoStatus');
+  el.style.display = 'block';
+  const cores = {info:'rgba(99,102,241,0.08)', erro:'rgba(244,63,94,0.1)', ok:'rgba(16,185,129,0.1)'};
+  el.style.background = cores[tipo] || cores.info;
+  el.innerHTML = msg;
+}
+
+function onFotoEscolhida(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  fotoFile = f;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('fotoPreviewImg').src = e.target.result;
+    document.getElementById('fotoPreview').style.display = 'block';
+    document.getElementById('fotoDropzone').style.display = 'none';
+  };
+  reader.readAsDataURL(f);
+}
+
+function resetFoto() {
+  fotoFile = null;
+  fotoHash = null;
+  fotoPreviewData = null;
+  document.getElementById('fotoInput').value = '';
+  document.getElementById('fotoPreview').style.display = 'none';
+  document.getElementById('fotoDropzone').style.display = 'flex';
+  document.getElementById('fotoResultado').style.display = 'none';
+  document.getElementById('fotoStatus').style.display = 'none';
+}
+
+function processarFoto() {
+  const conta = document.getElementById('fotoConta').value;
+  if (!conta) { _showStatus('Escolhe primeiro a conta acima.', 'erro'); return; }
+  if (!fotoFile) { _showStatus('Escolhe uma imagem primeiro.', 'erro'); return; }
+
+  const btn = document.getElementById('fotoProcessarBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" style="width:14px;height:14px;"></i> A analisar imagem...';
+  lucide.createIcons();
+  _showStatus('A enviar imagem para a IA extrair as transacções... (~3-8 segundos)', 'info');
+
+  const fd = new FormData();
+  fd.append('ficheiro', fotoFile);
+  fd.append('conta', conta);
+
+  fetch('/api/importar/foto/preview', {method:'POST', body: fd})
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="sparkles" style="width:14px;height:14px;"></i> Extrair transacções (IA)';
+      lucide.createIcons();
+      if (d.erro) { _showStatus('<strong>Erro:</strong> ' + d.erro, 'erro'); return; }
+      fotoHash = d.hash;
+      fotoPreviewData = d;
+      mostrarPreviewExtraidas(d);
+    })
+    .catch(e => { btn.disabled = false; _showStatus('<strong>Erro:</strong> ' + e.message, 'erro'); });
+}
+
+function mostrarPreviewExtraidas(d) {
+  const trans = d.transacoes || [];
+  if (trans.length === 0) {
+    _showStatus('A IA não conseguiu identificar transacções nesta imagem. Tira nova foto mais nítida.', 'erro');
+    return;
   }
+  const dups = trans.filter(t => t.duplicado).length;
+  _showStatus(
+    '<strong>' + trans.length + ' transac. detectada(s)</strong>' +
+    (dups > 0 ? ' · <span style="color:#f59e0b;">' + dups + ' já existe(m) na BD</span>' : '') +
+    ' · custo: $' + (d.custo_usd || 0).toFixed(4),
+    'ok'
+  );
+
+  const promiseCats = fotoCategorias.length
+    ? Promise.resolve(fotoCategorias)
+    : fetch('/api/categorias').then(r=>r.json()).then(c => { fotoCategorias = c; return c; });
+
+  promiseCats.then(cats => {
+    let html = '<div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">3. Confirma e ajusta categorias</div>';
+    html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+    trans.forEach((t, i) => {
+      const isPos = t.valor > 0;
+      const cor = isPos ? '#10b981' : '#f43f5e';
+      const sinal = isPos ? '+' : '';
+      const dupBadge = t.duplicado
+        ? '<span style="background:rgba(245,158,11,0.18);color:#f59e0b;padding:1px 6px;border-radius:3px;font-size:9.5px;font-weight:700;letter-spacing:0.4px;">JÁ EXISTE</span>'
+        : '';
+      const tipoFiltro = isPos ? 'entrada' : 'saida';
+      const catsFiltradas = cats.filter(c => c.tipo === tipoFiltro);
+      html += '<div data-idx="'+i+'" style="padding:8px 10px;background:rgba(127,127,127,0.04);border:1px solid var(--border);border-left:3px solid '+cor+';border-radius:6px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;">' +
+        '<input type="checkbox" class="foto-tx-check" data-idx="'+i+'" '+(t.duplicado?'':'checked')+' style="width:16px;height:16px;cursor:pointer;">' +
+        '<div style="min-width:0;">' +
+          '<div style="font-size:12px;font-weight:600;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(t.descricao)+' '+dupBadge+'</div>' +
+          '<div style="font-size:10.5px;color:var(--text-4);">'+t.data+' · ' +
+            '<select class="foto-tx-cat" data-idx="'+i+'" style="background:transparent;border:none;color:var(--text-3);font-size:10.5px;cursor:pointer;padding:0;">' +
+              '<option value="">categoria automática</option>' +
+              catsFiltradas.map(c => '<option value="'+c.id+'">'+c.icone+' '+esc(c.nome)+'</option>').join('') +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div style="font-family:var(--font-display);font-weight:700;color:'+cor+';font-size:13px;">'+sinal+'€'+Math.abs(t.valor).toFixed(2)+'</div>' +
+      '</div>';
+    });
+    html += '</div>';
+    html += '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button class="btn btn-primary" onclick="confirmarImportacaoFoto()" style="flex:1;min-width:160px;"><i data-lucide="check" style="width:14px;height:14px;"></i> Importar transacções seleccionadas</button>' +
+      '<button class="btn btn-ghost" onclick="resetFoto()">Cancelar</button>' +
+    '</div>';
+    if (d.saldo_final_detectado != null) {
+      html += '<div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Saldo detectado: €'+d.saldo_final_detectado.toFixed(2)+
+              (d.data_extrato_detectada ? ' (em '+d.data_extrato_detectada+')' : '')+'</div>';
+    }
+    document.getElementById('fotoResultado').innerHTML = html;
+    document.getElementById('fotoResultado').style.display = 'block';
+    lucide.createIcons();
+  });
+}
+
+function confirmarImportacaoFoto() {
+  if (!fotoPreviewData || !fotoHash) return;
+  const conta = document.getElementById('fotoConta').value;
+  const linhas = [];
+  document.querySelectorAll('.foto-tx-check').forEach(cb => {
+    const idx = parseInt(cb.dataset.idx);
+    if (!cb.checked) return;
+    const orig = fotoPreviewData.transacoes[idx];
+    const catSel = document.querySelector('.foto-tx-cat[data-idx="'+idx+'"]');
+    linhas.push({
+      data: orig.data, descricao: orig.descricao, valor: orig.valor,
+      categoria_id: catSel && catSel.value ? parseInt(catSel.value) : null,
+    });
+  });
+  if (linhas.length === 0) { _showStatus('Nenhuma transac. seleccionada.', 'erro'); return; }
+
+  _showStatus('A gravar ' + linhas.length + ' transacção(ões)...', 'info');
+  fetch('/api/importar/foto/confirmar', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({linhas, conta, hash: fotoHash, nome_ficheiro: (fotoFile && fotoFile.name) || 'foto'}),
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (d.erro) { _showStatus('<strong>Erro:</strong> ' + d.erro, 'erro'); return; }
+      _showStatus('<strong>✓ ' + d.importadas + ' transac. importadas com sucesso!</strong> A actualizar...', 'ok');
+      setTimeout(() => { resetFoto(); loadExtratosEmFalta(); loadHistorico(); }, 1500);
+    })
+    .catch(e => _showStatus('<strong>Erro:</strong> ' + e.message, 'erro'));
+}
+
+(function() {
+  const dz = document.getElementById('fotoDropzone');
+  if (!dz) return;
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.style.background='rgba(99,102,241,0.12)'; dz.style.borderColor='#6366f1';
+  }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); dz.style.background='rgba(99,102,241,0.03)'; dz.style.borderColor='rgba(99,102,241,0.3)';
+  }));
+  dz.addEventListener('drop', e => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) {
+      document.getElementById('fotoInput').files = e.dataTransfer.files;
+      onFotoEscolhida(document.getElementById('fotoInput'));
+    }
+  });
 })();
 
-// Reload histórico after banco import too
-const _origImportarBanco = importarBanco;
+// ── Grelha histórica mês × conta ──
+let anoAtual = new Date().getFullYear();
+let grelhaCarregada = false;
+const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
+function changeAno(delta) { anoAtual += delta; loadChecklist(); }
+
+function loadChecklist() {
+  grelhaCarregada = true;
+  document.getElementById('anoLabel').textContent = anoAtual;
+  fetch('/api/checklist-importacoes?ano=' + anoAtual).then(r=>r.json()).then(data => {
+    const contas = data.contas;
+    const meses = data.meses;
+    const importados = data.importados;
+    const hoje = new Date();
+    const mesAtual = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+
+    document.getElementById('checklistHeader').innerHTML = '<th style="text-align:left;">Mês</th>' +
+      contas.map(c => '<th class="ck-cell" style="font-size:11px;">' + esc(c.label) + '</th>').join('');
+
+    document.getElementById('checklistBody').innerHTML = meses.map(mes => {
+      const mesNum = parseInt(mes.split('-')[1]);
+      const mesLabel = MESES_PT[mesNum - 1];
+      const importadosMes = importados[mes] || [];
+      const isFuturo = mes > mesAtual;
+      return '<tr>' +
+        '<td class="ck-mes">' + mesLabel + '</td>' +
+        contas.map(c => {
+          if (isFuturo) return '<td class="ck-cell ck-future"><i data-lucide="minus" style="width:14px;height:14px;"></i></td>';
+          if (importadosMes.includes(c.key)) return '<td class="ck-cell ck-ok"><i data-lucide="check-circle" style="width:18px;height:18px;"></i></td>';
+          const hint = c.key.startsWith('xtb') ? '' : c.key;
+          return '<td class="ck-cell ck-miss"><button onclick="escolherFicheiroPara(\''+hint+'\')" title="Importar ' + esc(c.label) + ' - ' + mesLabel + '"><i data-lucide="alert-circle" style="width:16px;height:16px;"></i></button></td>';
+        }).join('') +
+      '</tr>';
+    }).join('');
+    lucide.createIcons();
+  });
+}
+
+// Pré-selecionar dica de banco se veio de link externo (?banco=)
+(function() {
+  const banco = new URLSearchParams(window.location.search).get('banco');
+  if (banco) bancoHintPendente = banco;
+})();
+
+loadExtratosEmFalta();
 loadHistorico();
 lucide.createIcons();
 </script>
