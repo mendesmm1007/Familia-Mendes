@@ -85,6 +85,12 @@ def create_app():
     def _healthz():
         return {'status': 'ok'}, 200
 
+    @app.context_processor
+    def _inject_user():
+        # Nome da conta para o footer da sidebar. Em dev (AUTH_DISABLED) nao ha
+        # utilizador autenticado, dai o fallback.
+        return {'app_user': app.config.get('AUTH_USER') or 'Alexandre'}
+
     with app.app_context():
         db.create_all()
         seed_categorias()
