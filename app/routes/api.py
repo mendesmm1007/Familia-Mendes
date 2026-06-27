@@ -7,7 +7,7 @@ from ..models import (
     SaldoCorretora, SaldoConta, Importacao,
     SnapshotSaldo, FacturaCartao, EventoFinanceiro,
     OrcamentoCategoria, RegraCategoria, NarrativaMensal,
-    NetworthSnapshot, Objetivo,
+    NetworthSnapshot, Objetivo, Bem,
 )
 from ..services.money import eur_to_centimos, centimos_to_eur
 from ..services.event_store import emit
@@ -2505,3 +2505,82 @@ def api_fire_monte_carlo():
         sigma=float(body.get('sigma', 0.16)),
         horizonte=int(body.get('horizonte', 40)),
     ))
+
+
+# ── Património: bens próprios (imóveis, veículos, poupanças, dívidas) ──
+# Espelha supabase/functions/api/routes/bens.ts (paridade dev/produção).
+_BENS_CATEGORIAS = ['imovel', 'veiculo', 'poupanca', 'credito_habitacao',
+                    'emprestimo', 'divida', 'outro']
+_BENS_CATEGORIAS_PASSIVO = {'credito_habitacao', 'emprestimo', 'divida'}
+
+
+def _bem_grupo_de(categoria, grupo=None):
+    if grupo in ('ativo', 'passivo'):
+        return grupo
+    return 'passivo' if categoria in _BENS_CATEGORIAS_PASSIVO else 'ativo'
+
+
+@bp.route('/patrimonio/bens', methods=['GET'])
+def listar_bens():
+    bens = Bem.query.order_by(Bem.grupo, Bem.valor_centimos.desc()).all()
+    ativos = sum(b.valor_centimos for b in bens if b.grupo == 'ativo')
+    passivos = sum(b.valor_centimos for b in bens if b.grupo == 'passivo')
+    return jsonify({
+        'bens': [b.to_dict() for b in bens],
+        'total_ativos': centimos_to_eur(ativos),
+        'total_passivos': centimos_to_eur(passivos),
+        'total': centimos_to_eur(ativos - passivos),
+    })
+
+
+@bp.route('/patrimonio/bens', methods=['POST'])
+def criar_bem():
+    body = request.get_json() or {}
+    nome = str(body.get('nome', '')).strip()
+    categoria = str(body.get('categoria', 'outro'))
+    if not nome:
+        return jsonify({'erro': 'Nome obrigatório.'}), 400
+    if categoria not in _BENS_CATEGORIAS:
+        return jsonify({'erro': 'Categoria inválida.'}), 400
+    if body.get('valor') is None:
+        return jsonify({'erro': 'Valor obrigatório.'}), 400
+    b = Bem(
+        nome=nome,
+        grupo=_bem_grupo_de(categoria, body.get('grupo')),
+        categoria=categoria,
+        valor_centimos=eur_to_centimos(float(body['valor'])),
+    )
+    db.session.add(b)
+    db.session.commit()
+    return jsonify(b.to_dict()), 201
+
+
+@bp.route('/patrimonio/bens/<int:bem_id>', methods=['PUT'])
+def editar_bem(bem_id):
+    b = Bem.query.get(bem_id)
+    if not b:
+        return jsonify({'erro': 'Bem não encontrado.'}), 404
+    body = request.get_json() or {}
+    if 'nome' in body:
+        b.nome = str(body['nome']).strip()
+    if 'categoria' in body:
+        if str(body['categoria']) not in _BENS_CATEGORIAS:
+            return jsonify({'erro': 'Categoria inválida.'}), 400
+        b.categoria = str(body['categoria'])
+    if 'grupo' in body or 'categoria' in body:
+        b.grupo = _bem_grupo_de(b.categoria, body.get('grupo'))
+    if 'valor' in body:
+        b.valor_centimos = eur_to_centimos(float(body['valor']))
+    b.atualizado_em = datetime.utcnow()
+    db.session.commit()
+    return jsonify(b.to_dict())
+
+
+@bp.route('/patrimonio/bens/<int:bem_id>', methods=['DELETE'])
+def apagar_bem(bem_id):
+    b = Bem.query.get(bem_id)
+    if not b:
+        return jsonify({'erro': 'Bem não encontrado.'}), 404
+    db.session.delete(b)
+    db.session.commit()
+    return jsonify({'ok': True})
