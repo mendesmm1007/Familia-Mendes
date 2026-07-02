@@ -5,23 +5,6 @@
 
 {% block content %}
 
-<!-- ═══ Narrativa Claude (cabeçalho do mês) ═══ -->
-<div class="card" style="margin-bottom:14px;padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.05));border-left:3px solid #6366f1;" id="narrativaCard">
-  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
-    <div style="display:flex;align-items:flex-start;gap:10px;flex:1;">
-      <div style="font-size:18px;line-height:1;margin-top:2px;color:#6366f1;"><i data-lucide="brain" style="width:18px;height:18px;"></i></div>
-      <div style="flex:1;">
-        <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:4px;">Narrativa do mês <span id="narrMes" style="color:var(--accent);text-transform:none;font-weight:400;"></span></div>
-        <div id="narrTexto" style="font-size:13px;color:var(--text-1);line-height:1.55;">A gerar análise...</div>
-        <div id="narrMeta" style="font-size:10px;color:var(--text-4);margin-top:6px;"></div>
-      </div>
-    </div>
-    <button class="btn btn-ghost btn-sm" onclick="recarregarNarrativa(true)" title="Forçar regenerar (custo: ~1 cêntimo)" style="padding:3px 8px;flex-shrink:0;">
-      <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>
-    </button>
-  </div>
-</div>
-
 <!-- ═══ KPIs do mês com Δ vs anterior ═══ -->
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;" id="finKpiRow">
   <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.12);">
@@ -46,39 +29,39 @@
   </div>
 </div>
 
-<!-- ═══ Pirâmide Maslow + H/U + Latte Factor ═══ -->
-<div style="display:grid;grid-template-columns:1.4fr 0.7fr 1fr;gap:12px;margin-bottom:14px;" class="kpi-hero-grid">
-  <!-- Pirâmide Maslow -->
-  <div class="card" style="padding:14px 18px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <span style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Pirâmide de Maslow Financeira</span>
-      <span style="font-size:10px;color:var(--text-4);" id="maslowSaude"></span>
-    </div>
-    <div id="maslowBars"></div>
-    <div style="font-size:10px;color:var(--text-4);margin-top:8px;line-height:1.4;" id="maslowMsg"></div>
-  </div>
-
-  <!-- Rácio H/U -->
-  <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));">
-    <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Rácio Hedónico/Utilitário</div>
-    <div style="font-family:var(--font-display);font-size:30px;font-weight:800;line-height:1.1;margin-top:6px;" id="huValor">--</div>
-    <div style="font-size:11px;color:var(--text-3);margin-top:2px;" id="huEstado"></div>
-    <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;margin-top:10px;overflow:hidden;position:relative;">
-      <div id="huBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#f43f5e);transition:width 0.4s;"></div>
-      <div style="position:absolute;top:0;left:15%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
-      <div style="position:absolute;top:0;left:25%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
-    </div>
-    <div style="font-size:9.5px;color:var(--text-4);margin-top:4px;display:flex;justify-content:space-between;">
-      <span>0%</span><span>15-25% ideal</span><span>50%+</span>
+<!-- ═══ Resumo "Onde foi gasto" ═══ -->
+<div class="card resumo-hero" style="padding:16px 18px;margin-bottom:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
+    <span style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Onde foi gasto <span id="resMes" style="color:var(--accent);text-transform:none;font-weight:400;"></span></span>
+    <div style="text-align:right;">
+      <span id="resTotal" style="font-family:var(--font-display);font-size:22px;font-weight:800;">--</span>
+      <div id="resDelta" style="font-size:10.5px;color:var(--text-3);margin-top:1px;"></div>
     </div>
   </div>
-
-  <!-- Latte Factor -->
-  <div class="card" style="padding:14px 18px;">
-    <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Latte Factor — micro-compras × 30 anos</div>
-    <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--gold);line-height:1.1;margin-top:6px;" id="latteTotal">--</div>
-    <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;">Custo de oportunidade (7%/ano composto)</div>
-    <div id="latteLista" style="margin-top:8px;font-size:10.5px;color:var(--text-3);max-height:80px;overflow:auto;"></div>
+  <div class="resumo-grid" style="display:grid;grid-template-columns:180px 1fr 1.1fr;gap:20px;align-items:center;">
+    <!-- Donut -->
+    <div style="display:flex;justify-content:center;">
+      <canvas id="chartPizza" height="150" style="max-width:150px;cursor:pointer;"></canvas>
+    </div>
+    <!-- Legenda + Fixas/Variáveis -->
+    <div>
+      <ul class="legend-list" id="pizzaLegend" style="margin-bottom:12px;"></ul>
+      <div style="display:flex;gap:10px;">
+        <div style="flex:1;padding:8px 10px;background:rgba(99,102,241,0.06);border-radius:6px;">
+          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">🔒 Fixas</div>
+          <div id="resFixas" style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-top:2px;">--</div>
+        </div>
+        <div style="flex:1;padding:8px 10px;background:rgba(244,63,94,0.06);border-radius:6px;">
+          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">✂ Variáveis</div>
+          <div id="resVariaveis" style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-top:2px;">--</div>
+        </div>
+      </div>
+    </div>
+    <!-- Top 5 gastos -->
+    <div>
+      <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px;">Top 5 gastos do mês</div>
+      <div id="topGastos"></div>
+    </div>
   </div>
 </div>
 
@@ -138,11 +121,9 @@
 
 <!-- Tabs de vista -->
 <div class="tabs" style="margin-bottom:12px;">
-  <button class="tab-btn active" id="vTemporal" onclick="setVista('temporal',this)">Temporal</button>
-  <button class="tab-btn" id="vCategoria" onclick="setVista('categoria',this)">Por Categoria</button>
+  <button class="tab-btn active" id="vCategoria" onclick="setVista('categoria',this)">Por Categoria</button>
   <button class="tab-btn" id="vComerciante" onclick="setVista('comerciante',this)">Por Comerciante</button>
-  <button class="tab-btn" id="vForma" onclick="setVista('forma',this)">Por Forma de Pagamento</button>
-  <button class="tab-btn" id="vDiaSem" onclick="setVista('dia_semana',this)">Por Dia da Semana</button>
+  <button class="tab-btn" id="vTemporal" onclick="setVista('temporal',this)">Movimentos</button>
 </div>
 
 <!-- Bulk action bar (aparece quando há selecção) -->
@@ -155,45 +136,71 @@
   </div>
 </div>
 
-<!-- Conteúdo das vistas -->
-<div class="grid-main-side" style="align-items:start;">
-  <!-- LEFT: lista/agrupamento -->
-  <div>
-    <div class="card" style="padding:0;overflow:hidden;">
-      <div id="vistaContent" style="display:flex;flex-direction:column;">
-        <div class="empty-state"><div class="empty-icon"><i data-lucide="inbox" style="width:36px;height:36px;"></i></div><div class="empty-title">A carregar...</div></div>
-      </div>
-      <div class="pagination" id="paginacao"></div>
-    </div>
+<!-- Conteúdo das vistas (coluna única) -->
+<div class="card" style="padding:0;overflow:hidden;">
+  <div id="vistaContent" style="display:flex;flex-direction:column;">
+    <div class="empty-state"><div class="empty-icon"><i data-lucide="inbox" style="width:36px;height:36px;"></i></div><div class="empty-title">A carregar...</div></div>
   </div>
-
-  <!-- RIGHT: sidebar interactiva -->
-  <div style="display:flex;flex-direction:column;gap:12px;">
-    <div class="card">
-      <div class="card-header" style="padding:12px 16px 6px;">
-        <span class="card-title" style="font-size:13px;">Gastos por Categoria</span>
-      </div>
-      <div style="padding:0 16px 12px;">
-        <canvas id="chartPizza" height="160" style="max-width:160px;margin:0 auto;display:block;cursor:pointer;"></canvas>
-        <ul class="legend-list" style="margin-top:10px;" id="pizzaLegend"></ul>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-header" style="padding:12px 16px 6px;">
-        <span class="card-title" style="font-size:13px;">Top 5 Gastos</span>
-      </div>
-      <div id="topGastos" style="padding:0 16px 14px;"></div>
-    </div>
-    <div class="card">
-      <div class="card-header" style="padding:12px 16px 6px;">
-        <span class="card-title" style="font-size:13px;">Entradas vs Saídas (6M)</span>
-      </div>
-      <div style="padding:0 16px 12px;">
-        <canvas id="chartBarras" height="150"></canvas>
-      </div>
-    </div>
-  </div>
+  <div class="pagination" id="paginacao"></div>
 </div>
+
+<!-- ═══ Insights & Coaching (recolhível) ═══ -->
+<details id="coachingDetails" class="coach-details" ontoggle="if(this.open && !coachingCarregado){coachingCarregado=true;refreshCoaching();}">
+  <summary><i data-lucide="brain" style="width:14px;height:14px;"></i> Insights &amp; Coaching <span style="color:var(--text-4);font-weight:400;font-size:11px;">— narrativa, Maslow, hedónico/utilitário, latte factor</span></summary>
+  <div class="coach-body">
+    <!-- Narrativa Claude -->
+    <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.05));border-left:3px solid #6366f1;" id="narrativaCard">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div style="display:flex;align-items:flex-start;gap:10px;flex:1;">
+          <div style="font-size:18px;line-height:1;margin-top:2px;color:#6366f1;"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></div>
+          <div style="flex:1;">
+            <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:4px;">Narrativa do mês <span id="narrMes" style="color:var(--accent);text-transform:none;font-weight:400;"></span></div>
+            <div id="narrTexto" style="font-size:13px;color:var(--text-1);line-height:1.55;">A gerar análise...</div>
+            <div id="narrMeta" style="font-size:10px;color:var(--text-4);margin-top:6px;"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="recarregarNarrativa(true)" title="Forçar regenerar (custo: ~1 cêntimo)" style="padding:3px 8px;flex-shrink:0;">
+          <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>
+        </button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 0.7fr 1fr;gap:12px;" class="kpi-hero-grid">
+      <!-- Pirâmide Maslow -->
+      <div class="card" style="padding:14px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Pirâmide de Maslow Financeira</span>
+          <span style="font-size:10px;color:var(--text-4);" id="maslowSaude"></span>
+        </div>
+        <div id="maslowBars"></div>
+        <div style="font-size:10px;color:var(--text-4);margin-top:8px;line-height:1.4;" id="maslowMsg"></div>
+      </div>
+
+      <!-- Rácio H/U -->
+      <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));">
+        <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Rácio Hedónico/Utilitário</div>
+        <div style="font-family:var(--font-display);font-size:30px;font-weight:800;line-height:1.1;margin-top:6px;" id="huValor">--</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px;" id="huEstado"></div>
+        <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;margin-top:10px;overflow:hidden;position:relative;">
+          <div id="huBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#f43f5e);transition:width 0.4s;"></div>
+          <div style="position:absolute;top:0;left:15%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
+          <div style="position:absolute;top:0;left:25%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
+        </div>
+        <div style="font-size:9.5px;color:var(--text-4);margin-top:4px;display:flex;justify-content:space-between;">
+          <span>0%</span><span>15-25% ideal</span><span>50%+</span>
+        </div>
+      </div>
+
+      <!-- Latte Factor -->
+      <div class="card" style="padding:14px 18px;">
+        <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Latte Factor — micro-compras × 30 anos</div>
+        <div style="font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--gold);line-height:1.1;margin-top:6px;" id="latteTotal">--</div>
+        <div style="font-size:10.5px;color:var(--text-4);margin-top:2px;">Custo de oportunidade (7%/ano composto)</div>
+        <div id="latteLista" style="margin-top:8px;font-size:10.5px;color:var(--text-3);max-height:80px;overflow:auto;"></div>
+      </div>
+    </div>
+  </div>
+</details>
 
 <!-- Modal Drill-down de categoria -->
 <div id="drillModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharDrill()">
@@ -287,18 +294,28 @@
 
 #bulkBar.show { display:flex !important; }
 
+.coach-details { margin-top:16px; border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius-md); background:var(--bg-card); overflow:hidden; }
+.coach-details > summary { list-style:none; cursor:pointer; padding:12px 16px; font-size:12px; font-weight:600; color:var(--text-2); display:flex; align-items:center; gap:8px; user-select:none; }
+.coach-details > summary::-webkit-details-marker { display:none; }
+.coach-details > summary::after { content:'▸'; margin-left:auto; color:var(--text-4); transition:transform 0.2s; }
+.coach-details[open] > summary::after { transform:rotate(90deg); }
+.coach-details > summary:hover { background:var(--bg-glass); }
+.coach-body { padding:0 14px 14px; display:flex; flex-direction:column; gap:12px; }
+
 @media (max-width: 768px) {
   #finKpiRow { grid-template-columns:1fr 1fr; }
+  .resumo-grid { grid-template-columns:1fr !important; gap:14px !important; }
 }
 </style>
 
 <script>
 let categorias = [];
 let paginaAtual = 1;
-let vistaActual = 'temporal';
+let vistaActual = 'categoria';
 let filtroTipoForm = 'saida';
 let dropdownAberto = null;
 let seleccionadas = new Set();
+let coachingCarregado = false;
 
 const CONTAS_LABEL = {manual:'Manual',santander:'Santander',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',credito_santander:'Santander CC',trade_republic:'Trade Republic'};
 const CHART_COLORS = ['#6366f1','#f43f5e','#10b981','#f59e0b','#22d3ee','#8b5cf6','#ec4899','#14b8a6','#ef4444','#a855f7','#fbbf24','#475569'];
@@ -508,9 +525,17 @@ function onFiltroChange() {
   chipsAtivos();
   carregarVista();
   loadKPIs();
-  loadMaslow();
+  loadResumo();
+  refreshCoaching();
+}
+
+// Só recarrega o coaching se a secção estiver aberta (evita custo de API quando fechada)
+function refreshCoaching() {
+  const det = document.getElementById('coachingDetails');
+  if (!det || !det.open) return;
   recarregarNarrativa(false);
-  loadCharts();
+  loadMaslow();
+  loadLatte();
 }
 
 // ── Pesquisa semântica ──
@@ -554,8 +579,6 @@ function carregarVista() {
   if (vistaActual === 'temporal') return loadTemporal();
   if (vistaActual === 'categoria') return loadPorCategoria();
   if (vistaActual === 'comerciante') return loadPorComerciante();
-  if (vistaActual === 'forma') return loadPorForma();
-  if (vistaActual === 'dia_semana') return loadPorDiaSemana();
 }
 
 function _construirURL() {
@@ -649,26 +672,6 @@ function loadPorCategoria() {
       document.getElementById('vistaContent').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="inbox" style="width:34px;height:34px;"></i></div><div class="empty-title">Sem gastos no mês</div></div>';
       lucide.createIcons(); return;
     }
-    const todas = [...d.fixas, ...d.variaveis];
-
-    // Donut SVG (top 6 + outras)
-    todas.sort((a,b)=>b.gasto-a.gasto);
-    const top6 = todas.slice(0,6);
-    const outras = todas.slice(6);
-    const outrasTotal = outras.reduce((s,c)=>s+c.gasto,0);
-    const segments = [...top6.map(c=>({nome:c.categoria_nome, valor:c.gasto, cor:c.categoria_cor, icone:c.categoria_icone}))];
-    if (outrasTotal>0) segments.push({nome:'Outras '+outras.length, valor:outrasTotal, cor:'#475569', icone:'•'});
-    const C = 88, R = 70, SW = 22;
-    const circ = 2*Math.PI*R;
-    let off = 0;
-    const segSvg = segments.map(s => {
-      const frac = s.valor/total;
-      const seg = '<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="'+s.cor+'" stroke-width="'+SW+'" stroke-dasharray="'+(frac*circ).toFixed(2)+' '+circ+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+C+' '+C+')" />';
-      off += frac*circ;
-      return seg;
-    }).join('');
-    const legend = segments.map(s => '<div style="display:flex;align-items:center;gap:6px;font-size:11px;padding:3px 0;"><span style="width:9px;height:9px;border-radius:2px;background:'+s.cor+';"></span><span style="flex:1;color:var(--text-2);">'+s.icone+' '+esc(s.nome)+'</span><span style="font-weight:600;">€'+s.valor.toFixed(0)+'</span></div>').join('');
-
     const deltaTxt = d.delta_total_pct === null ? '' :
       (d.delta_total_pct > 0
         ? '<span style="color:#f43f5e;">▲'+d.delta_total_pct+'%</span> vs mês passado'
@@ -713,19 +716,10 @@ function loadPorCategoria() {
     const sectionVar = d.variaveis.length > 0 ? '<div style="padding:10px 14px;background:rgba(244,63,94,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;margin-top:6px;"><span>✂ Variáveis (onde podes cortar)</span><span>€'+d.total_variaveis.toFixed(2)+'</span></div>' + d.variaveis.map(renderRow).join('') : '';
 
     document.getElementById('vistaContent').innerHTML =
-      '<div style="padding:16px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px;">' +
-          '<div><div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gastou em '+ym+'</div>' +
-          '<div style="font-family:var(--font-display);font-size:26px;font-weight:800;">€'+total.toFixed(2)+'</div>' +
-          '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">'+deltaTxt+'</div></div>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:14px;">' +
-          '<svg width="176" height="176" viewBox="0 0 '+(C*2)+' '+(C*2)+'" style="flex-shrink:0;">'+segSvg+
-            '<text x="'+C+'" y="'+(C-4)+'" text-anchor="middle" font-size="11" fill="var(--text-4)">total</text>'+
-            '<text x="'+C+'" y="'+(C+12)+'" text-anchor="middle" font-size="16" font-weight="700" fill="var(--text-1)">€'+total.toFixed(0)+'</text>'+
-          '</svg>' +
-          '<div style="flex:1;min-width:0;">'+legend+'</div>' +
-        '</div>' +
+      '<div style="padding:14px 14px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:flex-end;">' +
+        '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gastou em '+ym+'</div>' +
+        '<div style="text-align:right;"><div style="font-family:var(--font-display);font-size:22px;font-weight:800;">€'+total.toFixed(2)+'</div>' +
+        '<div style="font-size:11px;color:var(--text-3);margin-top:1px;">'+deltaTxt+'</div></div>' +
       '</div>' +
       sectionFixas + sectionVar;
     lucide.createIcons();
@@ -749,40 +743,6 @@ function loadPorComerciante() {
         '<div style="height:4px;background:rgba(255,255,255,0.03);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:#22d3ee;"></div></div>' +
       '</div>';
     }).join('');
-  });
-}
-
-function loadPorForma() {
-  document.getElementById('paginacao').innerHTML = '';
-  const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
-  fetch('/api/transacoes/agrupado?por=forma_pagamento&periodo='+ym).then(r=>r.json()).then(arr => {
-    if (!arr.length) { document.getElementById('vistaContent').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-title">Sem dados</div></div>'; return; }
-    const max = arr[0].valor;
-    document.getElementById('vistaContent').innerHTML = arr.map(f => {
-      const w = (f.valor/max*100);
-      return '<div style="padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
-          '<span style="font-size:12.5px;font-weight:600;color:var(--text-1);">'+esc(f.forma)+' <span style="font-size:10px;color:var(--text-4);font-weight:400;">'+f.transacoes+' transac.</span></span>' +
-          '<span style="font-family:var(--font-display);font-weight:700;">€'+f.valor.toFixed(2)+'</span>' +
-        '</div>' +
-        '<div style="height:5px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:#8b5cf6;"></div></div>' +
-      '</div>';
-    }).join('');
-  });
-}
-
-function loadPorDiaSemana() {
-  document.getElementById('paginacao').innerHTML = '';
-  const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
-  fetch('/api/transacoes/agrupado?por=dia_semana&periodo='+ym).then(r=>r.json()).then(arr => {
-    const max = Math.max(...arr.map(d=>d.valor), 1);
-    document.getElementById('vistaContent').innerHTML = '<div style="padding:14px;">' + arr.map(d => {
-      const w = (d.valor/max*100);
-      return '<div style="margin-bottom:10px;">' +
-        '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="font-weight:600;">'+d.dia+' <span style="color:var(--text-4);font-weight:400;">('+d.transacoes+' tx)</span></span><span style="font-family:var(--font-display);font-weight:700;">€'+d.valor.toFixed(2)+'</span></div>' +
-        '<div style="height:7px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:#fbbf24;"></div></div>' +
-      '</div>';
-    }).join('') + '</div>';
   });
 }
 
@@ -843,7 +803,7 @@ function aplicarCategoria(transId, catId) {
         fetch('/api/categorizar/regra', {method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({descritivo:t.descricao, categoria_id:catId})});
         showToast('Categoria actualizada + regra aprendida');
-        carregarVista(); loadCharts(); loadMaslow();
+        carregarVista(); loadResumo(); refreshCoaching();
       });
   });
   fecharDropdown();
@@ -870,7 +830,7 @@ function bulkRecategorizar() {
     .then(r=>r.json()).then(d => {
       if (d.erro) { showToast(d.erro,'error'); return; }
       showToast(d.actualizadas+' transac. re-categorizadas, '+d.regras_criadas+' regras aprendidas');
-      limparSelecao(); carregarVista(); loadCharts(); loadMaslow();
+      limparSelecao(); carregarVista(); loadResumo(); refreshCoaching();
     });
 }
 
@@ -914,7 +874,7 @@ function submitTransacao(e) {
           body: JSON.stringify({descritivo:desc, categoria_id: parseInt(novaCat)})})
           .then(()=>showToast('Regra aprendida'));
       }
-      closeModal(); showToast(id?'Actualizada':'Criada'); carregarVista(); loadCharts(); loadMaslow();
+      closeModal(); showToast(id?'Actualizada':'Criada'); carregarVista(); loadResumo(); refreshCoaching();
     }).catch(e => showToast(e.message,'error'));
 }
 function editarTransacao(id) {
@@ -933,7 +893,7 @@ function editarTransacao(id) {
 }
 function apagarTransacao(id) {
   if (!confirm('Apagar?')) return;
-  fetch('/api/transacoes/'+id, {method:'DELETE'}).then(()=>{ showToast('Apagada'); carregarVista(); loadCharts(); loadMaslow(); });
+  fetch('/api/transacoes/'+id, {method:'DELETE'}).then(()=>{ showToast('Apagada'); carregarVista(); loadResumo(); refreshCoaching(); });
 }
 function exportarCSV() {
   const m = document.getElementById('filterMes').value;
@@ -946,20 +906,26 @@ function categorizarPendentes() {
     .then(r=>r.json()).then(d => {
       const tot = (d.por_regra_local||0)+(d.por_keyword||0)+(d.por_claude||0);
       showToast(tot+' categorizadas (Claude:'+d.por_claude+'). Custo $'+(d.custo_usd_total||0).toFixed(4));
-      carregarVista(); loadCharts(); loadMaslow();
+      carregarVista(); loadResumo(); refreshCoaching();
     }).catch(e=>showToast('Erro: '+e.message,'error'));
 }
 
-// ── Charts (sidebar) ──
-let pizzaChart=null, barrasChart=null;
-function loadCharts() {
+// ── Resumo "Onde foi gasto" (donut + Fixas/Variáveis + Top 5) ──
+let pizzaChart=null;
+function loadResumo() {
+  const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
+  document.getElementById('resMes').textContent = ym;
   const m = document.getElementById('filterMes').value;
+
   fetch('/api/dashboard/gastos-categoria' + (m?'?mes='+m:'')).then(r=>r.json()).then(data => {
     const ctx = document.getElementById('chartPizza').getContext('2d');
     if (pizzaChart) pizzaChart.destroy();
+    const top = document.getElementById('topGastos');
     if (!data.length) {
       document.getElementById('chartPizza').style.display='none';
-      document.getElementById('pizzaLegend').innerHTML='<li style="color:var(--text-4);font-size:11px;padding:14px;text-align:center;">Sem gastos</li>'; return;
+      document.getElementById('pizzaLegend').innerHTML='<li style="color:var(--text-4);font-size:11px;padding:14px;text-align:center;">Sem gastos</li>';
+      top.innerHTML='<div style="color:var(--text-4);text-align:center;font-size:11px;padding:14px;">Sem dados</div>';
+      return;
     }
     document.getElementById('chartPizza').style.display='block';
     pizzaChart = new Chart(ctx, {
@@ -970,23 +936,19 @@ function loadCharts() {
     document.getElementById('pizzaLegend').innerHTML = data.slice(0,8).map(d =>
       '<li class="legend-item" style="cursor:pointer;" onclick="document.getElementById(\'filterCat\').value=(categorias.find(c=>c.nome===\''+d.nome.replace(/\'/g,"\\'")+'\')||{}).id||\'\';onFiltroChange();"><span class="legend-left"><span class="legend-color" style="background:'+d.cor+'"></span><span class="legend-name" style="font-size:11.5px;">'+esc(d.nome)+'</span></span><span class="legend-pct" style="font-size:11.5px;">'+d.percentagem+'%</span></li>'
     ).join('');
+    const top5 = data.slice(0,5); const max = top5[0].total;
+    top.innerHTML = top5.map(d => '<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="font-weight:600;">'+esc(d.nome)+'</span><span style="font-weight:700;color:var(--danger);">'+fmtEurVal(d.total)+'</span></div><div style="height:5px;background:var(--bg-tertiary);border-radius:3px;"><div style="height:100%;width:'+(d.total/max*100)+'%;background:'+d.cor+';border-radius:3px;"></div></div></div>').join('');
   });
-  fetch('/api/dashboard/gastos-categoria' + (m?'?mes='+m:'')).then(r=>r.json()).then(data => {
-    const el = document.getElementById('topGastos');
-    if (!data.length) { el.innerHTML='<div style="color:var(--text-4);text-align:center;font-size:11px;padding:14px;">Sem dados</div>'; return; }
-    const top = data.slice(0,5); const max = top[0].total;
-    el.innerHTML = top.map(d => '<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="font-weight:600;">'+esc(d.nome)+'</span><span style="font-weight:700;color:var(--danger);">'+fmtEurVal(d.total)+'</span></div><div style="height:5px;background:var(--bg-tertiary);border-radius:3px;"><div style="height:100%;width:'+(d.total/max*100)+'%;background:'+d.cor+';border-radius:3px;"></div></div></div>').join('');
-  });
-  fetch('/api/dashboard/saldo-mensal?meses=6').then(r=>r.json()).then(data => {
-    const ctx = document.getElementById('chartBarras').getContext('2d');
-    if (barrasChart) barrasChart.destroy();
-    barrasChart = new Chart(ctx, {
-      type:'bar',
-      data:{labels:data.map(d=>d.mes),datasets:[
-        {label:'Entradas',data:data.map(d=>d.entradas),backgroundColor:'rgba(16,185,129,0.7)',borderRadius:3,barPercentage:0.7},
-        {label:'Saídas',data:data.map(d=>d.saidas),backgroundColor:'rgba(244,63,94,0.7)',borderRadius:3,barPercentage:0.7}]},
-      options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8',font:{size:10},usePointStyle:true,boxWidth:6}}},scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.03)'},ticks:{font:{size:10},callback:v=>'€'+v}}}}
-    });
+
+  fetch('/api/categorias/resumo-mes/'+ym).then(r=>r.json()).then(d => {
+    document.getElementById('resTotal').textContent = '€'+(d.total_gasto||0).toFixed(2);
+    document.getElementById('resFixas').textContent = '€'+(d.total_fixas||0).toFixed(0);
+    document.getElementById('resVariaveis').textContent = '€'+(d.total_variaveis||0).toFixed(0);
+    const dp = d.delta_total_pct;
+    document.getElementById('resDelta').innerHTML = dp === null || dp === undefined ? '' :
+      (dp > 0 ? '<span style="color:#f43f5e;">▲'+dp+'%</span> vs mês passado'
+       : dp < 0 ? '<span style="color:#10b981;">▼'+Math.abs(dp)+'%</span> vs mês passado'
+       : '<span style="color:var(--text-3);">igual ao mês passado</span>');
   });
 }
 
@@ -994,10 +956,7 @@ function loadCharts() {
 loadCategorias().then(()=>{
   carregarVista();
   loadKPIs();
-  loadMaslow();
-  loadLatte();
-  recarregarNarrativa(false);
-  loadCharts();
+  loadResumo();
 });
 lucide.createIcons();
 </script>
