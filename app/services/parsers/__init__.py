@@ -3,6 +3,22 @@ import io
 import re
 
 
+def _sanitizar_pdf(conteudo):
+    """Alguns bancos exportam o PDF embrulhado num cabecalho de serializacao
+    Java (magic ac ed 00 05 ... [B ...): o ficheiro nao comeca em %PDF e os
+    leitores rigorosos (incl. API Anthropic) rejeitam-no. Corta tudo antes do
+    %PDF e apara o que vier depois do ultimo %%EOF. No-op se ja for PDF limpo.
+    """
+    if not conteudo or conteudo[:4] == b'%PDF':
+        return conteudo
+    i = conteudo.find(b'%PDF', 0, 4096)
+    if i <= 0:
+        return conteudo
+    fim = conteudo.rfind(b'%%EOF')
+    fim = fim + 5 if fim >= i else len(conteudo)
+    return conteudo[i:fim]
+
+
 def _parse_valor_pt(val):
     """Parse de valor monetário português.
     Aceita: 1.234,56 (PT) / 1,234.56 (EN) / 85.30 / 85,30 / 1234.56
@@ -46,7 +62,7 @@ def parse_extrato(ficheiro, banco=None):
     A conta é detectada a partir do conteúdo (PDF/CSV/Excel). O argumento
     `banco` é apenas um hint usado quando a detecção não identifica nada.
     """
-    conteudo = ficheiro.read()
+    conteudo = _sanitizar_pdf(ficheiro.read())
     filename = getattr(ficheiro, 'filename', '') or ''
     is_pdf = filename.lower().endswith('.pdf') or conteudo[:4] == b'%PDF'
 
@@ -1422,7 +1438,7 @@ def parse_xtb(ficheiro):
         'alphabet': 'GOOGL.US',
     }
 
-    conteudo = ficheiro.read()
+    conteudo = _sanitizar_pdf(ficheiro.read())
     filename = getattr(ficheiro, 'filename', '') or ''
     fn_lower = filename.lower()
 

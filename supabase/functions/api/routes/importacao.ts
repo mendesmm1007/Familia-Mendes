@@ -25,6 +25,28 @@ function b64(buf: Uint8Array): string {
   return btoa(s);
 }
 
+// Alguns bancos exportam o PDF embrulhado num cabecalho de serializacao Java
+// (magic ac ed 00 05 ... [B ...), pelo que o ficheiro nao comeca em %PDF e a
+// API da Anthropic rejeita-o ("PDF was not valid"). Corta tudo antes do %PDF
+// e apara o que vier depois do ultimo %%EOF. No-op se ja for um PDF limpo.
+function sanitizarPdf(buf: Uint8Array): Uint8Array {
+  if (buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return buf;
+  const limite = Math.min(buf.length - 4, 4096);
+  let i = -1;
+  for (let k = 0; k <= limite; k++) {
+    if (buf[k] === 0x25 && buf[k + 1] === 0x50 && buf[k + 2] === 0x44 && buf[k + 3] === 0x46) { i = k; break; }
+  }
+  if (i <= 0) return buf;
+  const eof = [0x25, 0x25, 0x45, 0x4f, 0x46];
+  let fim = buf.length;
+  for (let k = buf.length - eof.length; k >= i; k--) {
+    let ok = true;
+    for (let m = 0; m < eof.length; m++) if (buf[k + m] !== eof[m]) { ok = false; break; }
+    if (ok) { fim = k + eof.length; break; }
+  }
+  return buf.slice(i, fim);
+}
+
 function mediaType(buf: Uint8Array): string {
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
@@ -99,7 +121,7 @@ export async function importarIA(req: Request): Promise<Response> {
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
-  const buf = new Uint8Array(await file.arrayBuffer());
+  const buf = sanitizarPdf(new Uint8Array(await file.arrayBuffer()));
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
@@ -212,7 +234,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
-  const buf = new Uint8Array(await file.arrayBuffer());
+  const buf = sanitizarPdf(new Uint8Array(await file.arrayBuffer()));
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
