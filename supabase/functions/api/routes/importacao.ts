@@ -36,6 +36,17 @@ function mediaType(buf: Uint8Array): string {
   return 'text';
 }
 
+// Extrai JSON da resposta do Claude de forma robusta: remove fences ```json e,
+// se falhar, tenta o primeiro bloco { ... } (caso a IA acrescente prosa).
+// deno-lint-ignore no-explicit-any
+function extrairJson(txt: string): any {
+  const raw = (txt ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try { return JSON.parse(raw); } catch { /* tenta fallback */ }
+  const i = raw.indexOf('{'), j = raw.lastIndexOf('}');
+  if (i >= 0 && j > i) { try { return JSON.parse(raw.slice(i, j + 1)); } catch { /* noop */ } }
+  throw new Error('A resposta da IA nao veio em JSON valido (pode ter sido truncada). Tenta um extracto com menos meses.');
+}
+
 function systemPrompt(conta: string): string {
   const ano = hojeISO().slice(0, 4);
   return `És um extractor de transacções bancárias portuguesas. Recebes um extracto (imagem, PDF ou CSV) da conta/cartão "${conta}" e extrais TODAS as transacções num JSON estrito.
@@ -69,12 +80,11 @@ async function chamarClaude(buf: Uint8Array, mt: string, conta: string): Promise
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 4000, system: systemPrompt(conta), messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 8000, system: systemPrompt(conta), messages: [{ role: 'user', content }] }),
     });
     if (!resp.ok) return { erro: `Claude ${resp.status}: ${(await resp.text()).slice(0, 200)}` };
     const data = await resp.json();
-    let raw = (data.content?.[0]?.text ?? '').trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-    return JSON.parse(raw);
+    return extrairJson(data.content?.[0]?.text ?? '');
   } catch (e) {
     return { erro: String(e).slice(0, 200) };
   }
@@ -228,14 +238,15 @@ export async function importarXtbIA(req: Request): Promise<Response> {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 4000, system: systemXtb(), messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 8000, system: systemXtb(), messages: [{ role: 'user', content }] }),
     });
     if (!resp.ok) return erro(`Claude ${resp.status}`, 400);
     const data = await resp.json();
-    let raw = (data.content?.[0]?.text ?? '').trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-    const parsed = JSON.parse(raw);
+    const parsed = extrairJson(data.content?.[0]?.text ?? '');
+    // Dividendos podem nao ter quantidade/preco; exigir isso so para compra/venda.
     // deno-lint-ignore no-explicit-any
-    const linhas = (parsed.linhas ?? []).filter((l: any) => l.ticker && l.data && l.quantidade != null && l.preco != null);
+    const linhas = (parsed.linhas ?? []).filter((l: any) =>
+      l.ticker && l.data && (l.tipo === 'dividendo' || (l.quantidade != null && l.preco != null)));
     return json({ linhas, saldo: parsed.saldo ?? null, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb' });
   } catch (e) {
     return erro(String(e).slice(0, 200), 400);
@@ -260,7 +271,13 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     const ticker = String(l.ticker ?? '').trim();
     if (!ticker) continue;
     const tipo = String(l.tipo ?? 'compra');
-    if (tipo === 'dividendo') continue;
+    // Dividendo entra como movimento (tipo 'dividendo'); o calculo de posicao
+    // em investimentos.ts ignora tudo o que nao seja compra/venda, por isso
+    // nao corrompe a quantidade da carteira.
+    const qtd = Number(l.quantidade);
+    const preco = Number(l.preco);
+    const qtdOk = isFinite(qtd) ? qtd : 0;
+    const precoOk = isFinite(preco) ? preco : 0;
 
     let [ativo] = await sql<{ id: number; moeda: string; nome: string; ticker: string }[]>`SELECT id, moeda, nome, ticker FROM ativos WHERE ticker = ${ticker} LIMIT 1`;
     if (!ativo) {
@@ -280,7 +297,7 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     }
     await sql`
       INSERT INTO transacoes_investimento (ativo_id, data, tipo, quantidade, preco_unitario, moeda, comissao, notas, importacao_id)
-      VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${Number(l.quantidade)}, ${Number(l.preco)}, ${ativo.moeda}, 0, ${(l.comment as string) ?? ''}, ${impId})`;
+      VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${qtdOk}, ${precoOk}, ${ativo.moeda}, 0, ${(l.comment as string) ?? ''}, ${impId})`;
     importadas += 1;
   }
 

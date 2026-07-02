@@ -236,6 +236,130 @@ let categorias = [];
 
 fetch('/api/categorias').then(r=>r.json()).then(cats => { categorias = cats; });
 
+// ═══ Normalização de ficheiros no browser (para o backend receber sempre CSV/PDF/JPEG legível) ═══
+// XLSX/XLS -> CSV · HEIC -> JPEG · PDF protegido -> PDF desbloqueado (ou imagem).
+const PDF_PASSWORDS_CONHECIDAS = ['19966960'];
+
+function carregarScript(src, jaCarregado) {
+  return new Promise((resolve, reject) => {
+    if (jaCarregado && jaCarregado()) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Falha ao carregar ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function xlsxParaCsv(file) {
+  await carregarScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', () => window.XLSX);
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const base = (file.name || 'extrato').replace(/\.(xlsx|xls)$/i, '');
+  return new File([csv], base + '.csv', { type: 'text/csv' });
+}
+
+async function heicParaJpeg(file) {
+  await carregarScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js', () => window.heic2any);
+  const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+  const blob = Array.isArray(out) ? out[0] : out;
+  const base = (file.name || 'foto').replace(/\.(heic|heif)$/i, '');
+  return new File([blob], base + '.jpg', { type: 'image/jpeg' });
+}
+
+async function carregarPdfjs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  await carregarScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', () => window.pdfjsLib);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+
+// Rasteriza um PDF (já aberto) numa única imagem JPEG (fallback quando não dá para re-gravar o PDF).
+async function pdfParaImagem(doc) {
+  const escala = 2.0;
+  const nPag = Math.min(doc.numPages, 6);
+  const canvases = [];
+  for (let i = 1; i <= nPag; i++) {
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale: escala });
+    const c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    canvases.push(c);
+  }
+  const w = Math.max(...canvases.map(c => c.width));
+  const h = canvases.reduce((s, c) => s + c.height, 0);
+  const big = document.createElement('canvas');
+  big.width = w; big.height = h;
+  const ctx = big.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  let y = 0;
+  for (const c of canvases) { ctx.drawImage(c, 0, y); y += c.height; }
+  const blob = await new Promise(res => big.toBlob(res, 'image/jpeg', 0.85));
+  return new File([blob], 'extrato.jpg', { type: 'image/jpeg' });
+}
+
+// Se o PDF estiver protegido: tenta passwords conhecidas, depois pede ao utilizador,
+// e devolve um PDF desbloqueado (ou uma imagem se não for possível re-gravar).
+async function desbloquearPdf(file) {
+  const pdfjsLib = await carregarPdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  const copia = () => new Uint8Array(data); // getDocument consome o buffer
+
+  // 1ª tentativa sem password
+  try {
+    const doc = await pdfjsLib.getDocument({ data: copia() }).promise;
+    doc.destroy();
+    return file; // não encriptado -> PDF original (melhor qualidade)
+  } catch (e) {
+    if (!e || e.name !== 'PasswordException') return file; // outro erro: deixa o backend tentar
+  }
+
+  // Encriptado: tentar passwords conhecidas, depois pedir
+  let doc = null;
+  for (const p of PDF_PASSWORDS_CONHECIDAS) {
+    try { doc = await pdfjsLib.getDocument({ data: copia(), password: p }).promise; break; } catch (_) { /* proxima */ }
+  }
+  while (!doc) {
+    const entrada = prompt('Este extracto está protegido por password. Escreve a password:');
+    if (entrada === null) throw new Error('Importação cancelada (PDF protegido).');
+    try { doc = await pdfjsLib.getDocument({ data: copia(), password: entrada }).promise; }
+    catch (_) { alert('Password incorrecta. Tenta novamente.'); }
+  }
+
+  // Re-gravar sem encriptação; se ainda vier protegido, rasterizar
+  try {
+    const bytes = await doc.saveDocument();
+    const teste = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise.then(d => { d.destroy(); return true; }).catch(() => false);
+    if (teste) {
+      doc.destroy();
+      const base = (file.name || 'extrato').replace(/\.pdf$/i, '');
+      return new File([bytes], base + '.pdf', { type: 'application/pdf' });
+    }
+  } catch (_) { /* fallback imagem */ }
+  const img = await pdfParaImagem(doc);
+  doc.destroy();
+  return img;
+}
+
+// Ponto único: recebe o File escolhido e devolve um File que o backend lê sem erros.
+async function normalizarFicheiro(file) {
+  const nome = (file.name || '').toLowerCase();
+  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const isZip = head[0] === 0x50 && head[1] === 0x4b;
+  const isOle = head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
+  const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
+  // HEIC/HEIF: box ftyp com marca heic/heix/hevc/mif1 nos bytes 4-11
+  const marca = String.fromCharCode(...(new Uint8Array(await file.slice(4, 12).arrayBuffer())));
+  const isHeic = /hei[cxf]|mif1|hevc|msf1/.test(marca) || /\.(heic|heif)$/.test(nome);
+
+  if ((isZip && /\.(xlsx|xls)$/.test(nome)) || isOle) return await xlsxParaCsv(file);
+  if (isHeic) return await heicParaJpeg(file);
+  if (isPdf) return await desbloquearPdf(file);
+  return file;
+}
+
 // Drag & drop
 ['dropZoneBanco','dropZoneXTB'].forEach(id => {
   const zone = document.getElementById(id);
@@ -253,12 +377,22 @@ function handleFile(input, tipo) {
   if (input.files[0]) processFile(input.files[0], tipo);
 }
 
-function processFile(file, tipo) {
+async function processFile(fileOriginal, tipo) {
   const zone = document.getElementById(tipo === 'banco' ? 'dropZoneBanco' : 'dropZoneXTB');
-  zone.querySelector('.drop-zone-title').textContent = file.name;
-  zone.querySelector('.drop-zone-sub').textContent = (file.size/1024).toFixed(1) + ' KB';
+  zone.querySelector('.drop-zone-title').textContent = fileOriginal.name;
+  zone.querySelector('.drop-zone-sub').textContent = 'A preparar ficheiro...';
   zone.style.borderColor = 'var(--accent)';
   zone.style.background = 'var(--accent-dim)';
+
+  let file;
+  try {
+    file = await normalizarFicheiro(fileOriginal);
+  } catch (e) {
+    showToast(e.message || 'Erro ao preparar o ficheiro.', 'error');
+    zone.querySelector('.drop-zone-sub').textContent = 'Tenta outro ficheiro.';
+    return;
+  }
+  zone.querySelector('.drop-zone-sub').textContent = (file.size/1024).toFixed(1) + ' KB';
 
   const formData = new FormData();
   formData.append('ficheiro', file);
@@ -536,17 +670,25 @@ function _showStatus(msg, tipo) {
   el.innerHTML = msg;
 }
 
-function onFotoEscolhida(input) {
+async function onFotoEscolhida(input) {
   const f = input.files && input.files[0];
   if (!f) return;
-  fotoFile = f;
+  let img = f;
+  try {
+    // HEIC do iPhone não renderiza no <img>; converter para JPEG primeiro.
+    img = await normalizarFicheiro(f);
+  } catch (e) {
+    _showStatus('<strong>Erro:</strong> ' + (e.message || 'não consegui ler a imagem.'), 'erro');
+    return;
+  }
+  fotoFile = img;
   const reader = new FileReader();
   reader.onload = e => {
     document.getElementById('fotoPreviewImg').src = e.target.result;
     document.getElementById('fotoPreview').style.display = 'block';
     document.getElementById('fotoDropzone').style.display = 'none';
   };
-  reader.readAsDataURL(f);
+  reader.readAsDataURL(img);
 }
 
 function resetFoto() {
