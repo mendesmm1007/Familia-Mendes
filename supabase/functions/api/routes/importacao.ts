@@ -159,7 +159,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em)
     VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW()) RETURNING id`;
 
-  let importadas = 0;
+  let importadas = 0, duplicadas = 0;
   const novas: { id: number; data: string; valor: number; descricao: string; cat: number | null }[] = [];
   for (const linha of linhas) {
     if (linha.skip) continue;
@@ -167,6 +167,16 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     const dataT = String(linha.data);
     const descricao = String(linha.descricao);
     const catId = (linha.categoria_id as number) || null;
+    // Dedup autoritativo: nao reinserir transaccoes ja conhecidas (mesma conta+valor,
+    // data ±2 dias p/ tolerar desfasamento data-operacao vs data-valor entre extractos).
+    // Exclui o proprio lote para nao apagar duplicados legitimos dentro do mesmo extracto.
+    const [existente] = await sql<{ id: number }[]>`
+      SELECT id FROM transacoes
+      WHERE conta = ${conta} AND valor = ${valorCent}
+        AND data >= (${dataT}::date - 2) AND data <= (${dataT}::date + 2)
+        AND importacao_id IS DISTINCT FROM ${imp.id}
+      LIMIT 1`;
+    if (existente) { duplicadas += 1; continue; }
     const [t] = await sql<{ id: number }[]>`
       INSERT INTO transacoes (data, descricao, valor, categoria_id, conta, importada, importacao_id, tipo)
       VALUES (${dataT}, ${descricao}, ${valorCent}, ${catId}, ${conta}, true, ${imp.id}, 'normal') RETURNING id`;
@@ -185,7 +195,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     }, 'parser', n.data);
   }
 
-  return json({ ok: true, importadas, importacao_id: imp.id, categorizacao: relatorioCat });
+  return json({ ok: true, importadas, duplicadas, importacao_id: imp.id, categorizacao: relatorioCat });
 }
 
 // ── Importação XTB (investimentos) via Claude ──
@@ -266,7 +276,7 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     impId = imp.id;
   }
 
-  let importadas = 0, ativosCriados = 0;
+  let importadas = 0, ativosCriados = 0, duplicadas = 0;
   for (const l of linhas) {
     const ticker = String(l.ticker ?? '').trim();
     if (!ticker) continue;
@@ -295,6 +305,15 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
         await sql`UPDATE ativos SET nome = ${nomeA} WHERE id = ${ativo.id}`;
       }
     }
+    // Dedup autoritativo: nao reinserir movimentos ja conhecidos (mesmo activo,
+    // data, tipo, quantidade e preco). Exclui o proprio lote.
+    const [existe] = await sql<{ id: number }[]>`
+      SELECT id FROM transacoes_investimento
+      WHERE ativo_id = ${ativo.id} AND data = ${String(l.data)} AND tipo = ${tipo}
+        AND quantidade = ${qtdOk} AND preco_unitario = ${precoOk}
+        AND (${impId}::int IS NULL OR importacao_id IS DISTINCT FROM ${impId})
+      LIMIT 1`;
+    if (existe) { duplicadas += 1; continue; }
     await sql`
       INSERT INTO transacoes_investimento (ativo_id, data, tipo, quantidade, preco_unitario, moeda, comissao, notas, importacao_id)
       VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${qtdOk}, ${precoOk}, ${ativo.moeda}, 0, ${(l.comment as string) ?? ''}, ${impId})`;
@@ -313,5 +332,5 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     if (importadas === 0) await sql`DELETE FROM importacoes WHERE id = ${impId}`;
     else await sql`UPDATE importacoes SET num_transacoes = ${importadas} WHERE id = ${impId}`;
   }
-  return json({ importadas, ativos_criados: ativosCriados, saldo_guardado: saldo !== undefined && saldo !== null });
+  return json({ importadas, duplicadas, ativos_criados: ativosCriados, saldo_guardado: saldo !== undefined && saldo !== null });
 }

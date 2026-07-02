@@ -724,9 +724,17 @@ function renderPreviewBanco() {
     categorias.filter(c=>c.tipo==='saida').map(c=>'<option value="'+c.id+'">'+c.nome+'</option>').join('') +
     categorias.filter(c=>c.tipo==='entrada').map(c=>'<option value="'+c.id+'">'+c.nome+'</option>').join('');
 
+  const nDup = linhasBanco.filter(l => l.duplicado).length;
+  document.getElementById('previewCount').textContent = linhasBanco.length + ' transações detetadas'
+    + (nDup > 0 ? ' · ' + nDup + ' já existem (serão ignoradas)' : '');
+
   tb.innerHTML = linhasBanco.map((l, i) => {
     const cls = l.valor >= 0 ? 'val-pos' : 'val-neg';
-    return '<tr><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);">'+l.descricao+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td><td><select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="linhasBanco['+i+'].categoria_id=this.value||null">'+catOptions+'</select></td></tr>';
+    const dupBadge = l.duplicado
+      ? ' <span style="background:rgba(245,158,11,0.18);color:#f59e0b;padding:1px 6px;border-radius:3px;font-size:9.5px;font-weight:700;letter-spacing:0.4px;">JÁ EXISTE</span>'
+      : '';
+    const dim = l.duplicado ? 'opacity:0.5;' : '';
+    return '<tr style="'+dim+'"><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);">'+l.descricao+dupBadge+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td><td><select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="linhasBanco['+i+'].categoria_id=this.value||null">'+catOptions+'</select></td></tr>';
   }).join('');
   lucide.createIcons();
 }
@@ -753,7 +761,9 @@ function importarBanco() {
   .then(r=>r.json())
   .then(data => {
     if (data.erro) { showToast(data.erro, 'error'); return; }
-    showToast(data.importadas + ' transações importadas!');
+    let msgB = data.importadas + ' transações importadas';
+    if (data.duplicadas > 0) msgB += ' · ' + data.duplicadas + ' já existiam (ignoradas)';
+    showToast(msgB + '!');
     linhasBanco = [];
     bancoHintPendente = null;
     document.getElementById('previewBanco').style.display = 'none';
@@ -786,6 +796,7 @@ function importarXTB() {
     if (data.erro) { showToast(data.erro, 'error'); return; }
     let msg = data.importadas + ' transações importadas';
     if (data.ativos_criados > 0) msg += ', ' + data.ativos_criados + ' ativos criados';
+    if (data.duplicadas > 0) msg += ' · ' + data.duplicadas + ' já existiam (ignoradas)';
     showToast(msg + '!');
     linhasXTB = [];
     document.getElementById('previewXTB').style.display = 'none';
