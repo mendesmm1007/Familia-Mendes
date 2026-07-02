@@ -47,6 +47,34 @@ function sanitizarPdf(buf: Uint8Array): Uint8Array {
   return buf.slice(i, fim);
 }
 
+// Extractos protegidos por password (ex: Cetelem): a API da Anthropic rejeita
+// PDFs encriptados ("PDF specified is password protected"). Desencriptamos com
+// as passwords em PDF_PASSWORDS antes de enviar. mupdf so e carregado quando o
+// PDF esta mesmo encriptado (custo de cold start fica no caso raro).
+async function desencriptarPdf(buf: Uint8Array): Promise<Uint8Array> {
+  if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return buf;
+  // procura barata pelo marcador /Encrypt (7 bytes) sem decodificar tudo
+  const alvo = [0x2f, 0x45, 0x6e, 0x63, 0x72, 0x79, 0x70, 0x74]; // "/Encrypt"
+  let encriptado = false;
+  for (let k = 0; k <= buf.length - alvo.length && !encriptado; k++) {
+    let ok = true;
+    for (let m = 0; m < alvo.length; m++) if (buf[k + m] !== alvo[m]) { ok = false; break; }
+    encriptado = ok;
+  }
+  if (!encriptado) return buf;
+  const pwds = (Deno.env.get('PDF_PASSWORDS') || '').split(',').map((p) => p.trim()).filter(Boolean);
+  try {
+    const mupdf = await import('npm:mupdf@1.26.4');
+    // deno-lint-ignore no-explicit-any
+    const doc: any = (mupdf as any).PDFDocument.openDocument(buf, 'application/pdf');
+    if (!doc.needsPassword()) return buf; // so owner-password: legivel na mesma
+    for (const pw of pwds) {
+      if (doc.authenticatePassword(pw)) return doc.saveToBuffer('encrypt=none').asUint8Array();
+    }
+  } catch (_e) { /* segue com o buffer original; o Claude devolve erro claro */ }
+  return buf;
+}
+
 function mediaType(buf: Uint8Array): string {
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
@@ -74,7 +102,8 @@ function systemPrompt(conta: string): string {
   return `És um extractor de transacções bancárias portuguesas. Recebes um extracto (imagem, PDF ou CSV) da conta/cartão "${conta}" e extrais TODAS as transacções num JSON estrito.
 
 REGRAS:
-- Ano actual ${ano}; se só vires dia/mês, assume ano corrente. Datas YYYY-MM-DD.
+- Datas em formato PORTUGUÊS dia-primeiro: DD/MM/AA, DD/MM/AAAA ou DD.MM.AA. O primeiro número é sempre o DIA, o segundo o MÊS. Ex: 01/05/26 = 2026-05-01 (1 de Maio, NUNCA Janeiro); 06/05/26 = 2026-05-06; 03/06/2026 = 2026-06-03. NUNCA interpretes como mês-primeiro (formato US).
+- Ano actual ${ano}; se só vires dia/mês, assume ano corrente. Converte SEMPRE para YYYY-MM-DD.
 - Valores em EUROS com ponto decimal (12.34), nunca vírgula.
 - Sinal: positivo = entrada, negativo = saída. Pagamento/Compra/Débito -> negativo; Recebimento/Transferência recebida/Devolução -> positivo.
 - Descritivos literais, como aparecem.
@@ -121,7 +150,7 @@ export async function importarIA(req: Request): Promise<Response> {
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
-  const buf = sanitizarPdf(new Uint8Array(await file.arrayBuffer()));
+  const buf = await desencriptarPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
@@ -234,7 +263,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
-  const buf = sanitizarPdf(new Uint8Array(await file.arrayBuffer()));
+  const buf = await desencriptarPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
