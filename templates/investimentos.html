@@ -187,6 +187,29 @@
     </p>
   </div>
 
+  <!-- Rentabilidade anual -->
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-header">
+      <span class="card-title">Rentabilidade anual</span>
+      <span style="font-size:11px;color:var(--text-4);">Retorno por ano (Modified Dietz) e média anualizada desde o 1.º investimento</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;">
+      <div style="flex:0 0 auto;min-width:190px;padding:16px 18px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;display:flex;flex-direction:column;justify-content:center;">
+        <span style="font-size:10.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;">Média anual (desde início)</span>
+        <span id="rentMediaAnual" style="font-size:28px;font-weight:800;font-family:var(--font-display);margin-top:4px;">—</span>
+        <span id="rentMediaAnualSub" style="font-size:11px;color:var(--text-4);margin-top:2px;"></span>
+      </div>
+      <div style="flex:1;min-width:240px;">
+        <div class="table-wrap">
+          <table style="width:100%;">
+            <thead><tr><th>Ano</th><th style="text-align:right;">Rentabilidade</th><th style="text-align:right;">Ganho / Perda</th></tr></thead>
+            <tbody id="rentAnualBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tabela mensal -->
   <div class="card" style="padding:0;overflow:hidden;">
     <div class="card-header" style="padding:16px 18px;">
@@ -412,6 +435,7 @@ function loadPrecos() {
         return;
       }
 
+      dadosCarteiraLive = data;
       updateKPIs(data);
       updateMoedas(data);
       updateTabela(data);
@@ -495,9 +519,10 @@ function updateMoedas(data) {
 function updateKPIs(data) {
   const t = data.totais;
 
-  // Valor atual
-  document.getElementById('kpiValorAtual').textContent = fmtEurVal(t.valor_atual);
-  document.getElementById('kpiValorSub').textContent = 'Investido: ' + fmtEurVal(t.valor_investido);
+  // Valor atual = posições (EUR+USD) + cash disponível (EUR+USD)
+  document.getElementById('kpiValorAtual').textContent = fmtEurVal(data.patrimonio_total);
+  document.getElementById('kpiValorSub').textContent =
+    'Posições ' + fmtEurVal(t.valor_atual) + ' + cash ' + fmtEurVal(data.saldos.total_eur);
 
   // Lucro total
   const lucroEl = document.getElementById('kpiLucroTotal');
@@ -626,6 +651,7 @@ function switchTab(tab, btn) {
 // ── Evolução ──
 let evoChartInstance = null;
 let evoCarregada = false;
+let dadosCarteiraLive = null;
 
 function fmtMes(mes) {
   const [y, m] = mes.split('-');
@@ -654,7 +680,15 @@ function carregarEvolucao() {
       // KPIs
       const ultimo = valores[valores.length - 1];
       const primeiro = valores[0];
-      document.getElementById('evoValorAtual').textContent = fmtEurVal(ultimo);
+      // Valor Atual = valor live (posições EUR+USD + cash), coerente com a aba principal.
+      // Fallback para o último ponto reconstruído se os dados live ainda não carregaram.
+      if (dadosCarteiraLive && dadosCarteiraLive.patrimonio_total != null) {
+        document.getElementById('evoValorAtual').textContent = fmtEurVal(dadosCarteiraLive.patrimonio_total);
+        document.getElementById('evoValorSub').textContent =
+          'Posições ' + fmtEurVal(dadosCarteiraLive.totais.valor_atual) + ' + cash ' + fmtEurVal(dadosCarteiraLive.saldos.total_eur);
+      } else {
+        document.getElementById('evoValorAtual').textContent = fmtEurVal(ultimo);
+      }
       const varAbs = ultimo - primeiro;
       const varPct = primeiro > 0 ? (varAbs / primeiro * 100) : 0;
       document.getElementById('evoVariacao').textContent = fmtLucro(varAbs);
@@ -750,6 +784,8 @@ function carregarEvolucao() {
         '</tr>';
       }).join('');
 
+      renderRentabilidadeAnual(serie);
+
       lucide.createIcons();
     })
     .catch(() => {
@@ -757,6 +793,65 @@ function carregarEvolucao() {
       document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-title">Erro ao carregar evolução</div></div>';
       document.getElementById('evoChart').style.display = 'none';
     });
+}
+
+// Rentabilidade por ano (Modified Dietz) + média anual anualizada desde o 1.º investimento.
+// Base de cada ano = valor de fecho do ano anterior; aportes = variação do capital investido.
+function renderRentabilidadeAnual(serie) {
+  const porAno = {};
+  serie.forEach(p => { const y = p.mes.slice(0, 4); (porAno[y] = porAno[y] || []).push(p); });
+  const anos = Object.keys(porAno).sort();
+
+  let prevFim = null;
+  const resultados = [];
+  anos.forEach(y => {
+    const pts = porAno[y];
+    const fim = pts[pts.length - 1];
+    const startValue = prevFim ? prevFim.valor_mercado : 0;
+    const startInv = prevFim ? prevFim.investido : 0;
+    const contrib = fim.investido - startInv;          // aportes líquidos no ano
+    const ganho = fim.valor_mercado - startValue - contrib;
+    const base = startValue + 0.5 * contrib;           // capital médio exposto (Modified Dietz)
+    const r = base > 0 ? (ganho / base) : null;
+    resultados.push({ ano: y, r, ganho });
+    prevFim = fim;
+  });
+
+  // Marcar ano em curso (último mês da série não é Dezembro)
+  const ultMes = serie[serie.length - 1].mes;
+  if (ultMes.slice(5, 7) !== '12') {
+    const rr = resultados.find(x => x.ano === ultMes.slice(0, 4));
+    if (rr) rr.emCurso = true;
+  }
+
+  // Média anual: ligação geométrica dos retornos, anualizada pelos anos decorridos.
+  let prod = 1, validos = 0;
+  resultados.forEach(x => { if (x.r != null) { prod *= (1 + x.r); validos++; } });
+  const anosDecorridos = serie.length / 12;
+  const mediaAnual = (validos > 0 && anosDecorridos > 0) ? (Math.pow(prod, 1 / anosDecorridos) - 1) : null;
+
+  const elM = document.getElementById('rentMediaAnual');
+  if (mediaAnual != null) {
+    elM.textContent = fmtPct(mediaAnual * 100);
+    elM.style.color = mediaAnual >= 0 ? 'var(--success)' : 'var(--danger)';
+    document.getElementById('rentMediaAnualSub').textContent =
+      anosDecorridos.toFixed(1) + ' anos · ' + fmtPct((prod - 1) * 100) + ' acumulado';
+  } else {
+    elM.textContent = '—';
+    document.getElementById('rentMediaAnualSub').textContent = '';
+  }
+
+  document.getElementById('rentAnualBody').innerHTML = resultados.slice().reverse().map(x => {
+    const rTxt = x.r == null ? '<span style="color:var(--text-4);">—</span>'
+      : '<span class="' + varClass(x.r) + '">' + fmtPct(x.r * 100) + '</span>';
+    const gTxt = '<span class="' + varClass(x.ganho) + '">' + fmtLucro(x.ganho) + '</span>';
+    const tag = x.emCurso ? ' <span style="font-size:9.5px;color:var(--text-4);">(em curso)</span>' : '';
+    return '<tr>' +
+      '<td style="font-weight:600;color:var(--text-1);">' + x.ano + tag + '</td>' +
+      '<td style="text-align:right;">' + rTxt + '</td>' +
+      '<td style="text-align:right;">' + gTxt + '</td>' +
+    '</tr>';
+  }).join('');
 }
 
 // ── Projeções ──
