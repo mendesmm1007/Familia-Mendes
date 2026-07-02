@@ -47,32 +47,56 @@ function sanitizarPdf(buf: Uint8Array): Uint8Array {
   return buf.slice(i, fim);
 }
 
-// Extractos protegidos por password (ex: Cetelem): a API da Anthropic rejeita
-// PDFs encriptados ("PDF specified is password protected"). Desencriptamos com
-// as passwords em PDF_PASSWORDS antes de enviar. mupdf so e carregado quando o
-// PDF esta mesmo encriptado (custo de cold start fica no caso raro).
-async function desencriptarPdf(buf: Uint8Array): Promise<Uint8Array> {
-  if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return buf;
-  // procura barata pelo marcador /Encrypt (7 bytes) sem decodificar tudo
-  const alvo = [0x2f, 0x45, 0x6e, 0x63, 0x72, 0x79, 0x70, 0x74]; // "/Encrypt"
-  let encriptado = false;
-  for (let k = 0; k <= buf.length - alvo.length && !encriptado; k++) {
-    let ok = true;
-    for (let m = 0; m < alvo.length; m++) if (buf[k + m] !== alvo[m]) { ok = false; break; }
-    encriptado = ok;
+// Reconstroi as linhas visuais do PDF agrupando os spans por coordenada Y e
+// ordenando por X. Da linhas do tipo "DD/MM/AA DESCRICAO ... VALOR SALDO",
+// muito mais fiaveis para a IA alinhar data<->transaccao do que a leitura
+// visual da tabela (a Haiku/Sonnet deriva menos com texto linearizado).
+// deno-lint-ignore no-explicit-any
+function extrairLinhas(doc: any): string | null {
+  const spans: { y: number; x: number; t: string }[] = [];
+  const n = doc.countPages();
+  for (let i = 0; i < n; i++) {
+    const page = doc.loadPage(i);
+    const data = JSON.parse(page.toStructuredText('preserve-whitespace').asJSON());
+    for (const b of data.blocks ?? []) {
+      for (const l of b.lines ?? []) {
+        const t = String(l.text ?? '').trim();
+        if (t) spans.push({ y: Math.round((l.bbox?.y ?? 0) / 3) * 3 + i * 100000, x: l.bbox?.x ?? 0, t });
+      }
+    }
   }
-  if (!encriptado) return buf;
-  const pwds = (Deno.env.get('PDF_PASSWORDS') || '').split(',').map((p) => p.trim()).filter(Boolean);
+  if (spans.length === 0) return null;
+  const porY = new Map<number, { x: number; t: string }[]>();
+  for (const s of spans) { const a = porY.get(s.y) ?? []; a.push(s); porY.set(s.y, a); }
+  const texto = [...porY.keys()].sort((a, b) => a - b)
+    .map((y) => porY.get(y)!.sort((a, b) => a.x - b.x).map((s) => s.t).join(' '))
+    .join('\n').trim();
+  // < 40 chars => PDF digitalizado (sem camada de texto): deixar o Claude fazer OCR
+  return texto.length > 40 ? texto : null;
+}
+
+// Prepara um PDF para a IA: desencripta com as passwords de PDF_PASSWORDS (ex:
+// Cetelem — a API da Anthropic rejeita PDFs encriptados) e extrai o texto
+// linearizado. Devolve o buffer (desencriptado) para fallback OCR e o texto.
+// mupdf so e carregado para PDFs (custo de cold start fica no import de PDF).
+async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; texto: string | null }> {
+  if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return { buf, texto: null };
   try {
     const mupdf = await import('npm:mupdf@1.26.4');
     // deno-lint-ignore no-explicit-any
     const doc: any = (mupdf as any).PDFDocument.openDocument(buf, 'application/pdf');
-    if (!doc.needsPassword()) return buf; // so owner-password: legivel na mesma
-    for (const pw of pwds) {
-      if (doc.authenticatePassword(pw)) return doc.saveToBuffer('encrypt=none').asUint8Array();
+    let saida = buf;
+    if (doc.needsPassword()) {
+      const pwds = (Deno.env.get('PDF_PASSWORDS') || '').split(',').map((p) => p.trim()).filter(Boolean);
+      let ok = false;
+      for (const pw of pwds) { if (doc.authenticatePassword(pw)) { ok = true; break; } }
+      if (!ok) return { buf, texto: null }; // sem password certa: Claude devolve erro claro
+      saida = doc.saveToBuffer('encrypt=none').asUint8Array();
     }
-  } catch (_e) { /* segue com o buffer original; o Claude devolve erro claro */ }
-  return buf;
+    return { buf: saida, texto: extrairLinhas(doc) };
+  } catch (_e) {
+    return { buf, texto: null };
+  }
 }
 
 function mediaType(buf: Uint8Array): string {
@@ -95,6 +119,61 @@ function extrairJson(txt: string): any {
   const i = raw.indexOf('{'), j = raw.lastIndexOf('}');
   if (i >= 0 && j > i) { try { return JSON.parse(raw.slice(i, j + 1)); } catch { /* noop */ } }
   throw new Error('A resposta da IA nao veio em JSON valido (pode ter sido truncada). Tenta um extracto com menos meses.');
+}
+
+// Valor monetario PT: "1.234,56" (PT) / "1,234.56" (EN) / "85,30" / "85.30".
+function parseValorPt(val: string): number {
+  let s = String(val).replace(/[€$\s]/g, '');
+  const c = s.includes(','), d = s.includes('.');
+  if (c && d) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (c && !d) s = s.replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// Parser deterministico do extracto Cetelem Black (porta do _parse_cetelem_pdf
+// do Flask). Opera sobre o texto ja linearizado por extrairLinhas. Cada linha:
+//   DD/MM/AA DD/MM/AA DESCRITIVO [cashback] - - - - VALOR SALDO
+// Datas dia-primeiro; valor = penultimo numero (ultimo e o saldo). Cashback e
+// devolucoes sao positivos; o resto e gasto (negativo). Ignora pagamentos e
+// linhas de saldo/fecho. Devolve o mesmo formato que chamarClaude.
+// deno-lint-ignore no-explicit-any
+function parseCetelem(texto: string): any {
+  const lines = texto.split('\n');
+  const transacoes: { data: string; descricao: string; valor: number }[] = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line.startsWith('Nº') || line.startsWith('Data') || line === '- - - - - -') continue;
+    if (line.includes('VALOR EM DIVIDA') || line.includes('FECHO EXTRATO')) continue;
+    const dm = line.match(/^(\d{2})\/(\d{2})\/(\d{2})\b/);
+    if (!dm) continue;
+    const dataIso = `20${dm[3]}-${dm[2]}-${dm[1]}`;
+    const rest = line.slice(8).trim().replace(/^\d{2}\/\d{2}\/\d{2}\s+/, '');
+    const numeros = [...rest.matchAll(/(\d+[,.]\d{2})/g)].map((m) => m[1]);
+    if (numeros.length === 0) continue;
+    const valorStr = numeros.length >= 2 ? numeros[numeros.length - 2] : numeros[numeros.length - 1];
+    let descricao = rest.split(/\s+\d+[,.]\d{2}|\s+- /)[0].trim().replace(/\s+/g, ' ').replace(/\s*-\s*$/, '').trim();
+    if (!descricao || descricao.length < 2) continue;
+    const du = descricao.toUpperCase();
+    if (['PAGAMENTO', 'DEBITO DIRETO', 'VALOR EM DIVIDA'].some((x) => du.includes(x))) continue;
+    let valor = parseValorPt(valorStr);
+    valor = (du.includes('CASHBACK') || du.includes('DEVOLUCAO')) ? Math.abs(valor) : -Math.abs(valor);
+    transacoes.push({ data: dataIso, descricao, valor: Math.round(valor * 100) / 100 });
+  }
+  if (transacoes.length === 0) return { erro: 'Nao foi possivel extrair transaccoes do PDF Cetelem (password ou formato).' };
+  // Saldo em divida (negativo) e data de emissao, dos cabecalhos.
+  let saldo: number | null = null, dataExtrato: string | null = null, header = false;
+  for (const line of lines) {
+    if (line.toLowerCase().includes('saldo em d') && line.toLowerCase().includes('limite')) { header = true; continue; }
+    if (header && line.includes('€')) {
+      const vals = [...line.matchAll(/([\d.,]+)\s*€/g)].map((m) => m[1]);
+      if (vals.length) saldo = -parseValorPt(vals[vals.length - 1]);
+      header = false;
+    }
+    const m2 = line.match(/Data Emiss.o Extrato:\s*(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m2) dataExtrato = `${m2[3]}-${m2[2]}-${m2[1]}`;
+  }
+  return { transacoes, saldo_final_detectado: saldo, data_extrato_detectada: dataExtrato, banco_inferido: 'cetelem' };
 }
 
 function systemPrompt(conta: string): string {
@@ -150,7 +229,8 @@ export async function importarIA(req: Request): Promise<Response> {
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
-  const buf = await desencriptarPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
@@ -161,7 +241,12 @@ export async function importarIA(req: Request): Promise<Response> {
 
   const mt = mediaType(buf);
   if (mt === 'application/vnd.spreadsheet') return erro('Formato XLSX/XLS nao suportado pela leitura IA. Exporta o extracto em PDF ou CSV.', 400);
-  const resultado = await chamarClaude(buf, mt, conta);
+  // Cetelem: tabela densa onde qualquer modelo (Haiku/Sonnet) desalinha as
+  // datas. Parse deterministico do texto extraido (datas nunca vem do LLM).
+  // Restantes bancos: leitura IA do PDF/imagem como antes.
+  const resultado = (conta === 'cetelem' && prep.texto)
+    ? parseCetelem(prep.texto)
+    : await chamarClaude(buf, mt, conta);
   if (resultado.erro) return erro(resultado.erro, 400);
 
   // Arquivar o ficheiro original (best-effort; chave = hash).
@@ -263,7 +348,8 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
-  const buf = await desencriptarPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
