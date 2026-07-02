@@ -201,7 +201,7 @@ REGRAS:
 - tipo: "compra" | "venda" | "dividendo".
 - quantidade e preco como floats (ponto decimal). preco = preço unitário na moeda do activo.
 - Inclui o nome do activo se visível.
-- Se o extracto mostrar saldo de conta (cash disponível), captura-o e a moeda.
+- SALDO/CASH DISPONÍVEL: procura o saldo de dinheiro (cash) disponível na conta e captura-o em "saldo" (float) com a moeda em "moeda_conta". Rótulos possíveis: "Saldo", "Balance", "Free funds", "Fundos livres", "Cash", "Dinheiro disponível", "Saldo de fecho", "Closing balance", "Valor de liquidez". Usa o valor de FECHO (mais recente). Se não existir na fonte, "saldo": null.
 
 Devolve EXCLUSIVAMENTE este JSON:
 {"linhas":[{"data":"YYYY-MM-DD","ticker":"<XTB>","tipo":"compra|venda|dividendo","quantidade":<float>,"preco":<float>,"nome":"<nome>"}],"saldo":<float ou null>,"moeda_conta":"EUR"}`;
