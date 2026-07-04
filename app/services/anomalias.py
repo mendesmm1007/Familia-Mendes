@@ -37,6 +37,8 @@ def anomalias_por_categoria(meses: int = 6, z_threshold: float = 2.0):
     for t in trans:
         if t.categoria_id in (cat_ti, cat_creditos, None):
             continue
+        if t.estado_transferencia == 'pendente':
+            continue
         ym = f'{t.data.year}-{t.data.month:02d}'
         gastos[t.categoria_id][ym] += -t.valor
 

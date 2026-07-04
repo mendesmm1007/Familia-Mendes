@@ -11,6 +11,8 @@ def _is_saida(t, cat_ti_id, cat_creditos_id):
         return False
     if t.categoria_id in (cat_ti_id, cat_creditos_id):
         return False
+    if t.estado_transferencia == 'pendente':
+        return False
     return True
 
 
@@ -32,7 +34,10 @@ def burn_rate_mes_actual():
         Transacao.data <= hoje,
     ).all()
     gasto_cent = -sum(t.valor for t in trans if _is_saida(t, cat_ti, cat_creditos))
-    entradas_cent = sum(t.valor for t in trans if t.valor > 0 and t.categoria_id != cat_ti)
+    entradas_cent = sum(
+        t.valor for t in trans
+        if t.valor > 0 and t.categoria_id != cat_ti and t.estado_transferencia != 'pendente'
+    )
 
     ritmo_diario = gasto_cent / dias_decorridos if dias_decorridos > 0 else 0
     projeccao_cent = int(ritmo_diario * dias_total)
@@ -82,6 +87,7 @@ def recorrencias_detectadas(meses: int = 6):
         Transacao.valor < 0,
         Transacao.categoria_id != cat_ti,
         Transacao.categoria_id != cat_creditos,
+        db.or_(Transacao.estado_transferencia.is_(None), Transacao.estado_transferencia != 'pendente'),
     ).order_by(Transacao.data).all()
 
     # Normalizar descritivo simplificado para agregar variantes

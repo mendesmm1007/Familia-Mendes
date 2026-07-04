@@ -118,6 +118,8 @@ class Transacao(db.Model):
     importacao_id = db.Column(db.Integer, db.ForeignKey('importacoes.id', ondelete='SET NULL'), nullable=True)
     tipo = db.Column(db.String(15), nullable=False, default='normal', index=True)  # 'normal' | 'ajuste'
     factura_cartao_id = db.Column(db.Integer, db.ForeignKey('facturas_cartao.id', ondelete='SET NULL'), nullable=True, index=True)
+    transferencia_par_id = db.Column(db.Integer, db.ForeignKey('transacoes.id', ondelete='SET NULL'), nullable=True, index=True)
+    estado_transferencia = db.Column(db.String(20), nullable=True, index=True)  # None | 'confirmada' | 'pendente' | 'rejeitada'
     criada_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     # lazy='joined' — 1 query com JOIN em vez de N queries separadas ao aceder t.categoria
@@ -152,6 +154,8 @@ class Transacao(db.Model):
             'importada': self.importada,
             'tipo': self.tipo,
             'factura_cartao_id': self.factura_cartao_id,
+            'transferencia_par_id': self.transferencia_par_id,
+            'estado_transferencia': self.estado_transferencia,
         }
 
 

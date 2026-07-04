@@ -49,7 +49,10 @@ def piramide_maslow(ano_mes: str = None):
         Transacao.data >= inicio, Transacao.data < fim,
     ).all()
 
-    entradas_total_cent = sum(t.valor for t in trans if t.valor > 0 and t.categoria_id != cat_ti)
+    entradas_total_cent = sum(
+        t.valor for t in trans
+        if t.valor > 0 and t.categoria_id != cat_ti and t.estado_transferencia != 'pendente'
+    )
 
     # Distribuição por camada (em valor absoluto de gastos)
     por_camada = defaultdict(lambda: {'centimos': 0, 'transacoes': 0, 'categorias': defaultdict(int)})
@@ -57,6 +60,8 @@ def piramide_maslow(ano_mes: str = None):
     for t in trans:
         if t.valor >= 0:
             continue
+        if t.estado_transferencia == 'pendente':
+            continue  # transferência entre contas próprias por confirmar — não é gasto real
         cat = cats.get(t.categoria_id)
         if not cat:
             continue

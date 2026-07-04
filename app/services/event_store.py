@@ -14,13 +14,15 @@ Tipos suportados:
   factura_cartao_emitida
   reconciliacao_aceite
   extracto_importado
+  transferencia_par_estabelecida
+  transferencia_rejeitada
 """
 import json
 import hashlib
 from datetime import datetime, date
 from ..models import (
     db, EventoFinanceiro, Transacao, SaldoConta, SnapshotSaldo,
-    FacturaCartao, Importacao,
+    FacturaCartao, Importacao, Categoria,
 )
 from .money import centimos_to_eur
 
@@ -154,6 +156,27 @@ def apply_event(evento):
                 conta=payload['conta'],
                 tipo='ajuste',
             ))
+
+    elif t == 'transferencia_par_estabelecida':
+        entrada = Transacao.query.get(payload['entrada_id'])
+        saida = Transacao.query.get(payload['saida_id'])
+        if entrada and saida:
+            cat_ti = Categoria.query.filter_by(nome='Transferências Internas').first()
+            if cat_ti:
+                entrada.categoria_id = cat_ti.id
+                saida.categoria_id = cat_ti.id
+            entrada.transferencia_par_id = saida.id
+            saida.transferencia_par_id = entrada.id
+            entrada.estado_transferencia = 'confirmada'
+            saida.estado_transferencia = 'confirmada'
+
+    elif t == 'transferencia_rejeitada':
+        tr = Transacao.query.get(payload['transacao_id'])
+        if tr:
+            tr.transferencia_par_id = None
+            tr.estado_transferencia = 'rejeitada'
+            if payload.get('categoria_id'):
+                tr.categoria_id = payload['categoria_id']
 
     # transacao_editada / transacao_apagada / reconciliacao_aceite / extracto_importado
     # — payload-only, sem efeito directo na projecção (auditoria)

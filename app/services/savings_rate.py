@@ -23,8 +23,14 @@ def _calcular_para_periodo(inicio, fim):
     trans = Transacao.query.filter(
         Transacao.data >= inicio, Transacao.data < fim,
     ).all()
-    entradas = sum(t.valor for t in trans if t.valor > 0 and t.categoria_id != cat_ti)
-    saidas = -sum(t.valor for t in trans if t.valor < 0 and t.categoria_id not in (cat_ti, cat_creditos))
+    entradas = sum(
+        t.valor for t in trans
+        if t.valor > 0 and t.categoria_id != cat_ti and t.estado_transferencia != 'pendente'
+    )
+    saidas = -sum(
+        t.valor for t in trans
+        if t.valor < 0 and t.categoria_id not in (cat_ti, cat_creditos) and t.estado_transferencia != 'pendente'
+    )
     poupanca = entradas - saidas
     taxa = (poupanca / entradas * 100) if entradas > 0 else None
     return {
