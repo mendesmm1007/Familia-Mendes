@@ -43,7 +43,8 @@ export async function listar(url: URL): Promise<Response> {
   let rows = await fetchBase(p.get('mes'));
 
   const categoria = p.get('categoria');
-  if (categoria && !isNaN(parseInt(categoria))) rows = rows.filter((t) => t.categoria_id === parseInt(categoria));
+  if (categoria === 'sem') rows = rows.filter((t) => t.categoria_id == null);
+  else if (categoria && !isNaN(parseInt(categoria))) rows = rows.filter((t) => t.categoria_id === parseInt(categoria));
   const q = p.get('q');
   if (q) { const ql = q.toLowerCase(); rows = rows.filter((t) => (t.descricao ?? '').toLowerCase().includes(ql)); }
   const conta = p.get('conta');

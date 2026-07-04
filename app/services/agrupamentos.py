@@ -55,6 +55,40 @@ def por_comerciante(ano_mes: str = None, tipo: str = 'saida', limite: int = 50):
     return resultado[:limite]
 
 
+def por_categoria(ano_mes: str = None, tipo: str = 'saida', limite: int = 30):
+    """Agrupa transacções por categoria (usado na vista 'Por Categoria' para
+    entradas, e como base rápida de reclassificação — inclui 'Sem categoria')."""
+    q = _filtrar(Transacao.query, ano_mes, tipo)
+    trans = q.all()
+    cats = {c.id: c for c in Categoria.query.all()}
+    grupos = defaultdict(lambda: {'valor_centimos': 0, 'ids': [], 'comerciantes': defaultdict(int)})
+    for t in trans:
+        g = grupos[t.categoria_id]
+        v = -t.valor if t.valor < 0 else t.valor
+        g['valor_centimos'] += v
+        g['ids'].append(t.id)
+        g['comerciantes'][normalizar_descritivo(t.descricao)] += v
+
+    resultado = []
+    for cat_id, g in grupos.items():
+        cat = cats.get(cat_id)
+        top = sorted(g['comerciantes'].items(), key=lambda x: -x[1])[:3]
+        resultado.append({
+            'categoria_id': cat_id,
+            'categoria_nome': cat.nome if cat else 'Sem categoria',
+            'categoria_icone': cat.icone if cat else '❓',
+            'categoria_cor': cat.cor if cat else '#64748b',
+            'total': centimos_to_eur(g['valor_centimos']),
+            'ocorrencias': len(g['ids']),
+            'top_comerciantes': [
+                {'comerciante': k.title()[:35] if k else '(sem nome)', 'valor': centimos_to_eur(v)}
+                for k, v in top
+            ],
+        })
+    resultado.sort(key=lambda x: -x['total'])
+    return resultado[:limite]
+
+
 def por_dia_semana(ano_mes: str = None, tipo: str = 'saida'):
     """Distribuição de saídas por dia da semana (0=Mon, 6=Sun)."""
     q = _filtrar(Transacao.query, ano_mes, tipo)

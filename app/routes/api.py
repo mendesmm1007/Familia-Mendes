@@ -16,6 +16,7 @@ from ..services.categorizador_ia import (
     categorizar_transacoes_pendentes,
 )
 from ..services.cartoes import criar_factura_de_extracto, pairing_automatico, CONTAS_CARTAO
+from ..services.transferencias import CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA
 from ..services.seed import CONTAS_CONHECIDAS
 from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos, obter_fechos_mensais, _yahoo_ticker
 
@@ -39,12 +40,21 @@ def _get_cat_id(nome):
     return cat.id if cat else None
 
 
+def _is_transferencia_nao_resolvida(t):
+    """Perna de transferência entre contas próprias ainda sem par confirmado —
+    fica fora dos totais até ser confirmada (automática ou manualmente) ou
+    rejeitada (ver app/services/transferencias.py)."""
+    return t.estado_transferencia == 'pendente'
+
+
 def _is_entrada_real(t, cat_ti_id):
     """Verifica se uma transação positiva é uma entrada real de dinheiro.
     Exclui: transferências internas e pagamentos de cartão de crédito."""
     if t.valor <= 0:
         return False
     if t.categoria_id == cat_ti_id:
+        return False
+    if _is_transferencia_nao_resolvida(t):
         return False
     # Em contas CC, valores positivos são pagamentos ao cartão (não é rendimento)
     # Exceção: devoluções/cashback (categoria Reembolsos)
@@ -65,6 +75,8 @@ def _is_saida_real(t, cat_ti_id):
     if t.valor >= 0:
         return False
     if t.categoria_id == cat_ti_id:
+        return False
+    if _is_transferencia_nao_resolvida(t):
         return False
     # Pagamentos de CC — qualquer conta de origem
     cat_creditos_id = _get_cat_id('Créditos')
@@ -163,7 +175,9 @@ def listar_transacoes():
             pass
 
     categoria = request.args.get('categoria')
-    if categoria:
+    if categoria == 'sem':
+        query = query.filter(Transacao.categoria_id.is_(None))
+    elif categoria:
         try:
             query = query.filter(Transacao.categoria_id == int(categoria))
         except (ValueError, TypeError):
@@ -1101,6 +1115,12 @@ def confirmar_importacao():
                     }, source='parser', data_evento=f.data_fecho)
                     pairing_info = pairing_automatico()
 
+        # Contas próprias (à ordem/investimento) → tentar parear transferências entre elas
+        transferencias_info = None
+        if conta in CONTAS_PROPRIAS_TRANSFERENCIA:
+            from ..services.transferencias import pairing_automatico as pairing_automatico_transferencias
+            transferencias_info = pairing_automatico_transferencias()
+
         payload = {'importadas': importadas}
         if warning:
             payload['warning'] = warning
@@ -1108,6 +1128,8 @@ def confirmar_importacao():
             payload['factura'] = factura_info
         if pairing_info:
             payload['pairing'] = pairing_info
+        if transferencias_info:
+            payload['transferencias'] = transferencias_info
         return jsonify(payload)
     except Exception as e:
         db.session.rollback()
@@ -1939,6 +1961,48 @@ def api_dashboard_liquidez():
     return jsonify(liquidez_real())
 
 
+# ── Transferências entre contas próprias ───────────────
+
+@bp.route('/transferencias/pendentes', methods=['GET'])
+def api_transferencias_pendentes():
+    from ..services.transferencias import transferencias_pendentes
+    return jsonify(transferencias_pendentes())
+
+
+@bp.route('/transferencias/pairing', methods=['POST'])
+def api_transferencias_pairing():
+    from ..services.transferencias import pairing_manual
+    data = request.get_json() or {}
+    transacao_id = data.get('transacao_id')
+    par_id = data.get('par_id')
+    if not transacao_id or not par_id:
+        return jsonify({'erro': 'transacao_id e par_id são obrigatórios'}), 400
+    res = pairing_manual(transacao_id, par_id)
+    if not res:
+        return jsonify({'erro': 'Transacções não encontradas ou não são um par válido (contas próprias, sinais opostos)'}), 400
+    return jsonify(res)
+
+
+@bp.route('/transferencias/pairing/automatico', methods=['POST'])
+def api_transferencias_pairing_auto():
+    from ..services.transferencias import pairing_automatico
+    return jsonify(pairing_automatico())
+
+
+@bp.route('/transferencias/rejeitar', methods=['POST'])
+def api_transferencias_rejeitar():
+    from ..services.transferencias import rejeitar_transferencia
+    data = request.get_json() or {}
+    transacao_id = data.get('transacao_id')
+    categoria_id = data.get('categoria_id')
+    if not transacao_id:
+        return jsonify({'erro': 'transacao_id é obrigatório'}), 400
+    res = rejeitar_transferencia(transacao_id, categoria_id)
+    if not res:
+        return jsonify({'erro': 'Transacção não encontrada'}), 404
+    return jsonify(res)
+
+
 # ── Event Sourcing (Fase 4) ────────────────────────────
 
 @bp.route('/eventos', methods=['GET'])
@@ -2358,7 +2422,7 @@ def api_categorias_resumo_mes(ano_mes):
 
 @bp.route('/transacoes/agrupado', methods=['GET'])
 def api_transacoes_agrupado():
-    from ..services.agrupamentos import por_comerciante, por_dia_semana, por_forma_pagamento
+    from ..services.agrupamentos import por_comerciante, por_dia_semana, por_forma_pagamento, por_categoria
     por = request.args.get('por', 'comerciante')
     ano_mes = request.args.get('periodo')
     tipo = request.args.get('tipo', 'saida')
@@ -2369,7 +2433,10 @@ def api_transacoes_agrupado():
         return jsonify(por_dia_semana(ano_mes=ano_mes, tipo=tipo))
     elif por == 'forma_pagamento':
         return jsonify(por_forma_pagamento(ano_mes=ano_mes, tipo=tipo))
-    return jsonify({'erro': 'Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento'}), 400
+    elif por == 'categoria':
+        limite = int(request.args.get('limite', 30))
+        return jsonify(por_categoria(ano_mes=ano_mes, tipo=tipo, limite=limite))
+    return jsonify({'erro': 'Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento|categoria'}), 400
 
 
 @bp.route('/categoria/<int:categoria_id>/drilldown', methods=['GET'])

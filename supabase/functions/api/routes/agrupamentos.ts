@@ -4,7 +4,7 @@ import { json, erro, hojeISO, boundsMes } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from './forecast.ts';
 
-interface TG { id: number; valor: number; data: Date; descricao: string }
+interface TG { id: number; valor: number; data: Date; descricao: string; categoria_id: number | null }
 
 function filtroPeriodo(anoMes: string | null): [string | null, string | null] {
   if (!anoMes) return [null, null];
@@ -17,15 +17,15 @@ async function fetchTrans(anoMes: string | null, tipo: string): Promise<TG[]> {
   // Construir condicoes dinamicamente mantendo parametrizacao.
   if (ini && fim) {
     if (tipo === 'entrada') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
     } else if (tipo === 'saida') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
     }
-    return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
+    return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
   }
-  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE valor > 0`;
-  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE valor < 0`;
-  return await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes`;
+  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE valor > 0`;
+  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE valor < 0`;
+  return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes`;
 }
 
 const absV = (v: number) => (v < 0 ? -v : v);
@@ -91,6 +91,42 @@ export async function porFormaPagamento(anoMes: string | null, tipo: string): Pr
   return json([...grupos.entries()]
     .sort((a, b) => b[1].valor - a[1].valor)
     .map(([forma, v]) => ({ forma, valor: centimosToEur(v.valor), transacoes: v.transacoes })));
+}
+
+export async function porCategoria(anoMes: string | null, tipo: string, limite: number): Promise<Response> {
+  const trans = await fetchTrans(anoMes, tipo);
+  const cats = await sql<{ id: number; nome: string; cor: string; icone: string }[]>`SELECT id, nome, cor, icone FROM categorias`;
+  const catMap = new Map(cats.map((c) => [c.id, c]));
+  const grupos = new Map<number | null, { valor: number; ids: number[]; comerciantes: Map<string, number> }>();
+  for (const t of trans) {
+    const catId = t.categoria_id ?? null;
+    let g = grupos.get(catId);
+    if (!g) { g = { valor: 0, ids: [], comerciantes: new Map() }; grupos.set(catId, g); }
+    const v = absV(t.valor);
+    g.valor += v; g.ids.push(t.id);
+    const norm = normalizarDescritivo(t.descricao);
+    g.comerciantes.set(norm, (g.comerciantes.get(norm) ?? 0) + v);
+  }
+  const resultado = [...grupos.entries()].map(([catId, g]) => {
+    const cat = catId != null ? catMap.get(catId) : undefined;
+    const top = [...g.comerciantes.entries()]
+      .sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, v]) => ({
+        comerciante: k ? (k.charAt(0).toUpperCase() + k.slice(1)).slice(0, 35) : '(sem nome)',
+        valor: centimosToEur(v),
+      }));
+    return {
+      categoria_id: catId,
+      categoria_nome: cat ? cat.nome : 'Sem categoria',
+      categoria_icone: cat ? cat.icone : '❓',
+      categoria_cor: cat ? cat.cor : '#64748b',
+      total: centimosToEur(g.valor),
+      ocorrencias: g.ids.length,
+      top_comerciantes: top,
+    };
+  });
+  resultado.sort((a, b) => b.total - a.total);
+  return json(resultado.slice(0, limite));
 }
 
 export async function categoriaDrilldown(categoriaId: number, anoMes: string | null): Promise<Response> {

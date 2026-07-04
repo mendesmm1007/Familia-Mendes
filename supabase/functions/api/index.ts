@@ -75,7 +75,8 @@ Deno.serve(async (req) => {
         if (por === 'comerciante') return await agr.porComerciante(periodo, tipo, parseInt(url.searchParams.get('limite') ?? '50'));
         if (por === 'dia_semana') return await agr.porDiaSemana(periodo, tipo);
         if (por === 'forma_pagamento') return await agr.porFormaPagamento(periodo, tipo);
-        return erro('Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento');
+        if (por === 'categoria') return await agr.porCategoria(periodo, tipo, parseInt(url.searchParams.get('limite') ?? '30'));
+        return erro('Parâmetro `por` deve ser comerciante|dia_semana|forma_pagamento|categoria');
       }
       // Só /<id> numérico (evita colidir com sub-rotas como /agrupado)
       if (/^\d+$/.test(seg[1] ?? '')) {

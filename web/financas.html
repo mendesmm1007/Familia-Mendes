@@ -220,6 +220,7 @@
   <!-- Presets -->
   <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;">
     <span style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Atalhos:</span>
+    <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('sem_categoria')" style="padding:3px 9px;font-size:10.5px;color:#f59e0b;">⚠ Sem categoria</button>
     <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('saidas_variaveis')" style="padding:3px 9px;font-size:10.5px;">Saídas variáveis</button>
     <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('recorrentes')" style="padding:3px 9px;font-size:10.5px;">Recorrentes</button>
     <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('acima50')" style="padding:3px 9px;font-size:10.5px;">≥ €50</button>
@@ -610,7 +611,7 @@ function loadCategorias() {
     categorias = cats;
     const fCat = document.getElementById('filterCat');
     const cur = fCat.value;
-    fCat.innerHTML = '<option value="">Categorias</option>';
+    fCat.innerHTML = '<option value="">Categorias</option><option value="sem">🚫 Sem categoria</option>';
     cats.forEach(c => fCat.innerHTML += '<option value="'+c.id+'">'+c.icone+' '+c.nome+'</option>');
     fCat.value = cur;
     const bCat = document.getElementById('bulkCategoria');
@@ -744,6 +745,9 @@ function aplicarPreset(preset) {
     window._filtroValorMin = 50;
   } else if (preset === 'subscricoes') {
     document.getElementById('filterCat').value = (categorias.find(c=>c.nome==='Subscrições')||{}).id || '';
+  } else if (preset === 'sem_categoria') {
+    document.getElementById('filterCat').value = 'sem';
+    setVista('temporal', document.getElementById('vTemporal'));
   }
   onFiltroChange();
 }
@@ -904,9 +908,17 @@ function loadTemporal() {
   });
 }
 
+function irParaSemCategoria(tipo) {
+  document.getElementById('filterCat').value = 'sem';
+  document.getElementById('filterTipo').value = tipo || '';
+  setVista('temporal', document.getElementById('vTemporal'));
+  onFiltroChange();
+}
+
 function loadPorCategoria() {
   document.getElementById('paginacao').innerHTML = '';
   const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
+  if (document.getElementById('filterTipo').value === 'entrada') { loadPorCategoriaEntradas(ym); return; }
   fetch('/api/categorias/resumo-mes/'+ym).then(r=>r.json()).then(d => {
     const total = d.total_gasto;
     if (total <= 0) {
@@ -967,6 +979,41 @@ function loadPorCategoria() {
   });
 }
 
+function loadPorCategoriaEntradas(ym) {
+  fetch('/api/transacoes/agrupado?por=categoria&periodo='+ym+'&tipo=entrada&limite=30').then(r=>r.json()).then(arr => {
+    if (!arr.length) {
+      document.getElementById('vistaContent').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="inbox" style="width:34px;height:34px;"></i></div><div class="empty-title">Sem entradas no mês</div></div>';
+      lucide.createIcons(); return;
+    }
+    const total = arr.reduce((s,c)=>s+c.total,0);
+    const renderRow = (c) => {
+      const pctTotal = total ? (c.total/total*100).toFixed(0) : 0;
+      const topMerch = (c.top_comerciantes||[]).slice(0,3).map(m=>'<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--text-3);"><span>↳ '+esc(m.comerciante)+'</span><span style="font-weight:600;">€'+m.valor.toFixed(2)+'</span></div>').join('');
+      const verTudo = c.categoria_id != null
+        ? '<a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:#6366f1;">Ver tudo / reclassificar →</a>'
+        : '<a href="javascript:irParaSemCategoria(\'entrada\')" style="font-size:10.5px;color:#f59e0b;">Reclassificar →</a>';
+      return '<div class="cat-card" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;flex:1;min-width:0;">'+
+              '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c.categoria_cor+';flex-shrink:0;"></span>'+
+              '<span style="font-size:15px;">'+c.categoria_icone+'</span>'+
+              '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(c.categoria_nome)+'</span>'+
+            '</div>' +
+            '<div style="text-align:right;flex-shrink:0;"><div style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--success);">€'+c.total.toFixed(2)+'</div><div style="font-size:10px;color:var(--text-4);">'+pctTotal+'% · '+c.ocorrencias+'×</div></div>' +
+          '</div>' +
+          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.05);">'+topMerch+'<div style="margin-top:6px;text-align:center;">'+verTudo+'</div></div>' : '') +
+        '</div>';
+    };
+    document.getElementById('vistaContent').innerHTML =
+      '<div style="padding:14px 14px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:flex-end;">' +
+        '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Entrou em '+ym+'</div>' +
+        '<div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--success);">€'+total.toFixed(2)+'</div>' +
+      '</div>' +
+      arr.map(renderRow).join('');
+    lucide.createIcons();
+  });
+}
+
 function loadPorComerciante() {
   document.getElementById('paginacao').innerHTML = '';
   const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
@@ -989,6 +1036,7 @@ function loadPorComerciante() {
 
 // ── Drill-down de categoria ──
 function abrirDrillDown(catId) {
+  window._drillCatId = catId;
   const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
   document.getElementById('drillModal').style.display = 'flex';
   document.getElementById('drillConteudo').innerHTML = 'A carregar...';
@@ -997,15 +1045,21 @@ function abrirDrillDown(catId) {
     const c = d.categoria;
     document.getElementById('drillTitulo').innerHTML = c.icone + ' ' + c.nome + ' <span style="color:var(--text-4);font-size:12px;font-weight:400;">— total €'+d.total_periodo.toFixed(2)+'</span>';
 
+    const catOptions = categorias.map(cc => '<option value="'+cc.id+'"'+(cc.id===catId?' selected':'')+'>'+cc.icone+' '+cc.nome+'</option>').join('');
+
     let html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">';
     html += '<div><div style="font-size:10px;color:var(--text-4);text-transform:uppercase;margin-bottom:6px;">Evolução 12 meses</div>';
     html += '<canvas id="drillChart" height="100"></canvas></div>';
     html += '<div><div style="font-size:10px;color:var(--text-4);text-transform:uppercase;margin-bottom:6px;">Top comerciantes</div>';
     html += d.top_comerciantes.slice(0,8).map(co => '<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);"><span>'+esc(cleanDesc(co.comerciante))+'</span><span style="font-weight:700;">€'+co.valor.toFixed(2)+'</span></div>').join('');
     html += '</div></div>';
-    html += '<div style="margin-top:14px;font-size:10px;color:var(--text-4);text-transform:uppercase;">Transacções</div>';
-    html += '<div style="max-height:280px;overflow-y:auto;">' + d.transacoes.slice(0,80).map(t =>
-      '<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);"><span>'+t.data+' · '+esc(cleanDesc(t.descricao))+'</span><span style="font-weight:700;color:'+(t.valor<0?'var(--danger)':'var(--success)')+';">'+(t.valor>=0?'+':'')+fmtEur(t.valor)+'</span></div>'
+    html += '<div style="margin-top:14px;font-size:10px;color:var(--text-4);text-transform:uppercase;">Transacções <span style="text-transform:none;">— muda a categoria directamente para reclassificar</span></div>';
+    html += '<div style="max-height:320px;overflow-y:auto;">' + d.transacoes.slice(0,80).map(t =>
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);">' +
+        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+t.data+' · '+esc(cleanDesc(t.descricao))+'</span>' +
+        '<select class="form-control" style="width:auto;max-width:150px;flex-shrink:0;font-size:10px;padding:2px 18px 2px 5px;" onchange="aplicarCategoria('+t.id+',parseInt(this.value))">'+catOptions+'</select>' +
+        '<span style="font-weight:700;min-width:65px;text-align:right;flex-shrink:0;color:'+(t.valor<0?'var(--danger)':'var(--success)')+';">'+(t.valor>=0?'+':'')+fmtEur(t.valor)+'</span>' +
+      '</div>'
     ).join('') + '</div>';
     document.getElementById('drillConteudo').innerHTML = html;
 
@@ -1018,7 +1072,7 @@ function abrirDrillDown(catId) {
     });
   });
 }
-function fecharDrill() { document.getElementById('drillModal').style.display='none'; }
+function fecharDrill() { document.getElementById('drillModal').style.display='none'; window._drillCatId = null; }
 
 // ── Edição inline categoria ──
 function abrirDropdownCat(ev, transId) {
@@ -1044,6 +1098,7 @@ function aplicarCategoria(transId, catId) {
         fetch('/api/categorizar/regra', {method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({descritivo:t.descricao, categoria_id:catId})});
         showToast('Categoria actualizada + regra aprendida');
+        if (window._drillCatId) abrirDrillDown(window._drillCatId);
         carregarVista(); loadResumo(); refreshCoaching();
       });
   });
