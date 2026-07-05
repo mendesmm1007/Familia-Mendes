@@ -3,7 +3,7 @@
 // deteta duplicados, e no confirmar insere + auto-categoriza.
 import { sql } from '../../_shared/db.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
-import { eurToCentimos } from '../../_shared/money.ts';
+import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
@@ -162,8 +162,8 @@ function parseCetelem(texto: string): any {
     transacoes.push({ data: dataIso, descricao, valor: Math.round(valor * 100) / 100 });
   }
   if (transacoes.length === 0) return { erro: 'Nao foi possivel extrair transaccoes do PDF Cetelem (password ou formato).' };
-  // Saldo em divida (negativo) e data de emissao, dos cabecalhos.
-  let saldo: number | null = null, dataExtrato: string | null = null, header = false;
+  // Saldo anterior/em divida (negativos) e data de emissao, dos cabecalhos.
+  let saldo: number | null = null, saldoAnterior: number | null = null, dataExtrato: string | null = null, header = false;
   for (const line of lines) {
     if (line.toLowerCase().includes('saldo em d') && line.toLowerCase().includes('limite')) { header = true; continue; }
     if (header && line.includes('€')) {
@@ -171,10 +171,12 @@ function parseCetelem(texto: string): any {
       if (vals.length) saldo = -parseValorPt(vals[vals.length - 1]);
       header = false;
     }
+    const m1 = line.match(/Saldo Anterior\s+([\d.,]+)\s*€/);
+    if (m1) saldoAnterior = -parseValorPt(m1[1]);
     const m2 = line.match(/Data Emiss.o Extrato:\s*(\d{2})\/(\d{2})\/(\d{4})/);
     if (m2) dataExtrato = `${m2[3]}-${m2[2]}-${m2[1]}`;
   }
-  return { transacoes, saldo_final_detectado: saldo, data_extrato_detectada: dataExtrato, banco_inferido: 'cetelem' };
+  return { transacoes, saldo_inicial_detectado: saldoAnterior, saldo_final_detectado: saldo, data_extrato_detectada: dataExtrato, banco_inferido: 'cetelem' };
 }
 
 function systemPrompt(conta: string): string {
@@ -187,10 +189,13 @@ REGRAS:
 - Valores em EUROS com ponto decimal (12.34), nunca vírgula.
 - Sinal: positivo = entrada, negativo = saída. Pagamento/Compra/Débito -> negativo; Recebimento/Transferência recebida/Devolução -> positivo.
 - Descritivos literais, como aparecem.
-- IGNORAR linhas de saldo, totais e cabeçalhos. Só transacções.
+- IGNORAR linhas de saldo, totais e cabeçalhos ao listar transacções — mas usa-as para preencher saldo_inicial_detectado/saldo_final_detectado.
+- SALDO INICIAL: procura o saldo ANTES da primeira transacção do período (rótulos: "Saldo Inicial", "Saldo Anterior", "Opening balance", "Previous balance"). Captura em saldo_inicial_detectado.
+- SALDO FINAL: procura o saldo DEPOIS da última transacção do período (rótulos: "Saldo Final", "Saldo Contabilístico Final", "Saldo em Dívida", "Closing balance"). Captura em saldo_final_detectado.
+- Extrai TODAS as transacções sem excepção — a soma delas tem de bater exactamente com saldo_final_detectado menos saldo_inicial_detectado. Não omitas pagamentos, comissões, impostos de selo ou taxas de câmbio associadas a uma compra: cada linha do extracto com o seu próprio valor é uma transacção própria (ou soma-a ao valor da compra a que pertence, nunca a ignores).
 
 Devolve EXCLUSIVAMENTE este JSON, sem texto adicional:
-{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>}],"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
+{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>}],"saldo_inicial_detectado":<float ou null>,"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -270,6 +275,8 @@ export async function importarIA(req: Request): Promise<Response> {
   return json({
     transacoes,
     linhas: transacoes, // alias p/ o fluxo importar.html (banco)
+    saldo_inicial_detectado: resultado.saldo_inicial_detectado ?? null,
+    saldo_inicial: resultado.saldo_inicial_detectado ?? null,
     saldo_final_detectado: resultado.saldo_final_detectado ?? null,
     saldo_final: resultado.saldo_final_detectado ?? null,
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
@@ -291,6 +298,29 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
 
   const [dup] = await sql<{ id: number }[]>`SELECT id FROM importacoes WHERE hash_ficheiro = ${hash} LIMIT 1`;
   if (dup) return erro('Este ficheiro já foi importado anteriormente.');
+
+  // Reconciliação: soma das transacções tem de bater com saldo_final - saldo_inicial
+  // declarados no próprio extracto. Apanha o que os totais por si só escondem
+  // (transacções em falta, valores mal lidos) — só avança sem aviso se baterem certo.
+  const saldoInicial = body.saldo_inicial != null ? Number(body.saldo_inicial) : null;
+  const saldoFinal = body.saldo_final != null ? Number(body.saldo_final) : null;
+  const forcar = Boolean(body.forcar);
+  if (saldoInicial != null && saldoFinal != null && Number.isFinite(saldoInicial) && Number.isFinite(saldoFinal)) {
+    const somaCent = linhas.filter((l) => !l.skip).reduce((s, l) => s + eurToCentimos(Number(l.valor)), 0);
+    const esperadoCent = Math.round((saldoFinal - saldoInicial) * 100);
+    const diferencaCent = somaCent - esperadoCent;
+    if (Math.abs(diferencaCent) > 2 && !forcar) {
+      return json({
+        erro: `A soma das transacções (${centimosToEur(somaCent).toFixed(2)}€) não bate com a variação de saldo do extracto `
+          + `(${saldoInicial.toFixed(2)}€ → ${saldoFinal.toFixed(2)}€ = ${centimosToEur(esperadoCent).toFixed(2)}€). `
+          + `Diferença: ${centimosToEur(diferencaCent).toFixed(2)}€. Pode faltar/sobrar uma transacção ou um valor estar mal lido.`,
+        reconciliacao_falhou: true,
+        soma_calculada: centimosToEur(somaCent),
+        variacao_esperada: centimosToEur(esperadoCent),
+        diferenca: centimosToEur(diferencaCent),
+      }, 409);
+    }
+  }
 
   const [imp] = await sql<{ id: number }[]>`
     INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em)
@@ -391,7 +421,16 @@ export async function importarXtbIA(req: Request): Promise<Response> {
     // deno-lint-ignore no-explicit-any
     const linhas = (parsed.linhas ?? []).filter((l: any) =>
       l.ticker && l.data && (l.tipo === 'dividendo' || (l.quantidade != null && l.preco != null)));
-    return json({ linhas, saldo: parsed.saldo ?? null, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb' });
+    // Sanidade: o saldo devolvido pela IA tem de aparecer literalmente no texto do
+    // extracto (evita saldos inventados — ja aconteceu a IA devolver um numero que
+    // nao existe em lado nenhum do documento).
+    let saldoSuspeito = false;
+    if (parsed.saldo != null && prep.texto) {
+      const alvo = Number(parsed.saldo).toFixed(2);
+      const variantes = [alvo, alvo.replace('.', ','), Math.trunc(Number(parsed.saldo)).toString()];
+      saldoSuspeito = !variantes.some((v) => prep.texto!.includes(v));
+    }
+    return json({ linhas, saldo: parsed.saldo ?? null, saldo_suspeito: saldoSuspeito, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb' });
   } catch (e) {
     return erro(String(e).slice(0, 200), 400);
   }

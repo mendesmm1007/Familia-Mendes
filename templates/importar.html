@@ -17,6 +17,7 @@
   <div id="bancoDeteccao" style="display:none;font-size:12.5px;margin-top:14px;padding:10px 14px;border-radius:var(--radius-sm);background:var(--accent-dim);color:var(--accent-light);"></div>
 
   <div id="previewBanco" style="display:none;margin-top:16px;">
+    <div id="previewReconciliacao" style="display:none;font-size:12px;margin-bottom:10px;padding:8px 12px;border-radius:var(--radius-sm);"></div>
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
       <span style="font-size:13px;font-weight:600;color:var(--text-2);" id="previewCount"></span>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -251,9 +252,11 @@
 let linhasBanco = [];
 let linhasXTB = [];
 let xtbSaldo = null;
+let xtbSaldoSuspeito = false;
 let xtbMoedaConta = 'EUR';
 let bancoHash = null;
 let bancoNomeFicheiro = null;
+let bancoSaldoInicial = null;
 let bancoSaldoFinal = null;
 let bancoDataExtrato = null;
 let xtbHash = null;
@@ -433,6 +436,7 @@ async function processFile(fileOriginal, tipo) {
         linhasBanco = data.linhas;
         bancoHash = data.hash;
         bancoNomeFicheiro = data.nome_ficheiro;
+        bancoSaldoInicial = data.saldo_inicial;
         bancoSaldoFinal = data.saldo_final;
         bancoDataExtrato = data.data_extrato;
         mostrarDeteccao(data.banco_detectado, data.iban_detectado);
@@ -446,6 +450,7 @@ async function processFile(fileOriginal, tipo) {
         if (data.erro) { showToast(data.erro, 'error'); return; }
         linhasXTB = data.linhas;
         xtbSaldo = data.saldo;
+        xtbSaldoSuspeito = !!data.saldo_suspeito;
         xtbMoedaConta = data.moeda_conta;
         xtbHash = data.hash;
         xtbNomeFicheiro = data.nome_ficheiro;
@@ -503,6 +508,27 @@ function mostrarDeteccao(banco, iban) {
 function renderPreviewBanco() {
   document.getElementById('previewBanco').style.display = 'block';
   document.getElementById('previewCount').textContent = linhasBanco.length + ' transações detetadas';
+
+  const recDiv = document.getElementById('previewReconciliacao');
+  if (bancoSaldoInicial != null && bancoSaldoFinal != null) {
+    const soma = linhasBanco.reduce((s, l) => s + Number(l.valor || 0), 0);
+    const esperado = bancoSaldoFinal - bancoSaldoInicial;
+    const diferenca = soma - esperado;
+    recDiv.style.display = 'block';
+    if (Math.abs(diferenca) > 0.02) {
+      recDiv.style.background = 'var(--danger-dim, rgba(220,38,38,.12))';
+      recDiv.style.color = 'var(--danger)';
+      recDiv.textContent = '⚠ A soma das transações (' + fmtEurVal(soma) + ') não bate com a variação de saldo do extrato (' +
+        fmtEurVal(bancoSaldoInicial) + ' → ' + fmtEurVal(bancoSaldoFinal) + ' = ' + fmtEurVal(esperado) + '). Diferença: ' + fmtEurVal(diferenca) + '.';
+    } else {
+      recDiv.style.background = 'var(--success-dim, rgba(22,163,74,.12))';
+      recDiv.style.color = 'var(--success)';
+      recDiv.textContent = '✓ Reconciliação confirmada: ' + fmtEurVal(bancoSaldoInicial) + ' → ' + fmtEurVal(bancoSaldoFinal) + ' bate com a soma das transações.';
+    }
+  } else {
+    recDiv.style.display = 'none';
+  }
+
   const tb = document.getElementById('previewBody');
 
   const catOptions = '<option value="">—</option>' +
@@ -525,7 +551,16 @@ function renderPreviewXTB() {
   const auto = document.getElementById('xtbSaldoAuto');
   inpSaldo.value = (xtbSaldo != null) ? xtbSaldo : '';
   selMoeda.value = xtbMoedaConta || 'EUR';
-  auto.textContent = (xtbSaldo != null) ? '(detetado no extrato)' : '(não detetado — preenche manualmente)';
+  if (xtbSaldo == null) {
+    auto.textContent = '(não detetado — preenche manualmente)';
+    auto.style.color = 'var(--text-4)';
+  } else if (xtbSaldoSuspeito) {
+    auto.textContent = '⚠ este valor não foi encontrado no texto do extrato — confirma manualmente antes de importar';
+    auto.style.color = 'var(--danger)';
+  } else {
+    auto.textContent = '(detetado no extrato)';
+    auto.style.color = 'var(--text-4)';
+  }
 
   const tb = document.getElementById('xtbBody');
   tb.innerHTML = linhasXTB.map(l => {
@@ -534,17 +569,21 @@ function renderPreviewXTB() {
   }).join('');
 }
 
-function importarBanco() {
+function importarBanco(forcar) {
   if (!linhasBanco.length) return;
   const conta = document.getElementById('bancoSelect').value;
   if (!conta) { showToast('Escolhe a conta antes de importar.', 'error'); return; }
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato})
+    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, forcar: !!forcar})
   })
   .then(r=>r.json())
   .then(data => {
+    if (data.reconciliacao_falhou) {
+      if (confirm(data.erro + '\n\nQueres importar mesmo assim?')) importarBanco(true);
+      return;
+    }
     if (data.erro) { showToast(data.erro, 'error'); return; }
     showToast(data.importadas + ' transações importadas!');
     linhasBanco = [];
