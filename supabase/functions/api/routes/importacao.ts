@@ -7,6 +7,7 @@ import { eurToCentimos } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
+import { CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA, pairingAutomatico as pairingAutomaticoTransferencias } from './transferencias.ts';
 
 function contentTypeDe(mt: string): string {
   return mt === 'text' ? 'text/csv' : mt;
@@ -321,7 +322,13 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     }, 'parser', n.data);
   }
 
-  return json({ ok: true, importadas, importacao_id: imp.id, categorizacao: relatorioCat });
+  // Contas próprias (à ordem/investimento) → tentar parear transferências entre elas
+  let transferenciasInfo: unknown = null;
+  if (CONTAS_PROPRIAS_TRANSFERENCIA.includes(conta)) {
+    transferenciasInfo = await (await pairingAutomaticoTransferencias()).json();
+  }
+
+  return json({ ok: true, importadas, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
 }
 
 // ── Importação XTB (investimentos) via Claude ──

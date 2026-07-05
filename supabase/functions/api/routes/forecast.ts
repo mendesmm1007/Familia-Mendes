@@ -28,6 +28,7 @@ async function catId(nome: string): Promise<number | null> {
 interface RecTrans {
   valor: number; data: Date; descricao: string;
   categoria_id: number | null; cat_nome: string | null; cat_fixa: boolean | null;
+  estado_transferencia?: string | null;
 }
 
 interface LatteRow {
@@ -41,12 +42,13 @@ export async function calcRecorrencias(meses = 6): Promise<any[]> {
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
   const trans = await sql<RecTrans[]>`
-    SELECT t.valor, t.data, t.descricao, t.categoria_id,
+    SELECT t.valor, t.data, t.descricao, t.categoria_id, t.estado_transferencia,
            c.nome AS cat_nome, c.fixa AS cat_fixa
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${desde} AND t.valor < 0
       AND t.categoria_id IS DISTINCT FROM ${catTi}
       AND t.categoria_id IS DISTINCT FROM ${catCred}
+      AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     ORDER BY t.data
   `;
   const grupos = new Map<string, RecTrans[]>();
@@ -114,14 +116,14 @@ export async function forecastMes(): Promise<Response> {
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
 
-  const isSaida = (t: { valor: number; categoria_id: number | null }) =>
-    t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred;
+  const isSaida = (t: { valor: number; categoria_id: number | null; estado_transferencia?: string | null }) =>
+    t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente';
 
-  const trans = await sql<{ valor: number; categoria_id: number | null }[]>`
-    SELECT valor, categoria_id FROM transacoes WHERE data >= ${inicio} AND data <= ${hoje}
+  const trans = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data <= ${hoje}
   `;
   const gasto = -trans.filter(isSaida).reduce((s, t) => s + t.valor, 0);
-  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi).reduce((s, t) => s + t.valor, 0);
+  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
   const ritmoDiario = diasDecorridos > 0 ? gasto / diasDecorridos : 0;
   const projeccao = Math.trunc(ritmoDiario * diasTotal);
 
@@ -131,8 +133,8 @@ export async function forecastMes(): Promise<Response> {
   const ateDiaAnt = Math.min(diasDecorridos, diasNoMesAnt);
   const inicioAnt = `${anoAnt}-${String(mesAnt).padStart(2, '0')}-01`;
   const fimAnt = addDias(inicioAnt, ateDiaAnt);
-  const transAnt = await sql<{ valor: number; categoria_id: number | null }[]>`
-    SELECT valor, categoria_id FROM transacoes WHERE data >= ${inicioAnt} AND data < ${fimAnt}
+  const transAnt = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicioAnt} AND data < ${fimAnt}
   `;
   const gastoAnt = -transAnt.filter(isSaida).reduce((s, t) => s + t.valor, 0);
   const diffPct = gastoAnt > 0 ? (gasto - gastoAnt) / gastoAnt * 100 : null;

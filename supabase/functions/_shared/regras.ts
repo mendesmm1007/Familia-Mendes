@@ -14,6 +14,7 @@ export interface TransRow {
   valor: number;
   categoria_id: number | null;
   conta: string;
+  estado_transferencia?: string | null;
 }
 
 export interface CatIds {
@@ -36,11 +37,18 @@ export async function carregarCatIds(): Promise<CatIds> {
   };
 }
 
+// Perna de transferencia entre contas proprias ainda sem par confirmado —
+// fica fora dos totais ate ser confirmada/rejeitada (ver transferencias.ts).
+function isTransferenciaNaoResolvida(t: TransRow): boolean {
+  return t.estado_transferencia === 'pendente';
+}
+
 // Entrada positiva e entrada real de dinheiro?
 // Exclui transferencias internas e pagamentos de cartao (excepto cashback/Reembolsos).
 export function isEntradaReal(t: TransRow, ids: CatIds): boolean {
   if (t.valor <= 0) return false;
   if (t.categoria_id === ids.transferenciasInternas) return false;
+  if (isTransferenciaNaoResolvida(t)) return false;
   if (CONTAS_CARTAO_CREDITO.has(t.conta)) {
     if (ids.reembolsos && t.categoria_id === ids.reembolsos) return true;
     return false;
@@ -53,6 +61,7 @@ export function isEntradaReal(t: TransRow, ids: CatIds): boolean {
 export function isSaidaReal(t: TransRow, ids: CatIds): boolean {
   if (t.valor >= 0) return false;
   if (t.categoria_id === ids.transferenciasInternas) return false;
+  if (isTransferenciaNaoResolvida(t)) return false;
   if (ids.creditos && t.categoria_id === ids.creditos) return false;
   return true;
 }

@@ -1,0 +1,240 @@
+// Pareamento de transferências entre contas próprias (Santander/Bankinter/
+// Trade Republic) — porto de app/services/transferencias.py.
+//
+// A pesquisa de par corre sobre TODAS as categorias (excepto Dividendos/
+// Reembolsos/Créditos) — "Transferências"/"Transferências para Terceiros"
+// são o destino correcto para movimentos com TERCEIROS reais e não devem
+// ser tratadas como candidatas a transferência interna só por estarem
+// nesse "catch-all" (ver nota em app/services/transferencias.py). Só
+// entram em 'pendente' transacções já categorizadas como "Transferências
+// Internas" cujo par ainda não foi confirmado.
+import { sql } from '../../_shared/db.ts';
+import { json, erro } from '../../_shared/http.ts';
+import { emit } from '../../_shared/event_store.ts';
+
+export const CONTAS_PROPRIAS = ['santander', 'bankinter', 'trade_republic'];
+const TOLERANCIA_CENTIMOS = 5;
+const TOLERANCIA_DIAS = 5;
+const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
+
+interface Cand {
+  id: number; data: Date; valor: number; conta: string; categoria_id: number | null;
+  estado_transferencia: string | null;
+}
+
+function diffDias(a: Date, b: Date): number {
+  return Math.round((new Date(a).getTime() - new Date(b).getTime()) / 86400000);
+}
+
+function score(cand: Cand, alvo: Cand): [number, number] {
+  return [Math.abs(diffDias(cand.data, alvo.data)), Math.abs(Math.abs(cand.valor) - Math.abs(alvo.valor))];
+}
+
+function scoreIgual(a: [number, number], b: [number, number]): boolean {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+async function idCatTi(): Promise<number | null> {
+  const [cat] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Transferências Internas' LIMIT 1`;
+  return cat?.id ?? null;
+}
+
+export async function pairingAutomatico(): Promise<Response> {
+  const catTiId = await idCatTi();
+  if (!catTiId) return json({ pareados: 0, pendentes: 0, ambiguos: 0, detalhe: [] });
+
+  const idsExcluir = (await sql<{ id: number }[]>`
+    SELECT id FROM categorias WHERE nome = ANY(${CATEGORIAS_EXCLUIR_BUSCA})`).map((c) => c.id);
+
+  const candidatasRaw = await sql<Cand[]>`
+    SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes
+    WHERE conta = ANY(${CONTAS_PROPRIAS})
+      AND (estado_transferencia IS NULL OR estado_transferencia = 'pendente')
+  `;
+  const candidatas: Cand[] = idsExcluir.length
+    ? candidatasRaw.filter((t) => !idsExcluir.includes(t.categoria_id as number))
+    : candidatasRaw;
+
+  const entradas = candidatas.filter((t) => t.valor > 0).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+  const saidasDisponiveis = new Map<number, Cand>(candidatas.filter((t) => t.valor < 0).map((t) => [t.id, t]));
+
+  let pareados = 0, pendentes = 0, ambiguos = 0;
+  // deno-lint-ignore no-explicit-any
+  const detalhe: any[] = [];
+  const paraConfirmar: { entradaId: number; saidaId: number; dataIso: string; valorCent: number }[] = [];
+  const paraPendente = new Set<number>();
+  const paraLimpar = new Set<number>();
+
+  for (const e of entradas) {
+    const janelaMin = new Date(e.data); janelaMin.setUTCDate(janelaMin.getUTCDate() - TOLERANCIA_DIAS);
+    const janelaMax = new Date(e.data); janelaMax.setUTCDate(janelaMax.getUTCDate() + TOLERANCIA_DIAS);
+    const candidatos = [...saidasDisponiveis.values()].filter((s) =>
+      s.conta !== e.conta
+      && new Date(s.data).getTime() >= janelaMin.getTime()
+      && new Date(s.data).getTime() <= janelaMax.getTime()
+      && Math.abs(Math.abs(s.valor) - e.valor) <= TOLERANCIA_CENTIMOS
+    );
+
+    if (!candidatos.length) {
+      if (e.categoria_id === catTiId) { paraPendente.add(e.id); pendentes += 1; }
+      else paraLimpar.add(e.id);
+      continue;
+    }
+
+    candidatos.sort((a, b) => {
+      const sa = score(a, e), sb = score(b, e);
+      return sa[0] - sb[0] || sa[1] - sb[1];
+    });
+    const melhor = candidatos[0];
+    const scoreMelhor = score(melhor, e);
+    const empatados = candidatos.filter((s) => scoreIgual(score(s, e), scoreMelhor));
+
+    if (empatados.length > 1) {
+      paraPendente.add(e.id);
+      for (const s of empatados) paraPendente.add(s.id);
+      ambiguos += 1;
+      continue;
+    }
+
+    paraConfirmar.push({
+      entradaId: e.id, saidaId: melhor.id,
+      dataIso: new Date(e.data).toISOString().slice(0, 10), valorCent: e.valor,
+    });
+    saidasDisponiveis.delete(melhor.id);
+    pareados += 1;
+    detalhe.push({
+      entrada_id: e.id, saida_id: melhor.id,
+      data: new Date(e.data).toISOString().slice(0, 10), valor: e.valor / 100,
+      conta_entrada: e.conta, conta_saida: melhor.conta,
+    });
+  }
+
+  // Saídas nunca escolhidas como par de nenhuma entrada
+  for (const s of saidasDisponiveis.values()) {
+    if (s.estado_transferencia === 'confirmada' || s.estado_transferencia === 'rejeitada') continue;
+    if (s.categoria_id === catTiId) { paraPendente.add(s.id); pendentes += 1; }
+    else paraLimpar.add(s.id);
+  }
+
+  for (const { entradaId, saidaId } of paraConfirmar) {
+    await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${saidaId}, estado_transferencia = 'confirmada' WHERE id = ${entradaId}`;
+    await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${entradaId}, estado_transferencia = 'confirmada' WHERE id = ${saidaId}`;
+  }
+  for (const id of paraPendente) {
+    await sql`UPDATE transacoes SET estado_transferencia = 'pendente' WHERE id = ${id}`;
+  }
+  for (const id of paraLimpar) {
+    await sql`UPDATE transacoes SET estado_transferencia = NULL WHERE id = ${id}`;
+  }
+  for (const { entradaId, saidaId, dataIso, valorCent } of paraConfirmar) {
+    await emit('transferencia_par_estabelecida', {
+      entrada_id: entradaId, saida_id: saidaId, valor_centimos: valorCent, data: dataIso,
+    }, 'sistema', dataIso);
+  }
+
+  return json({ pareados, pendentes, ambiguos, detalhe });
+}
+
+export async function pairingManual(body: Record<string, unknown>): Promise<Response> {
+  const transacaoId = Number(body.transacao_id);
+  const parId = Number(body.par_id);
+  if (!transacaoId || !parId) return erro('transacao_id e par_id são obrigatórios');
+
+  const [t] = await sql<Cand[]>`SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes WHERE id = ${transacaoId}`;
+  const [p] = await sql<Cand[]>`SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes WHERE id = ${parId}`;
+  if (!t || !p) return erro('Transacções não encontradas', 404);
+  if (!CONTAS_PROPRIAS.includes(t.conta) || !CONTAS_PROPRIAS.includes(p.conta) || t.conta === p.conta) {
+    return erro('As duas transacções têm de ser em contas próprias diferentes');
+  }
+  if ((t.valor > 0) === (p.valor > 0)) return erro('As duas transacções têm de ter sinais opostos');
+
+  const catTiId = await idCatTi();
+  await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${p.id}, estado_transferencia = 'confirmada' WHERE id = ${t.id}`;
+  await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${t.id}, estado_transferencia = 'confirmada' WHERE id = ${p.id}`;
+
+  const dataIso = new Date(t.data).toISOString().slice(0, 10);
+  const entradaId = t.valor > 0 ? t.id : p.id;
+  const saidaId = t.valor > 0 ? p.id : t.id;
+  await emit('transferencia_par_estabelecida', {
+    entrada_id: entradaId, saida_id: saidaId, valor_centimos: Math.abs(t.valor), data: dataIso,
+  }, 'manual', dataIso);
+
+  const [tAtualizada] = await sql`SELECT * FROM transacoes WHERE id = ${t.id}`;
+  const [pAtualizada] = await sql`SELECT * FROM transacoes WHERE id = ${p.id}`;
+  return json({ transacao: tAtualizada, par: pAtualizada });
+}
+
+export async function rejeitar(body: Record<string, unknown>): Promise<Response> {
+  const transacaoId = Number(body.transacao_id);
+  const categoriaId = body.categoria_id ? Number(body.categoria_id) : null;
+  if (!transacaoId) return erro('transacao_id é obrigatório');
+
+  const [t] = await sql<{ id: number; transferencia_par_id: number | null; data: Date }[]>`
+    SELECT id, transferencia_par_id, data FROM transacoes WHERE id = ${transacaoId}`;
+  if (!t) return erro('Transacção não encontrada', 404);
+
+  if (t.transferencia_par_id) {
+    await sql`UPDATE transacoes SET transferencia_par_id = NULL WHERE id = ${t.transferencia_par_id}`;
+  }
+  if (categoriaId) {
+    await sql`UPDATE transacoes SET transferencia_par_id = NULL, estado_transferencia = 'rejeitada', categoria_id = ${categoriaId} WHERE id = ${t.id}`;
+  } else {
+    await sql`UPDATE transacoes SET transferencia_par_id = NULL, estado_transferencia = 'rejeitada' WHERE id = ${t.id}`;
+  }
+
+  const dataIso = new Date(t.data).toISOString().slice(0, 10);
+  await emit('transferencia_rejeitada', { transacao_id: t.id, categoria_id: categoriaId }, 'manual', dataIso);
+
+  const [atualizada] = await sql`SELECT * FROM transacoes WHERE id = ${t.id}`;
+  return json(atualizada);
+}
+
+export async function pendentes(): Promise<Response> {
+  const lista = await sql<
+    { id: number; data: Date; descricao: string; valor: number; conta: string; categoria_id: number | null; cat_nome: string | null; cat_cor: string | null; cat_icone: string | null }[]
+  >`
+    SELECT t.id, t.data, t.descricao, t.valor, t.conta, t.categoria_id,
+           c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
+    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    WHERE t.conta = ANY(${CONTAS_PROPRIAS}) AND t.estado_transferencia = 'pendente'
+    ORDER BY t.data DESC
+  `;
+
+  const resultado = [];
+  for (const t of lista) {
+    const janelaMin = new Date(t.data); janelaMin.setUTCDate(janelaMin.getUTCDate() - TOLERANCIA_DIAS * 3);
+    const janelaMax = new Date(t.data); janelaMax.setUTCDate(janelaMax.getUTCDate() + TOLERANCIA_DIAS * 3);
+    const iniIso = janelaMin.toISOString().slice(0, 10);
+    const fimIso = janelaMax.toISOString().slice(0, 10);
+    const candidatos = t.valor > 0
+      ? await sql<Cand[]>`
+          SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes
+          WHERE conta = ANY(${CONTAS_PROPRIAS}) AND conta != ${t.conta} AND id != ${t.id}
+            AND data >= ${iniIso} AND data <= ${fimIso} AND valor < 0
+        `
+      : await sql<Cand[]>`
+          SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes
+          WHERE conta = ANY(${CONTAS_PROPRIAS}) AND conta != ${t.conta} AND id != ${t.id}
+            AND data >= ${iniIso} AND data <= ${fimIso} AND valor > 0
+        `;
+    candidatos.sort((a, b) => {
+      const sa = score(a, t as unknown as Cand), sb = score(b, t as unknown as Cand);
+      return sa[0] - sb[0] || sa[1] - sb[1];
+    });
+    resultado.push({
+      id: t.id,
+      data: new Date(t.data).toISOString().slice(0, 10),
+      descricao: t.descricao,
+      valor: t.valor,
+      conta: t.conta,
+      categoria_id: t.categoria_id,
+      categoria_nome: t.cat_nome ?? null,
+      categoria_cor: t.cat_cor ?? null,
+      categoria_icone: t.cat_icone ?? null,
+      sugestoes: candidatos.slice(0, 3).map((c) => ({
+        id: c.id, data: new Date(c.data).toISOString().slice(0, 10), valor: c.valor, conta: c.conta,
+      })),
+    });
+  }
+  return json(resultado);
+}

@@ -150,6 +150,23 @@
   </div>
 </details>
 
+<!-- Transferências entre contas próprias por confirmar -->
+<details class="imp-details" id="transferenciasDetails" ontoggle="if(this.open && !transferenciasCarregadas) loadTransferenciasPendentes();">
+  <summary>
+    <i data-lucide="arrow-left-right" style="width:16px;height:16px;"></i>
+    <span>Transferências pendentes de revisão</span>
+    <span style="font-size:11px;color:var(--text-4);font-weight:400;margin-left:auto;" id="transferenciasCount"></span>
+  </summary>
+  <div class="imp-details-body">
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:14px;line-height:1.5;">
+      Transferências entre as tuas contas (Santander/Bankinter/Trade Republic) categorizadas como
+      "Transferências Internas" mas cujo par ainda não foi confirmado — ficam fora dos totais de
+      despesas/receitas até confirmares o par ou marcares que não é uma transferência.
+    </div>
+    <div id="transferenciasList"></div>
+  </div>
+</details>
+
 <!-- Histórico de importações -->
 <details class="imp-details">
   <summary>
@@ -900,6 +917,66 @@ function loadChecklist() {
   const banco = new URLSearchParams(window.location.search).get('banco');
   if (banco) bancoHintPendente = banco;
 })();
+
+// ── Transferências entre contas próprias por confirmar ──
+let transferenciasCarregadas = false;
+
+function loadTransferenciasPendentes() {
+  transferenciasCarregadas = true;
+  fetch('/api/transferencias/pendentes').then(r=>r.json()).then(lista => {
+    document.getElementById('transferenciasCount').textContent = lista.length ? lista.length : '';
+    const container = document.getElementById('transferenciasList');
+    if (!lista.length) {
+      container.innerHTML = '<div class="empty-state" style="padding:18px;"><div class="empty-title">Sem transferências pendentes</div></div>';
+      return;
+    }
+    container.innerHTML = lista.map(t => {
+      const sugestoesHtml = t.sugestoes.map(s =>
+        '<button class="btn btn-ghost btn-sm" style="margin:2px 6px 2px 0;" onclick="confirmarParTransferencia(' + t.id + ',' + s.id + ')">' +
+        'Confirmar par: ' + s.data + ' ' + esc(s.conta) + ' ' + fmtEur(s.valor) + '</button>'
+      ).join('');
+      const catOptions = categorias.map(c => '<option value="'+c.id+'">'+esc(c.nome)+'</option>').join('');
+      return '<div style="padding:12px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<div style="font-size:12.5px;color:var(--text-1);font-weight:600;">' + esc(t.descricao) + '</div>' +
+            '<div style="font-size:11px;color:var(--text-4);margin-top:2px;">' + t.data + ' · ' + esc(t.conta) + '</div>' +
+          '</div>' +
+          '<div style="font-family:var(--font-display);font-weight:700;font-size:15px;color:' + (t.valor < 0 ? 'var(--danger)' : 'var(--success)') + ';">' + fmtEur(t.valor) + '</div>' +
+        '</div>' +
+        (sugestoesHtml ? '<div style="margin-top:10px;">' + sugestoesHtml + '</div>' : '<div style="font-size:11px;color:var(--text-4);margin-top:8px;">Sem sugestões de par próximo.</div>') +
+        '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;">' +
+          '<select id="rejCat'+t.id+'" style="font-size:12px;padding:4px 6px;"><option value="">Categoria real...</option>' + catOptions + '</select>' +
+          '<button class="btn btn-ghost btn-sm" onclick="rejeitarTransferencia('+t.id+')">Não é transferência interna</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }).catch(()=>{});
+}
+
+function confirmarParTransferencia(transacaoId, parId) {
+  fetch('/api/transferencias/pairing', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({transacao_id: transacaoId, par_id: parId}),
+  }).then(r=>r.json()).then(() => loadTransferenciasPendentes());
+}
+
+function rejeitarTransferencia(transacaoId) {
+  const sel = document.getElementById('rejCat'+transacaoId);
+  const categoriaId = sel && sel.value ? parseInt(sel.value) : null;
+  fetch('/api/transferencias/rejeitar', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({transacao_id: transacaoId, categoria_id: categoriaId}),
+  }).then(r=>r.json()).then(() => loadTransferenciasPendentes());
+}
+
+// Abrir a secção automaticamente se vier de um link com #transferenciasDetails (ex: badge do dashboard)
+if (window.location.hash === '#transferenciasDetails') {
+  const det = document.getElementById('transferenciasDetails');
+  det.open = true;
+  loadTransferenciasPendentes();
+  det.scrollIntoView({behavior: 'smooth'});
+}
 
 loadExtratosEmFalta();
 loadHistorico();

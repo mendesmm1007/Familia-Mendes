@@ -9,6 +9,7 @@ interface TFull {
   id: number; data: Date; descricao: string; valor: number;
   categoria_id: number | null; conta: string; notas: string | null;
   importada: boolean; tipo: string; factura_cartao_id: number | null;
+  transferencia_par_id: number | null; estado_transferencia: string | null;
   cat_nome: string | null; cat_cor: string | null; cat_icone: string | null;
 }
 
@@ -19,6 +20,8 @@ function toDict(t: TFull) {
     categoria_nome: t.cat_nome ?? null, categoria_cor: t.cat_cor ?? null, categoria_icone: t.cat_icone ?? null,
     conta: t.conta, notas: t.notas, importada: t.importada, tipo: t.tipo,
     factura_cartao_id: t.factura_cartao_id,
+    transferencia_par_id: t.transferencia_par_id,
+    estado_transferencia: t.estado_transferencia,
   };
 }
 

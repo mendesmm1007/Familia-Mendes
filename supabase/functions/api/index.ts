@@ -20,6 +20,7 @@ import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
 import * as pair from './routes/pairing.ts';
+import * as trf from './routes/transferencias.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
@@ -130,6 +131,14 @@ Deno.serve(async (req) => {
       if (seg[1] === 'pendentes' && m === 'GET') return await cc.cartoesEmUso();
       if (seg[1] === 'pairing' && seg[2] === 'automatico' && m === 'POST') return await pair.pairingAutomatico();
       if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await pair.pairingManual(await body(req));
+    }
+
+    // ── Transferências entre contas próprias ──
+    if (seg[0] === 'transferencias') {
+      if (seg[1] === 'pendentes' && m === 'GET') return await trf.pendentes();
+      if (seg[1] === 'pairing' && seg[2] === 'automatico' && m === 'POST') return await trf.pairingAutomatico();
+      if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await trf.pairingManual(await body(req));
+      if (seg[1] === 'rejeitar' && m === 'POST') return await trf.rejeitar(await body(req));
     }
 
     // ── Importação (IA) — inclui aliases dos caminhos antigos do frontend ──

@@ -5,7 +5,7 @@ import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
 
-interface TRow { valor: number; categoria_id: number | null; descricao: string }
+interface TRow { valor: number; categoria_id: number | null; descricao: string; estado_transferencia: string | null }
 interface CatFull {
   id: number; nome: string; cor: string;
   camada_maslow: number; peso_hedonico: number;
@@ -23,11 +23,11 @@ function anoMesParts(anoMes: string): [number, number] {
 
 // ── Savings rate (porto de savings_rate.py) ──
 async function calcularPeriodo(inicio: string, fim: string, catTi: number | null, catCred: number | null) {
-  const trans = await sql<{ valor: number; categoria_id: number | null }[]>`
-    SELECT valor, categoria_id FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+  const trans = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
   `;
-  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi).reduce((s, t) => s + t.valor, 0);
-  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred).reduce((s, t) => s + t.valor, 0);
+  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
   const poupanca = entradas - saidas;
   const taxa = entradas > 0 ? poupanca / entradas * 100 : null;
   return {
@@ -103,9 +103,9 @@ export async function maslow(url: URL): Promise<Response> {
   const catTi = (await catId('Transferências Internas'));
 
   const trans = await sql<TRow[]>`
-    SELECT valor, categoria_id, descricao FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+    SELECT valor, categoria_id, descricao, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
   `;
-  const entradasTotal = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi).reduce((s, t) => s + t.valor, 0);
+  const entradasTotal = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
 
   type Camada = { centimos: number; transacoes: number; categorias: Map<string, number> };
   const porCamada = new Map<number, Camada>();
@@ -117,6 +117,7 @@ export async function maslow(url: URL): Promise<Response> {
   let saidasTotal = 0;
   for (const t of trans) {
     if (t.valor >= 0) continue;
+    if (t.estado_transferencia === 'pendente') continue;
     const cat = catsById.get(t.categoria_id as number);
     if (!cat) continue;
     if (cat.id === catTi) continue;
@@ -212,8 +213,8 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
   }
   const desde = `${a}-${String(m).padStart(2, '0')}-01`;
 
-  const trans = await sql<{ valor: number; categoria_id: number | null; data: Date }[]>`
-    SELECT valor, categoria_id, data FROM transacoes WHERE data >= ${desde} AND valor < 0
+  const trans = await sql<{ valor: number; categoria_id: number | null; data: Date; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, data, estado_transferencia FROM transacoes WHERE data >= ${desde} AND valor < 0
   `;
   const cats = await sql<{ id: number; nome: string; cor: string }[]>`SELECT id, nome, cor FROM categorias`;
   const catsById = new Map(cats.map((c) => [c.id, c]));
@@ -221,6 +222,7 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
   const gastos = new Map<number, Map<string, number>>();
   for (const t of trans) {
     if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred) continue;
+    if (t.estado_transferencia === 'pendente') continue;
     const d = new Date(t.data);
     const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
     let porMes = gastos.get(t.categoria_id);

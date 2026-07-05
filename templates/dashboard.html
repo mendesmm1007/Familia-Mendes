@@ -50,6 +50,17 @@
   <div id="cartoesGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;"></div>
 </div>
 
+<!-- Transferências entre contas próprias por confirmar -->
+<div class="card" style="margin-bottom:18px;padding:12px 18px;cursor:pointer;display:none;border-left:3px solid #f59e0b;" id="transferenciasPendentesCard" onclick="window.location.href='/importar#transferenciasDetails'">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+    <div>
+      <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Transferências por confirmar</div>
+      <div style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);margin-top:2px;" id="transferenciasPendentesTexto">—</div>
+    </div>
+    <i data-lucide="chevron-right" style="width:14px;height:14px;color:var(--text-4);"></i>
+  </div>
+</div>
+
 <!-- ───── Fase 5: Orientação do mês ───── -->
 
 <!-- Mês actual: burn rate + projecção + categorias -->
@@ -369,6 +380,15 @@ fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
   if (totalPend > 0) {
     document.getElementById('cartoesPendentesTotal').textContent = 'Total pendente: ' + fmtEurVal(totalPend);
   }
+}).catch(()=>{});
+
+// ── Transferências entre contas próprias por confirmar ──
+fetch('/api/transferencias/pendentes').then(r=>r.json()).then(d => {
+  if (!d.length) return;
+  document.getElementById('transferenciasPendentesCard').style.display = 'block';
+  document.getElementById('transferenciasPendentesTexto').textContent =
+    d.length + ' transferência' + (d.length > 1 ? 's' : '') + ' entre contas próprias por confirmar';
+  lucide.createIcons();
 }).catch(()=>{});
 
 // Modal reconciliação

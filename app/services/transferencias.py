@@ -76,6 +76,7 @@ def pairing_automatico():
     pendentes = 0
     ambiguos = 0
     detalhe = []
+    eventos_a_emitir = []
 
     for e in sorted(entradas, key=lambda t: t.data):
         janela_min = e.data - timedelta(days=TOLERANCIA_DIAS)
@@ -121,10 +122,10 @@ def pairing_automatico():
             'data': e.data.isoformat(), 'valor': centimos_to_eur(e.valor),
             'conta_entrada': e.conta, 'conta_saida': melhor.conta,
         })
-        emit('transferencia_par_estabelecida', {
+        eventos_a_emitir.append({
             'entrada_id': e.id, 'saida_id': melhor.id,
             'valor_centimos': e.valor, 'data': e.data.isoformat(),
-        }, source='sistema', data_evento=e.data)
+        })
 
     # Saídas nunca escolhidas como par de nenhuma entrada
     for s in saidas_disponiveis.values():
@@ -137,6 +138,14 @@ def pairing_automatico():
             s.estado_transferencia = None  # limpa 'pendente' de uma passagem anterior, se existir
 
     db.session.commit()
+
+    # Eventos só depois do commit final — chamar emit() (que faz o seu próprio
+    # commit) durante o ciclo expira os objectos SQLAlchemy já carregados,
+    # obrigando a um SELECT individual por cada acesso seguinte (N+1 severo
+    # em produção, invisível em SQLite local por não ter latência de rede).
+    for ev in eventos_a_emitir:
+        emit('transferencia_par_estabelecida', ev, source='sistema', data_evento=ev['data'])
+
     return {'pareados': pareados, 'pendentes': pendentes, 'ambiguos': ambiguos, 'detalhe': detalhe}
 
 
