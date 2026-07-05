@@ -21,6 +21,7 @@ transacções que a categorização já classificou como "Transferências
 Internas" mas cujo par ainda não foi confirmado (ex: falta importar o
 extracto da outra conta).
 """
+import unicodedata
 from datetime import timedelta
 from ..models import db, Transacao, Categoria
 from .money import centimos_to_eur
@@ -31,6 +32,24 @@ CONTAS_PROPRIAS = {'santander', 'bankinter', 'trade_republic'}
 TOLERANCIA_CENTIMOS = 5
 TOLERANCIA_DIAS = 5
 CATEGORIAS_EXCLUIR_BUSCA_NOMES = {'Dividendos', 'Reembolsos', 'Créditos'}
+
+# Nomes das contas próprias do utilizador (para além de Santander/Bankinter/
+# Trade Republic em si) — qualquer transferência de/para estes nomes é SEMPRE
+# interna, mesmo sem par confirmado por valor+data (ex: a outra perna não foi
+# ainda importada, ou o valor não bate certo por arredondamento).
+NOMES_PROPRIOS = ('alexandre manuel sao mig', 'refirvo', 'refoco')
+
+
+def _normalizar(s):
+    if not s:
+        return ''
+    nfkd = unicodedata.normalize('NFKD', s)
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
+def _e_nome_proprio(descricao):
+    desc_norm = _normalizar(descricao)
+    return any(nome in desc_norm for nome in NOMES_PROPRIOS)
 
 
 def _id_cat_ti():
@@ -58,19 +77,31 @@ def pairing_automatico():
     """
     cat_ti_id = _id_cat_ti()
     if not cat_ti_id:
-        return {'pareados': 0, 'pendentes': 0, 'ambiguos': 0, 'detalhe': []}
-
-    ids_excluir = _ids_categorias_excluir_busca()
+        return {'pareados': 0, 'pendentes': 0, 'ambiguos': 0, 'confirmados_por_nome': 0, 'detalhe': []}
 
     candidatas = Transacao.query.filter(
         Transacao.conta.in_(CONTAS_PROPRIAS),
         db.or_(Transacao.estado_transferencia.is_(None), Transacao.estado_transferencia == 'pendente'),
     ).all()
-    if ids_excluir:
-        candidatas = [t for t in candidatas if t.categoria_id not in ids_excluir]
 
-    entradas = [t for t in candidatas if t.valor > 0]
-    saidas_disponiveis = {t.id: t for t in candidatas if t.valor < 0}
+    # Nomes próprios (Alexandre/Refirvo/Refoco) são SEMPRE internos — nunca
+    # precisam de par confirmado por valor+data, nem ficam "pendente".
+    confirmados_por_nome = 0
+    outras = []
+    for t in candidatas:
+        if _e_nome_proprio(t.descricao):
+            t.categoria_id = cat_ti_id
+            t.estado_transferencia = 'confirmada'
+            confirmados_por_nome += 1
+        else:
+            outras.append(t)
+
+    ids_excluir = _ids_categorias_excluir_busca()
+    if ids_excluir:
+        outras = [t for t in outras if t.categoria_id not in ids_excluir]
+
+    entradas = [t for t in outras if t.valor > 0]
+    saidas_disponiveis = {t.id: t for t in outras if t.valor < 0}
 
     pareados = 0
     pendentes = 0
@@ -146,7 +177,10 @@ def pairing_automatico():
     for ev in eventos_a_emitir:
         emit('transferencia_par_estabelecida', ev, source='sistema', data_evento=ev['data'])
 
-    return {'pareados': pareados, 'pendentes': pendentes, 'ambiguos': ambiguos, 'detalhe': detalhe}
+    return {
+        'pareados': pareados, 'pendentes': pendentes, 'ambiguos': ambiguos,
+        'confirmados_por_nome': confirmados_por_nome, 'detalhe': detalhe,
+    }
 
 
 def pairing_manual(transacao_id, par_id):

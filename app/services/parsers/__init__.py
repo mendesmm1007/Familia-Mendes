@@ -302,9 +302,13 @@ CATEGORIAS_AUTO = [
       'trf imediata p/ alexandre manuel sao mig',
       'transf imed de alexandre man',
       'transf imed de alexandre manu',
+      'trf cred intrabanc de alexandre manuel sao mig',
+      'trf cred intrabanc p/ alexandre manuel sao mig',
       'transferência enviada (trade republic)',
       'transferência recebida (trade republic)',
-      'trf.imed. p/ refirvo'],
+      'trf.imed. p/ refirvo',
+      'trf cred intrabanc p/ refirvo',
+      'refoco'],
      'Transferências Internas'),
     # Salário (entrada)
     (['ordenado', 'salario', 'vencimento'],
@@ -315,9 +319,11 @@ CATEGORIAS_AUTO = [
     # Dividendos / Juros (entrada)
     (['juros trade republic', 'juros ', 'dividendo', 'dividend'],
      'Dividendos'),
-    # Transferências para terceiros (genérico)
-    (['trf imediata p/', 'trf.imed. p/', 'trf.imed. de ', 'transf imed de'],
-     'Transferências Internas'),
+    # Transferências para terceiros (genérico — nomes próprios já foram apanhados
+    # pela regra específica acima; chegar aqui significa que NÃO é conta própria)
+    (['trf imediata p/', 'trf.imed. p/', 'trf.imed. de ', 'transf imed de',
+      'trf cred intrabanc p/', 'trf cred intrabanc de'],
+     'Transferências para Terceiros'),
 ]
 
 # Descritivos que são match exato (curtos demais para keyword)
@@ -407,7 +413,7 @@ def _auto_categorizar(descricao, categorias_db, valor=None):
             # Entrada (valor > 0) não pode ter cat de saída
             if valor > 0 and tipo == 'saida':
                 # Tentar equivalente de entrada
-                if cat_nome == 'Transferências Internas':
+                if cat_nome in ('Transferências Internas', 'Transferências para Terceiros'):
                     return find_cat_id('Transferências')
                 return find_cat_id('Outros')  # fallback entrada
                 # Se não houver, retorna None

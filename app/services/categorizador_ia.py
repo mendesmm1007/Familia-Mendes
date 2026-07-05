@@ -134,7 +134,7 @@ Categorias disponíveis (id. nome (tipo)):
 
 REGRAS IMPORTANTES:
 - Pagamentos a cartões de crédito do próprio utilizador (Pag.Cta.Cart, deb. mensal, credito pessoal) → usa categoria "Créditos"
-- Transferências entre contas próprias do utilizador → "Transferências Internas"
+- Transferências (TRF, TRF.IMED., TRF CRED, etc.) SÓ são "Transferências Internas" quando o nome do remetente/destinatário é uma das contas próprias do utilizador: "Alexandre Manuel São Miguel Mendes" (ou variações/abreviaturas do mesmo nome), "Refirvo" ou "Refoco". Para QUALQUER outro nome de pessoa ou entidade → usa "Transferências" se for entrada (dinheiro a entrar) ou "Transferências para Terceiros" se for saída (dinheiro a sair) — NUNCA "Transferências Internas", mesmo que pareça uma transferência genérica.
 - Cashback ou devoluções → "Reembolsos"
 - Salário, ordenado, vencimento → "Salário"
 - Quando incerto entre 2 categorias, escolhe a mais específica

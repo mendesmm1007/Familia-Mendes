@@ -18,6 +18,7 @@ CATEGORIAS_SISTEMA = [
     {'nome': 'Comissões Bancárias',     'tipo': 'saida',   'cor': '#334155', 'icone': '🏦'},
     {'nome': 'Imposto Selo Cartão',     'tipo': 'saida',   'cor': '#7f1d1d', 'icone': '🏛️'},
     {'nome': 'Ajuste de Reconciliação', 'tipo': 'saida',   'cor': '#475569', 'icone': '⚖️'},
+    {'nome': 'Transferências para Terceiros', 'tipo': 'saida', 'cor': '#0f172a', 'icone': '↗️'},
 ]
 
 

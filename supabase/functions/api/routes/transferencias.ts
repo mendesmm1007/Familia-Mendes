@@ -17,9 +17,22 @@ const TOLERANCIA_CENTIMOS = 5;
 const TOLERANCIA_DIAS = 5;
 const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
 
+// Nomes das contas próprias do utilizador — qualquer transferência de/para
+// estes nomes é SEMPRE interna, mesmo sem par confirmado por valor+data.
+const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'refirvo', 'refoco'];
+
+function normalizar(s: string): string {
+  return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function eNomeProprio(descricao: string): boolean {
+  const norm = normalizar(descricao);
+  return NOMES_PROPRIOS.some((nome) => norm.includes(nome));
+}
+
 interface Cand {
   id: number; data: Date; valor: number; conta: string; categoria_id: number | null;
-  estado_transferencia: string | null;
+  estado_transferencia: string | null; descricao?: string;
 }
 
 function diffDias(a: Date, b: Date): number {
@@ -41,19 +54,28 @@ async function idCatTi(): Promise<number | null> {
 
 export async function pairingAutomatico(): Promise<Response> {
   const catTiId = await idCatTi();
-  if (!catTiId) return json({ pareados: 0, pendentes: 0, ambiguos: 0, detalhe: [] });
-
-  const idsExcluir = (await sql<{ id: number }[]>`
-    SELECT id FROM categorias WHERE nome = ANY(${CATEGORIAS_EXCLUIR_BUSCA})`).map((c) => c.id);
+  if (!catTiId) return json({ pareados: 0, pendentes: 0, ambiguos: 0, confirmados_por_nome: 0, detalhe: [] });
 
   const candidatasRaw = await sql<Cand[]>`
-    SELECT id, data, valor, conta, categoria_id, estado_transferencia FROM transacoes
+    SELECT id, data, valor, conta, categoria_id, estado_transferencia, descricao FROM transacoes
     WHERE conta = ANY(${CONTAS_PROPRIAS})
       AND (estado_transferencia IS NULL OR estado_transferencia = 'pendente')
   `;
+
+  // Nomes próprios (Alexandre/Refirvo/Refoco) são SEMPRE internos — nunca
+  // precisam de par confirmado por valor+data, nem ficam "pendente".
+  const idsConfirmarPorNome: number[] = [];
+  const outras: Cand[] = [];
+  for (const t of candidatasRaw) {
+    if (eNomeProprio(t.descricao ?? '')) idsConfirmarPorNome.push(t.id);
+    else outras.push(t);
+  }
+
+  const idsExcluir = (await sql<{ id: number }[]>`
+    SELECT id FROM categorias WHERE nome = ANY(${CATEGORIAS_EXCLUIR_BUSCA})`).map((c) => c.id);
   const candidatas: Cand[] = idsExcluir.length
-    ? candidatasRaw.filter((t) => !idsExcluir.includes(t.categoria_id as number))
-    : candidatasRaw;
+    ? outras.filter((t) => !idsExcluir.includes(t.categoria_id as number))
+    : outras;
 
   const entradas = candidatas.filter((t) => t.valor > 0).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
   const saidasDisponiveis = new Map<number, Cand>(candidatas.filter((t) => t.valor < 0).map((t) => [t.id, t]));
@@ -126,13 +148,16 @@ export async function pairingAutomatico(): Promise<Response> {
   for (const id of paraLimpar) {
     await sql`UPDATE transacoes SET estado_transferencia = NULL WHERE id = ${id}`;
   }
+  if (idsConfirmarPorNome.length) {
+    await sql`UPDATE transacoes SET categoria_id = ${catTiId}, estado_transferencia = 'confirmada' WHERE id = ANY(${idsConfirmarPorNome})`;
+  }
   for (const { entradaId, saidaId, dataIso, valorCent } of paraConfirmar) {
     await emit('transferencia_par_estabelecida', {
       entrada_id: entradaId, saida_id: saidaId, valor_centimos: valorCent, data: dataIso,
     }, 'sistema', dataIso);
   }
 
-  return json({ pareados, pendentes, ambiguos, detalhe });
+  return json({ pareados, pendentes, ambiguos, confirmados_por_nome: idsConfirmarPorNome.length, detalhe });
 }
 
 export async function pairingManual(body: Record<string, unknown>): Promise<Response> {

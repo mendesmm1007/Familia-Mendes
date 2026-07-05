@@ -44,7 +44,7 @@ ${linhas}
 
 REGRAS:
 - Pagamentos a cartões de crédito do próprio utilizador (Pag.Cta.Cart, deb. mensal) -> "Créditos"
-- Transferências entre contas próprias -> "Transferências Internas"
+- Transferências (TRF, TRF.IMED., TRF CRED, etc.) SÓ são "Transferências Internas" quando o nome do remetente/destinatário é uma conta própria do utilizador: "Alexandre Manuel São Miguel Mendes" (ou variações/abreviaturas do mesmo nome), "Refirvo" ou "Refoco". Para QUALQUER outro nome de pessoa ou entidade -> "Transferências" se for entrada ou "Transferências para Terceiros" se for saída — NUNCA "Transferências Internas" nesses casos
 - Cashback ou devoluções -> "Reembolsos"
 - Salário, ordenado, vencimento -> "Salário"
 - Se incerto com confiança <40, usa "Outros"
