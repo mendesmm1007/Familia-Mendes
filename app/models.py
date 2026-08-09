@@ -56,6 +56,30 @@ class NarrativaMensal(db.Model):
         }
 
 
+class DocumentoWorkolic(db.Model):
+    """Relatórios PDF do Workolic (Patreon) — resumo Claude, sem extracção estruturada."""
+    __tablename__ = 'documentos_workolic'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome_ficheiro = db.Column(db.String(300), nullable=False)
+    hash_ficheiro = db.Column(db.String(64), nullable=True, unique=True)
+    resumo = db.Column(db.Text, nullable=False)
+    modelo = db.Column(db.String(50), nullable=True)
+    custo_usd = db.Column(db.Float, nullable=True)
+    ficheiro_path = db.Column(db.String(512), nullable=True)  # chave no Supabase Storage (bucket 'extratos', prefixo workolic/); só prod
+    criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'nome_ficheiro': self.nome_ficheiro,
+            'resumo': self.resumo,
+            'modelo': self.modelo,
+            'criado_em': self.criado_em.strftime('%d/%m/%Y %H:%M') if self.criado_em else None,
+            'tem_ficheiro': bool(self.ficheiro_path),
+        }
+
+
 class OrcamentoCategoria(db.Model):
     """Limite mensal de gastos por categoria (em cêntimos)."""
     __tablename__ = 'orcamentos_categoria'

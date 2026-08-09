@@ -40,6 +40,7 @@
         'portfolio' if _p.startswith('/portfolio') else
         'investimentos' if _p.startswith('/investimentos') else
         'noticias' if _p.startswith('/noticias') else
+        'workolic' if _p.startswith('/workolic') else
         'importar' if _p.startswith('/importar') else
         'historico' if _p.startswith('/historico') else
         'categorias' if _p.startswith('/categorias') else
@@ -68,6 +69,9 @@
       </a>
       <a href="/noticias" data-tip="Notícias" class="nav-item {% if active_page == 'noticias' %}active{% endif %}">
         <i data-lucide="newspaper" class="nav-icon"></i> <span class="nav-label">Notícias</span>
+      </a>
+      <a href="/workolic" data-tip="Workolic Recomendações" class="nav-item {% if active_page == 'workolic' %}active{% endif %}">
+        <i data-lucide="lightbulb" class="nav-icon"></i> <span class="nav-label">Workolic Recomendações</span>
       </a>
 
       <span class="nav-section-label">Dados &amp; Config</span>

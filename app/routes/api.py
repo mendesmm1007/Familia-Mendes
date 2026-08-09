@@ -7,7 +7,7 @@ from ..models import (
     SaldoCorretora, SaldoConta, Importacao,
     SnapshotSaldo, FacturaCartao, EventoFinanceiro,
     OrcamentoCategoria, RegraCategoria, NarrativaMensal,
-    NetworthSnapshot, Objetivo, Bem,
+    NetworthSnapshot, Objetivo, Bem, DocumentoWorkolic,
 )
 from ..services.money import eur_to_centimos, centimos_to_eur
 from ..services.event_store import emit
@@ -1307,6 +1307,59 @@ def apagar_importacao(imp_id):
         'transacoes_apagadas': trans_apagadas,
         'investimentos_apagados': invest_apagadas,
     })
+
+
+# ── Workolic Recomendações (resumo IA de PDFs, sem extracção estruturada) ──
+
+@bp.route('/workolic', methods=['GET'])
+def api_workolic_listar():
+    docs = DocumentoWorkolic.query.order_by(DocumentoWorkolic.criado_em.desc()).all()
+    return jsonify([d.to_dict() for d in docs])
+
+
+@bp.route('/workolic/importar', methods=['POST'])
+def api_workolic_importar():
+    from ..services.workolic import resumir_documento_workolic
+
+    if 'ficheiro' not in request.files:
+        return jsonify({'erro': 'Nenhum ficheiro enviado (campo "ficheiro").'}), 400
+
+    ficheiro = request.files['ficheiro']
+    conteudo = ficheiro.read()
+    file_hash = hashlib.sha256(conteudo).hexdigest()
+
+    existente = DocumentoWorkolic.query.filter_by(hash_ficheiro=file_hash).first()
+    if existente:
+        return jsonify({'erro': f'Este ficheiro já foi importado em {existente.criado_em.strftime("%d/%m/%Y %H:%M")}.'}), 400
+
+    resultado = resumir_documento_workolic(conteudo)
+    if 'erro' in resultado:
+        return jsonify(resultado), 400
+
+    doc = DocumentoWorkolic(
+        nome_ficheiro=ficheiro.filename or 'workolic.pdf',
+        hash_ficheiro=file_hash,
+        resumo=resultado['resumo'],
+        modelo=resultado['modelo'],
+        custo_usd=resultado['custo_usd'],
+    )
+    db.session.add(doc)
+    db.session.commit()
+    return jsonify(doc.to_dict())
+
+
+@bp.route('/workolic/<int:doc_id>', methods=['DELETE'])
+def api_workolic_apagar(doc_id):
+    doc = DocumentoWorkolic.query.get_or_404(doc_id)
+    db.session.delete(doc)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+@bp.route('/workolic/<int:doc_id>/ficheiro', methods=['GET'])
+def api_workolic_ficheiro(doc_id):
+    # Em dev o PDF nunca é arquivado (sem Supabase Storage) — só disponível em produção.
+    return jsonify({'erro': 'Ficheiro só disponível em produção (arquivado no Supabase Storage).'}), 404
 
 
 # ── Gestão de Ativos ───────────────────────────────

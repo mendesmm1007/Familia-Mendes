@@ -15,12 +15,12 @@ function contentTypeDe(mt: string): string {
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
-async function sha256(buf: Uint8Array): Promise<string> {
+export async function sha256(buf: Uint8Array): Promise<string> {
   const h = await crypto.subtle.digest('SHA-256', buf as unknown as ArrayBuffer);
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function b64(buf: Uint8Array): string {
+export function b64(buf: Uint8Array): string {
   let s = '';
   for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
   return btoa(s);
@@ -30,7 +30,7 @@ function b64(buf: Uint8Array): string {
 // (magic ac ed 00 05 ... [B ...), pelo que o ficheiro nao comeca em %PDF e a
 // API da Anthropic rejeita-o ("PDF was not valid"). Corta tudo antes do %PDF
 // e apara o que vier depois do ultimo %%EOF. No-op se ja for um PDF limpo.
-function sanitizarPdf(buf: Uint8Array): Uint8Array {
+export function sanitizarPdf(buf: Uint8Array): Uint8Array {
   if (buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return buf;
   const limite = Math.min(buf.length - 4, 4096);
   let i = -1;
@@ -80,7 +80,7 @@ function extrairLinhas(doc: any): string | null {
 // Cetelem — a API da Anthropic rejeita PDFs encriptados) e extrai o texto
 // linearizado. Devolve o buffer (desencriptado) para fallback OCR e o texto.
 // mupdf so e carregado para PDFs (custo de cold start fica no import de PDF).
-async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; texto: string | null }> {
+export async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; texto: string | null }> {
   if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return { buf, texto: null };
   try {
     const mupdf = await import('npm:mupdf@1.26.4');
@@ -100,7 +100,7 @@ async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; texto: s
   }
 }
 
-function mediaType(buf: Uint8Array): string {
+export function mediaType(buf: Uint8Array): string {
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
   if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) return 'application/pdf';

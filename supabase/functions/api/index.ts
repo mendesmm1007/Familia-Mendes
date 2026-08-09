@@ -21,6 +21,7 @@ import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
 import * as pair from './routes/pairing.ts';
 import * as trf from './routes/transferencias.ts';
+import * as wk from './routes/workolic.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
@@ -184,6 +185,14 @@ Deno.serve(async (req) => {
     if (seg[0] === 'importacoes' && seg.length === 1 && m === 'GET') return await ext.importacoesList();
     if (seg[0] === 'importacoes' && seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await ext.ficheiroImportacao(Number(seg[1]));
     if (seg[0] === 'importacoes' && seg.length === 2 && m === 'DELETE') return await ext.apagarImportacao(Number(seg[1]));
+
+    // ── Workolic Recomendações ──
+    if (seg[0] === 'workolic') {
+      if (seg.length === 1 && m === 'GET') return await wk.listarWorkolic();
+      if (seg.length === 2 && seg[1] === 'importar' && m === 'POST') return await wk.importarWorkolic(req);
+      if (seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await wk.ficheiroWorkolic(Number(seg[1]));
+      if (seg.length === 2 && /^\d+$/.test(seg[1]) && m === 'DELETE') return await wk.apagarWorkolic(Number(seg[1]));
+    }
 
     // ── Coach IA ──
     if (seg[0] === 'coach' && m === 'GET') {
