@@ -82,7 +82,10 @@ function escapeHtml(s) {
 }
 
 function loadWorkolic() {
-  fetch('/api/workolic').then(r=>r.json()).then(data => {
+  fetch('/api/workolic').then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(data => {
     const el = document.getElementById('workolicList');
     document.getElementById('workolicTitle').textContent = 'Documentos (' + data.length + ')';
 
@@ -110,6 +113,10 @@ function loadWorkolic() {
     }).join('');
 
     lucide.createIcons();
+  }).catch(() => {
+    document.getElementById('workolicList').innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:40px;height:40px;"></i></div><div class="empty-title">Não foi possível carregar os documentos</div><div class="empty-sub">Verifica a ligação e tenta recarregar a página.</div></div>';
+    lucide.createIcons();
+    showToast('Erro ao carregar a lista de documentos.', 'error');
   });
 }
 
