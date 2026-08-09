@@ -1338,6 +1338,17 @@ def api_workolic_importar():
     return jsonify(doc.to_dict())
 
 
+@bp.route('/workolic/<int:doc_id>', methods=['PUT'])
+def api_workolic_renomear(doc_id):
+    doc = DocumentoWorkolic.query.get_or_404(doc_id)
+    nome = (request.get_json() or {}).get('nome_ficheiro', '').strip()
+    if not nome:
+        return jsonify({'erro': 'Nome não pode ficar vazio.'}), 400
+    doc.nome_ficheiro = nome
+    db.session.commit()
+    return jsonify(doc.to_dict())
+
+
 @bp.route('/workolic/<int:doc_id>', methods=['DELETE'])
 def api_workolic_apagar(doc_id):
     doc = DocumentoWorkolic.query.get_or_404(doc_id)

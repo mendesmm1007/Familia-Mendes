@@ -48,6 +48,16 @@ export async function importarWorkolic(req: Request): Promise<Response> {
   return json({ id: doc.id, nome_ficheiro: doc.nome_ficheiro, criado_em: fmtData(doc.criado_em), tem_ficheiro: arquivado });
 }
 
+export async function renomearWorkolic(id: number, body: Record<string, unknown>): Promise<Response> {
+  const nome = String(body.nome_ficheiro ?? '').trim();
+  if (!nome) return erro('Nome não pode ficar vazio.');
+  const [doc] = await sql<{ id: number; nome_ficheiro: string; criado_em: Date; ficheiro_path: string | null }[]>`
+    UPDATE documentos_workolic SET nome_ficheiro = ${nome} WHERE id = ${id}
+    RETURNING id, nome_ficheiro, criado_em, ficheiro_path`;
+  if (!doc) return json({ erro: 'Documento não encontrado' }, 404);
+  return json({ id: doc.id, nome_ficheiro: doc.nome_ficheiro, criado_em: fmtData(doc.criado_em), tem_ficheiro: Boolean(doc.ficheiro_path) });
+}
+
 export async function apagarWorkolic(id: number): Promise<Response> {
   const [doc] = await sql<{ id: number }[]>`SELECT id FROM documentos_workolic WHERE id = ${id}`;
   if (!doc) return json({ erro: 'Documento não encontrado' }, 404);

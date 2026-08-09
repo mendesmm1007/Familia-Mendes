@@ -191,6 +191,7 @@ Deno.serve(async (req) => {
       if (seg.length === 1 && m === 'GET') return await wk.listarWorkolic();
       if (seg.length === 2 && seg[1] === 'importar' && m === 'POST') return await wk.importarWorkolic(req);
       if (seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await wk.ficheiroWorkolic(Number(seg[1]));
+      if (seg.length === 2 && /^\d+$/.test(seg[1]) && m === 'PUT') return await wk.renomearWorkolic(Number(seg[1]), await body(req));
       if (seg.length === 2 && /^\d+$/.test(seg[1]) && m === 'DELETE') return await wk.apagarWorkolic(Number(seg[1]));
     }
 
