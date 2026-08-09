@@ -34,9 +34,6 @@ def run():
                             id SERIAL PRIMARY KEY,
                             nome_ficheiro VARCHAR(300) NOT NULL,
                             hash_ficheiro VARCHAR(64) UNIQUE,
-                            resumo TEXT NOT NULL,
-                            modelo VARCHAR(50),
-                            custo_usd DOUBLE PRECISION,
                             ficheiro_path VARCHAR(512),
                             criado_em TIMESTAMP DEFAULT NOW()
                         )
@@ -47,9 +44,6 @@ def run():
                             id INTEGER PRIMARY KEY AUTOINCREMENT,
                             nome_ficheiro VARCHAR(300) NOT NULL,
                             hash_ficheiro VARCHAR(64) UNIQUE,
-                            resumo TEXT NOT NULL,
-                            modelo VARCHAR(50),
-                            custo_usd FLOAT,
                             ficheiro_path VARCHAR(512),
                             criado_em DATETIME
                         )

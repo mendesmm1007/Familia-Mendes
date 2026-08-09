@@ -120,14 +120,14 @@
   <div class="drop-zone" id="dropZoneWorkolic" onclick="document.getElementById('fileWorkolic').click()" style="padding:40px 24px;">
     <div class="drop-zone-icon"><i data-lucide="upload-cloud" style="width:48px;height:48px;"></i></div>
     <div class="drop-zone-title">Arrasta o PDF do Workolic aqui ou clica para escolher</div>
-    <div class="drop-zone-sub">PDF do relatório Patreon · resumo gerado por IA</div>
+    <div class="drop-zone-sub">PDF descarregado do Patreon</div>
   </div>
   <input type="file" id="fileWorkolic" accept="application/pdf" style="display:none;" onchange="handleFileWorkolic(this)">
 </div>
 
 <div class="card">
   <div class="card-header">
-    <span class="card-title" id="workolicTitle">Resumos</span>
+    <span class="card-title" id="workolicTitle">Documentos</span>
   </div>
   <div id="workolicList"></div>
 </div>
@@ -267,13 +267,13 @@ document.addEventListener('keydown', function(e) {
 
 
 <style>
-.imp-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .imp-row:last-child { border-bottom: none; }
+.imp-row:hover { background: var(--bg-glass); }
 .imp-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .imp-main { flex: 1; min-width: 0; }
-.imp-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); }
-.imp-meta { font-size: 11.5px; color: var(--text-4); margin-top: 2px; margin-bottom: 8px; }
-.imp-resumo { font-size: 12.5px; color: var(--text-2); line-height: 1.6; white-space: pre-line; }
+.imp-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.imp-meta { font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
 </style>
 
 <script>
@@ -293,7 +293,7 @@ function handleFileWorkolic(input) {
 
 function processFileWorkolic(file) {
   zoneWorkolic.querySelector('.drop-zone-title').textContent = file.name;
-  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'A analisar com IA...';
+  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'A importar...';
   zoneWorkolic.style.borderColor = 'var(--accent)';
   zoneWorkolic.style.background = 'var(--accent-dim)';
 
@@ -305,7 +305,7 @@ function processFileWorkolic(file) {
     .then(data => {
       resetDropZoneWorkolic();
       if (data.erro) { showToast(data.erro, 'error'); return; }
-      showToast('Resumo gerado.');
+      showToast('Documento importado.');
       loadWorkolic();
     })
     .catch(() => {
@@ -316,7 +316,7 @@ function processFileWorkolic(file) {
 
 function resetDropZoneWorkolic() {
   zoneWorkolic.querySelector('.drop-zone-title').textContent = 'Arrasta o PDF do Workolic aqui ou clica para escolher';
-  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'PDF do relatório Patreon · resumo gerado por IA';
+  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'PDF descarregado do Patreon';
   zoneWorkolic.style.borderColor = '';
   zoneWorkolic.style.background = '';
 }
@@ -328,10 +328,10 @@ function escapeHtml(s) {
 function loadWorkolic() {
   fetch('/api/workolic').then(r=>r.json()).then(data => {
     const el = document.getElementById('workolicList');
-    document.getElementById('workolicTitle').textContent = 'Resumos (' + data.length + ')';
+    document.getElementById('workolicTitle').textContent = 'Documentos (' + data.length + ')';
 
     if (!data.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="file-text" style="width:40px;height:40px;"></i></div><div class="empty-title">Nenhum relatório importado</div><div class="empty-sub">Arrasta um PDF do Workolic para gerar o primeiro resumo.</div></div>';
+      el.innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="file-text" style="width:40px;height:40px;"></i></div><div class="empty-title">Nenhum documento importado</div><div class="empty-sub">Arrasta um PDF do Workolic para o arquivar aqui.</div></div>';
       lucide.createIcons();
       return;
     }
@@ -344,9 +344,8 @@ function loadWorkolic() {
         '<div class="imp-main">' +
           '<div class="imp-name">' + escapeHtml(doc.nome_ficheiro) + '</div>' +
           '<div class="imp-meta">' + doc.criado_em + '</div>' +
-          '<div class="imp-resumo">' + escapeHtml(doc.resumo) + '</div>' +
         '</div>' +
-        '<div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0;">' +
+        '<div style="display:flex;gap:6px;flex-shrink:0;">' +
           (doc.tem_ficheiro ? '<button class="btn btn-ghost btn-sm" onclick="verFicheiroWorkolic(' + doc.id + ')" style="padding:4px 8px;font-size:11px;"><i data-lucide="file-text" style="width:12px;height:12px;"></i> Ver PDF</button>' : '') +
           '<button class="btn btn-danger btn-sm" onclick="eliminarWorkolic(' + doc.id + ',\'' + doc.nome_ficheiro.replace(/'/g,"\\'") + '\')" style="padding:4px 8px;font-size:11px;"><i data-lucide="trash-2" style="width:12px;height:12px;"></i> Eliminar</button>' +
         '</div>' +
@@ -365,11 +364,11 @@ function verFicheiroWorkolic(id) {
 }
 
 function eliminarWorkolic(id, nome) {
-  if (!confirm('Eliminar o resumo de "' + nome + '"?')) return;
+  if (!confirm('Eliminar o documento "' + nome + '"?')) return;
   fetch('/api/workolic/' + id, {method:'DELETE'})
     .then(r => r.json())
     .then(data => {
-      if (data.ok) { showToast('Resumo eliminado.'); loadWorkolic(); }
+      if (data.ok) { showToast('Documento eliminado.'); loadWorkolic(); }
     })
     .catch(() => showToast('Erro ao eliminar.', 'error'));
 }

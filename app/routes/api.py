@@ -1309,7 +1309,7 @@ def apagar_importacao(imp_id):
     })
 
 
-# ── Workolic Recomendações (resumo IA de PDFs, sem extracção estruturada) ──
+# ── Workolic Recomendações (arquivo de PDFs, sem resumo nem extracção) ──
 
 @bp.route('/workolic', methods=['GET'])
 def api_workolic_listar():
@@ -1319,30 +1319,20 @@ def api_workolic_listar():
 
 @bp.route('/workolic/importar', methods=['POST'])
 def api_workolic_importar():
-    from ..services.workolic import resumir_documento_workolic
-
     if 'ficheiro' not in request.files:
         return jsonify({'erro': 'Nenhum ficheiro enviado (campo "ficheiro").'}), 400
 
     ficheiro = request.files['ficheiro']
     conteudo = ficheiro.read()
+    if not conteudo:
+        return jsonify({'erro': 'Ficheiro vazio.'}), 400
     file_hash = hashlib.sha256(conteudo).hexdigest()
 
     existente = DocumentoWorkolic.query.filter_by(hash_ficheiro=file_hash).first()
     if existente:
         return jsonify({'erro': f'Este ficheiro já foi importado em {existente.criado_em.strftime("%d/%m/%Y %H:%M")}.'}), 400
 
-    resultado = resumir_documento_workolic(conteudo)
-    if 'erro' in resultado:
-        return jsonify(resultado), 400
-
-    doc = DocumentoWorkolic(
-        nome_ficheiro=ficheiro.filename or 'workolic.pdf',
-        hash_ficheiro=file_hash,
-        resumo=resultado['resumo'],
-        modelo=resultado['modelo'],
-        custo_usd=resultado['custo_usd'],
-    )
+    doc = DocumentoWorkolic(nome_ficheiro=ficheiro.filename or 'workolic.pdf', hash_ficheiro=file_hash)
     db.session.add(doc)
     db.session.commit()
     return jsonify(doc.to_dict())
