@@ -44,7 +44,8 @@
         'importar' if _p.startswith('/importar') else
         'historico' if _p.startswith('/historico') else
         'categorias' if _p.startswith('/categorias') else
-        'auditoria' if _p.startswith('/auditoria') else '' %}
+        'auditoria' if _p.startswith('/auditoria') else
+        'casa' if _p.startswith('/casa') else '' %}
     <nav class="sidebar-nav" aria-label="Navegação principal">
       <span class="nav-section-label">Geral</span>
       <a href="/" data-tip="Dashboard" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
@@ -55,6 +56,9 @@
       </a>
       <a href="/orcamentos" data-tip="Orçamentos" class="nav-item {% if active_page == 'orcamentos' %}active{% endif %}">
         <i data-lucide="target" class="nav-icon"></i> <span class="nav-label">Orçamentos</span>
+      </a>
+      <a href="/casa" data-tip="Casa" class="nav-item {% if active_page == 'casa' %}active{% endif %}">
+        <i data-lucide="home" class="nav-icon"></i> <span class="nav-label">Casa</span>
       </a>
 
       <span class="nav-section-label">Património</span>

@@ -8,7 +8,9 @@ from ..models import (
     SnapshotSaldo, FacturaCartao, EventoFinanceiro,
     OrcamentoCategoria, RegraCategoria, NarrativaMensal,
     NetworthSnapshot, Objetivo, Bem, DocumentoWorkolic,
+    ItemInventario, Receita, ReceitaIngrediente, RefeicaoPlaneada, ItemListaCompras,
 )
+from ..services.casa import recalcular_lista_compras, marcar_comprado
 from ..services.money import eur_to_centimos, centimos_to_eur
 from ..services.event_store import emit
 from ..services.categorizador_ia import (
@@ -1361,6 +1363,221 @@ def api_workolic_apagar(doc_id):
 def api_workolic_ficheiro(doc_id):
     # Em dev o PDF nunca é arquivado (sem Supabase Storage) — só disponível em produção.
     return jsonify({'erro': 'Ficheiro só disponível em produção (arquivado no Supabase Storage).'}), 404
+
+
+# ── Casa: Inventário ─────────────────────────────────
+
+@bp.route('/casa/inventario', methods=['GET'])
+def api_casa_inventario_listar():
+    itens = ItemInventario.query.order_by(ItemInventario.local, ItemInventario.categoria, ItemInventario.artigo).all()
+    return jsonify([i.to_dict() for i in itens])
+
+
+@bp.route('/casa/inventario', methods=['POST'])
+def api_casa_inventario_criar():
+    dados = request.get_json() or {}
+    if not dados.get('artigo') or not dados.get('local'):
+        return jsonify({'erro': 'Artigo e local são obrigatórios.'}), 400
+    item = ItemInventario(
+        local=dados['local'], categoria=dados.get('categoria', 'Outros'), artigo=dados['artigo'],
+        quantidade=float(dados.get('quantidade', 0)), unidade=dados.get('unidade', 'un.'),
+        estado=dados.get('estado', 'OK'), notas=dados.get('notas'),
+    )
+    db.session.add(item)
+    db.session.commit()
+    return jsonify(item.to_dict())
+
+
+@bp.route('/casa/inventario/<int:item_id>', methods=['PUT'])
+def api_casa_inventario_editar(item_id):
+    item = ItemInventario.query.get_or_404(item_id)
+    dados = request.get_json() or {}
+    for campo in ('local', 'categoria', 'artigo', 'unidade', 'estado', 'notas'):
+        if campo in dados:
+            setattr(item, campo, dados[campo])
+    if 'quantidade' in dados:
+        item.quantidade = float(dados['quantidade'])
+    db.session.commit()
+    return jsonify(item.to_dict())
+
+
+@bp.route('/casa/inventario/<int:item_id>', methods=['DELETE'])
+def api_casa_inventario_apagar(item_id):
+    item = ItemInventario.query.get_or_404(item_id)
+    db.session.delete(item)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+# ── Casa: Receitas ───────────────────────────────────
+
+@bp.route('/casa/receitas', methods=['GET'])
+def api_casa_receitas_listar():
+    receitas = Receita.query.order_by(Receita.nome).all()
+    return jsonify([r.to_dict() for r in receitas])
+
+
+@bp.route('/casa/receitas', methods=['POST'])
+def api_casa_receitas_criar():
+    dados = request.get_json() or {}
+    if not dados.get('nome'):
+        return jsonify({'erro': 'Nome da receita é obrigatório.'}), 400
+    receita = Receita(nome=dados['nome'], porcoes_base=int(dados.get('porcoes_base', 2)), notas=dados.get('notas'))
+    for ing in dados.get('ingredientes', []):
+        if not ing.get('nome'):
+            continue
+        receita.ingredientes.append(ReceitaIngrediente(
+            nome=ing['nome'], quantidade=float(ing.get('quantidade', 0)), unidade=ing.get('unidade', 'un.'),
+        ))
+    db.session.add(receita)
+    db.session.commit()
+    return jsonify(receita.to_dict())
+
+
+@bp.route('/casa/receitas/<int:receita_id>', methods=['PUT'])
+def api_casa_receitas_editar(receita_id):
+    receita = Receita.query.get_or_404(receita_id)
+    dados = request.get_json() or {}
+    if 'nome' in dados:
+        receita.nome = dados['nome']
+    if 'porcoes_base' in dados:
+        receita.porcoes_base = int(dados['porcoes_base'])
+    if 'notas' in dados:
+        receita.notas = dados['notas']
+    if 'ingredientes' in dados:
+        receita.ingredientes.clear()
+        for ing in dados['ingredientes']:
+            if not ing.get('nome'):
+                continue
+            receita.ingredientes.append(ReceitaIngrediente(
+                nome=ing['nome'], quantidade=float(ing.get('quantidade', 0)), unidade=ing.get('unidade', 'un.'),
+            ))
+    db.session.commit()
+    return jsonify(receita.to_dict())
+
+
+@bp.route('/casa/receitas/<int:receita_id>', methods=['DELETE'])
+def api_casa_receitas_apagar(receita_id):
+    receita = Receita.query.get_or_404(receita_id)
+    db.session.delete(receita)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+# ── Casa: Plano de refeições ─────────────────────────
+
+@bp.route('/casa/refeicoes', methods=['GET'])
+def api_casa_refeicoes_listar():
+    mes = request.args.get('mes')  # YYYY-MM
+    query = RefeicaoPlaneada.query
+    if mes:
+        ano, mm = (int(x) for x in mes.split('-'))
+        import calendar as _cal
+        primeiro = date(ano, mm, 1)
+        ultimo = date(ano, mm, _cal.monthrange(ano, mm)[1])
+        query = query.filter(RefeicaoPlaneada.data >= primeiro, RefeicaoPlaneada.data <= ultimo)
+    refeicoes = query.order_by(RefeicaoPlaneada.data, RefeicaoPlaneada.tipo).all()
+    return jsonify([r.to_dict() for r in refeicoes])
+
+
+@bp.route('/casa/refeicoes', methods=['POST'])
+def api_casa_refeicoes_criar():
+    dados = request.get_json() or {}
+    if not dados.get('data') or not dados.get('tipo'):
+        return jsonify({'erro': 'Data e tipo são obrigatórios.'}), 400
+    refeicao = RefeicaoPlaneada(
+        data=datetime.strptime(dados['data'], '%Y-%m-%d').date(), tipo=dados['tipo'],
+        receita_id=dados.get('receita_id'), nome_livre=dados.get('nome_livre'),
+        porcoes=int(dados.get('porcoes', 2)),
+    )
+    db.session.add(refeicao)
+    db.session.commit()
+    return jsonify(refeicao.to_dict())
+
+
+@bp.route('/casa/refeicoes/<int:refeicao_id>', methods=['PUT'])
+def api_casa_refeicoes_editar(refeicao_id):
+    refeicao = RefeicaoPlaneada.query.get_or_404(refeicao_id)
+    dados = request.get_json() or {}
+    if 'data' in dados:
+        refeicao.data = datetime.strptime(dados['data'], '%Y-%m-%d').date()
+    if 'tipo' in dados:
+        refeicao.tipo = dados['tipo']
+    if 'receita_id' in dados:
+        refeicao.receita_id = dados['receita_id']
+    if 'nome_livre' in dados:
+        refeicao.nome_livre = dados['nome_livre']
+    if 'porcoes' in dados:
+        refeicao.porcoes = int(dados['porcoes'])
+    db.session.commit()
+    return jsonify(refeicao.to_dict())
+
+
+@bp.route('/casa/refeicoes/<int:refeicao_id>', methods=['DELETE'])
+def api_casa_refeicoes_apagar(refeicao_id):
+    refeicao = RefeicaoPlaneada.query.get_or_404(refeicao_id)
+    db.session.delete(refeicao)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+# ── Casa: Lista de compras ───────────────────────────
+
+@bp.route('/casa/compras', methods=['GET'])
+def api_casa_compras_listar():
+    itens = ItemListaCompras.query.order_by(ItemListaCompras.comprado.asc(), ItemListaCompras.categoria.asc(), ItemListaCompras.nome.asc()).all()
+    return jsonify([i.to_dict() for i in itens])
+
+
+@bp.route('/casa/compras', methods=['POST'])
+def api_casa_compras_criar():
+    dados = request.get_json() or {}
+    if not dados.get('nome'):
+        return jsonify({'erro': 'Nome é obrigatório.'}), 400
+    item = ItemListaCompras(
+        nome=dados['nome'], categoria=dados.get('categoria'), quantidade=float(dados.get('quantidade', 1)),
+        unidade=dados.get('unidade'), origem='manual',
+    )
+    db.session.add(item)
+    db.session.commit()
+    return jsonify(item.to_dict())
+
+
+@bp.route('/casa/compras/<int:item_id>', methods=['PUT'])
+def api_casa_compras_editar(item_id):
+    item = ItemListaCompras.query.get_or_404(item_id)
+    dados = request.get_json() or {}
+    if 'comprado' in dados:
+        item = marcar_comprado(item, bool(dados['comprado']))
+    for campo in ('nome', 'categoria', 'unidade'):
+        if campo in dados:
+            setattr(item, campo, dados[campo])
+    if 'quantidade' in dados:
+        item.quantidade = float(dados['quantidade'])
+    db.session.commit()
+    return jsonify(item.to_dict())
+
+
+@bp.route('/casa/compras/<int:item_id>', methods=['DELETE'])
+def api_casa_compras_apagar(item_id):
+    item = ItemListaCompras.query.get_or_404(item_id)
+    db.session.delete(item)
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+@bp.route('/casa/compras/recalcular', methods=['POST'])
+def api_casa_compras_recalcular():
+    mes = request.args.get('mes')
+    itens = recalcular_lista_compras(mes)
+    return jsonify([i.to_dict() for i in itens])
+
+
+@bp.route('/casa/compras/limpar-comprados', methods=['POST'])
+def api_casa_compras_limpar_comprados():
+    apagados = ItemListaCompras.query.filter_by(comprado=True).delete()
+    db.session.commit()
+    return jsonify({'ok': True, 'apagados': apagados})
 
 
 # ── Gestão de Ativos ───────────────────────────────

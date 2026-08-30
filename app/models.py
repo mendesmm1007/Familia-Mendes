@@ -506,3 +506,128 @@ class Bem(db.Model):
             'valor': centimos_to_eur(self.valor_centimos),
             'valor_centimos': self.valor_centimos,
         }
+
+
+class ItemInventario(db.Model):
+    """Artigo em stock em casa (despensa, frigorífico, congelador, arrumos)."""
+    __tablename__ = 'itens_inventario'
+
+    id = db.Column(db.Integer, primary_key=True)
+    local = db.Column(db.String(60), nullable=False)
+    categoria = db.Column(db.String(60), nullable=False)
+    artigo = db.Column(db.String(150), nullable=False)
+    quantidade = db.Column(db.Float, nullable=False, default=0)
+    unidade = db.Column(db.String(40), nullable=False)
+    estado = db.Column(db.String(10), nullable=False, default='OK')  # OK | Repor | Em falta
+    notas = db.Column(db.Text, nullable=True)
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'local': self.local,
+            'categoria': self.categoria,
+            'artigo': self.artigo,
+            'quantidade': self.quantidade,
+            'unidade': self.unidade,
+            'estado': self.estado,
+            'notas': self.notas,
+            'atualizado_em': self.atualizado_em.strftime('%d/%m/%Y %H:%M') if self.atualizado_em else None,
+        }
+
+
+class Receita(db.Model):
+    """Receita usada no planeamento de refeições, com ingredientes associados."""
+    __tablename__ = 'receitas'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(150), nullable=False)
+    porcoes_base = db.Column(db.Integer, nullable=False, default=2)
+    notas = db.Column(db.Text, nullable=True)
+    criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+    ingredientes = db.relationship(
+        'ReceitaIngrediente', backref='receita', cascade='all, delete-orphan',
+        order_by='ReceitaIngrediente.id',
+    )
+
+    def to_dict(self, incluir_ingredientes=True):
+        d = {
+            'id': self.id,
+            'nome': self.nome,
+            'porcoes_base': self.porcoes_base,
+            'notas': self.notas,
+        }
+        if incluir_ingredientes:
+            d['ingredientes'] = [i.to_dict() for i in self.ingredientes]
+        return d
+
+
+class ReceitaIngrediente(db.Model):
+    __tablename__ = 'receita_ingredientes'
+
+    id = db.Column(db.Integer, primary_key=True)
+    receita_id = db.Column(db.Integer, db.ForeignKey('receitas.id'), nullable=False)
+    nome = db.Column(db.String(150), nullable=False)
+    quantidade = db.Column(db.Float, nullable=False, default=0)
+    unidade = db.Column(db.String(40), nullable=False)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'nome': self.nome,
+            'quantidade': self.quantidade,
+            'unidade': self.unidade,
+        }
+
+
+class RefeicaoPlaneada(db.Model):
+    """Refeição atribuída a um dia do plano mensal. Pode ter receita ou ser texto livre."""
+    __tablename__ = 'refeicoes_planeadas'
+
+    id = db.Column(db.Integer, primary_key=True)
+    data = db.Column(db.Date, nullable=False, index=True)
+    tipo = db.Column(db.String(20), nullable=False)  # Almoço | Jantar
+    receita_id = db.Column(db.Integer, db.ForeignKey('receitas.id'), nullable=True)
+    nome_livre = db.Column(db.String(150), nullable=True)
+    porcoes = db.Column(db.Integer, nullable=False, default=2)
+
+    receita = db.relationship('Receita')
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'data': self.data.isoformat() if self.data else None,
+            'tipo': self.tipo,
+            'receita_id': self.receita_id,
+            'receita_nome': self.receita.nome if self.receita else None,
+            'nome_livre': self.nome_livre,
+            'porcoes': self.porcoes,
+        }
+
+
+class ItemListaCompras(db.Model):
+    """Lista de compras corrente — gerada do plano de refeições ou adicionada à mão."""
+    __tablename__ = 'itens_lista_compras'
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(60), nullable=True)
+    quantidade = db.Column(db.Float, nullable=False, default=0)
+    unidade = db.Column(db.String(40), nullable=True)
+    origem = db.Column(db.String(10), nullable=False, default='manual')  # auto | manual
+    comprado = db.Column(db.Boolean, nullable=False, default=False)
+    criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+    comprado_em = db.Column(db.DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'nome': self.nome,
+            'categoria': self.categoria,
+            'quantidade': self.quantidade,
+            'unidade': self.unidade,
+            'origem': self.origem,
+            'comprado': bool(self.comprado),
+            'comprado_em': self.comprado_em.strftime('%d/%m/%Y %H:%M') if self.comprado_em else None,
+        }

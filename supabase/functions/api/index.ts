@@ -22,6 +22,7 @@ import * as imp from './routes/importacao.ts';
 import * as pair from './routes/pairing.ts';
 import * as trf from './routes/transferencias.ts';
 import * as wk from './routes/workolic.ts';
+import * as casa from './routes/casa.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
@@ -193,6 +194,36 @@ Deno.serve(async (req) => {
       if (seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await wk.ficheiroWorkolic(Number(seg[1]));
       if (seg.length === 2 && /^\d+$/.test(seg[1]) && m === 'PUT') return await wk.renomearWorkolic(Number(seg[1]), await body(req));
       if (seg.length === 2 && /^\d+$/.test(seg[1]) && m === 'DELETE') return await wk.apagarWorkolic(Number(seg[1]));
+    }
+
+    // ── Casa: inventário, receitas, refeições, compras ──
+    if (seg[0] === 'casa') {
+      if (seg[1] === 'inventario') {
+        if (seg.length === 2 && m === 'GET') return await casa.inventarioListar();
+        if (seg.length === 2 && m === 'POST') return await casa.inventarioCriar(await body(req));
+        if (seg.length === 3 && m === 'PUT') return await casa.inventarioEditar(Number(seg[2]), await body(req));
+        if (seg.length === 3 && m === 'DELETE') return await casa.inventarioApagar(Number(seg[2]));
+      }
+      if (seg[1] === 'receitas') {
+        if (seg.length === 2 && m === 'GET') return await casa.receitasListar();
+        if (seg.length === 2 && m === 'POST') return await casa.receitasCriar(await body(req));
+        if (seg.length === 3 && m === 'PUT') return await casa.receitasEditar(Number(seg[2]), await body(req));
+        if (seg.length === 3 && m === 'DELETE') return await casa.receitasApagar(Number(seg[2]));
+      }
+      if (seg[1] === 'refeicoes') {
+        if (seg.length === 2 && m === 'GET') return await casa.refeicoesListar(url);
+        if (seg.length === 2 && m === 'POST') return await casa.refeicoesCriar(await body(req));
+        if (seg.length === 3 && m === 'PUT') return await casa.refeicoesEditar(Number(seg[2]), await body(req));
+        if (seg.length === 3 && m === 'DELETE') return await casa.refeicoesApagar(Number(seg[2]));
+      }
+      if (seg[1] === 'compras') {
+        if (seg.length === 3 && seg[2] === 'recalcular' && m === 'POST') return await casa.comprasRecalcular(url);
+        if (seg.length === 3 && seg[2] === 'limpar-comprados' && m === 'POST') return await casa.comprasLimparComprados();
+        if (seg.length === 2 && m === 'GET') return await casa.comprasListar();
+        if (seg.length === 2 && m === 'POST') return await casa.comprasCriar(await body(req));
+        if (seg.length === 3 && m === 'PUT') return await casa.comprasEditar(Number(seg[2]), await body(req));
+        if (seg.length === 3 && m === 'DELETE') return await casa.comprasApagar(Number(seg[2]));
+      }
     }
 
     // ── Coach IA ──
