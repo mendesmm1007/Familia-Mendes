@@ -1,0 +1,250 @@
+{
+  "refeicoes": [
+    {
+      "id": "dia-01--frango-assado-inteiro",
+      "dia": 1,
+      "prato": "Frango assado inteiro",
+      "acompanhamento": "Batata assada e salada",
+      "origem": "Tenho",
+      "notas": "Guardar metade do frango para o dia 2"
+    },
+    {
+      "id": "dia-02--arroz-de-frango-sobras",
+      "dia": 2,
+      "prato": "Arroz de frango (sobras)",
+      "acompanhamento": "Salada de alface e tomate",
+      "origem": "Tenho",
+      "notas": null
+    },
+    {
+      "id": "dia-03--esparguete-a-bolonhesa",
+      "dia": 3,
+      "prato": "Esparguete à bolonhesa",
+      "acompanhamento": "Salada de tomate",
+      "origem": "Tenho",
+      "notas": "400 g de picada"
+    },
+    {
+      "id": "dia-04--bacalhau-a-gomes-de-sa",
+      "dia": 4,
+      "prato": "Bacalhau à Gomes de Sá",
+      "acompanhamento": "Azeitonas e ovo cozido",
+      "origem": "Misto",
+      "notas": "750 g de bacalhau; comprar ovos e azeitonas"
+    },
+    {
+      "id": "dia-05--filetes-de-pescada-com-arroz-de-tomate",
+      "dia": 5,
+      "prato": "Filetes de pescada com arroz de tomate",
+      "acompanhamento": "Brócolos",
+      "origem": "Misto",
+      "notas": null
+    },
+    {
+      "id": "dia-06--frango-estufado-com-batata-e-cenoura",
+      "dia": 6,
+      "prato": "Frango estufado com batata e cenoura",
+      "acompanhamento": "Arroz branco",
+      "origem": "Tenho",
+      "notas": "3 pernas de frango"
+    },
+    {
+      "id": "dia-07--feijoada-de-legumes",
+      "dia": 7,
+      "prato": "Feijoada de legumes",
+      "acompanhamento": "Arroz branco",
+      "origem": "Tenho",
+      "notas": "Feijão encarnado e manteiga"
+    },
+    {
+      "id": "dia-08--bifanas-com-arroz",
+      "dia": 8,
+      "prato": "Bifanas com arroz",
+      "acompanhamento": "Legumes salteados",
+      "origem": "Tenho",
+      "notas": null
+    },
+    {
+      "id": "dia-09--bacalhau-com-grao",
+      "dia": 9,
+      "prato": "Bacalhau com grão",
+      "acompanhamento": "Grelos salteados",
+      "origem": "Tenho",
+      "notas": "750 g de bacalhau"
+    },
+    {
+      "id": "dia-10--almondegas-com-massa-fusilli",
+      "dia": 10,
+      "prato": "Almôndegas com massa fusilli",
+      "acompanhamento": "Salada",
+      "origem": "Tenho",
+      "notas": "400 g de picada"
+    },
+    {
+      "id": "dia-11--pescada-cozida-com-grelos-e-batata",
+      "dia": 11,
+      "prato": "Pescada cozida com grelos e batata",
+      "acompanhamento": "Azeite e vinagre",
+      "origem": "Tenho",
+      "notas": "3 postas de pescada"
+    },
+    {
+      "id": "dia-12--moelas-guisadas",
+      "dia": 12,
+      "prato": "Moelas guisadas",
+      "acompanhamento": "Arroz branco",
+      "origem": "Tenho",
+      "notas": "Separar porção da criança antes de temperar"
+    },
+    {
+      "id": "dia-13--atum-grelhado",
+      "dia": 13,
+      "prato": "Atum grelhado",
+      "acompanhamento": "Salada de feijão frade",
+      "origem": "Tenho",
+      "notas": "3 postas de atum"
+    },
+    {
+      "id": "dia-14--arroz-de-feijao-preto",
+      "dia": 14,
+      "prato": "Arroz de feijão preto",
+      "acompanhamento": "Ovo estrelado",
+      "origem": "Misto",
+      "notas": null
+    },
+    {
+      "id": "dia-15--douradinhos",
+      "dia": 15,
+      "prato": "Douradinhos",
+      "acompanhamento": "Puré de batata e ervilhas",
+      "origem": "Tenho",
+      "notas": "Jantar rápido"
+    },
+    {
+      "id": "dia-16--frango-com-arroz-basmati-e-pimentos",
+      "dia": 16,
+      "prato": "Frango com arroz basmati e pimentos",
+      "acompanhamento": "Salada",
+      "origem": "Misto",
+      "notas": "Basmati e pimentos que já tens"
+    },
+    {
+      "id": "dia-17--omelete-de-legumes-com-espinafres",
+      "dia": 17,
+      "prato": "Omelete de legumes com espinafres",
+      "acompanhamento": "Batata cozida e salada",
+      "origem": "Misto",
+      "notas": "Espinafres da arca"
+    },
+    {
+      "id": "dia-18--fusilli-com-atum-e-tomate",
+      "dia": 18,
+      "prato": "Fusilli com atum e tomate",
+      "acompanhamento": "Salada",
+      "origem": "Misto",
+      "notas": "Fusilli que já tens"
+    },
+    {
+      "id": "dia-19--jardineira-de-porco",
+      "dia": 19,
+      "prato": "Jardineira de porco",
+      "acompanhamento": "Ervilhas e batata",
+      "origem": "Tenho",
+      "notas": "Uma das 3 embalagens de porco"
+    },
+    {
+      "id": "dia-20--salmao-no-forno",
+      "dia": 20,
+      "prato": "Salmão no forno",
+      "acompanhamento": "Batata e brócolos",
+      "origem": "Comprar",
+      "notas": "Comprar o salmão mais perto do dia"
+    },
+    {
+      "id": "dia-21--coxas-de-frango-no-forno",
+      "dia": 21,
+      "prato": "Coxas de frango no forno",
+      "acompanhamento": "Batata-doce assada",
+      "origem": "Comprar",
+      "notas": null
+    },
+    {
+      "id": "dia-22--caril-de-grao-de-bico-com-espinafres",
+      "dia": 22,
+      "prato": "Caril de grão-de-bico com espinafres",
+      "acompanhamento": "Arroz branco",
+      "origem": "Misto",
+      "notas": "Vegetariano; falta comprar caril"
+    },
+    {
+      "id": "dia-23--empadao-de-carne",
+      "dia": 23,
+      "prato": "Empadão de carne",
+      "acompanhamento": "Salada",
+      "origem": "Comprar",
+      "notas": "800 g de picada"
+    },
+    {
+      "id": "dia-24--filetes-de-pescada-panados",
+      "dia": 24,
+      "prato": "Filetes de pescada panados",
+      "acompanhamento": "Arroz e legumes cozidos",
+      "origem": "Tenho",
+      "notas": "1 kg de filetes na arca"
+    },
+    {
+      "id": "dia-25--pizza-caseira",
+      "dia": 25,
+      "prato": "Pizza caseira",
+      "acompanhamento": "Salada",
+      "origem": "Misto",
+      "notas": "Falta fermento de padeiro e queijo ralado"
+    },
+    {
+      "id": "dia-26--costeletas-grelhadas",
+      "dia": 26,
+      "prato": "Costeletas grelhadas",
+      "acompanhamento": "Batata e legumes",
+      "origem": "Tenho",
+      "notas": "4 costeletas na arca"
+    },
+    {
+      "id": "dia-27--panados-de-frango",
+      "dia": 27,
+      "prato": "Panados de frango",
+      "acompanhamento": "Esparguete",
+      "origem": "Tenho",
+      "notas": "Metade do peito de frango; a outra metade vai para o dia 16"
+    },
+    {
+      "id": "dia-28--risotto-de-cogumelos-e-espargos",
+      "dia": 28,
+      "prato": "Risotto de cogumelos e espargos",
+      "acompanhamento": "Salada",
+      "origem": "Misto",
+      "notas": "Espargos que já tens"
+    },
+    {
+      "id": "dia-29--peixe-com-natas",
+      "dia": 29,
+      "prato": "Peixe com natas",
+      "acompanhamento": "Salada",
+      "origem": "Tenho",
+      "notas": "Paloco desfiado 500 g em vez de bacalhau desfiado"
+    },
+    {
+      "id": "dia-30--empanada",
+      "dia": 30,
+      "prato": "Empanada",
+      "acompanhamento": "Sopa e salada",
+      "origem": "Tenho",
+      "notas": "Dia leve, fim do mês"
+    }
+  ],
+  "sopas": [
+    "Sopa de legumes com feijão manteiga",
+    "Caldo de grelos com batata",
+    "Creme de abóbora, cenoura e courgette",
+    "Sopa de espinafres com batata e alho-francês"
+  ]
+}
