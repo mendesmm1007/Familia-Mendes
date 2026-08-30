@@ -499,6 +499,21 @@ document.addEventListener('keydown', function(e) {
 .casa-badge-ok { background: var(--success-dim); color: var(--success); }
 .casa-badge-repor { background: var(--warning-dim); color: var(--warning); }
 .casa-badge-falta { background: var(--danger-dim); color: var(--danger); }
+
+.acc-item { border-bottom: 1px solid var(--border); }
+.acc-item:last-child { border-bottom: none; }
+.acc-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; user-select: none; }
+.acc-header:hover { background: var(--bg-glass); }
+.acc-chevron { width: 15px; height: 15px; color: var(--text-4); transition: transform 0.15s; flex-shrink: 0; }
+.acc-item.open .acc-chevron { transform: rotate(90deg); }
+.acc-local-name { font-size: 14px; font-weight: 700; color: var(--text-1); }
+.acc-count { font-size: 12px; color: var(--text-4); margin-left: 2px; }
+.acc-alerts { display: flex; gap: 6px; margin-left: auto; }
+.acc-body { display: none; }
+.acc-item.open .acc-body { display: block; }
+.acc-table-wrap { overflow-x: auto; padding: 0 16px 12px; }
+.acc-table-wrap table { min-width: 560px; }
+.acc-artigo-sub { font-size: 11px; color: var(--text-4); margin-top: 1px; }
 .casa-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; }
 .casa-cal-day { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; min-height: 90px; display: flex; flex-direction: column; gap: 4px; }
@@ -544,6 +559,14 @@ function badgeEstado(estado) {
   return '<span class="casa-badge ' + cls + '">' + estado + '</span>';
 }
 
+let acLocaisAbertos = null; // Set — null até à primeira carga, para decidir defaults
+
+function toggleAccLocal(local) {
+  const item = document.querySelector('.acc-item[data-local="' + CSS.escape(local) + '"]');
+  const aberto = item.classList.toggle('open');
+  if (aberto) acLocaisAbertos.add(local); else acLocaisAbertos.delete(local);
+}
+
 function carregarInventario() {
   fetch('/api/casa/inventario').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -558,22 +581,46 @@ function carregarInventario() {
     }
     const grupos = {};
     itens.forEach(i => { (grupos[i.local] = grupos[i.local] || []).push(i); });
+    const locais = Object.keys(grupos).sort();
+
+    if (acLocaisAbertos === null) {
+      // Primeira carga: abre por omissão os locais com alertas (Repor/Em falta).
+      acLocaisAbertos = new Set(locais.filter(l => grupos[l].some(i => i.estado !== 'OK')));
+    }
+
     let html = '';
-    Object.keys(grupos).sort().forEach(local => {
-      html += '<div class="casa-group-title">' + escapeHtml(local) + '</div>';
-      grupos[local].sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo)).forEach(i => {
-        html += '<div class="casa-row">' +
-          '<div class="casa-row-main">' +
-            '<div class="casa-row-name">' + escapeHtml(i.artigo) + '</div>' +
-            '<div class="casa-row-sub">' + escapeHtml(i.categoria) + ' · ' + i.quantidade + ' ' + escapeHtml(i.unidade) + (i.notas ? ' · ' + escapeHtml(i.notas) : '') + '</div>' +
+    locais.forEach(local => {
+      const artigos = grupos[local].slice().sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo));
+      const nRepor = artigos.filter(i => i.estado === 'Repor').length;
+      const nFalta = artigos.filter(i => i.estado === 'Em falta').length;
+      const aberto = acLocaisAbertos.has(local);
+      html += '<div class="acc-item' + (aberto ? ' open' : '') + '" data-local="' + escapeHtml(local) + '">' +
+        '<div class="acc-header" onclick=\'toggleAccLocal(' + JSON.stringify(local) + ')\'>' +
+          '<i data-lucide="chevron-right" class="acc-chevron"></i>' +
+          '<span class="acc-local-name">' + escapeHtml(local) + '</span>' +
+          '<span class="acc-count">' + artigos.length + ' artigos</span>' +
+          '<div class="acc-alerts">' +
+            (nFalta ? '<span class="casa-badge casa-badge-falta">' + nFalta + ' em falta</span>' : '') +
+            (nRepor ? '<span class="casa-badge casa-badge-repor">' + nRepor + ' a repor</span>' : '') +
           '</div>' +
-          badgeEstado(i.estado) +
-          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
-            '<button class="btn btn-ghost btn-icon btn-sm" onclick=\'editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>' +
-            '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>' +
-          '</div>' +
-        '</div>';
-      });
+        '</div>' +
+        '<div class="acc-body"><div class="acc-table-wrap"><table><thead><tr>' +
+          '<th>Artigo</th><th>Categoria</th><th>Quantidade</th><th>Estado</th><th></th>' +
+        '</tr></thead><tbody>' +
+        artigos.map(i => (
+          '<tr>' +
+            '<td><div>' + escapeHtml(i.artigo) + '</div>' + (i.notas ? '<div class="acc-artigo-sub">' + escapeHtml(i.notas) + '</div>' : '') + '</td>' +
+            '<td>' + escapeHtml(i.categoria) + '</td>' +
+            '<td>' + i.quantidade + ' ' + escapeHtml(i.unidade) + '</td>' +
+            '<td>' + badgeEstado(i.estado) + '</td>' +
+            '<td><div style="display:flex;gap:4px;justify-content:flex-end;">' +
+              '<button class="btn btn-ghost btn-icon btn-sm" onclick=\'event.stopPropagation();editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>' +
+              '<button class="btn btn-ghost btn-icon btn-sm" onclick="event.stopPropagation();apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>' +
+            '</div></td>' +
+          '</tr>'
+        )).join('') +
+        '</tbody></table></div></div>' +
+      '</div>';
     });
     el.innerHTML = html;
     lucide.createIcons();
