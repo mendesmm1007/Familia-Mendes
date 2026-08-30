@@ -606,6 +606,7 @@ class RefeicaoPlaneada(db.Model):
             'receita_id': self.receita_id,
             'receita_nome': self.receita.nome if self.receita else None,
             'receita_acompanhamento': self.receita.acompanhamento if self.receita else None,
+            'receita_link_cookidoo': self.receita.link_cookidoo if self.receita else None,
             'nome_livre': self.nome_livre,
             'porcoes': self.porcoes,
         }

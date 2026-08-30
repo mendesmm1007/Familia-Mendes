@@ -571,6 +571,7 @@ document.addEventListener('keydown', function(e) {
 .mm-dish { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 500; font-size: 16.5px; line-height: 1.2; color: #2b2117; }
 .mm-side { font-family: "EB Garamond", serif; font-size: 12px; color: #6b5540; margin-top: 2px; font-style: italic; }
 .mm-lunch { font-family: "EB Garamond", serif; font-size: 10.5px; color: #6b5540; margin-top: 3px; opacity: 0.85; }
+.mm-cookidoo { font-family: "EB Garamond", serif; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6b1f2b; font-weight: 600; text-decoration: none; margin-top: 3px; display: inline-block; }
 .mm-foot { text-align: center; margin-top: 14px; font-family: "EB Garamond", serif; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5540; }
 @media print {
   @page { size: A4; margin: 10mm; }
@@ -926,12 +927,15 @@ function imprimirEmenta(inicio, fim) {
       linhaSecundaria = 'Por planear';
     }
 
+    const linkCookidoo = principal && principal.receita_link_cookidoo;
+
     blocos += '<div class="mm-day">' +
       '<div class="mm-daylabel">' + nomesDia[d.getDay()] + '<span class="date">' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</span></div>' +
       '<div>' +
         '<div class="mm-dish">' + escapeHtml(nomePrincipal) + '</div>' +
         (acompanhamento ? '<div class="mm-side">' + escapeHtml(acompanhamento) + '</div>' : '') +
         '<div class="mm-lunch">' + escapeHtml(linhaSecundaria) + '</div>' +
+        (linkCookidoo ? '<a href="' + escapeHtml(linkCookidoo) + '" class="mm-cookidoo" target="_blank" rel="noopener">Ver no Cookidoo ↗</a>' : '') +
       '</div>' +
     '</div>';
     d.setDate(d.getDate() + 1);
