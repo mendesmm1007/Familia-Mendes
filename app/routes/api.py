@@ -113,6 +113,8 @@ def criar_categoria():
 def editar_categoria(cat_id):
     cat = db.get_or_404(Categoria, cat_id)
     data = request.get_json()
+    if cat.sistema and data.get('nome') and data['nome'] != cat.nome:
+        return jsonify({'erro': 'Categoria de sistema não pode ser renomeada.'}), 400
     cat.nome = data.get('nome', cat.nome)
     cat.cor = data.get('cor', cat.cor)
     cat.icone = data.get('icone', cat.icone)
@@ -123,9 +125,14 @@ def editar_categoria(cat_id):
 @bp.route('/categorias/<int:cat_id>', methods=['DELETE'])
 def apagar_categoria(cat_id):
     cat = db.get_or_404(Categoria, cat_id)
+    if cat.sistema:
+        return jsonify({'erro': 'Categoria de sistema não pode ser apagada.'}), 400
     # Não apagar se tem transações associadas
     if Transacao.query.filter_by(categoria_id=cat.id).first():
         return jsonify({'erro': 'Categoria tem transações associadas.'}), 400
+    # Regras de categorização e orçamentos são metadados da categoria — apagam-se com ela.
+    RegraCategoria.query.filter_by(categoria_id=cat.id).delete()
+    OrcamentoCategoria.query.filter_by(categoria_id=cat.id).delete()
     db.session.delete(cat)
     db.session.commit()
     return jsonify({'ok': True})

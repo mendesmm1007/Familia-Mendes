@@ -53,6 +53,9 @@ export async function editar(
 ): Promise<Response> {
   const [cat] = await sql<CatRow[]>`SELECT * FROM categorias WHERE id = ${id}`;
   if (!cat) return erro('Categoria nao encontrada', 404);
+  if (cat.sistema && body.nome && body.nome !== cat.nome) {
+    return erro('Categoria de sistema não pode ser renomeada.');
+  }
   const [upd] = await sql<CatRow[]>`
     UPDATE categorias SET
       nome = ${(body.nome as string) ?? cat.nome},
@@ -67,10 +70,14 @@ export async function editar(
 export async function apagar(id: number): Promise<Response> {
   const [cat] = await sql<CatRow[]>`SELECT * FROM categorias WHERE id = ${id}`;
   if (!cat) return erro('Categoria nao encontrada', 404);
+  if (cat.sistema) return erro('Categoria de sistema não pode ser apagada.');
   const [{ count }] = await sql<{ count: number }[]>`
     SELECT COUNT(*)::int AS count FROM transacoes WHERE categoria_id = ${id}
   `;
   if (count > 0) return erro('Categoria tem transações associadas.');
+  // Regras de categorização e orçamentos são metadados da categoria — apagam-se com ela.
+  await sql`DELETE FROM regras_categoria WHERE categoria_id = ${id}`;
+  await sql`DELETE FROM orcamentos_categoria WHERE categoria_id = ${id}`;
   await sql`DELETE FROM categorias WHERE id = ${id}`;
   return json({ ok: true });
 }
