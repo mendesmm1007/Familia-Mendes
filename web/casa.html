@@ -153,17 +153,15 @@
   </div>
 
   <div id="ementaPrintArea">
-    <div class="ementa-print-header">
-      <img src="/static/img/familia-mendes-logo.jpg" class="ementa-logo" alt="Família Mendes">
-      <div>
-        <h1>Ementa da semana</h1>
-        <p id="ementaPeriodo"></p>
+    <div class="at-head">
+      <div class="at-brand">
+        <img src="/static/img/familia-mendes-logo.jpg" class="at-logo" alt="Família Mendes">
+        <div class="at-word">ementa</div>
       </div>
+      <div class="at-sub">Família Mendes<br><span id="ementaPeriodo"></span></div>
     </div>
-    <table class="ementa-table">
-      <thead><tr><th>Dia</th><th>Almoço</th><th>Jantar</th><th>Acompanhamento</th></tr></thead>
-      <tbody id="ementaCorpo"></tbody>
-    </table>
+    <div id="ementaCorpo"></div>
+    <div class="at-foot">Gerado em <span id="ementaGeradoEm"></span></div>
   </div>
 
   <div class="card">
@@ -506,6 +504,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
 <style>
 .casa-group-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); padding: 14px 16px 6px; }
 .casa-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -543,18 +542,28 @@ document.addEventListener('keydown', function(e) {
 .casa-cal-slot:hover { background: var(--accent-dim); color: var(--accent-light); }
 .casa-cal-slot.filled { background: var(--accent-dim); color: var(--accent-light); }
 .casa-week-print { display: flex; align-items: center; justify-content: center; }
-#ementaPrintArea { display: none; }
+#ementaPrintArea {
+  display: none;
+  background: #fbfaf6; color: #191714; font-family: "Inter", ui-sans-serif, sans-serif;
+  max-width: 700px; margin: 0 auto; padding: 50px 46px;
+}
+.at-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 34px; border-bottom: 1px solid rgba(25,23,20,0.14); padding-bottom: 16px; }
+.at-brand { display: flex; align-items: center; gap: 12px; }
+.at-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.at-word { font-family: "Fraunces", serif; font-style: italic; font-weight: 400; font-size: 27px; letter-spacing: -0.01em; }
+.at-sub { font-family: "Inter", sans-serif; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #566573; text-align: right; line-height: 1.7; }
+.at-day { display: grid; grid-template-columns: 56px 1fr; gap: 18px; padding: 18px 0; }
+.at-day + .at-day { border-top: 1px solid rgba(25,23,20,0.08); }
+.at-num { font-family: "Fraunces", serif; font-weight: 400; font-size: 34px; color: rgba(25,23,20,0.14); line-height: 1; font-variant-numeric: tabular-nums; }
+.at-meta { font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #566573; margin-bottom: 5px; }
+.at-dish { font-family: "Fraunces", serif; font-size: 16.5px; font-weight: 500; line-height: 1.3; color: #191714; }
+.at-side { font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.09em; text-transform: uppercase; color: #566573; margin-top: 5px; }
+.at-lunch { font-family: "Inter", sans-serif; font-size: 10.5px; color: #a19a8c; margin-top: 6px; font-style: italic; }
+.at-foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(25,23,20,0.12); font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #a19a8c; text-align: right; }
 @media print {
   body * { visibility: hidden; }
   #ementaPrintArea, #ementaPrintArea * { visibility: visible; }
-  #ementaPrintArea { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 24px; }
-  .ementa-print-header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
-  .ementa-logo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
-  .ementa-print-header h1 { font-size: 20px; margin: 0; color: #000; }
-  .ementa-print-header p { font-size: 13px; margin: 2px 0 0; color: #333; }
-  .ementa-table { width: 100%; border-collapse: collapse; }
-  .ementa-table th, .ementa-table td { border: 1px solid #999; padding: 8px 10px; text-align: left; font-size: 12.5px; color: #000; }
-  .ementa-table th { background: #eee; }
+  #ementaPrintArea { display: block; position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
 }
 .receita-card { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .receita-card:last-child { border-bottom: none; }
@@ -876,26 +885,45 @@ function imprimirEmenta(inicio, fim) {
   refeicoesDoMesActual.forEach(r => { (porDia[r.data] = porDia[r.data] || {})[r.tipo] = r; });
 
   const nomesDia = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
-  let linhas = '';
+  let blocos = '';
   let d = new Date(inicio + 'T00:00:00');
   const dFim = new Date(fim + 'T00:00:00');
   while (d <= dFim) {
     const dataStr = d.toISOString().slice(0, 10);
     const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
     const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
-    const acompanhamento = (jantar && jantar.receita_acompanhamento) || (almoco && almoco.receita_acompanhamento) || '—';
-    linhas += '<tr>' +
-      '<td>' + nomesDia[d.getDay()] + ' ' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</td>' +
-      '<td>' + (almoco ? escapeHtml(almoco.receita_nome || almoco.nome_livre || '') : '—') + '</td>' +
-      '<td>' + (jantar ? escapeHtml(jantar.receita_nome || jantar.nome_livre || '') : '—') + '</td>' +
-      '<td>' + escapeHtml(acompanhamento) + '</td>' +
-    '</tr>';
+
+    const principal = jantar || almoco;
+    const outro = jantar ? almoco : null;
+    const outroLabel = jantar ? 'Almoço' : 'Jantar';
+
+    const nomePrincipal = principal ? (principal.receita_nome || principal.nome_livre || '—') : '—';
+    const acompanhamento = principal && principal.receita_acompanhamento;
+    let linhaSecundaria;
+    if (outro) {
+      linhaSecundaria = outroLabel + ': ' + (outro.receita_nome || outro.nome_livre || '');
+    } else if (principal) {
+      linhaSecundaria = outroLabel + ' — sobras, sopa ou reservas';
+    } else {
+      linhaSecundaria = 'Por planear';
+    }
+
+    blocos += '<div class="at-day">' +
+      '<div class="at-num">' + String(d.getDate()).padStart(2, '0') + '</div>' +
+      '<div>' +
+        '<div class="at-meta">' + nomesDia[d.getDay()] + ' · ' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</div>' +
+        '<div class="at-dish">' + escapeHtml(nomePrincipal) + '</div>' +
+        (acompanhamento ? '<div class="at-side">' + escapeHtml(acompanhamento) + '</div>' : '') +
+        '<div class="at-lunch">' + escapeHtml(linhaSecundaria) + '</div>' +
+      '</div>' +
+    '</div>';
     d.setDate(d.getDate() + 1);
   }
 
   document.getElementById('ementaPeriodo').textContent =
-    new Date(inicio + 'T00:00:00').toLocaleDateString('pt-PT') + ' a ' + new Date(fim + 'T00:00:00').toLocaleDateString('pt-PT');
-  document.getElementById('ementaCorpo').innerHTML = linhas;
+    new Date(inicio + 'T00:00:00').toLocaleDateString('pt-PT') + ' — ' + new Date(fim + 'T00:00:00').toLocaleDateString('pt-PT');
+  document.getElementById('ementaGeradoEm').textContent = new Date().toLocaleDateString('pt-PT');
+  document.getElementById('ementaCorpo').innerHTML = blocos;
   window.print();
 }
 
