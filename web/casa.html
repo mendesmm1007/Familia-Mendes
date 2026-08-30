@@ -517,12 +517,13 @@ document.addEventListener('keydown', function(e) {
 .acc-table-wrap { overflow-x: auto; padding: 0 16px 12px; }
 .acc-table-wrap table { min-width: 560px; }
 .acc-artigo-sub { font-size: 11px; color: var(--text-4); margin-top: 1px; }
-.casa-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; }
-.casa-cal-day { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; min-height: 90px; display: flex; flex-direction: column; gap: 4px; }
+.casa-cal-wrap { overflow-x: auto; }
+.casa-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 720px; }
+.casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; min-width: 0; }
+.casa-cal-day { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; min-height: 90px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
 .casa-cal-day.empty { background: transparent; border: none; }
 .casa-cal-num { font-size: 11px; font-weight: 700; color: var(--text-3); }
-.casa-cal-slot { font-size: 10.5px; padding: 3px 5px; border-radius: 6px; background: var(--bg-glass); color: var(--text-2); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.casa-cal-slot { font-size: 10.5px; padding: 3px 5px; border-radius: 6px; background: var(--bg-glass); color: var(--text-2); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .casa-cal-slot:hover { background: var(--accent-dim); color: var(--accent-light); }
 .casa-cal-slot.filled { background: var(--accent-dim); color: var(--accent-light); }
 .receita-card { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -818,7 +819,7 @@ function renderCalendario(mesRef, refeicoes) {
       slotHtml(dataStr, 'Jantar', jantar) +
     '</div>';
   }
-  document.getElementById('calendarioRefeicoes').innerHTML = '<div class="casa-cal">' + html + '</div>';
+  document.getElementById('calendarioRefeicoes').innerHTML = '<div class="casa-cal-wrap"><div class="casa-cal">' + html + '</div></div>';
 }
 
 function slotHtml(data, tipo, refeicao) {
