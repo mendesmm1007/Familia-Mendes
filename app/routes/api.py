@@ -1430,7 +1430,10 @@ def api_casa_receitas_criar():
     dados = request.get_json() or {}
     if not dados.get('nome'):
         return jsonify({'erro': 'Nome da receita é obrigatório.'}), 400
-    receita = Receita(nome=dados['nome'], porcoes_base=int(dados.get('porcoes_base', 2)), notas=dados.get('notas'))
+    receita = Receita(
+        nome=dados['nome'], acompanhamento=dados.get('acompanhamento'),
+        porcoes_base=int(dados.get('porcoes_base', 2)), notas=dados.get('notas'),
+    )
     for ing in dados.get('ingredientes', []):
         if not ing.get('nome'):
             continue
@@ -1448,6 +1451,8 @@ def api_casa_receitas_editar(receita_id):
     dados = request.get_json() or {}
     if 'nome' in dados:
         receita.nome = dados['nome']
+    if 'acompanhamento' in dados:
+        receita.acompanhamento = dados['acompanhamento']
     if 'porcoes_base' in dados:
         receita.porcoes_base = int(dados['porcoes_base'])
     if 'notas' in dados:

@@ -88,7 +88,7 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
   "refeicoes": [
     {{
       "data": "YYYY-MM-DD", "tipo": "Almoço"|"Jantar",
-      "receita_nome": "<nome do prato>", "porcoes_base": 2,
+      "receita_nome": "<nome do prato>", "acompanhamento": "<acompanhamento, ex: Arroz branco e salada>", "porcoes_base": 2,
       "ingredientes": [{{"nome": "<ingrediente>", "quantidade": <numero>, "unidade": "<un.>"}}],
       "notas": "<passo-chave na Bimby TM6, 1 frase>"
     }}
@@ -142,7 +142,8 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
         receita = receitas_cache.get(chave) or Receita.query.filter(db.func.lower(Receita.nome) == chave).first()
         if not receita:
             receita = Receita(
-                nome=nome, porcoes_base=int(s.get('porcoes_base') or 2),
+                nome=nome, acompanhamento=(s.get('acompanhamento') or None),
+                porcoes_base=int(s.get('porcoes_base') or 2),
                 notas=(s.get('notas') or None),
             )
             for ing in (s.get('ingredientes') or []):

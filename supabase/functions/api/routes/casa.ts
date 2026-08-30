@@ -65,14 +65,14 @@ export async function inventarioApagar(id: number): Promise<Response> {
 
 // ── Receitas ─────────────────────────────────────────
 
-interface ReceitaRow { id: number; nome: string; porcoes_base: number; notas: string | null }
+interface ReceitaRow { id: number; nome: string; acompanhamento: string | null; porcoes_base: number; notas: string | null }
 interface IngredienteRow { id: number; receita_id: number; nome: string; quantidade: number; unidade: string }
 
 async function dictReceita(r: ReceitaRow) {
   const ingredientes = await sql<IngredienteRow[]>`
     SELECT * FROM receita_ingredientes WHERE receita_id = ${r.id} ORDER BY id`;
   return {
-    id: r.id, nome: r.nome, porcoes_base: r.porcoes_base, notas: r.notas,
+    id: r.id, nome: r.nome, acompanhamento: r.acompanhamento, porcoes_base: r.porcoes_base, notas: r.notas,
     ingredientes: ingredientes.map((i) => ({ id: i.id, nome: i.nome, quantidade: i.quantidade, unidade: i.unidade })),
   };
 }
@@ -88,9 +88,11 @@ export async function receitasCriar(body: Record<string, unknown>): Promise<Resp
   const nome = (body.nome as string ?? '').trim();
   if (!nome) return erro('Nome da receita é obrigatório.');
   const porcoesBase = Number(body.porcoes_base ?? 2);
+  const acompanhamento = (body.acompanhamento as string | null) ?? null;
   const notas = (body.notas as string | null) ?? null;
   const [receita] = await sql<ReceitaRow[]>`
-    INSERT INTO receitas (nome, porcoes_base, notas, criado_em) VALUES (${nome}, ${porcoesBase}, ${notas}, NOW())
+    INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
+    VALUES (${nome}, ${acompanhamento}, ${porcoesBase}, ${notas}, NOW())
     RETURNING *`;
   const ingredientes = (body.ingredientes as IngredienteInput[] | undefined) ?? [];
   for (const ing of ingredientes) {
@@ -106,9 +108,11 @@ export async function receitasEditar(id: number, body: Record<string, unknown>):
   if (!existente) return erro('Receita não encontrada.', 404);
   const nome = (body.nome as string) ?? existente.nome;
   const porcoesBase = body.porcoes_base !== undefined ? Number(body.porcoes_base) : existente.porcoes_base;
+  const acompanhamento = body.acompanhamento !== undefined ? (body.acompanhamento as string | null) : existente.acompanhamento;
   const notas = body.notas !== undefined ? (body.notas as string | null) : existente.notas;
   const [receita] = await sql<ReceitaRow[]>`
-    UPDATE receitas SET nome=${nome}, porcoes_base=${porcoesBase}, notas=${notas} WHERE id = ${id} RETURNING *`;
+    UPDATE receitas SET nome=${nome}, acompanhamento=${acompanhamento}, porcoes_base=${porcoesBase}, notas=${notas}
+    WHERE id = ${id} RETURNING *`;
   if (body.ingredientes !== undefined) {
     await sql`DELETE FROM receita_ingredientes WHERE receita_id = ${id}`;
     for (const ing of body.ingredientes as IngredienteInput[]) {
@@ -132,6 +136,7 @@ export async function receitasApagar(id: number): Promise<Response> {
 interface RefeicaoRow {
   id: number; data: string | Date; tipo: string; receita_id: number | null;
   nome_livre: string | null; porcoes: number; receita_nome: string | null;
+  receita_acompanhamento: string | null;
 }
 
 // O driver postgres.js devolve colunas DATE como objecto Date (não string) — normaliza
@@ -143,7 +148,8 @@ function dataISO(d: string | Date): string {
 function dictRefeicao(r: RefeicaoRow) {
   return {
     id: r.id, data: dataISO(r.data), tipo: r.tipo, receita_id: r.receita_id,
-    receita_nome: r.receita_nome, nome_livre: r.nome_livre, porcoes: r.porcoes,
+    receita_nome: r.receita_nome, receita_acompanhamento: r.receita_acompanhamento,
+    nome_livre: r.nome_livre, porcoes: r.porcoes,
   };
 }
 
@@ -154,13 +160,13 @@ export async function refeicoesListar(url: URL): Promise<Response> {
     const [ano, mm] = mes.split('-').map(Number);
     const [inicio, fim] = boundsMes(ano, mm);
     refeicoes = await sql<RefeicaoRow[]>`
-      SELECT rp.*, r.nome AS receita_nome FROM refeicoes_planeadas rp
+      SELECT rp.*, r.nome AS receita_nome, r.acompanhamento AS receita_acompanhamento FROM refeicoes_planeadas rp
       LEFT JOIN receitas r ON r.id = rp.receita_id
       WHERE rp.data >= ${inicio} AND rp.data < ${fim}
       ORDER BY rp.data, rp.tipo`;
   } else {
     refeicoes = await sql<RefeicaoRow[]>`
-      SELECT rp.*, r.nome AS receita_nome FROM refeicoes_planeadas rp
+      SELECT rp.*, r.nome AS receita_nome, r.acompanhamento AS receita_acompanhamento FROM refeicoes_planeadas rp
       LEFT JOIN receitas r ON r.id = rp.receita_id
       ORDER BY rp.data, rp.tipo`;
   }
@@ -174,26 +180,30 @@ export async function refeicoesCriar(body: Record<string, unknown>): Promise<Res
   const receitaId = body.receita_id ? Number(body.receita_id) : null;
   const nomeLivre = (body.nome_livre as string | null) ?? null;
   const porcoes = Number(body.porcoes ?? 2);
-  const [refeicao] = await sql<Omit<RefeicaoRow, 'receita_nome'>[]>`
+  const [refeicao] = await sql<Omit<RefeicaoRow, 'receita_nome' | 'receita_acompanhamento'>[]>`
     INSERT INTO refeicoes_planeadas (data, tipo, receita_id, nome_livre, porcoes)
     VALUES (${data}, ${tipo}, ${receitaId}, ${nomeLivre}, ${porcoes}) RETURNING *`;
-  const receitaNome = receitaId ? (await sql<{ nome: string }[]>`SELECT nome FROM receitas WHERE id = ${receitaId}`)[0]?.nome ?? null : null;
-  return json(dictRefeicao({ ...refeicao, receita_nome: receitaNome }));
+  const receitaInfo = receitaId
+    ? (await sql<{ nome: string; acompanhamento: string | null }[]>`SELECT nome, acompanhamento FROM receitas WHERE id = ${receitaId}`)[0]
+    : undefined;
+  return json(dictRefeicao({ ...refeicao, receita_nome: receitaInfo?.nome ?? null, receita_acompanhamento: receitaInfo?.acompanhamento ?? null }));
 }
 
 export async function refeicoesEditar(id: number, body: Record<string, unknown>): Promise<Response> {
-  const [existente] = await sql<Omit<RefeicaoRow, 'receita_nome'>[]>`SELECT * FROM refeicoes_planeadas WHERE id = ${id}`;
+  const [existente] = await sql<Omit<RefeicaoRow, 'receita_nome' | 'receita_acompanhamento'>[]>`SELECT * FROM refeicoes_planeadas WHERE id = ${id}`;
   if (!existente) return erro('Refeição não encontrada.', 404);
   const data = (body.data as string) ?? existente.data;
   const tipo = (body.tipo as string) ?? existente.tipo;
   const receitaId = body.receita_id !== undefined ? (body.receita_id ? Number(body.receita_id) : null) : existente.receita_id;
   const nomeLivre = body.nome_livre !== undefined ? (body.nome_livre as string | null) : existente.nome_livre;
   const porcoes = body.porcoes !== undefined ? Number(body.porcoes) : existente.porcoes;
-  const [refeicao] = await sql<Omit<RefeicaoRow, 'receita_nome'>[]>`
+  const [refeicao] = await sql<Omit<RefeicaoRow, 'receita_nome' | 'receita_acompanhamento'>[]>`
     UPDATE refeicoes_planeadas SET data=${data}, tipo=${tipo}, receita_id=${receitaId},
       nome_livre=${nomeLivre}, porcoes=${porcoes} WHERE id = ${id} RETURNING *`;
-  const receitaNome = receitaId ? (await sql<{ nome: string }[]>`SELECT nome FROM receitas WHERE id = ${receitaId}`)[0]?.nome ?? null : null;
-  return json(dictRefeicao({ ...refeicao, receita_nome: receitaNome }));
+  const receitaInfo = receitaId
+    ? (await sql<{ nome: string; acompanhamento: string | null }[]>`SELECT nome, acompanhamento FROM receitas WHERE id = ${receitaId}`)[0]
+    : undefined;
+  return json(dictRefeicao({ ...refeicao, receita_nome: receitaInfo?.nome ?? null, receita_acompanhamento: receitaInfo?.acompanhamento ?? null }));
 }
 
 export async function refeicoesApagar(id: number): Promise<Response> {
@@ -279,7 +289,7 @@ async function slotsVazios(ano: number, mes: number): Promise<SlotVazio[]> {
 }
 
 interface SugestaoRefeicao {
-  data: string; tipo: string; receita_nome: string; porcoes_base?: number;
+  data: string; tipo: string; receita_nome: string; acompanhamento?: string; porcoes_base?: number;
   ingredientes?: IngredienteInput[]; notas?: string;
 }
 
@@ -311,7 +321,7 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
   "refeicoes": [
     {
       "data": "YYYY-MM-DD", "tipo": "Almoço"|"Jantar",
-      "receita_nome": "<nome do prato>", "porcoes_base": 2,
+      "receita_nome": "<nome do prato>", "acompanhamento": "<acompanhamento, ex: Arroz branco e salada>", "porcoes_base": 2,
       "ingredientes": [{"nome": "<ingrediente>", "quantidade": <numero>, "unidade": "<un.>"}],
       "notas": "<passo-chave na Bimby TM6, 1 frase>"
     }
@@ -369,8 +379,8 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
         receitaId = existente.id;
       } else {
         const [nova] = await sql<{ id: number }[]>`
-          INSERT INTO receitas (nome, porcoes_base, notas, criado_em)
-          VALUES (${s.receita_nome.trim()}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
+          INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
+          VALUES (${s.receita_nome.trim()}, ${s.acompanhamento ?? null}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
         receitaId = nova.id;
         for (const ing of s.ingredientes ?? []) {
           if (!ing.nome) continue;

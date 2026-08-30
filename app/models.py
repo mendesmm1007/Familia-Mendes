@@ -542,6 +542,7 @@ class Receita(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     nome = db.Column(db.String(150), nullable=False)
+    acompanhamento = db.Column(db.String(200), nullable=True)
     porcoes_base = db.Column(db.Integer, nullable=False, default=2)
     notas = db.Column(db.Text, nullable=True)
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
@@ -555,6 +556,7 @@ class Receita(db.Model):
         d = {
             'id': self.id,
             'nome': self.nome,
+            'acompanhamento': self.acompanhamento,
             'porcoes_base': self.porcoes_base,
             'notas': self.notas,
         }
@@ -601,6 +603,7 @@ class RefeicaoPlaneada(db.Model):
             'tipo': self.tipo,
             'receita_id': self.receita_id,
             'receita_nome': self.receita.nome if self.receita else None,
+            'receita_acompanhamento': self.receita.acompanhamento if self.receita else None,
             'nome_livre': self.nome_livre,
             'porcoes': self.porcoes,
         }

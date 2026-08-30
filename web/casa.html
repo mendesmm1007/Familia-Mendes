@@ -152,6 +152,20 @@
     <div id="calendarioRefeicoes" style="padding:12px;"></div>
   </div>
 
+  <div id="ementaPrintArea">
+    <div class="ementa-print-header">
+      <img src="/static/img/familia-mendes-logo.jpg" class="ementa-logo" alt="Família Mendes">
+      <div>
+        <h1>Ementa da semana</h1>
+        <p id="ementaPeriodo"></p>
+      </div>
+    </div>
+    <table class="ementa-table">
+      <thead><tr><th>Dia</th><th>Almoço</th><th>Jantar</th><th>Acompanhamento</th></tr></thead>
+      <tbody id="ementaCorpo"></tbody>
+    </table>
+  </div>
+
   <div class="card">
     <div class="card-header">
       <span class="card-title">Receitas</span>
@@ -261,6 +275,10 @@
           <label class="form-label">Porções base</label>
           <input type="number" min="1" class="form-control" id="receitaPorcoes" value="4">
         </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Acompanhamento</label>
+        <input type="text" class="form-control" id="receitaAcompanhamento" placeholder="Ex: Batata assada e salada">
       </div>
       <div class="form-group">
         <label class="form-label">Ingredientes</label>
@@ -516,7 +534,7 @@ document.addEventListener('keydown', function(e) {
 .inv-item-sub { font-size: 11px; color: var(--text-4); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-item-actions { display: flex; gap: 2px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
 .casa-cal-wrap { overflow-x: auto; }
-.casa-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 720px; }
+.casa-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 34px; gap: 6px; min-width: 790px; }
 .casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; min-width: 0; }
 .casa-cal-day { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; min-height: 90px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
 .casa-cal-day.empty { background: transparent; border: none; }
@@ -524,6 +542,20 @@ document.addEventListener('keydown', function(e) {
 .casa-cal-slot { font-size: 10.5px; padding: 3px 5px; border-radius: 6px; background: var(--bg-glass); color: var(--text-2); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .casa-cal-slot:hover { background: var(--accent-dim); color: var(--accent-light); }
 .casa-cal-slot.filled { background: var(--accent-dim); color: var(--accent-light); }
+.casa-week-print { display: flex; align-items: center; justify-content: center; }
+#ementaPrintArea { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  #ementaPrintArea, #ementaPrintArea * { visibility: visible; }
+  #ementaPrintArea { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 24px; }
+  .ementa-print-header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .ementa-logo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+  .ementa-print-header h1 { font-size: 20px; margin: 0; color: #000; }
+  .ementa-print-header p { font-size: 13px; margin: 2px 0 0; color: #333; }
+  .ementa-table { width: 100%; border-collapse: collapse; }
+  .ementa-table th, .ementa-table td { border: 1px solid #999; padding: 8px 10px; text-align: left; font-size: 12.5px; color: #000; }
+  .ementa-table th { background: #eee; }
+}
 .receita-card { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .receita-card:last-child { border-bottom: none; }
 .ing-row { display: flex; gap: 8px; align-items: center; }
@@ -533,6 +565,7 @@ document.addEventListener('keydown', function(e) {
 <script>
 const LOCAIS_CASA = ['Despensa', 'Frigorífico e fresco', 'Congelador', 'Arca (arrumos)', 'Outro'];
 let receitasCache = [];
+let refeicoesDoMesActual = [];
 let mesActual = new Date();
 mesActual.setDate(1);
 let dataSelecionadaModal = null;
@@ -695,7 +728,7 @@ function carregarReceitas() {
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <div>
             <div class="casa-row-name">${escapeHtml(r.nome)}</div>
-            <div class="casa-row-sub">${r.porcoes_base} porções base · ${r.ingredientes.map(i => escapeHtml(i.nome)).join(', ')}</div>
+            <div class="casa-row-sub">${r.porcoes_base} porções base${r.acompanhamento ? ' · Acompanhamento: ' + escapeHtml(r.acompanhamento) : ''} · ${r.ingredientes.map(i => escapeHtml(i.nome)).join(', ')}</div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
             <button class="btn btn-ghost btn-icon btn-sm" onclick='editarReceita(${JSON.stringify(r)})' title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
@@ -728,6 +761,7 @@ function abrirModalReceita() {
   document.getElementById('receitaId').value = '';
   document.getElementById('receitaNome').value = '';
   document.getElementById('receitaPorcoes').value = 4;
+  document.getElementById('receitaAcompanhamento').value = '';
   document.getElementById('receitaNotas').value = '';
   document.getElementById('ingredientesLista').innerHTML = '';
   adicionarLinhaIngrediente();
@@ -739,6 +773,7 @@ function editarReceita(r) {
   document.getElementById('receitaId').value = r.id;
   document.getElementById('receitaNome').value = r.nome;
   document.getElementById('receitaPorcoes').value = r.porcoes_base;
+  document.getElementById('receitaAcompanhamento').value = r.acompanhamento || '';
   document.getElementById('receitaNotas').value = r.notas || '';
   document.getElementById('ingredientesLista').innerHTML = '';
   (r.ingredientes.length ? r.ingredientes : [null]).forEach(adicionarLinhaIngrediente);
@@ -754,7 +789,11 @@ function guardarReceita() {
     quantidade: parseFloat(row.querySelector('[data-campo="quantidade"]').value) || 0,
     unidade: row.querySelector('[data-campo="unidade"]').value.trim() || 'un.',
   })).filter(i => i.nome);
-  const payload = {nome, porcoes_base: parseInt(document.getElementById('receitaPorcoes').value) || 1, notas: document.getElementById('receitaNotas').value.trim() || null, ingredientes};
+  const payload = {
+    nome, porcoes_base: parseInt(document.getElementById('receitaPorcoes').value) || 1,
+    acompanhamento: document.getElementById('receitaAcompanhamento').value.trim() || null,
+    notas: document.getElementById('receitaNotas').value.trim() || null, ingredientes,
+  };
   const url = id ? '/api/casa/receitas/' + id : '/api/casa/receitas';
   fetch(url, {method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
     .then(r=>r.json()).then(data => {
@@ -785,6 +824,7 @@ function carregarCalendario() {
   const mes = chaveMes(mesActual);
   document.getElementById('mesLabel').textContent = mesActual.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
   fetch('/api/casa/refeicoes?mes=' + mes).then(r=>r.json()).then(refeicoes => {
+    refeicoesDoMesActual = refeicoes;
     renderCalendario(mesActual, refeicoes);
   });
 }
@@ -794,22 +834,69 @@ function renderCalendario(mesRef, refeicoes) {
   const primeiroDiaSemana = (new Date(ano, mm, 1).getDay() + 6) % 7; // 0=Segunda
   const totalDias = new Date(ano, mm + 1, 0).getDate();
   const porDia = {};
-  refeicoes.forEach(r => { (porDia[r.data] = porDia[r.data] || {}).Almoço = porDia[r.data].Almoço || null; });
   refeicoes.forEach(r => { (porDia[r.data] = porDia[r.data] || {})[r.tipo] = r; });
 
-  let html = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => '<div class="casa-cal-head">' + d + '</div>').join('');
-  for (let i = 0; i < primeiroDiaSemana; i++) html += '<div class="casa-cal-day empty"></div>';
-  for (let dia = 1; dia <= totalDias; dia++) {
-    const dataStr = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
-    const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
-    const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
-    html += '<div class="casa-cal-day">' +
-      '<div class="casa-cal-num">' + dia + '</div>' +
-      slotHtml(dataStr, 'Almoço', almoco) +
-      slotHtml(dataStr, 'Jantar', jantar) +
+  const celulas = [];
+  for (let i = 0; i < primeiroDiaSemana; i++) celulas.push(null);
+  for (let dia = 1; dia <= totalDias; dia++) celulas.push(dia);
+  while (celulas.length % 7 !== 0) celulas.push(null);
+
+  let html = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => '<div class="casa-cal-head">' + d + '</div>').join('') + '<div></div>';
+
+  for (let w = 0; w < celulas.length / 7; w++) {
+    const semana = celulas.slice(w * 7, w * 7 + 7);
+    if (semana.every(c => c === null)) continue;
+    let primeiraData = null, ultimaData = null;
+    semana.forEach(dia => {
+      if (dia === null) { html += '<div class="casa-cal-day empty"></div>'; return; }
+      const dataStr = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+      if (!primeiraData) primeiraData = dataStr;
+      ultimaData = dataStr;
+      const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
+      const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
+      html += '<div class="casa-cal-day">' +
+        '<div class="casa-cal-num">' + dia + '</div>' +
+        slotHtml(dataStr, 'Almoço', almoco) +
+        slotHtml(dataStr, 'Jantar', jantar) +
+      '</div>';
+    });
+    html += '<div class="casa-week-print">' +
+      '<button class="btn btn-ghost btn-icon btn-sm" title="Imprimir ementa desta semana" onclick=\'imprimirEmenta("' + primeiraData + '","' + ultimaData + '")\'>' +
+        '<i data-lucide="printer" style="width:14px;height:14px;"></i>' +
+      '</button>' +
     '</div>';
   }
+
   document.getElementById('calendarioRefeicoes').innerHTML = '<div class="casa-cal-wrap"><div class="casa-cal">' + html + '</div></div>';
+  lucide.createIcons();
+}
+
+function imprimirEmenta(inicio, fim) {
+  const porDia = {};
+  refeicoesDoMesActual.forEach(r => { (porDia[r.data] = porDia[r.data] || {})[r.tipo] = r; });
+
+  const nomesDia = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  let linhas = '';
+  let d = new Date(inicio + 'T00:00:00');
+  const dFim = new Date(fim + 'T00:00:00');
+  while (d <= dFim) {
+    const dataStr = d.toISOString().slice(0, 10);
+    const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
+    const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
+    const acompanhamento = (jantar && jantar.receita_acompanhamento) || (almoco && almoco.receita_acompanhamento) || '—';
+    linhas += '<tr>' +
+      '<td>' + nomesDia[d.getDay()] + ' ' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</td>' +
+      '<td>' + (almoco ? escapeHtml(almoco.receita_nome || almoco.nome_livre || '') : '—') + '</td>' +
+      '<td>' + (jantar ? escapeHtml(jantar.receita_nome || jantar.nome_livre || '') : '—') + '</td>' +
+      '<td>' + escapeHtml(acompanhamento) + '</td>' +
+    '</tr>';
+    d.setDate(d.getDate() + 1);
+  }
+
+  document.getElementById('ementaPeriodo').textContent =
+    new Date(inicio + 'T00:00:00').toLocaleDateString('pt-PT') + ' a ' + new Date(fim + 'T00:00:00').toLocaleDateString('pt-PT');
+  document.getElementById('ementaCorpo').innerHTML = linhas;
+  window.print();
 }
 
 function slotHtml(data, tipo, refeicao) {
