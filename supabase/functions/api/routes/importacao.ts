@@ -5,7 +5,7 @@ import { sql } from '../../_shared/db.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
-import { categorizarTransacoesPendentes } from '../../_shared/categorizador.ts';
+import { categorizarTransacoesPendentes, aprenderRegra } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
 import { CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA, pairingAutomatico as pairingAutomaticoTransferencias } from './transferencias.ts';
 
@@ -337,6 +337,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     const [t] = await sql<{ id: number }[]>`
       INSERT INTO transacoes (data, descricao, valor, categoria_id, conta, importada, importacao_id, tipo)
       VALUES (${dataT}, ${descricao}, ${valorCent}, ${catId}, ${conta}, true, ${imp.id}, 'normal') RETURNING id`;
+    if (catId) await aprenderRegra(descricao, catId, 'manual', 100);
     importadas += 1;
     novas.push({ id: t.id, data: dataT, valor: valorCent, descricao, cat: catId });
   }

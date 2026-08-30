@@ -1002,17 +1002,20 @@ def confirmar_importacao():
             valor_centimos = eur_to_centimos(linha['valor'])
             soma_novas_centimos += valor_centimos
             data_trans = date.fromisoformat(linha['data'])
+            categoria_manual = linha.get('categoria_id') or None
             t = Transacao(
                 data=data_trans,
                 descricao=linha['descricao'],
                 valor=valor_centimos,
-                categoria_id=linha.get('categoria_id') or None,
+                categoria_id=categoria_manual,
                 conta=conta,
                 importada=True,
                 importacao_id=imp.id if imp else None,
             )
             db.session.add(t)
             db.session.flush()
+            if categoria_manual:
+                aprender_regra(t.descricao, categoria_manual, origem='manual', confianca=100)
             ids_novas.append((t.id, t.data, valor_centimos, t.descricao, t.categoria_id))
             importadas += 1
 
@@ -2532,7 +2535,9 @@ def api_importar_foto_confirmar():
 
             # Categoria explícita do utilizador? Senão auto.
             cat_id = linha.get('categoria_id')
-            if not cat_id:
+            if cat_id:
+                aprender_regra(descricao, cat_id, origem='manual', confianca=100)
+            else:
                 cat_id, origem = categorizar_via_regras(descricao)
                 if not cat_id:
                     cat_kw = categorizar_via_keyword(descricao, cats)
