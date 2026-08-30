@@ -153,15 +153,17 @@
   </div>
 
   <div id="ementaPrintArea">
-    <div class="at-head">
-      <div class="at-brand">
-        <img src="/static/img/familia-mendes-logo.jpg" class="at-logo" alt="Família Mendes">
-        <div class="at-word">ementa</div>
+    <div class="mm-frame">
+      <div class="mm-head">
+        <img src="/static/img/familia-mendes-logo.jpg" class="mm-crest" alt="Família Mendes">
+        <div class="mm-eyebrow">Ementa da Semana</div>
+        <div class="mm-title">Família Mendes</div>
+        <div class="mm-sub" id="ementaPeriodo"></div>
       </div>
-      <div class="at-sub">Família Mendes<br><span id="ementaPeriodo"></span></div>
+      <div class="mm-divider"><div class="rule"></div><div class="mark">&#9670;</div><div class="rule"></div></div>
+      <div id="ementaCorpo"></div>
+      <div class="mm-foot">Bimby TM6 · Feito em casa · Gerado em <span id="ementaGeradoEm"></span></div>
     </div>
-    <div id="ementaCorpo"></div>
-    <div class="at-foot">Gerado em <span id="ementaGeradoEm"></span></div>
   </div>
 
   <div class="card">
@@ -504,7 +506,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:wght@500;600&display=swap">
 <style>
 .casa-group-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); padding: 14px 16px 6px; }
 .casa-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -544,22 +546,27 @@ document.addEventListener('keydown', function(e) {
 .casa-week-print { display: flex; align-items: center; justify-content: center; }
 #ementaPrintArea {
   display: none;
-  background: #fbfaf6; color: #191714; font-family: "Inter", ui-sans-serif, sans-serif;
-  max-width: 700px; margin: 0 auto; padding: 50px 46px;
+  background: #f7f1e6; color: #2b2117; font-family: "EB Garamond", "Cormorant Garamond", Georgia, serif;
+  max-width: 650px; margin: 0 auto; padding: 46px 40px;
 }
-.at-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 34px; border-bottom: 1px solid rgba(25,23,20,0.14); padding-bottom: 16px; }
-.at-brand { display: flex; align-items: center; gap: 12px; }
-.at-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.at-word { font-family: "Fraunces", serif; font-style: italic; font-weight: 400; font-size: 27px; letter-spacing: -0.01em; }
-.at-sub { font-family: "Inter", sans-serif; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #566573; text-align: right; line-height: 1.7; }
-.at-day { display: grid; grid-template-columns: 56px 1fr; gap: 18px; padding: 18px 0; }
-.at-day + .at-day { border-top: 1px solid rgba(25,23,20,0.08); }
-.at-num { font-family: "Fraunces", serif; font-weight: 400; font-size: 34px; color: rgba(25,23,20,0.14); line-height: 1; font-variant-numeric: tabular-nums; }
-.at-meta { font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #566573; margin-bottom: 5px; }
-.at-dish { font-family: "Fraunces", serif; font-size: 16.5px; font-weight: 500; line-height: 1.3; color: #191714; }
-.at-side { font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.09em; text-transform: uppercase; color: #566573; margin-top: 5px; }
-.at-lunch { font-family: "Inter", sans-serif; font-size: 10.5px; color: #a19a8c; margin-top: 6px; font-style: italic; }
-.at-foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(25,23,20,0.12); font-family: "Inter", sans-serif; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #a19a8c; text-align: right; }
+.mm-frame { border: 1px solid #6b1f2b; padding: 30px 28px 32px; position: relative; }
+.mm-frame::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(107,31,43,0.35); pointer-events: none; }
+.mm-head { text-align: center; margin-bottom: 6px; }
+.mm-crest { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; }
+.mm-eyebrow { font-family: "EB Garamond", serif; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #6b1f2b; font-weight: 600; }
+.mm-title { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 32px; margin: 6px 0 4px; color: #2b2117; letter-spacing: 0.01em; }
+.mm-sub { font-family: "EB Garamond", serif; font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #6b5540; font-weight: 600; }
+.mm-divider { display: flex; align-items: center; gap: 10px; margin: 20px 0 22px; color: #6b1f2b; }
+.mm-divider .rule { flex: 1; height: 1px; background: linear-gradient(to right, transparent, #6b1f2b, transparent); }
+.mm-divider .mark { font-size: 11px; }
+.mm-day { display: grid; grid-template-columns: 100px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgba(107,31,43,0.2); }
+.mm-day:last-child { border-bottom: none; }
+.mm-daylabel { font-family: "EB Garamond", serif; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #6b1f2b; font-weight: 600; padding-top: 3px; }
+.mm-daylabel .date { display: block; color: #6b5540; font-weight: 600; letter-spacing: 0.05em; margin-top: 3px; font-size: 11px; }
+.mm-dish { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 500; font-size: 19px; line-height: 1.25; color: #2b2117; }
+.mm-side { font-family: "EB Garamond", serif; font-size: 13.5px; color: #6b5540; margin-top: 3px; font-style: italic; }
+.mm-lunch { font-family: "EB Garamond", serif; font-size: 11.5px; color: #6b5540; margin-top: 5px; opacity: 0.85; }
+.mm-foot { text-align: center; margin-top: 24px; font-family: "EB Garamond", serif; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5540; }
 @media print {
   body * { visibility: hidden; }
   #ementaPrintArea, #ementaPrintArea * { visibility: visible; }
@@ -889,7 +896,7 @@ function imprimirEmenta(inicio, fim) {
   let d = new Date(inicio + 'T00:00:00');
   const dFim = new Date(fim + 'T00:00:00');
   while (d <= dFim) {
-    const dataStr = d.toISOString().slice(0, 10);
+    const dataStr = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
     const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
 
@@ -908,13 +915,12 @@ function imprimirEmenta(inicio, fim) {
       linhaSecundaria = 'Por planear';
     }
 
-    blocos += '<div class="at-day">' +
-      '<div class="at-num">' + String(d.getDate()).padStart(2, '0') + '</div>' +
+    blocos += '<div class="mm-day">' +
+      '<div class="mm-daylabel">' + nomesDia[d.getDay()] + '<span class="date">' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</span></div>' +
       '<div>' +
-        '<div class="at-meta">' + nomesDia[d.getDay()] + ' · ' + d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'}) + '</div>' +
-        '<div class="at-dish">' + escapeHtml(nomePrincipal) + '</div>' +
-        (acompanhamento ? '<div class="at-side">' + escapeHtml(acompanhamento) + '</div>' : '') +
-        '<div class="at-lunch">' + escapeHtml(linhaSecundaria) + '</div>' +
+        '<div class="mm-dish">' + escapeHtml(nomePrincipal) + '</div>' +
+        (acompanhamento ? '<div class="mm-side">' + escapeHtml(acompanhamento) + '</div>' : '') +
+        '<div class="mm-lunch">' + escapeHtml(linhaSecundaria) + '</div>' +
       '</div>' +
     '</div>';
     d.setDate(d.getDate() + 1);
