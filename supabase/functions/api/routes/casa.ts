@@ -219,6 +219,170 @@ export async function comprasListar(): Promise<Response> {
   return json(itens.map(dictCompra));
 }
 
+// ── Plano de refeições com IA (Bimby TM6) ────────────
+
+const MODEL_PLANO = 'claude-haiku-4-5-20251001';
+const PRECO_HAIKU_INPUT_PER_MTOK = 1.0;
+const PRECO_HAIKU_OUTPUT_PER_MTOK = 5.0;
+
+const SYSTEM_PLANO = `És um assistente de planeamento de refeições para uma família de 2 adultos em Portugal, que cozinha
+com Bimby TM6 (Thermomix). Sugere refeições realistas e confeccionáveis na Bimby TM6 (varoma, cesto de vapor,
+guisados, sopas, risotos, massas, arroz de forno, etc.).
+
+REGRAS:
+- Prioriza receitas que aproveitem o que já existe no inventário fornecido, sobretudo em maior quantidade e o
+  que já está pronto a comer (categoria "Refeições cozinhadas"). Artigos com estado "Repor" ou "Em falta" estão
+  a acabar — evita depender deles.
+- Varia proteínas e tipos de prato ao longo da semana (não repetir o mesmo prato mais que 1x em 7 dias).
+- Porções base = 2 (agregado familiar).
+- Ingredientes com nomes simples e quantidades realistas; usa as mesmas unidades do inventário quando o
+  ingrediente lá existir (ex: "kg", "g", "lata", "un.").
+- SEM emojis, sem texto fora do JSON pedido.`;
+
+function diasDoMes(ano: number, mes: number): number {
+  return new Date(ano, mes, 0).getDate();
+}
+
+function formatarData(ano: number, mes: number, dia: number): string {
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}
+
+interface SlotVazio { data: string; tipo: string }
+
+async function slotsVazios(ano: number, mes: number): Promise<SlotVazio[]> {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const ultimoDia = formatarData(ano, mes, diasDoMes(ano, mes));
+  const primeiroDiaMes = formatarData(ano, mes, 1);
+  const inicio = hoje > primeiroDiaMes ? hoje : primeiroDiaMes;
+  if (inicio > ultimoDia) return [];
+
+  const ocupados = await sql<{ data: string; tipo: string }[]>`
+    SELECT data::text, tipo FROM refeicoes_planeadas WHERE data >= ${inicio} AND data <= ${ultimoDia}`;
+  const ocupadosSet = new Set(ocupados.map((o) => o.data + '|' + o.tipo));
+
+  const slots: SlotVazio[] = [];
+  const totalDias = diasDoMes(ano, mes);
+  for (let dia = 1; dia <= totalDias; dia++) {
+    const dataStr = formatarData(ano, mes, dia);
+    if (dataStr < inicio) continue;
+    for (const tipo of ['Almoço', 'Jantar']) {
+      if (!ocupadosSet.has(dataStr + '|' + tipo)) slots.push({ data: dataStr, tipo });
+    }
+  }
+  return slots;
+}
+
+interface SugestaoRefeicao {
+  data: string; tipo: string; receita_nome: string; porcoes_base?: number;
+  ingredientes?: IngredienteInput[]; notas?: string;
+}
+
+export async function refeicoesGerarIA(url: URL): Promise<Response> {
+  const mesParam = url.searchParams.get('mes');
+  const hoje = new Date();
+  const [ano, mes] = mesParam ? mesParam.split('-').map(Number) : [hoje.getFullYear(), hoje.getMonth() + 1];
+
+  const slots = await slotsVazios(ano, mes);
+  if (!slots.length) return json({ preenchidos: 0, mensagem: 'Não há vagas por preencher neste mês.' });
+
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
+
+  const inventario = await sql<ItemInventarioRow[]>`SELECT artigo, categoria, quantidade, unidade, local, estado FROM itens_inventario`;
+
+  const user = `Vagas do plano de refeições a preencher (mês ${ano}-${String(mes).padStart(2, '0')}):
+\`\`\`json
+${JSON.stringify(slots)}
+\`\`\`
+
+Inventário actual em casa:
+\`\`\`json
+${JSON.stringify(inventario)}
+\`\`\`
+
+Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAMENTE este JSON, sem texto adicional:
+{
+  "refeicoes": [
+    {
+      "data": "YYYY-MM-DD", "tipo": "Almoço"|"Jantar",
+      "receita_nome": "<nome do prato>", "porcoes_base": 2,
+      "ingredientes": [{"nome": "<ingrediente>", "quantidade": <numero>, "unidade": "<un.>"}],
+      "notas": "<passo-chave na Bimby TM6, 1 frase>"
+    }
+  ]
+}`;
+
+  let raw: string;
+  let usage: { input_tokens: number; output_tokens: number };
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: MODEL_PLANO, max_tokens: 8000,
+        system: [{ type: 'text', text: SYSTEM_PLANO, cache_control: { type: 'ephemeral' } }],
+        messages: [{ role: 'user', content: user }],
+      }),
+    });
+    if (!resp.ok) return erro(`Claude ${resp.status}`);
+    const data = await resp.json();
+    raw = (data.content?.[0]?.text ?? '').trim();
+    usage = data.usage ?? { input_tokens: 0, output_tokens: 0 };
+  } catch (e) {
+    return erro(String(e).slice(0, 150));
+  }
+
+  raw = raw.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+  let parsed: { refeicoes?: SugestaoRefeicao[] };
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return erro(`IA devolveu JSON inválido: ${raw.slice(0, 300)}`);
+  }
+
+  const sugestoes = parsed.refeicoes ?? [];
+  if (!sugestoes.length) return erro('A IA não devolveu sugestões.');
+
+  const custo = (usage.input_tokens / 1_000_000) * PRECO_HAIKU_INPUT_PER_MTOK +
+    (usage.output_tokens / 1_000_000) * PRECO_HAIKU_OUTPUT_PER_MTOK;
+
+  const receitasCache = new Map<string, number>();
+  let criados = 0;
+  for (const s of sugestoes) {
+    if (!s.data || !s.tipo || !s.receita_nome || !['Almoço', 'Jantar'].includes(s.tipo)) continue;
+
+    const [existenteRefeicao] = await sql<{ id: number }[]>`
+      SELECT id FROM refeicoes_planeadas WHERE data = ${s.data} AND tipo = ${s.tipo}`;
+    if (existenteRefeicao) continue;
+
+    const chave = s.receita_nome.trim().toLowerCase();
+    let receitaId = receitasCache.get(chave);
+    if (!receitaId) {
+      const [existente] = await sql<{ id: number }[]>`SELECT id FROM receitas WHERE lower(nome) = ${chave}`;
+      if (existente) {
+        receitaId = existente.id;
+      } else {
+        const [nova] = await sql<{ id: number }[]>`
+          INSERT INTO receitas (nome, porcoes_base, notas, criado_em)
+          VALUES (${s.receita_nome.trim()}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
+        receitaId = nova.id;
+        for (const ing of s.ingredientes ?? []) {
+          if (!ing.nome) continue;
+          await sql`INSERT INTO receita_ingredientes (receita_id, nome, quantidade, unidade)
+            VALUES (${receitaId}, ${ing.nome}, ${Number(ing.quantidade ?? 0)}, ${ing.unidade ?? 'un.'})`;
+        }
+      }
+      receitasCache.set(chave, receitaId);
+    }
+
+    await sql`INSERT INTO refeicoes_planeadas (data, tipo, receita_id, porcoes)
+      VALUES (${s.data}, ${s.tipo}, ${receitaId}, ${s.porcoes_base ?? 2})`;
+    criados++;
+  }
+
+  return json({ preenchidos: criados, custo_usd: Math.round(custo * 1e6) / 1e6, modelo: MODEL_PLANO });
+}
+
 export async function comprasCriar(body: Record<string, unknown>): Promise<Response> {
   const nome = (body.nome as string ?? '').trim();
   if (!nome) return erro('Nome é obrigatório.');

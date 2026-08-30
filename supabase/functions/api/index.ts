@@ -211,6 +211,7 @@ Deno.serve(async (req) => {
         if (seg.length === 3 && m === 'DELETE') return await casa.receitasApagar(Number(seg[2]));
       }
       if (seg[1] === 'refeicoes') {
+        if (seg.length === 3 && seg[2] === 'gerar-ia' && m === 'POST') return await casa.refeicoesGerarIA(url);
         if (seg.length === 2 && m === 'GET') return await casa.refeicoesListar(url);
         if (seg.length === 2 && m === 'POST') return await casa.refeicoesCriar(await body(req));
         if (seg.length === 3 && m === 'PUT') return await casa.refeicoesEditar(Number(seg[2]), await body(req));

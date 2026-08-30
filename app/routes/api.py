@@ -11,6 +11,7 @@ from ..models import (
     ItemInventario, Receita, ReceitaIngrediente, RefeicaoPlaneada, ItemListaCompras,
 )
 from ..services.casa import recalcular_lista_compras, marcar_comprado
+from ..services.casa_ia import gerar_plano_ia
 from ..services.money import eur_to_centimos, centimos_to_eur
 from ..services.event_store import emit
 from ..services.categorizador_ia import (
@@ -1526,6 +1527,15 @@ def api_casa_refeicoes_apagar(refeicao_id):
     db.session.delete(refeicao)
     db.session.commit()
     return jsonify({'ok': True})
+
+
+@bp.route('/casa/refeicoes/gerar-ia', methods=['POST'])
+def api_casa_refeicoes_gerar_ia():
+    mes = request.args.get('mes')
+    resultado = gerar_plano_ia(mes)
+    if resultado.get('erro'):
+        return jsonify(resultado), 400
+    return jsonify(resultado)
 
 
 # ── Casa: Lista de compras ───────────────────────────

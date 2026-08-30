@@ -29,6 +29,9 @@
     <div class="card-header">
       <span class="card-title">Plano mensal</span>
       <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-secondary btn-sm" id="btnGerarPlanoIA" onclick="gerarPlanoIA()">
+          <i data-lucide="sparkles" style="width:13px;height:13px;"></i> Gerar plano com IA
+        </button>
         <button class="btn btn-ghost btn-icon btn-sm" onclick="mudarMes(-1)"><i data-lucide="chevron-left" style="width:15px;height:15px;"></i></button>
         <span id="mesLabel" style="font-size:13.5px;font-weight:600;min-width:130px;text-align:center;"></span>
         <button class="btn btn-ghost btn-icon btn-sm" onclick="mudarMes(1)"><i data-lucide="chevron-right" style="width:15px;height:15px;"></i></button>
@@ -636,6 +639,30 @@ function apagarRefeicaoActual() {
   fetch('/api/casa/refeicoes/' + id, {method:'DELETE'}).then(r=>r.json()).then(data => {
     if (data.ok) { fecharModal('modalRefeicao'); carregarCalendario(); }
   });
+}
+
+function gerarPlanoIA() {
+  if (!confirm('Preencher automaticamente as refeições vazias deste mês (a partir de hoje), com base no inventário actual?')) return;
+  const btn = document.getElementById('btnGerarPlanoIA');
+  const textoOriginal = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" style="width:13px;height:13px;animation:spin 1s linear infinite;"></i> A gerar plano...';
+  lucide.createIcons();
+  fetch('/api/casa/refeicoes/gerar-ia?mes=' + chaveMes(mesActual), {method:'POST'})
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+      if (!ok || data.erro) { showToast(data.erro || 'Erro ao gerar plano.', 'error'); return; }
+      if (data.preenchidos === 0) { showToast(data.mensagem || 'Não havia vagas por preencher.'); return; }
+      showToast(data.preenchidos + ' refeições planeadas com IA.');
+      carregarReceitas();
+      carregarCalendario();
+    })
+    .catch(() => showToast('Erro ao gerar plano.', 'error'))
+    .finally(() => {
+      btn.disabled = false;
+      btn.innerHTML = textoOriginal;
+      lucide.createIcons();
+    });
 }
 
 /* ── Lista de compras ── */
