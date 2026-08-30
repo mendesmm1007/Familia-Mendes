@@ -65,7 +65,10 @@ export async function inventarioApagar(id: number): Promise<Response> {
 
 // ── Receitas ─────────────────────────────────────────
 
-interface ReceitaRow { id: number; nome: string; acompanhamento: string | null; porcoes_base: number; notas: string | null }
+interface ReceitaRow {
+  id: number; nome: string; acompanhamento: string | null; porcoes_base: number; notas: string | null;
+  link_cookidoo: string | null;
+}
 interface IngredienteRow { id: number; receita_id: number; nome: string; quantidade: number; unidade: string }
 
 async function dictReceita(r: ReceitaRow) {
@@ -73,6 +76,7 @@ async function dictReceita(r: ReceitaRow) {
     SELECT * FROM receita_ingredientes WHERE receita_id = ${r.id} ORDER BY id`;
   return {
     id: r.id, nome: r.nome, acompanhamento: r.acompanhamento, porcoes_base: r.porcoes_base, notas: r.notas,
+    link_cookidoo: r.link_cookidoo,
     ingredientes: ingredientes.map((i) => ({ id: i.id, nome: i.nome, quantidade: i.quantidade, unidade: i.unidade })),
   };
 }
@@ -90,9 +94,10 @@ export async function receitasCriar(body: Record<string, unknown>): Promise<Resp
   const porcoesBase = Number(body.porcoes_base ?? 2);
   const acompanhamento = (body.acompanhamento as string | null) ?? null;
   const notas = (body.notas as string | null) ?? null;
+  const linkCookidoo = (body.link_cookidoo as string | null) ?? null;
   const [receita] = await sql<ReceitaRow[]>`
-    INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
-    VALUES (${nome}, ${acompanhamento}, ${porcoesBase}, ${notas}, NOW())
+    INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, link_cookidoo, criado_em)
+    VALUES (${nome}, ${acompanhamento}, ${porcoesBase}, ${notas}, ${linkCookidoo}, NOW())
     RETURNING *`;
   const ingredientes = (body.ingredientes as IngredienteInput[] | undefined) ?? [];
   for (const ing of ingredientes) {
@@ -110,8 +115,10 @@ export async function receitasEditar(id: number, body: Record<string, unknown>):
   const porcoesBase = body.porcoes_base !== undefined ? Number(body.porcoes_base) : existente.porcoes_base;
   const acompanhamento = body.acompanhamento !== undefined ? (body.acompanhamento as string | null) : existente.acompanhamento;
   const notas = body.notas !== undefined ? (body.notas as string | null) : existente.notas;
+  const linkCookidoo = body.link_cookidoo !== undefined ? (body.link_cookidoo as string | null) : existente.link_cookidoo;
   const [receita] = await sql<ReceitaRow[]>`
-    UPDATE receitas SET nome=${nome}, acompanhamento=${acompanhamento}, porcoes_base=${porcoesBase}, notas=${notas}
+    UPDATE receitas SET nome=${nome}, acompanhamento=${acompanhamento}, porcoes_base=${porcoesBase}, notas=${notas},
+      link_cookidoo=${linkCookidoo}
     WHERE id = ${id} RETURNING *`;
   if (body.ingredientes !== undefined) {
     await sql`DELETE FROM receita_ingredientes WHERE receita_id = ${id}`;

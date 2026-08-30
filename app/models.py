@@ -545,6 +545,7 @@ class Receita(db.Model):
     acompanhamento = db.Column(db.String(200), nullable=True)
     porcoes_base = db.Column(db.Integer, nullable=False, default=2)
     notas = db.Column(db.Text, nullable=True)
+    link_cookidoo = db.Column(db.String(500), nullable=True)
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     ingredientes = db.relationship(
@@ -559,6 +560,7 @@ class Receita(db.Model):
             'acompanhamento': self.acompanhamento,
             'porcoes_base': self.porcoes_base,
             'notas': self.notas,
+            'link_cookidoo': self.link_cookidoo,
         }
         if incluir_ingredientes:
             d['ingredientes'] = [i.to_dict() for i in self.ingredientes]

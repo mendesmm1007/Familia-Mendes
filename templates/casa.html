@@ -179,6 +179,10 @@
         <label class="form-label">Notas</label>
         <input type="text" class="form-control" id="receitaNotas" placeholder="Opcional">
       </div>
+      <div class="form-group">
+        <label class="form-label">Link Cookidoo</label>
+        <input type="url" class="form-control" id="receitaLinkCookidoo" placeholder="https://cookidoo.pt/recipes/recipe/pt-PT/...">
+      </div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
         <button class="btn btn-secondary" onclick="fecharModal('modalReceita')">Cancelar</button>
         <button class="btn btn-primary" onclick="guardarReceita()"><i data-lucide="check" style="width:15px;height:15px;"></i> Guardar</button>
@@ -206,6 +210,7 @@
         <select class="form-control" id="refeicaoReceitaId" onchange="onReceitaSelecionada()">
           <option value="">— Texto livre —</option>
         </select>
+        <a href="#" target="_blank" rel="noopener" id="refeicaoLinkCookidoo" style="display:none;font-size:12px;font-weight:600;color:var(--accent-light);">Ver receita no Cookidoo ↗</a>
       </div>
       <div class="form-group" id="grupoNomeLivre">
         <label class="form-label">Descrição livre</label>
@@ -501,7 +506,7 @@ function carregarReceitas() {
       <div class="receita-card">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <div>
-            <div class="casa-row-name">${escapeHtml(r.nome)}</div>
+            <div class="casa-row-name">${escapeHtml(r.nome)}${r.link_cookidoo ? ' <a href="' + escapeHtml(r.link_cookidoo) + '" target="_blank" rel="noopener" style="font-size:11px;font-weight:600;color:var(--accent-light);" title="Ver no Cookidoo">Cookidoo ↗</a>' : ''}</div>
             <div class="casa-row-sub">${r.porcoes_base} porções base${r.acompanhamento ? ' · Acompanhamento: ' + escapeHtml(r.acompanhamento) : ''} · ${r.ingredientes.map(i => escapeHtml(i.nome)).join(', ')}</div>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
@@ -537,6 +542,7 @@ function abrirModalReceita() {
   document.getElementById('receitaPorcoes').value = 4;
   document.getElementById('receitaAcompanhamento').value = '';
   document.getElementById('receitaNotas').value = '';
+  document.getElementById('receitaLinkCookidoo').value = '';
   document.getElementById('ingredientesLista').innerHTML = '';
   adicionarLinhaIngrediente();
   abrirModal('modalReceita');
@@ -549,6 +555,7 @@ function editarReceita(r) {
   document.getElementById('receitaPorcoes').value = r.porcoes_base;
   document.getElementById('receitaAcompanhamento').value = r.acompanhamento || '';
   document.getElementById('receitaNotas').value = r.notas || '';
+  document.getElementById('receitaLinkCookidoo').value = r.link_cookidoo || '';
   document.getElementById('ingredientesLista').innerHTML = '';
   (r.ingredientes.length ? r.ingredientes : [null]).forEach(adicionarLinhaIngrediente);
   abrirModal('modalReceita');
@@ -566,7 +573,9 @@ function guardarReceita() {
   const payload = {
     nome, porcoes_base: parseInt(document.getElementById('receitaPorcoes').value) || 1,
     acompanhamento: document.getElementById('receitaAcompanhamento').value.trim() || null,
-    notas: document.getElementById('receitaNotas').value.trim() || null, ingredientes,
+    notas: document.getElementById('receitaNotas').value.trim() || null,
+    link_cookidoo: document.getElementById('receitaLinkCookidoo').value.trim() || null,
+    ingredientes,
   };
   const url = id ? '/api/casa/receitas/' + id : '/api/casa/receitas';
   fetch(url, {method: id ? 'PUT' : 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
@@ -707,8 +716,16 @@ function popularSelectReceitas() {
 }
 
 function onReceitaSelecionada() {
-  const temReceita = !!document.getElementById('refeicaoReceitaId').value;
-  document.getElementById('grupoNomeLivre').style.display = temReceita ? 'none' : '';
+  const receitaId = document.getElementById('refeicaoReceitaId').value;
+  document.getElementById('grupoNomeLivre').style.display = receitaId ? 'none' : '';
+  const receita = receitasCache.find(r => String(r.id) === receitaId);
+  const link = document.getElementById('refeicaoLinkCookidoo');
+  if (receita && receita.link_cookidoo) {
+    link.href = receita.link_cookidoo;
+    link.style.display = '';
+  } else {
+    link.style.display = 'none';
+  }
 }
 
 function abrirModalRefeicao(data, tipo, refeicao) {

@@ -1436,6 +1436,7 @@ def api_casa_receitas_criar():
     receita = Receita(
         nome=dados['nome'], acompanhamento=dados.get('acompanhamento'),
         porcoes_base=int(dados.get('porcoes_base', 2)), notas=dados.get('notas'),
+        link_cookidoo=dados.get('link_cookidoo'),
     )
     for ing in dados.get('ingredientes', []):
         if not ing.get('nome'):
@@ -1460,6 +1461,8 @@ def api_casa_receitas_editar(receita_id):
         receita.porcoes_base = int(dados['porcoes_base'])
     if 'notas' in dados:
         receita.notas = dados['notas']
+    if 'link_cookidoo' in dados:
+        receita.link_cookidoo = dados['link_cookidoo']
     if 'ingredientes' in dados:
         receita.ingredientes.clear()
         for ing in dados['ingredientes']:
