@@ -130,13 +130,19 @@ export async function receitasApagar(id: number): Promise<Response> {
 // ── Plano de refeições ───────────────────────────────
 
 interface RefeicaoRow {
-  id: number; data: string; tipo: string; receita_id: number | null;
+  id: number; data: string | Date; tipo: string; receita_id: number | null;
   nome_livre: string | null; porcoes: number; receita_nome: string | null;
+}
+
+// O driver postgres.js devolve colunas DATE como objecto Date (não string) — normaliza
+// sempre para "AAAA-MM-DD" para o calendário do frontend conseguir comparar por igualdade.
+function dataISO(d: string | Date): string {
+  return typeof d === 'string' ? d.slice(0, 10) : d.toISOString().slice(0, 10);
 }
 
 function dictRefeicao(r: RefeicaoRow) {
   return {
-    id: r.id, data: r.data, tipo: r.tipo, receita_id: r.receita_id,
+    id: r.id, data: dataISO(r.data), tipo: r.tipo, receita_id: r.receita_id,
     receita_nome: r.receita_nome, nome_livre: r.nome_livre, porcoes: r.porcoes,
   };
 }
