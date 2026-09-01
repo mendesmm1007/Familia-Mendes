@@ -124,19 +124,21 @@
 
 <!-- ── Inventário ── -->
 <div id="abaInventario">
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title" id="invTitle">Inventário</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <div style="position:relative;">
-          <i data-lucide="search" style="width:13px;height:13px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-4);"></i>
-          <input type="text" class="form-control" id="invSearch" placeholder="Pesquisar artigo..." oninput="filtrarInventario()" style="padding-left:30px;font-size:12.5px;width:200px;">
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="abrirModalInventario()">
-          <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar artigo
-        </button>
+  <div class="cz-panel">
+    <div class="cz-top">
+      <div>
+        <div class="cz-h1">A tua despensa</div>
+        <div class="cz-sub" id="invTitle">A carregar...</div>
       </div>
+      <button class="cz-add" onclick="abrirModalInventario()">
+        <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar artigo
+      </button>
     </div>
+    <div class="cz-search-wrap">
+      <i data-lucide="search" class="cz-search-icon"></i>
+      <input type="text" id="invSearch" class="cz-search" placeholder="Pesquisar arroz, leite, frango..." oninput="filtrarInventario()">
+    </div>
+    <div class="cz-rooms" id="czRooms"></div>
     <div id="invLista"></div>
   </div>
 </div>
@@ -530,7 +532,7 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:wght@500;600&family=Fraunces:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 .casa-group-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); padding: 14px 16px 6px; }
 .casa-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
@@ -543,21 +545,50 @@ document.addEventListener('keydown', function(e) {
 .casa-badge-repor { background: var(--warning-dim); color: var(--warning); }
 .casa-badge-falta { background: var(--danger-dim); color: var(--danger); }
 
-.inv-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; align-items: start; padding: 16px; }
-.inv-col { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.inv-col-header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.inv-col-title { font-size: 13.5px; font-weight: 700; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inv-col-count { font-size: 11.5px; color: var(--text-4); margin-left: auto; flex-shrink: 0; }
-.inv-col-alerts { display: flex; gap: 4px; flex-shrink: 0; }
-.inv-col-body { max-height: 600px; overflow-y: auto; }
-.inv-cat-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-4); padding: 10px 14px 4px; }
-.inv-item { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); }
-.inv-item:hover { background: var(--bg-glass); }
-.inv-item:hover .inv-item-actions { opacity: 1; }
-.inv-item-main { flex: 1; min-width: 0; }
-.inv-item-name { font-size: 12.5px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inv-item-sub { font-size: 11px; color: var(--text-4); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inv-item-actions { display: flex; gap: 2px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
+/* ── Inventário: "Despensa Aconchegante" ── */
+.cz-panel { background: #FAF6F0; color: #3D3229; font-family: "Nunito", "DM Sans", sans-serif; border-radius: var(--radius-lg); padding: 26px 28px 30px; }
+.cz-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.cz-h1 { font-family: "Fraunces", serif; font-weight: 600; font-size: 23px; }
+.cz-sub { font-size: 12.5px; color: #8a7a63; margin-top: 2px; }
+.cz-add { appearance: none; border: none; background: #7C8B6F; color: #fff; font-family: inherit; font-weight: 700; font-size: 12.5px; padding: 10px 16px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-shrink: 0; transition: background 0.15s; }
+.cz-add:hover { background: #6b7960; }
+.cz-search-wrap { position: relative; margin-bottom: 18px; }
+.cz-search-icon { width: 14px; height: 14px; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #b3a68f; }
+.cz-search { width: 100%; max-width: 360px; background: #fff; border: 1px solid #EADFCE; border-radius: 999px; padding: 11px 16px 11px 40px; font-family: inherit; font-size: 13px; color: #3D3229; }
+.cz-search::placeholder { color: #b3a68f; }
+.cz-search:focus { outline: none; border-color: #7C8B6F; }
+.cz-rooms { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.cz-room { flex: 1; min-width: 130px; background: #fff; border: 1.5px solid #EADFCE; border-radius: 16px; padding: 13px 16px; cursor: pointer; transition: all 0.15s; }
+.cz-room:hover { border-color: #7C8B6F; }
+.cz-room.active { background: #7C8B6F; border-color: #7C8B6F; }
+.cz-room-name { font-family: "Fraunces", serif; font-weight: 600; font-size: 14px; color: #3D3229; }
+.cz-room.active .cz-room-name { color: #fff; }
+.cz-room-count { font-size: 11px; color: #a8988c; margin-top: 2px; }
+.cz-room.active .cz-room-count { color: rgba(255,255,255,0.8); }
+.cz-room-alerts { display: flex; gap: 5px; margin-top: 8px; }
+.cz-room-alert { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+.cz-room-alert.repor { background: #FBEFD9; color: #A87B1E; }
+.cz-room-alert.falta { background: #F8E4E0; color: #B34B3C; }
+.cz-room.active .cz-room-alert { background: rgba(255,255,255,0.25); color: #fff; }
+.cz-cat { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #a8988c; margin: 16px 0 8px; }
+.cz-cat:first-child { margin-top: 0; }
+.cz-group-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #7C8B6F; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1.5px solid #EADFCE; }
+.cz-list { display: flex; flex-direction: column; gap: 8px; }
+.cz-item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #EFE7D9; border-radius: 14px; padding: 11px 14px; }
+.cz-ic { width: 34px; height: 34px; border-radius: 10px; background: #F2ECDF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+.cz-main { flex: 1; min-width: 0; }
+.cz-name { font-weight: 700; font-size: 13.5px; color: #3D3229; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cz-meta { font-size: 11.5px; color: #a8988c; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cz-pill { font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; flex-shrink: 0; }
+.cz-pill.ok { background: #EAF0E5; color: #5E7050; }
+.cz-pill.repor { background: #FBEFD9; color: #A87B1E; }
+.cz-pill.falta { background: #F8E4E0; color: #B34B3C; }
+.cz-adj { display: flex; gap: 4px; flex-shrink: 0; }
+.cz-btn { width: 27px; height: 27px; border-radius: 8px; border: 1px solid #EADFCE; background: #fff; display: flex; align-items: center; justify-content: center; color: #8a7a63; cursor: pointer; transition: all 0.15s; }
+.cz-btn:hover { background: #F2ECDF; }
+.cz-btn.danger:hover { background: #F8E4E0; color: #B34B3C; border-color: #F8E4E0; }
+.cz-empty { text-align: center; padding: 40px 20px; color: #a8988c; }
+.cz-empty i { color: #cbbfa8; }
 .casa-cal-wrap { overflow-x: auto; }
 .casa-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 34px; gap: 6px; min-width: 790px; }
 .casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; min-width: 0; }
@@ -632,12 +663,22 @@ function escapeHtml(s) {
 
 /* ── Inventário ── */
 
-function badgeEstado(estado) {
-  const cls = estado === 'Em falta' ? 'casa-badge-falta' : (estado === 'Repor' ? 'casa-badge-repor' : 'casa-badge-ok');
-  return '<span class="casa-badge ' + cls + '">' + estado + '</span>';
+function pillEstado(estado) {
+  const cls = estado === 'Em falta' ? 'falta' : (estado === 'Repor' ? 'repor' : 'ok');
+  return '<span class="cz-pill ' + cls + '">' + estado + '</span>';
 }
 
+const ICONES_CATEGORIA = {
+  'Carne': '🥩', 'Cereais, massas e farinhas': '🌾', 'Fruta e legumes': '🍎',
+  'Higiene e bebé': '🍼', 'Lacticínios e ovos': '🥛', 'Legumes': '🥕',
+  'Leguminosas e conservas': '🥫', 'Limpeza e casa': '🧴', 'Líquidos': '🧃',
+  'Mercearia comprada': '🛒', 'Mercearia doce e barrar': '🍯', 'Peixe': '🐟',
+  'Peixe salgado': '🐟', 'Pão': '🍞', 'Refeições cozinhadas': '🍲',
+};
+function iconeCategoria(categoria) { return ICONES_CATEGORIA[categoria] || '📦'; }
+
 let inventarioCache = [];
+let salaActual = null;
 
 function passoQuantidade(unidade) {
   const u = (unidade || '').trim().toLowerCase();
@@ -650,72 +691,93 @@ function carregarInventario() {
     return r.json();
   }).then(itens => {
     inventarioCache = itens;
+    if (!salaActual || !itens.some(i => i.local === salaActual)) {
+      salaActual = itens.map(i => i.local).sort()[0] || null;
+    }
     filtrarInventario();
   }).catch(() => {
-    document.getElementById('invLista').innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:32px;height:32px;"></i></div><div class="empty-title">Não foi possível carregar o inventário</div></div>';
+    document.getElementById('invLista').innerHTML = '<div class="cz-empty"><i data-lucide="alert-triangle" style="width:28px;height:28px;"></i><div style="margin-top:8px;">Não foi possível carregar o inventário</div></div>';
     lucide.createIcons();
   });
+}
+
+function selecionarSala(local) {
+  salaActual = local;
+  document.getElementById('invSearch').value = '';
+  filtrarInventario();
+}
+
+function renderRooms(aFiltrar) {
+  const locais = [...new Set(inventarioCache.map(i => i.local))].sort();
+  document.getElementById('czRooms').innerHTML = locais.map(local => {
+    const doLocal = inventarioCache.filter(i => i.local === local);
+    const nRepor = doLocal.filter(i => i.estado === 'Repor').length;
+    const nFalta = doLocal.filter(i => i.estado === 'Em falta').length;
+    return '<div class="cz-room' + (!aFiltrar && local === salaActual ? ' active' : '') + '" onclick=\'selecionarSala(' + JSON.stringify(local) + ')\'>' +
+      '<div class="cz-room-name">' + escapeHtml(local) + '</div>' +
+      '<div class="cz-room-count">' + doLocal.length + ' artigos</div>' +
+      (nRepor || nFalta ? '<div class="cz-room-alerts">' +
+        (nFalta ? '<span class="cz-room-alert falta">' + nFalta + ' em falta</span>' : '') +
+        (nRepor ? '<span class="cz-room-alert repor">' + nRepor + ' a repor</span>' : '') +
+      '</div>' : '') +
+    '</div>';
+  }).join('');
 }
 
 function filtrarInventario() {
   const termo = (document.getElementById('invSearch').value || '').trim().toLowerCase();
-  const itens = termo ? inventarioCache.filter(i => i.artigo.toLowerCase().includes(termo)) : inventarioCache;
-  renderInventario(itens, !!termo);
+  renderRooms(!!termo);
+  if (termo) {
+    renderInventario(inventarioCache.filter(i => i.artigo.toLowerCase().includes(termo)), true, true);
+  } else {
+    renderInventario(inventarioCache.filter(i => i.local === salaActual), false, false);
+  }
 }
 
-function renderInventario(itens, aFiltrar) {
-  document.getElementById('invTitle').textContent = 'Inventário (' + inventarioCache.length + ')';
+function itemHtml(i) {
+  const passo = passoQuantidade(i.unidade);
+  return '<div class="cz-item">' +
+    '<div class="cz-ic">' + iconeCategoria(i.categoria) + '</div>' +
+    '<div class="cz-main">' +
+      '<div class="cz-name">' + escapeHtml(i.artigo) + '</div>' +
+      '<div class="cz-meta">' + i.quantidade + ' ' + escapeHtml(i.unidade) + (i.quantidade_minima != null ? ' · mín. ' + i.quantidade_minima : '') + (i.notas ? ' · ' + escapeHtml(i.notas) : '') + '</div>' +
+    '</div>' +
+    pillEstado(i.estado) +
+    '<div class="cz-adj">' +
+      '<button class="cz-btn" onclick="ajustarQuantidadeInventario(' + i.id + ',' + (-passo) + ')" title="Diminuir"><i data-lucide="minus" style="width:12px;height:12px;"></i></button>' +
+      '<button class="cz-btn" onclick="ajustarQuantidadeInventario(' + i.id + ',' + passo + ')" title="Aumentar"><i data-lucide="plus" style="width:12px;height:12px;"></i></button>' +
+      '<button class="cz-btn" onclick=\'editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
+      '<button class="cz-btn danger" onclick="apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderInventario(itens, aFiltrar, agruparPorLocal) {
+  document.getElementById('invTitle').textContent = inventarioCache.length + ' artigos em ' + new Set(inventarioCache.map(i=>i.local)).size + ' divisões';
   const el = document.getElementById('invLista');
   if (!itens.length) {
-    el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="' + (aFiltrar ? 'search-x' : 'package') + '" style="width:32px;height:32px;"></i></div><div class="empty-title">' + (aFiltrar ? 'Nenhum artigo corresponde à pesquisa' : 'Sem artigos no inventário') + '</div></div>';
+    el.innerHTML = '<div class="cz-empty"><i data-lucide="' + (aFiltrar ? 'search-x' : 'package') + '" style="width:28px;height:28px;"></i><div style="margin-top:8px;">' + (aFiltrar ? 'Nenhum artigo corresponde à pesquisa' : 'Sem artigos nesta divisão') + '</div></div>';
     lucide.createIcons();
     return;
   }
-  const grupos = {};
-  itens.forEach(i => { (grupos[i.local] = grupos[i.local] || []).push(i); });
-  const locais = Object.keys(grupos).sort();
-
-  let html = '<div class="inv-board">';
-  locais.forEach(local => {
-    const artigos = grupos[local].slice().sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo));
-    const nRepor = artigos.filter(i => i.estado === 'Repor').length;
-    const nFalta = artigos.filter(i => i.estado === 'Em falta').length;
-
-    html += '<div class="inv-col">' +
-      '<div class="inv-col-header">' +
-        '<span class="inv-col-title">' + escapeHtml(local) + '</span>' +
-        '<div class="inv-col-alerts">' +
-          (nFalta ? '<span class="casa-badge casa-badge-falta">' + nFalta + '</span>' : '') +
-          (nRepor ? '<span class="casa-badge casa-badge-repor">' + nRepor + '</span>' : '') +
-        '</div>' +
-        '<span class="inv-col-count">' + artigos.length + '</span>' +
-      '</div>' +
-      '<div class="inv-col-body">';
-
+  let html = '<div class="cz-list">';
+  if (agruparPorLocal) {
+    const grupos = {};
+    itens.forEach(i => { (grupos[i.local] = grupos[i.local] || []).push(i); });
+    Object.keys(grupos).sort().forEach(local => {
+      html += '<div class="cz-group-label">' + escapeHtml(local) + '</div>';
+      grupos[local].sort((a,b) => a.artigo.localeCompare(b.artigo)).forEach(i => { html += itemHtml(i); });
+    });
+  } else {
     let categoriaAnterior = null;
-    artigos.forEach(i => {
+    itens.slice().sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo)).forEach(i => {
       if (i.categoria !== categoriaAnterior) {
-        html += '<div class="inv-cat-title">' + escapeHtml(i.categoria) + '</div>';
+        html += '<div class="cz-cat">' + escapeHtml(i.categoria) + '</div>';
         categoriaAnterior = i.categoria;
       }
-      const passo = passoQuantidade(i.unidade);
-      html += '<div class="inv-item">' +
-        '<div class="inv-item-main">' +
-          '<div class="inv-item-name">' + escapeHtml(i.artigo) + '</div>' +
-          '<div class="inv-item-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade) + (i.quantidade_minima != null ? ' · mín. ' + i.quantidade_minima : '') + (i.notas ? ' · ' + escapeHtml(i.notas) : '') + '</div>' +
-        '</div>' +
-        badgeEstado(i.estado) +
-        '<div class="inv-item-actions">' +
-          '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeInventario(' + i.id + ',' + (-passo) + ')" title="Diminuir"><i data-lucide="minus" style="width:12px;height:12px;"></i></button>' +
-          '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeInventario(' + i.id + ',' + passo + ')" title="Aumentar"><i data-lucide="plus" style="width:12px;height:12px;"></i></button>' +
-          '<button class="btn btn-ghost btn-icon btn-sm" onclick=\'editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
-          '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;color:var(--danger);"></i></button>' +
-        '</div>' +
-      '</div>';
+      html += itemHtml(i);
     });
-
-    html += '</div></div>';
-  });
+  }
   html += '</div>';
   el.innerHTML = html;
   lucide.createIcons();
