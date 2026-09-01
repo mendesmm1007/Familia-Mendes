@@ -1,6 +1,7 @@
 // Transacções — porto de app/routes/api.py (listar/exportar/criar/obter/editar/apagar).
 import { sql } from '../../_shared/db.ts';
-import { json, erro, boundsMes } from '../../_shared/http.ts';
+import { json, erro } from '../../_shared/http.ts';
+import { mesFinanceiroBounds } from '../../_shared/periodo.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
@@ -29,7 +30,7 @@ async function fetchBase(mes: string | null): Promise<TFull[]> {
   if (mes) {
     const p = mes.split('-').map(Number);
     if (p.length === 2 && !isNaN(p[0]) && !isNaN(p[1])) {
-      const [ini, fim] = boundsMes(p[0], p[1]);
+      const [ini, fim] = mesFinanceiroBounds(mes);
       return await sql<TFull[]>`
         SELECT t.*, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
         FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id

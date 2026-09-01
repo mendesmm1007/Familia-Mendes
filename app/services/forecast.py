@@ -4,6 +4,7 @@ from collections import defaultdict
 from calendar import monthrange
 from ..models import db, Transacao, FacturaCartao, Categoria
 from .money import centimos_to_eur
+from .periodo import ano_mes_to_dates, mes_financeiro_rotulo, mes_financeiro_anterior
 
 
 def _is_saida(t, cat_ti_id, cat_creditos_id):
@@ -23,8 +24,9 @@ def _id_cat(nome):
 
 def burn_rate_mes_actual():
     hoje = date.today()
-    inicio = date(hoje.year, hoje.month, 1)
-    dias_total = monthrange(hoje.year, hoje.month)[1]
+    ano_mes_actual = mes_financeiro_rotulo(hoje)
+    inicio, fim_total = ano_mes_to_dates(ano_mes_actual)
+    dias_total = (fim_total - inicio).days
     dias_decorridos = (hoje - inicio).days + 1
 
     cat_ti = _id_cat('Transferências Internas')
@@ -42,12 +44,11 @@ def burn_rate_mes_actual():
     ritmo_diario = gasto_cent / dias_decorridos if dias_decorridos > 0 else 0
     projeccao_cent = int(ritmo_diario * dias_total)
 
-    # Mês anterior (mesmo período de dias)
-    mes_ant = hoje.month - 1 if hoje.month > 1 else 12
-    ano_ant = hoje.year if hoje.month > 1 else hoje.year - 1
-    dias_no_mes_ant = monthrange(ano_ant, mes_ant)[1]
+    # Mês financeiro anterior (mesmo período de dias)
+    ano_mes_ant = mes_financeiro_anterior(ano_mes_actual)
+    inicio_ant, fim_ant_total = ano_mes_to_dates(ano_mes_ant)
+    dias_no_mes_ant = (fim_ant_total - inicio_ant).days
     ate_dia_ant = min(dias_decorridos, dias_no_mes_ant)
-    inicio_ant = date(ano_ant, mes_ant, 1)
     fim_ant = inicio_ant + timedelta(days=ate_dia_ant)
     trans_ant = Transacao.query.filter(
         Transacao.data >= inicio_ant,

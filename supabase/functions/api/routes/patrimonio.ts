@@ -1,6 +1,7 @@
 // Património — porto de api.py (dashboard/patrimonio + patrimonio-mensal).
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { carregarCatIds } from '../../_shared/regras.ts';
 import { obterPrecos, obterTaxaCambio } from '../../_shared/market_data.ts';
@@ -89,8 +90,11 @@ const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set',
 
 export async function patrimonioMensal(url: URL): Promise<Response> {
   const meses = parseInt(url.searchParams.get('meses') ?? '12');
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
   const ids = await carregarCatIds();
+  const labelsMeses: string[] = [];
+  let cursorMes = mesFinanceiroRotulo(hojeISO());
+  for (let i = 0; i < meses; i++) { labelsMeses.push(cursorMes); cursorMes = mesFinanceiroAnterior(cursorMes); }
+  labelsMeses.reverse();
 
   const saldos = await sql<ContaRow[]>`SELECT conta, saldo_centimos, tipo FROM saldos_conta`;
   const saldosActuais = new Map(saldos.map((s) => [s.conta, s.saldo_centimos]));
@@ -109,10 +113,9 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
   const saldoCorrActual = (await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`).reduce((s, x) => s + x.saldo, 0);
 
   const resultado = [];
-  for (let i = meses - 1; i >= 0; i--) {
-    let m = mHoje - i, a = yHoje;
-    while (m <= 0) { m += 12; a -= 1; }
-    const fimMes = m < 12 ? `${a}-${String(m + 1).padStart(2, '0')}-01` : `${a + 1}-01-01`;
+  for (const k of labelsMeses) {
+    const [a, m] = k.split('-').map(Number);
+    const [, fimMes] = mesFinanceiroBounds(k);
 
     let activos = 0, passivos = 0;
     for (const [conta, saldoActual] of saldosActuais) {

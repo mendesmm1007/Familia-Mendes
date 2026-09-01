@@ -3,7 +3,8 @@
 // despesas, fundo, FIRE). O racio Maslow/anomalias entra num lote posterior,
 // quando esses servicos forem portados.
 import { sql } from '../../_shared/db.ts';
-import { json, hojeISO, boundsMes } from '../../_shared/http.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import {
   carregarCatIds,
   isEntradaReal,
@@ -15,8 +16,7 @@ import { objetivoGet, projecaoFire } from './networth_fire.ts';
 const MODEL = 'claude-haiku-4-5-20251001';
 
 async function construirContexto(anoMes: string) {
-  const [ano, mes] = anoMes.split('-').map(Number);
-  const [inicio, fim] = boundsMes(ano, mes);
+  const [inicio, fim] = mesFinanceiroBounds(anoMes);
   const ids = await carregarCatIds();
   const trans = await sql<(TransRow & { cat_nome: string | null })[]>`
     SELECT t.valor, t.categoria_id, t.conta, t.estado_transferencia, c.nome AS cat_nome
@@ -88,7 +88,7 @@ function heuristica(ctx: any): string {
 }
 
 export async function gerarCoach(anoMes: string | null): Promise<Response> {
-  const mes = anoMes ?? hojeISO().slice(0, 7);
+  const mes = anoMes ?? mesFinanceiroRotulo(hojeISO());
   const ctx = await construirContexto(mes);
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return json({ texto: heuristica(ctx), fonte: 'heuristica', contexto: ctx });

@@ -1,19 +1,8 @@
 """Orçamentos mensais por categoria. Semáforo verde/amarelo/vermelho."""
-from datetime import date
 from collections import defaultdict
-from sqlalchemy import extract
 from ..models import db, Categoria, Transacao, OrcamentoCategoria
 from .money import centimos_to_eur, eur_to_centimos
-
-
-def _ano_mes_to_dates(ano_mes: str):
-    ano, mes = ano_mes.split('-')
-    inicio = date(int(ano), int(mes), 1)
-    if int(mes) == 12:
-        fim = date(int(ano) + 1, 1, 1)
-    else:
-        fim = date(int(ano), int(mes) + 1, 1)
-    return inicio, fim
+from .periodo import ano_mes_to_dates as _ano_mes_to_dates
 
 
 def _estado_semaforo(pct):

@@ -1,6 +1,7 @@
 // Narrativa mensal IA (cache por hash) — porto de narrativa.py.
 import { sql } from '../../_shared/db.ts';
-import { json, hojeISO, boundsMes } from '../../_shared/http.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { dadosAnomalias } from './financas.ts';
 import { calcRecorrencias } from './forecast.ts';
 
@@ -12,8 +13,7 @@ async function catId(nome: string): Promise<number | null> {
 }
 
 async function construirContexto(anoMes: string) {
-  const [a, m] = anoMes.split('-').map(Number);
-  const [ini, fim] = boundsMes(a, m);
+  const [ini, fim] = mesFinanceiroBounds(anoMes);
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
   const trans = await sql<{ valor: number; categoria_id: number | null; cat_nome: string | null }[]>`
@@ -55,7 +55,7 @@ async function sha256(s: string): Promise<string> {
 }
 
 export async function narrativaMes(url: URL): Promise<Response> {
-  const anoMes = url.searchParams.get('mes') ?? hojeISO().slice(0, 7);
+  const anoMes = url.searchParams.get('mes') ?? mesFinanceiroRotulo(hojeISO());
   const forcar = url.searchParams.get('forcar') === '1';
   const ctx = await construirContexto(anoMes);
   const hash = await sha256(JSON.stringify(ctx));

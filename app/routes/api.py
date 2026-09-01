@@ -22,6 +22,9 @@ from ..services.cartoes import criar_factura_de_extracto, pairing_automatico, CO
 from ..services.transferencias import CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA
 from ..services.seed import CONTAS_CONHECIDAS
 from ..services.market_data import obter_precos, obter_taxa_cambio, obter_variacao_periodos, obter_fechos_mensais, _yahoo_ticker
+from ..services.periodo import (
+    ano_mes_to_dates, mes_financeiro_rotulo, mes_financeiro_anterior, mes_financeiro_seguinte,
+)
 
 bp = Blueprint('api', __name__, url_prefix='/api')
 logger = logging.getLogger('financas.api')
@@ -174,12 +177,7 @@ def listar_transacoes():
     mes = request.args.get('mes')
     if mes:
         try:
-            ano, m = mes.split('-')
-            inicio = date(int(ano), int(m), 1)
-            if int(m) == 12:
-                fim = date(int(ano) + 1, 1, 1)
-            else:
-                fim = date(int(ano), int(m) + 1, 1)
+            inicio, fim = ano_mes_to_dates(mes)
             query = query.filter(Transacao.data >= inicio, Transacao.data < fim)
         except (ValueError, TypeError):
             pass
@@ -240,9 +238,7 @@ def exportar_transacoes():
     mes = request.args.get('mes')
     if mes:
         try:
-            ano, m = mes.split('-')
-            inicio = date(int(ano), int(m), 1)
-            fim = date(int(ano) + 1, 1, 1) if int(m) == 12 else date(int(ano), int(m) + 1, 1)
+            inicio, fim = ano_mes_to_dates(mes)
             query = query.filter(Transacao.data >= inicio, Transacao.data < fim)
         except (ValueError, TypeError):
             pass
@@ -534,6 +530,12 @@ def patrimonio_mensal():
 
     meses = int(request.args.get('meses', 12))
     hoje = date.today()
+    ano_mes_cursor = mes_financeiro_rotulo(hoje)
+    labels_meses = []
+    for _ in range(meses):
+        labels_meses.append(ano_mes_cursor)
+        ano_mes_cursor = mes_financeiro_anterior(ano_mes_cursor)
+    labels_meses.reverse()  # do mais antigo para o mais recente
     cat_ti_id = _id_cat_transferencias_internas()
 
     # Saldo actual por conta (cêntimos)
@@ -556,13 +558,9 @@ def patrimonio_mensal():
     saldo_corr_actual = sum(sc.saldo for sc in SaldoCorretora.query.all() if sc.moeda == 'EUR')
 
     resultado = []
-    for i in range(meses - 1, -1, -1):
-        m = hoje.month - i
-        a = hoje.year
-        while m <= 0:
-            m += 12
-            a -= 1
-        fim_mes = date(a, m + 1, 1) if m < 12 else date(a + 1, 1, 1)
+    for k in labels_meses:
+        a, m = map(int, k.split('-'))
+        _, fim_mes = ano_mes_to_dates(k)
 
         # 1. Saldos por conta no fim do mês — partir do actual e desfazer transacções posteriores
         activos_centimos = 0
@@ -635,17 +633,11 @@ def dashboard_kpis():
     mes_param = request.args.get('mes')
 
     if mes_param:
-        # Mês específico
+        # Mês específico (financeiro)
         try:
-            ano, m = mes_param.split('-')
-            inicio = date(int(ano), int(m), 1)
-            if int(m) == 12:
-                fim = date(int(ano) + 1, 1, 1)
-            else:
-                fim = date(int(ano), int(m) + 1, 1)
+            inicio, fim = ano_mes_to_dates(mes_param)
         except (ValueError, TypeError):
-            inicio = date(hoje.year, hoje.month, 1)
-            fim = date(hoje.year, hoje.month + 1, 1) if hoje.month < 12 else date(hoje.year + 1, 1, 1)
+            inicio, fim = ano_mes_to_dates(mes_financeiro_rotulo(hoje))
         label = 'mes'
     else:
         # Ano inteiro (ano corrente)
@@ -694,20 +686,17 @@ def dashboard_kpis():
 def saldo_mensal():
     meses = int(request.args.get('meses', 6))
     hoje = date.today()
+    ano_mes_cursor = mes_financeiro_rotulo(hoje)
+    labels_meses = []
+    for _ in range(meses):
+        labels_meses.append(ano_mes_cursor)
+        ano_mes_cursor = mes_financeiro_anterior(ano_mes_cursor)
+    labels_meses.reverse()
+
     resultado = []
-
-    for i in range(meses - 1, -1, -1):
-        m = hoje.month - i
-        a = hoje.year
-        while m <= 0:
-            m += 12
-            a -= 1
-
-        inicio = date(a, m, 1)
-        if m == 12:
-            fim = date(a + 1, 1, 1)
-        else:
-            fim = date(a, m + 1, 1)
+    for k in labels_meses:
+        a, m = map(int, k.split('-'))
+        inicio, fim = ano_mes_to_dates(k)
 
         transacoes = Transacao.query.filter(
             Transacao.data >= inicio,
@@ -718,7 +707,7 @@ def saldo_mensal():
         entradas = sum(t.valor for t in transacoes if _is_entrada_real(t, cat_ti_id))
         saidas = sum(t.valor for t in transacoes if _is_saida_real(t, cat_ti_id))
         resultado.append({
-            'mes': inicio.strftime('%b'),
+            'mes': date(a, m, 1).strftime('%b'),
             'ano': a,
             'saldo': (entradas + saidas) / 100,
             'entradas': entradas / 100,
@@ -733,20 +722,11 @@ def gastos_categoria():
     mes_param = request.args.get('mes')
     if mes_param:
         try:
-            ano, m = mes_param.split('-')
-            inicio_mes = date(int(ano), int(m), 1)
-            if int(m) == 12:
-                fim_mes = date(int(ano) + 1, 1, 1)
-            else:
-                fim_mes = date(int(ano), int(m) + 1, 1)
+            inicio_mes, fim_mes = ano_mes_to_dates(mes_param)
         except (ValueError, TypeError):
-            hoje = date.today()
-            inicio_mes = date(hoje.year, hoje.month, 1)
-            fim_mes = date(hoje.year, hoje.month + 1, 1) if hoje.month < 12 else date(hoje.year + 1, 1, 1)
+            inicio_mes, fim_mes = ano_mes_to_dates(mes_financeiro_rotulo(date.today()))
     else:
-        hoje = date.today()
-        inicio_mes = date(hoje.year, hoje.month, 1)
-        fim_mes = date(hoje.year, hoje.month + 1, 1) if hoje.month < 12 else date(hoje.year + 1, 1, 1)
+        inicio_mes, fim_mes = ano_mes_to_dates(mes_financeiro_rotulo(date.today()))
 
     cat_ti_id = _id_cat_transferencias_internas()
     transacoes = Transacao.query.filter(
@@ -789,18 +769,12 @@ def dashboard_insights():
     cat_transf_id = _id_cat_transferencias_internas()
     hoje = date.today()
 
-    def _bounds(ano, mes):
-        inicio = date(ano, mes, 1)
-        fim = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
-        return inicio, fim
-
-    # Últimos 3 meses completos
+    # Últimos 3 meses financeiros completos (excluindo o actual)
     meses_analise = []
-    for i in range(1, 4):
-        m, a = hoje.month - i, hoje.year
-        while m <= 0:
-            m += 12; a -= 1
-        meses_analise.append((a, m))
+    cursor = mes_financeiro_rotulo(hoje)
+    for _ in range(3):
+        cursor = mes_financeiro_anterior(cursor)
+        meses_analise.append(cursor)
 
     insights = {'taxa_poupanca': None, 'top_gastos': [], 'tendencias': [], 'sugestoes': []}
 
@@ -808,8 +782,8 @@ def dashboard_insights():
     cats_map = {c.id: c for c in Categoria.query.all()}
 
     # Taxa de poupança (último mês completo) — range de datas usa índice
-    ultimo_ano, ultimo_mes = meses_analise[0]
-    ini, fim = _bounds(ultimo_ano, ultimo_mes)
+    ultimo_ano_mes = meses_analise[0]
+    ini, fim = ano_mes_to_dates(ultimo_ano_mes)
     trans_mes = Transacao.query.filter(
         Transacao.data >= ini, Transacao.data < fim,
     ).all()
@@ -826,7 +800,7 @@ def dashboard_insights():
             'entradas': round(entradas, 2),
             'saidas': round(saidas, 2),
             'poupanca': round(entradas - saidas, 2),
-            'mes': f'{ultimo_ano}-{ultimo_mes:02d}',
+            'mes': ultimo_ano_mes,
         }
 
     # Top 5 categorias — sem N+1 (cats_map já em memória)
@@ -848,21 +822,19 @@ def dashboard_insights():
     } for g in top_gastos_list]
 
     # Tendência 3 meses — 1 query cobre tudo
-    anos_meses = sorted(meses_analise)
-    a_min, m_min = anos_meses[0]
-    a_max, m_max = anos_meses[-1]
-    ini_total = date(a_min, m_min, 1)
-    fim_total = date(a_max + 1, 1, 1) if m_max == 12 else date(a_max, m_max + 1, 1)
+    meses_ordenados = sorted(meses_analise)
+    ini_total, _ = ano_mes_to_dates(meses_ordenados[0])
+    _, fim_total = ano_mes_to_dates(meses_ordenados[-1])
     todas_3m = Transacao.query.filter(
         Transacao.data >= ini_total, Transacao.data < fim_total,
     ).all()
 
-    for ano, mes in meses_analise:
-        ini_m, fim_m = _bounds(ano, mes)
+    for k in meses_analise:
+        ini_m, fim_m = ano_mes_to_dates(k)
         trans_periodo = [t for t in todas_3m if ini_m <= t.data < fim_m]
         total_saidas_periodo = sum(t.valor for t in trans_periodo if _is_saida_real(t, cat_transf_id))
         insights['tendencias'].append({
-            'mes': f'{ano}-{mes:02d}',
+            'mes': k,
             'total_gastos': round(abs(float(total_saidas_periodo)) / 100, 2),
         })
     insights['tendencias'].reverse()
@@ -1392,8 +1364,10 @@ def api_casa_inventario_criar():
     item = ItemInventario(
         local=dados['local'], categoria=dados.get('categoria', 'Outros'), artigo=dados['artigo'],
         quantidade=float(dados.get('quantidade', 0)), unidade=dados.get('unidade', 'un.'),
+        quantidade_minima=(float(dados['quantidade_minima']) if dados.get('quantidade_minima') not in (None, '') else None),
         estado=dados.get('estado', 'OK'), notas=dados.get('notas'),
     )
+    item.estado = item.calcular_estado()
     db.session.add(item)
     db.session.commit()
     return jsonify(item.to_dict())
@@ -1408,6 +1382,9 @@ def api_casa_inventario_editar(item_id):
             setattr(item, campo, dados[campo])
     if 'quantidade' in dados:
         item.quantidade = float(dados['quantidade'])
+    if 'quantidade_minima' in dados:
+        item.quantidade_minima = float(dados['quantidade_minima']) if dados['quantidade_minima'] not in (None, '') else None
+    item.estado = item.calcular_estado()
     db.session.commit()
     return jsonify(item.to_dict())
 
@@ -2396,7 +2373,7 @@ def api_orcamento_definir():
 @bp.route('/orcamento/sugerir', methods=['GET'])
 def api_orcamento_sugerir():
     from ..services.orcamentos import propor_orcamentos_por_media
-    ano_mes = request.args.get('ano_mes', date.today().strftime('%Y-%m'))
+    ano_mes = request.args.get('ano_mes', mes_financeiro_rotulo(date.today()))
     meses = int(request.args.get('meses', 3))
     return jsonify(propor_orcamentos_por_media(ano_mes, meses))
 
@@ -2640,9 +2617,7 @@ def api_categorias_resumo_mes(ano_mes):
     cats_excluir_ids = {c.id for c in Categoria.query.filter(Categoria.nome.in_(EXCLUIR_NOMES)).all()}
 
     base = consumo_mes_completo(ano_mes)
-    ano, mes = map(int, ano_mes.split('-'))
-    inicio_mes = date(ano, mes, 1)
-    fim_mes = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
+    inicio_mes, fim_mes = ano_mes_to_dates(ano_mes)
 
     def _soma_real_no_periodo(inicio, fim):
         return -(db.session.query(db.func.coalesce(db.func.sum(Transacao.valor), 0)).filter(
@@ -2652,17 +2627,14 @@ def api_categorias_resumo_mes(ano_mes):
         ).scalar() or 0)
 
     # Mês anterior (para delta)
-    prev_y, prev_m = (ano, mes - 1) if mes > 1 else (ano - 1, 12)
-    inicio_prev = date(prev_y, prev_m, 1)
-    fim_prev = inicio_mes
+    inicio_prev, fim_prev = ano_mes_to_dates(mes_financeiro_anterior(ano_mes))
     gasto_prev_cent = _soma_real_no_periodo(inicio_prev, fim_prev)
 
     # Média 3M anteriores por categoria (excluindo categorias de fluxo)
-    inicio_3m = inicio_mes
+    cursor_3m = ano_mes
     for _ in range(3):
-        prev = inicio_3m
-        prev_y2, prev_m2 = (prev.year, prev.month - 1) if prev.month > 1 else (prev.year - 1, 12)
-        inicio_3m = date(prev_y2, prev_m2, 1)
+        cursor_3m = mes_financeiro_anterior(cursor_3m)
+    inicio_3m, _ = ano_mes_to_dates(cursor_3m)
     rows = db.session.query(
         Transacao.categoria_id,
         db.func.sum(Transacao.valor),

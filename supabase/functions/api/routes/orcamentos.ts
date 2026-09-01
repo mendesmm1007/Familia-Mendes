@@ -1,6 +1,7 @@
 // Orçamentos mensais por categoria — porto de orcamentos.py.
 import { sql } from '../../_shared/db.ts';
-import { json, erro, boundsMes, hojeISO } from '../../_shared/http.ts';
+import { json, erro, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { centimosToEur, eurToCentimos } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
 
@@ -18,8 +19,7 @@ export async function consumoMes(anoMes: string): Promise<Response> {
 
 // deno-lint-ignore no-explicit-any
 export async function dadosConsumoMes(anoMes: string): Promise<any> {
-  const [a, m] = anoMes.split('-').map(Number);
-  const [inicio, fim] = boundsMes(a, m);
+  const [inicio, fim] = mesFinanceiroBounds(anoMes);
   const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
   const gastosRows = await sql<{ categoria_id: number | null; soma: number }[]>`
     SELECT categoria_id, SUM(valor)::int AS soma FROM transacoes
@@ -77,7 +77,7 @@ export async function definir(body: Record<string, unknown>): Promise<Response> 
 }
 
 export async function sugerir(url: URL): Promise<Response> {
-  const anoMes = url.searchParams.get('ano_mes') ?? hojeISO().slice(0, 7);
+  const anoMes = url.searchParams.get('ano_mes') ?? mesFinanceiroRotulo(hojeISO());
   const meses = parseInt(url.searchParams.get('meses') ?? '3');
   const [ano, mes] = anoMes.split('-').map(Number);
   const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
@@ -87,7 +87,7 @@ export async function sugerir(url: URL): Promise<Response> {
     for (let i = 1; i <= meses; i++) {
       let m = mes - i, a = ano;
       while (m <= 0) { m += 12; a -= 1; }
-      const [ini, fim] = boundsMes(a, m);
+      const [ini, fim] = mesFinanceiroBounds(`${a}-${String(m).padStart(2, '0')}`);
       const [{ v }] = await sql<{ v: number }[]>`
         SELECT COALESCE(SUM(valor), 0)::int AS v FROM transacoes
         WHERE categoria_id = ${c.id} AND data >= ${ini} AND data < ${fim} AND valor < 0`;

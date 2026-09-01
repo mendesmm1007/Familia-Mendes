@@ -1,7 +1,8 @@
 // Endpoints de Dashboard — porto de app/routes/api.py.
 // A logica de "entrada/saida real" e portada em _shared/regras.ts.
 import { sql } from '../../_shared/db.ts';
-import { json, boundsMes, hojeISO } from '../../_shared/http.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import {
   carregarCatIds,
   isEntradaReal,
@@ -11,24 +12,19 @@ import {
 
 const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-function parseMes(mesParam: string | null): [number, number] {
-  const [y, m] = hojeISO().split('-').map(Number);
-  if (!mesParam) return [y, m];
-  const partes = mesParam.split('-');
-  const ano = parseInt(partes[0]);
-  const mes = parseInt(partes[1]);
-  if (isNaN(ano) || isNaN(mes)) return [y, m];
-  return [ano, mes];
+function parseMes(mesParam: string | null): string {
+  if (mesParam && /^\d{4}-\d{2}$/.test(mesParam)) return mesParam;
+  return mesFinanceiroRotulo(hojeISO());
 }
 
 // GET /dashboard/kpis?mes=AAAA-MM  (sem mes = ano corrente)
 export async function kpis(url: URL): Promise<Response> {
   const mesParam = url.searchParams.get('mes');
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
+  const [yHoje] = hojeISO().split('-').map(Number);
   let inicio: string, fim: string, label: string;
   if (mesParam) {
-    const [ano, mes] = parseMes(mesParam);
-    [inicio, fim] = boundsMes(ano, mes);
+    const anoMes = parseMes(mesParam);
+    [inicio, fim] = mesFinanceiroBounds(anoMes);
     label = 'mes';
   } else {
     inicio = `${yHoje}-01-01`;
@@ -69,13 +65,18 @@ export async function kpis(url: URL): Promise<Response> {
 // GET /dashboard/saldo-mensal?meses=6
 export async function saldoMensal(url: URL): Promise<Response> {
   const meses = parseInt(url.searchParams.get('meses') ?? '6');
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
   const ids = await carregarCatIds();
+  const labelsMeses: string[] = [];
+  let cursor = mesFinanceiroRotulo(hojeISO());
+  for (let i = 0; i < meses; i++) {
+    labelsMeses.push(cursor);
+    cursor = mesFinanceiroAnterior(cursor);
+  }
+  labelsMeses.reverse();
   const resultado = [];
-  for (let i = meses - 1; i >= 0; i--) {
-    let m = mHoje - i, a = yHoje;
-    while (m <= 0) { m += 12; a -= 1; }
-    const [inicio, fim] = boundsMes(a, m);
+  for (const k of labelsMeses) {
+    const [a, m] = k.split('-').map(Number);
+    const [inicio, fim] = mesFinanceiroBounds(k);
     const trans = await sql<TransRow[]>`
       SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes
       WHERE data >= ${inicio} AND data < ${fim}
@@ -95,8 +96,8 @@ export async function saldoMensal(url: URL): Promise<Response> {
 
 // GET /dashboard/gastos-categoria?mes=AAAA-MM
 export async function gastosCategoria(url: URL): Promise<Response> {
-  const [ano, mes] = parseMes(url.searchParams.get('mes'));
-  const [inicio, fim] = boundsMes(ano, mes);
+  const anoMes = parseMes(url.searchParams.get('mes'));
+  const [inicio, fim] = mesFinanceiroBounds(anoMes);
   const ids = await carregarCatIds();
   const trans = await sql<(TransRow & { cat_nome: string | null; cat_cor: string | null })[]>`
     SELECT t.valor, t.categoria_id, t.conta, t.estado_transferencia, c.nome AS cat_nome, c.cor AS cat_cor
@@ -125,13 +126,13 @@ export async function gastosCategoria(url: URL): Promise<Response> {
 // GET /dashboard/insights
 export async function insights(): Promise<Response> {
   const ids = await carregarCatIds();
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
 
-  const mesesAnalise: [number, number][] = [];
-  for (let i = 1; i <= 3; i++) {
-    let m = mHoje - i, a = yHoje;
-    while (m <= 0) { m += 12; a -= 1; }
-    mesesAnalise.push([a, m]);
+  // Últimos 3 meses financeiros completos (excluindo o actual)
+  const mesesAnalise: string[] = [];
+  let cursorMes = mesFinanceiroRotulo(hojeISO());
+  for (let i = 0; i < 3; i++) {
+    cursorMes = mesFinanceiroAnterior(cursorMes);
+    mesesAnalise.push(cursorMes);
   }
 
   // deno-lint-ignore no-explicit-any
@@ -141,8 +142,8 @@ export async function insights(): Promise<Response> {
     SELECT id, nome, cor, icone, tipo FROM categorias`;
   const catsMap = new Map(cats.map((c) => [c.id, c]));
 
-  const [ultimoAno, ultimoMes] = mesesAnalise[0];
-  const [ini, fim] = boundsMes(ultimoAno, ultimoMes);
+  const ultimoAnoMes = mesesAnalise[0];
+  const [ini, fim] = mesFinanceiroBounds(ultimoAnoMes);
   const transMes = await sql<(TransRow & { cat_nome?: string })[]>`
     SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
   const entradas = transMes.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0) / 100;
@@ -152,7 +153,7 @@ export async function insights(): Promise<Response> {
     const taxa = Math.round((entradas - saidas) / entradas * 1000) / 10;
     ins.taxa_poupanca = {
       percentagem: taxa, entradas: Math.round(entradas * 100) / 100, saidas: Math.round(saidas * 100) / 100,
-      poupanca: Math.round((entradas - saidas) * 100) / 100, mes: `${ultimoAno}-${String(ultimoMes).padStart(2, '0')}`,
+      poupanca: Math.round((entradas - saidas) * 100) / 100, mes: ultimoAnoMes,
     };
   }
 
@@ -168,20 +169,19 @@ export async function insights(): Promise<Response> {
   ins.top_gastos = [...gastosPorCat.values()].sort((a, b) => b.total - a.total).slice(0, 5)
     .map((g) => ({ nome: g.nome, cor: g.cor, icone: g.icone, total: Math.round(g.total / 100 * 100) / 100 }));
 
-  const ordenados = [...mesesAnalise].sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
-  const [aMin, mMin] = ordenados[0], [aMax, mMax] = ordenados[ordenados.length - 1];
-  const iniTotal = `${aMin}-${String(mMin).padStart(2, '0')}-01`;
-  const fimTotal = mMax === 12 ? `${aMax + 1}-01-01` : `${aMax}-${String(mMax + 1).padStart(2, '0')}-01`;
+  const mesesOrdenados = [...mesesAnalise].sort();
+  const [iniTotal] = mesFinanceiroBounds(mesesOrdenados[0]);
+  const [, fimTotal] = mesFinanceiroBounds(mesesOrdenados[mesesOrdenados.length - 1]);
   const todas3m = await sql<(TransRow & { data: Date })[]>`
     SELECT valor, categoria_id, conta, estado_transferencia, data FROM transacoes WHERE data >= ${iniTotal} AND data < ${fimTotal}`;
-  for (const [ano, mes] of mesesAnalise) {
-    const [im, fm] = boundsMes(ano, mes);
+  for (const k of mesesAnalise) {
+    const [im, fm] = mesFinanceiroBounds(k);
     const periodo = todas3m.filter((t) => {
       const d = new Date(t.data).toISOString().slice(0, 10);
       return d >= im && d < fm;
     });
     const totalSaidas = periodo.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
-    ins.tendencias.push({ mes: `${ano}-${String(mes).padStart(2, '0')}`, total_gastos: Math.round(Math.abs(totalSaidas) / 100 * 100) / 100 });
+    ins.tendencias.push({ mes: k, total_gastos: Math.round(Math.abs(totalSaidas) / 100 * 100) / 100 });
   }
   ins.tendencias.reverse();
 

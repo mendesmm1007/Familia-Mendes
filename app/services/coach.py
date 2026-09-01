@@ -10,6 +10,7 @@ from .maslow import piramide_maslow
 from .savings_rate import savings_rate
 from .anomalias import anomalias_por_categoria
 from .fire_networth import calcular_fundo_emergencia, projecao_fire
+from .periodo import mes_financeiro_rotulo
 
 MODEL = 'claude-haiku-4-5-20251001'
 
@@ -52,7 +53,7 @@ def _construir_contexto_coach(ano_mes: str) -> dict:
 
 def gerar_coach(ano_mes: str = None) -> dict:
     if not ano_mes:
-        ano_mes = date.today().strftime('%Y-%m')
+        ano_mes = mes_financeiro_rotulo(date.today())
     ctx = _construir_contexto_coach(ano_mes)
     api_key = Config.ANTHROPIC_API_KEY
     if api_key:

@@ -4,15 +4,11 @@ from collections import defaultdict
 from ..models import Transacao, Categoria
 from .money import centimos_to_eur
 from .categorizador_ia import normalizar_descritivo
-
-
-def _ano_mes_to_dates(ano_mes):
-    if not ano_mes:
-        return None, None
-    ano, mes = map(int, ano_mes.split('-'))
-    inicio = date(ano, mes, 1)
-    fim = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
-    return inicio, fim
+from .periodo import (
+    ano_mes_to_dates as _ano_mes_to_dates,
+    mes_financeiro_rotulo,
+    mes_financeiro_anterior,
+)
 
 
 def _filtrar(query, ano_mes, tipo):
@@ -158,18 +154,17 @@ def por_categoria_drilldown(categoria_id: int, ano_mes: str = None):
         q = q.filter(Transacao.data >= inicio, Transacao.data < fim)
     trans = q.order_by(Transacao.data.desc()).all()
 
-    # Evolução 12 meses
+    # Evolução 12 meses financeiros
     evolucao = defaultdict(int)
-    desde = date.today()
+    mes_cursor = mes_financeiro_rotulo(date.today())
     for _ in range(12):
-        m = desde.month - 1 if desde.month > 1 else 12
-        a = desde.year if desde.month > 1 else desde.year - 1
-        desde = date(a, m, 1)
+        mes_cursor = mes_financeiro_anterior(mes_cursor)
+    desde, _ = _ano_mes_to_dates(mes_cursor)
     for t in Transacao.query.filter(
         Transacao.categoria_id == categoria_id,
         Transacao.data >= desde,
     ).all():
-        ym = f'{t.data.year}-{t.data.month:02d}'
+        ym = mes_financeiro_rotulo(t.data)
         evolucao[ym] += -t.valor if t.valor < 0 else t.valor
 
     # Top comerciantes da categoria

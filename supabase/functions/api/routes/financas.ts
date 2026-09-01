@@ -1,6 +1,7 @@
 // Finanças — porto de savings_rate.py, maslow.py, anomalias.py.
 import { sql } from '../../_shared/db.ts';
-import { json, hojeISO, boundsMes } from '../../_shared/http.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
@@ -38,12 +39,12 @@ async function calcularPeriodo(inicio: string, fim: string, catTi: number | null
 }
 
 export async function savingsRate(url: URL): Promise<Response> {
-  const anoMes = url.searchParams.get('periodo') ?? hojeISO().slice(0, 7);
+  const anoMes = url.searchParams.get('periodo') ?? mesFinanceiroRotulo(hojeISO());
   const incluirSerie = url.searchParams.get('serie') === '1';
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
   const [ano, mes] = anoMesParts(anoMes);
-  const [ini, fim] = boundsMes(ano, mes);
+  const [ini, fim] = mesFinanceiroBounds(anoMes);
   const actual = await calcularPeriodo(ini, fim, catTi, catCred);
 
   async function mediaNMeses(n: number) {
@@ -52,7 +53,7 @@ export async function savingsRate(url: URL): Promise<Response> {
     for (let i = 1; i <= n; i++) {
       let m = mes - i, a = ano;
       while (m <= 0) { m += 12; a -= 1; }
-      const [ii, ff] = boundsMes(a, m);
+      const [ii, ff] = mesFinanceiroBounds(`${a}-${String(m).padStart(2, '0')}`);
       const res = await calcularPeriodo(ii, ff, catTi, catCred);
       if (res.taxa !== null) taxas.push(res.taxa);
       totE += res.entradas_centimos; totS += res.saidas_centimos;
@@ -67,16 +68,17 @@ export async function savingsRate(url: URL): Promise<Response> {
   // deno-lint-ignore no-explicit-any
   const res: any = { ano_mes: anoMes, ...actual, media_3m: await mediaNMeses(3), media_12m: await mediaNMeses(12) };
   if (incluirSerie) {
-    const [yHoje, mHoje] = hojeISO().split('-').map(Number);
     const serie = [];
-    for (let i = 11; i >= 0; i--) {
-      let m = mHoje - i, a = yHoje;
-      while (m <= 0) { m += 12; a -= 1; }
-      const [ii, ff] = boundsMes(a, m);
+    let cursor = mesFinanceiroRotulo(hojeISO());
+    for (let i = 0; i < 12; i++) { serie.push(cursor); cursor = mesFinanceiroAnterior(cursor); }
+    serie.reverse();
+    const serieOut = [];
+    for (const k of serie) {
+      const [ii, ff] = mesFinanceiroBounds(k);
       const r = await calcularPeriodo(ii, ff, catTi, catCred);
-      serie.push({ ano_mes: `${a}-${String(m).padStart(2, '0')}`, taxa: r.taxa, entradas: r.entradas, poupanca: r.poupanca });
+      serieOut.push({ ano_mes: k, taxa: r.taxa, entradas: r.entradas, poupanca: r.poupanca });
     }
-    res.serie_12m = serie;
+    res.serie_12m = serieOut;
   }
   return json(res);
 }
@@ -94,9 +96,8 @@ function classificaHu(racio: number | null): string {
 }
 
 export async function maslow(url: URL): Promise<Response> {
-  const anoMes = url.searchParams.get('mes') ?? hojeISO().slice(0, 7);
-  const [ano, mes] = anoMesParts(anoMes);
-  const [inicio, fim] = boundsMes(ano, mes);
+  const anoMes = url.searchParams.get('mes') ?? mesFinanceiroRotulo(hojeISO());
+  const [inicio, fim] = mesFinanceiroBounds(anoMes);
   const cats = await sql<CatFull[]>`SELECT id, nome, cor, camada_maslow, peso_hedonico FROM categorias`;
   const catsById = new Map(cats.map((c) => [c.id, c]));
   const catsByNome = new Map(cats.map((c) => [c.nome, c]));
@@ -203,15 +204,13 @@ export async function anomalias(url: URL): Promise<Response> {
 
 // deno-lint-ignore no-explicit-any
 export async function dadosAnomalias(meses = 6): Promise<any[]> {
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
 
-  let a = yHoje, m = mHoje;
-  for (let i = 0; i < meses; i++) {
-    if (m > 1) { m -= 1; } else { m = 12; a -= 1; }
-  }
-  const desde = `${a}-${String(m).padStart(2, '0')}-01`;
+  const ymActual = mesFinanceiroRotulo(hojeISO());
+  let cursor = ymActual;
+  for (let i = 0; i < meses; i++) cursor = mesFinanceiroAnterior(cursor);
+  const [desde] = mesFinanceiroBounds(cursor);
 
   const trans = await sql<{ valor: number; categoria_id: number | null; data: Date; estado_transferencia: string | null }[]>`
     SELECT valor, categoria_id, data, estado_transferencia FROM transacoes WHERE data >= ${desde} AND valor < 0
@@ -223,14 +222,12 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
   for (const t of trans) {
     if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred) continue;
     if (t.estado_transferencia === 'pendente') continue;
-    const d = new Date(t.data);
-    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const ym = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));
     let porMes = gastos.get(t.categoria_id);
     if (!porMes) { porMes = new Map(); gastos.set(t.categoria_id, porMes); }
     porMes.set(ym, (porMes.get(ym) ?? 0) + (-t.valor));
   }
 
-  const ymActual = `${yHoje}-${String(mHoje).padStart(2, '0')}`;
   const out = [];
   for (const [catIdN, porMes] of gastos) {
     const actual = porMes.get(ymActual) ?? 0;
@@ -266,8 +263,7 @@ const EXCLUIR_RESUMO = ['Transferências Internas', 'Créditos', 'Transferência
 export async function resumoMes(anoMes: string): Promise<Response> {
   const catsExcl = (await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ANY(${EXCLUIR_RESUMO})`).map((c) => c.id);
   const base = await dadosConsumoMes(anoMes);
-  const [ano, mes] = anoMes.split('-').map(Number);
-  const [inicioMes, fimMes] = boundsMes(ano, mes);
+  const [inicioMes, fimMes] = mesFinanceiroBounds(anoMes);
 
   // NOT (categoria_id = ANY(excl)) replica ~in_ do Python (null tambem excluido).
   async function somaReal(ini: string, fim: string): Promise<number> {
@@ -277,13 +273,13 @@ export async function resumoMes(anoMes: string): Promise<Response> {
     return -s;
   }
 
-  const [pAno, pMes] = mes > 1 ? [ano, mes - 1] : [ano - 1, 12];
-  const [iniPrev] = boundsMes(pAno, pMes);
+  const [iniPrev] = mesFinanceiroBounds(mesFinanceiroAnterior(anoMes));
   const gastoPrev = await somaReal(iniPrev, inicioMes);
 
   // Média 3M por categoria
-  let i3 = inicioMes;
-  for (let k = 0; k < 3; k++) { const d = new Date(i3 + 'T00:00:00Z'); const y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(); const mm = d.getUTCMonth() === 0 ? 12 : d.getUTCMonth(); i3 = `${y}-${String(mm).padStart(2, '0')}-01`; }
+  let cursor3m = anoMes;
+  for (let k = 0; k < 3; k++) cursor3m = mesFinanceiroAnterior(cursor3m);
+  const [i3] = mesFinanceiroBounds(cursor3m);
   const rows3m = await sql<{ categoria_id: number | null; s: number }[]>`
     SELECT categoria_id, SUM(valor)::int AS s FROM transacoes
     WHERE data >= ${i3} AND data < ${inicioMes} AND valor < 0 GROUP BY categoria_id`;

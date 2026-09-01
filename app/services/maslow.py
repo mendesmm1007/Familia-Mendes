@@ -3,6 +3,7 @@ from datetime import date
 from collections import defaultdict
 from ..models import db, Categoria, Transacao
 from .money import centimos_to_eur
+from .periodo import ano_mes_to_dates as _ano_mes_to_dates, mes_financeiro_rotulo
 
 
 CAMADAS_NOMES = {
@@ -26,18 +27,10 @@ def _id_cat(nome):
     return cat.id if cat else None
 
 
-def _ano_mes_to_dates(ano_mes):
-    ano, mes = map(int, ano_mes.split('-'))
-    inicio = date(ano, mes, 1)
-    fim = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
-    return inicio, fim
-
-
 def piramide_maslow(ano_mes: str = None):
     """Calcula distribuição de gastos do mês pelas 5 camadas + investimento via Transferências Internas."""
-    hoje = date.today()
     if not ano_mes:
-        ano_mes = f'{hoje.year}-{hoje.month:02d}'
+        ano_mes = mes_financeiro_rotulo(date.today())
     inicio, fim = _ano_mes_to_dates(ano_mes)
 
     cats = {c.id: c for c in Categoria.query.all()}

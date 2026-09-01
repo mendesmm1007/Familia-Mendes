@@ -308,22 +308,13 @@ document.addEventListener('keydown', function(e) {
 </script>
 
 
+<script src="/static/js/periodo.js"></script>
 <script>
 let editandoCatId = null;
 
 (function() {
   const sel = document.getElementById('mesSelect');
-  const now = new Date();
-  for (let i = -2; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-    const lbl = d.toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = lbl.charAt(0).toUpperCase() + lbl.slice(1);
-    if (i === 0) opt.selected = true;
-    sel.appendChild(opt);
-  }
+  Periodo.gerarOpcoesMesFinanceiro(sel, {desde: -2, ate: 12});
 })();
 
 function corEstado(estado) {

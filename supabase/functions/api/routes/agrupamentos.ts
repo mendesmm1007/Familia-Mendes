@@ -1,6 +1,7 @@
 // Agrupamentos (vistas power-user) — porto de agrupamentos.py.
 import { sql } from '../../_shared/db.ts';
-import { json, erro, hojeISO, boundsMes } from '../../_shared/http.ts';
+import { json, erro, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from './forecast.ts';
 
@@ -8,8 +9,7 @@ interface TG { id: number; valor: number; data: Date; descricao: string; categor
 
 function filtroPeriodo(anoMes: string | null): [string | null, string | null] {
   if (!anoMes) return [null, null];
-  const [a, m] = anoMes.split('-').map(Number);
-  return boundsMes(a, m);
+  return mesFinanceiroBounds(anoMes);
 }
 
 async function fetchTrans(anoMes: string | null, tipo: string): Promise<TG[]> {
@@ -141,16 +141,14 @@ export async function categoriaDrilldown(categoriaId: number, anoMes: string | n
     ? await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE categoria_id = ${categoriaId} AND data >= ${ini} AND data < ${fim} ORDER BY data DESC`
     : await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE categoria_id = ${categoriaId} ORDER BY data DESC`;
 
-  // Evolucao 12 meses
-  const [yHoje, mHoje] = hojeISO().split('-').map(Number);
-  let a = yHoje, m = mHoje;
-  for (let i = 0; i < 12; i++) { if (m > 1) m -= 1; else { m = 12; a -= 1; } }
-  const desde = `${a}-${String(m).padStart(2, '0')}-01`;
+  // Evolucao 12 meses financeiros
+  let cursorMes = mesFinanceiroRotulo(hojeISO());
+  for (let i = 0; i < 12; i++) cursorMes = mesFinanceiroAnterior(cursorMes);
+  const [desde] = mesFinanceiroBounds(cursorMes);
   const trans12 = await sql<TG[]>`SELECT valor, data FROM transacoes WHERE categoria_id = ${categoriaId} AND data >= ${desde}`;
   const evol = new Map<string, number>();
   for (const t of trans12) {
-    const d = new Date(t.data);
-    const ym = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    const ym = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));
     evol.set(ym, (evol.get(ym) ?? 0) + absV(t.valor));
   }
 

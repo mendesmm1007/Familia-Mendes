@@ -1,6 +1,7 @@
 // Investimentos (carteira XTB) — porto de api.py (ativos/carteira/transacoes/precos).
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroSeguinte } from '../../_shared/periodo.ts';
 import { obterFechosMensais, obterPrecos, obterTaxaCambio, obterVariacaoPeriodos, yahooSymbol } from '../../_shared/market_data.ts';
 
 interface Ativo { id: number; ticker: string; nome: string; tipo: string; moeda: string; yahoo_ticker: string | null }
@@ -87,14 +88,15 @@ export async function evolucao(): Promise<Response> {
 
   let minTs = new Date(todasTi[0].data).getTime();
   for (const t of todasTi) { const ms = new Date(t.data).getTime(); if (ms < minTs) minTs = ms; }
-  const min = new Date(minTs);
-  const hoje = new Date(hojeISO() + 'T00:00:00Z');
+  const minIso = new Date(minTs).toISOString().slice(0, 10);
 
   const meses: string[] = [];
-  let y = min.getUTCFullYear(), mo = min.getUTCMonth();
-  while (y < hoje.getUTCFullYear() || (y === hoje.getUTCFullYear() && mo <= hoje.getUTCMonth())) {
-    meses.push(`${y}-${String(mo + 1).padStart(2, '0')}`);
-    mo++; if (mo > 11) { mo = 0; y++; }
+  let cursorMes = mesFinanceiroRotulo(minIso);
+  const ultimoMes = mesFinanceiroRotulo(hojeISO());
+  while (true) {
+    meses.push(cursorMes);
+    if (cursorMes === ultimoMes) break;
+    cursorMes = mesFinanceiroSeguinte(cursorMes);
   }
 
   const fechos: Record<string, Record<string, number>> = {};
@@ -104,12 +106,12 @@ export async function evolucao(): Promise<Response> {
   const eurusdMensal = await obterFechosMensais('EURUSD=X');
 
   const serie = meses.map((mes) => {
-    const [yy, mm] = mes.split('-').map(Number);
-    const fimMes = Date.UTC(yy, mm, 0, 23, 59, 59); // dia 0 do mês seguinte = último dia deste
+    const [, fimMesExcl] = mesFinanceiroBounds(mes);
+    const fimMesTs = new Date(fimMesExcl + 'T00:00:00Z').getTime();
     const eurusd = ultimoConhecido(eurusdMensal, mes) ?? 0;
     let valorMercado = 0, investido = 0;
     for (const a of ativosL) {
-      const trans = todasTi.filter((t) => t.ativo_id === a.id && new Date(t.data).getTime() <= fimMes);
+      const trans = todasTi.filter((t) => t.ativo_id === a.id && new Date(t.data).getTime() < fimMesTs);
       if (!trans.length) continue;
       const { qty, custo } = posicao(trans);
       if (qty <= 0.0001) continue;

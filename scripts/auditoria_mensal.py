@@ -15,14 +15,14 @@ import os
 import sys
 import json
 import urllib.request
-from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from app import create_app
 from app.models import db, Transacao, Categoria
-from sqlalchemy import func, extract
+from app.services.periodo import ano_mes_to_dates, mes_financeiro_rotulo, mes_financeiro_seguinte
+from sqlalchemy import func
 
 
 BASE = 'http://127.0.0.1:5050'
@@ -42,10 +42,10 @@ def calculo_directo(ano_mes):
     ti_id = cat_ti.id if cat_ti else None
     cr_id = cat_creditos.id if cat_creditos else None
 
-    ano, mes = map(int, ano_mes.split('-'))
+    inicio, fim = ano_mes_to_dates(ano_mes)
     trans = Transacao.query.filter(
-        extract('year', Transacao.data) == ano,
-        extract('month', Transacao.data) == mes,
+        Transacao.data >= inicio,
+        Transacao.data < fim,
     ).all()
 
     bruto_pos = sum(t.valor for t in trans if t.valor > 0) / 100
@@ -152,10 +152,19 @@ def detectar_problemas(audit):
 def main():
     app = create_app()
     with app.app_context():
-        # Listar todos os meses com transacções
-        meses = [r[0] for r in db.session.query(
-            func.strftime('%Y-%m', Transacao.data).label('m')
-        ).distinct().order_by('m').all()]
+        # Listar todos os meses financeiros com transacções (a partir do intervalo min/max de datas)
+        data_min, data_max = db.session.query(
+            func.min(Transacao.data), func.max(Transacao.data)
+        ).one()
+        meses = []
+        if data_min and data_max:
+            cursor = mes_financeiro_rotulo(data_min)
+            ultimo = mes_financeiro_rotulo(data_max)
+            while True:
+                meses.append(cursor)
+                if cursor == ultimo:
+                    break
+                cursor = mes_financeiro_seguinte(cursor)
 
         print("═" * 90)
         print(f"AUDITORIA MENSAL — {len(meses)} mês(es) com dados")

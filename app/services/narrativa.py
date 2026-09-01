@@ -12,6 +12,7 @@ from .savings_rate import savings_rate
 from .latte_factor import latte_factor_detectado
 from .anomalias import anomalias_por_categoria
 from .subscricoes import subscricoes_activas
+from .periodo import mes_financeiro_rotulo
 
 MODEL_NARRATIVA = 'claude-haiku-4-5-20251001'
 
@@ -67,9 +68,8 @@ def _hash_contexto(contexto):
 
 def gerar_narrativa(ano_mes: str = None, forcar: bool = False):
     """Gera (ou devolve do cache) a narrativa mensal."""
-    hoje = date.today()
     if not ano_mes:
-        ano_mes = f'{hoje.year}-{hoje.month:02d}'
+        ano_mes = mes_financeiro_rotulo(date.today())
 
     contexto = _construir_contexto(ano_mes)
     h = _hash_contexto(contexto)

@@ -267,6 +267,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/js/periodo.js"></script>
 <script>
 // Patrimônio Total
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',manual:'Manual'};
@@ -554,16 +555,8 @@ fetch('/api/subscricoes').then(r=>r.json()).then(d => {
   optAno.textContent = 'Ano ' + now.getFullYear();
   optAno.selected = true;
   sel.appendChild(optAno);
-  // Últimos 12 meses
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-    const label = d.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-    sel.appendChild(opt);
-  }
+  // Últimos 12 meses financeiros (ciclo do ordenado)
+  Periodo.gerarOpcoesMesFinanceiro(sel, {desde: 0, ate: 12, marcarActual: false});
 })();
 
 function loadKPIs() {
@@ -663,20 +656,10 @@ function loadPatrimonioChart(meses, btn) {
 }
 loadPatrimonioChart(6);
 
-// Donut — seletor de mês
+// Donut — seletor de mês (financeiro)
 (function() {
   const sel = document.getElementById('donutMesSelect');
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
-    const label = d.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
-    const opt = document.createElement('option');
-    opt.value = val;
-    opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
-    if (i === 0) opt.selected = true;
-    sel.appendChild(opt);
-  }
+  Periodo.gerarOpcoesMesFinanceiro(sel, {desde: 0, ate: 12});
 })();
 
 let donutChart = null;

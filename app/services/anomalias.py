@@ -2,9 +2,9 @@
 significativamente acima da média histórica (z-score)."""
 from datetime import date
 from collections import defaultdict
-from calendar import monthrange
-from ..models import db, Transacao, Categoria
+from ..models import Transacao, Categoria
 from .money import centimos_to_eur
+from .periodo import ano_mes_to_dates, mes_financeiro_rotulo, mes_financeiro_anterior
 
 
 def _id_cat(nome):
@@ -18,16 +18,15 @@ def anomalias_por_categoria(meses: int = 6, z_threshold: float = 2.0):
 
     Retorna apenas categorias cujo gasto actual > μ + z*σ E > €30 absoluto.
     """
-    hoje = date.today()
     cat_ti = _id_cat('Transferências Internas')
     cat_creditos = _id_cat('Créditos')
 
-    # Gastos por (categoria, ano-mes)
-    desde = date(hoje.year, hoje.month, 1)
+    # Gastos por (categoria, mês financeiro)
+    ano_mes_actual = mes_financeiro_rotulo(date.today())
+    mes_cursor = ano_mes_actual
     for _ in range(meses):
-        m = desde.month - 1 if desde.month > 1 else 12
-        a = desde.year if desde.month > 1 else desde.year - 1
-        desde = date(a, m, 1)
+        mes_cursor = mes_financeiro_anterior(mes_cursor)
+    desde, _ = ano_mes_to_dates(mes_cursor)
 
     trans = Transacao.query.filter(
         Transacao.data >= desde,
@@ -39,10 +38,9 @@ def anomalias_por_categoria(meses: int = 6, z_threshold: float = 2.0):
             continue
         if t.estado_transferencia == 'pendente':
             continue
-        ym = f'{t.data.year}-{t.data.month:02d}'
+        ym = mes_financeiro_rotulo(t.data)
         gastos[t.categoria_id][ym] += -t.valor
 
-    ano_mes_actual = f'{hoje.year}-{hoje.month:02d}'
     anomalias = []
     cats_dict = {c.id: c for c in Categoria.query.all()}
     for cat_id, por_mes in gastos.items():

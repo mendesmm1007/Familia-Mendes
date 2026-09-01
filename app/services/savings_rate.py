@@ -1,20 +1,13 @@
 """Savings rate: % de rendimento poupado num período."""
 from datetime import date
-from collections import defaultdict
-from ..models import db, Transacao, Categoria
+from ..models import Transacao, Categoria
 from .money import centimos_to_eur
+from .periodo import ano_mes_to_dates as _ano_mes_to_dates, mes_financeiro_rotulo
 
 
 def _id_cat(nome):
     cat = Categoria.query.filter_by(nome=nome).first()
     return cat.id if cat else None
-
-
-def _ano_mes_to_dates(ano_mes):
-    ano, mes = map(int, ano_mes.split('-'))
-    inicio = date(ano, mes, 1)
-    fim = date(ano + 1, 1, 1) if mes == 12 else date(ano, mes + 1, 1)
-    return inicio, fim
 
 
 def _calcular_para_periodo(inicio, fim):
@@ -45,9 +38,8 @@ def _calcular_para_periodo(inicio, fim):
 
 
 def savings_rate(ano_mes: str = None):
-    hoje = date.today()
     if not ano_mes:
-        ano_mes = f'{hoje.year}-{hoje.month:02d}'
+        ano_mes = mes_financeiro_rotulo(date.today())
     inicio, fim = _ano_mes_to_dates(ano_mes)
     actual = _calcular_para_periodo(inicio, fim)
 
@@ -85,11 +77,12 @@ def savings_rate(ano_mes: str = None):
 
 def savings_rate_serie(meses: int = 12):
     """Série temporal para sparkline."""
-    hoje = date.today()
+    ano_mes_actual = mes_financeiro_rotulo(date.today())
+    ano, mes = map(int, ano_mes_actual.split('-'))
     serie = []
     for i in range(meses - 1, -1, -1):
-        m = hoje.month - i
-        a = hoje.year
+        m = mes - i
+        a = ano
         while m <= 0:
             m += 12
             a -= 1
