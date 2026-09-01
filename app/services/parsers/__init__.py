@@ -198,6 +198,11 @@ def detectar_banco(conteudo, filename=''):
         'cartao de credito', 'cartao credito', 'conta cartao', 'saldo em divida',
         'data factura', 'data fatura', 'data de processamento', 'data processamento',
     ])
+    # O extrato consolidado da conta à ordem inclui uma secção de "situação
+    # patrimonial" que referencia o cartão de crédito (ex: "cartão de crédito
+    # Santand -82,66") — isso não faz deste um extrato de cartão.
+    if 'extrato consolidado' in low:
+        indic_cartao = False
 
     banco = None
     if 'trade republic' in low or 'traderepublic' in low:
@@ -1262,6 +1267,31 @@ def _parse_bankinter(conteudo, filename):
     except Exception:
         pass
 
+    # Fallback: extracto do cartão de crédito Bankinter exportado como HTML
+    # com extensão .xls (comum quando é "guardado" a partir do site, em vez
+    # do XLS binário real da conta à ordem). Os montantes vêm sem separador
+    # decimal (ex: "2938" = 29,38 €) porque a vírgula perde-se na conversão
+    # HTML→tabela.
+    montante_em_centimos_sem_separador = False
+    if df is None:
+        try:
+            enc = _detect_encoding(conteudo)
+            texto_html = conteudo.decode(enc, errors='replace')
+            html_tables = pd.read_html(io.StringIO(texto_html))
+            for t in html_tables:
+                if t.shape[1] < 3 or t.shape[0] < 2:
+                    continue
+                primeira_linha = [str(v).strip().lower() for v in t.iloc[0]]
+                if any('descritivo' in v or 'descri' in v for v in primeira_linha):
+                    df = t.iloc[1:].copy()
+                    df.columns = primeira_linha
+                    df = df.reset_index(drop=True)
+                    is_cc = True
+                    montante_em_centimos_sem_separador = True
+                    break
+        except Exception:
+            pass
+
     # Fallback: tentar CSV
     if df is None:
         enc = _detect_encoding(conteudo)
@@ -1317,7 +1347,13 @@ def _parse_bankinter(conteudo, filename):
             montante = row.get('montante', row.get('importe', row.get('valor', None)))
             if montante is None or pd.isna(montante):
                 continue
-            valor = _parse_valor_pt(montante)
+            if montante_em_centimos_sem_separador:
+                digitos = re.sub(r'\D', '', str(montante))
+                if not digitos:
+                    continue
+                valor = int(digitos) / 100.0
+            else:
+                valor = _parse_valor_pt(montante)
             if valor == 0:
                 continue
 
@@ -1536,7 +1572,6 @@ def parse_xtb(ficheiro):
                 continue
 
             # Extrair ticker, quantidade e preço
-            ticker = ''
             quantidade = 0.0
             preco = 0.0
 
@@ -1545,16 +1580,24 @@ def parse_xtb(ficheiro):
                 quantidade = float(m.group(1))
                 preco = float(m.group(2))
 
-            # Tentar extrair ticker do comment (NVDA.US, SXR8.DE, etc.)
-            ticker_match = re.search(r'([A-Z0-9]+\.[A-Z]{2})', comment)
-            if ticker_match:
-                ticker = ticker_match.group(1)
+            # Ticker: preferir o que veio directo da linha (PDFs recentes da
+            # XTB incluem coluna "Ticker" explícita — mais fiável que
+            # extrair do comment ou mapear pelo nome do instrumento).
+            ticker = str(row.get('ticker', '') or '').strip()
+            if ticker == 'nan':
+                ticker = ''
+            if not ticker:
+                # Tentar extrair ticker do comment (NVDA.US, SXR8.DE, etc.)
+                ticker_match = re.search(r'([A-Z0-9]+\.[A-Z]{2})', comment)
+                if ticker_match:
+                    ticker = ticker_match.group(1)
 
             # Para dividendos: extrair do comment
             if tipo == 'dividendo':
                 dm = dividend_re.search(comment)
                 if dm:
-                    ticker = dm.group(1)
+                    if not ticker:
+                        ticker = dm.group(1)
                     preco = float(dm.group(2))
                     quantidade = 1
                 amount = row.get('amount', 0)
@@ -1600,14 +1643,20 @@ def parse_xtb(ficheiro):
 
 
 def _parse_xtb_pdf(conteudo):
-    """Parse PDF da XTB — extrai secções Type/Instrument/Time, Amount/ID, Comment.
+    """Parse PDF da XTB — extrai secções Type/Instrument/(Ticker/Category)/Time, Amount/ID, Comment.
 
     O PDF da XTB organiza os dados em secções verticais separadas:
-      - Secção 1: Type + Instrument + Time (header: "Type Instrument Time")
-      - Secção 2: Amount + ID (header: "Amount ID")
+      - Secção 1: Type + Instrument [+ Ticker + Category] [+ Time] (header começa por "Type Instrument")
+      - Secção 2: [Time +] Amount + ID (header termina em "Amount ID")
       - Secção 3: Comment (header: "Comment")
-      - Secção 4: Product (header: "Product")
+      - Secção 4: Product (header: "Product...")
     Cada secção tem o mesmo número de linhas, correspondendo 1:1.
+
+    Nota: a partir de 2026 a XTB passou a incluir colunas "Ticker" e "Category"
+    na secção 1. Consoante a largura de coluna necessária (varia com o
+    conteúdo do relatório), a coluna "Time" pode ficar agrupada na secção 1
+    (ex: conta USD) ou na secção 2, à frente de Amount/ID (ex: conta EUR) —
+    por isso o timestamp é procurado em ambas as secções, linha a linha.
     """
     import pdfplumber
 
@@ -1617,14 +1666,6 @@ def _parse_xtb_pdf(conteudo):
 
     lines = all_text.split('\n')
 
-    # Identificar secções pelos headers
-    section_headers = {
-        'type_instrument_time': 'Type Instrument Time',
-        'amount_id': 'Amount ID',
-        'comment': 'Comment',
-        'product': 'Product',
-    }
-
     sections = {}
     current_key = None
 
@@ -1633,16 +1674,22 @@ def _parse_xtb_pdf(conteudo):
         if not stripped:
             continue
 
-        # Verificar se é um header de secção
-        matched_header = False
-        for key, header in section_headers.items():
-            if stripped == header:
-                current_key = key
-                sections[key] = []
-                matched_header = True
-                break
+        # Verificar se é um header de secção (matching flexível: a coluna
+        # "Time" pode ou não fazer parte do header da secção 1/2 consoante o
+        # ficheiro).
+        matched_header = None
+        if stripped.startswith('Type Instrument'):
+            matched_header = 'type_instrument_time'
+        elif stripped == 'Amount ID' or stripped.endswith(' Amount ID'):
+            matched_header = 'amount_id'
+        elif stripped == 'Comment':
+            matched_header = 'comment'
+        elif stripped == 'Product' or stripped.startswith('Product '):
+            matched_header = 'product'
 
         if matched_header:
+            current_key = matched_header
+            sections[matched_header] = []
             continue
 
         # "Total" marca o fim da secção type_instrument_time
@@ -1686,44 +1733,65 @@ def _parse_xtb_pdf(conteudo):
     # Construir DataFrame com as linhas matched
     rows = []
     datetime_re = re.compile(r'(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})')
+    ticker_re = re.compile(r'\b([A-Z0-9]+\.[A-Z]{2,3})\b')
+
+    TIPOS_CONHECIDOS = sorted([
+        'Stock purchase', 'Stock sale', 'Dividend', 'Deposit',
+        'Withdrawal', 'Subaccount transfer', 'Free funds interest tax',
+        'Free funds interest', 'Withholding tax', 'Transfer', 'Card deposit',
+    ], key=len, reverse=True)
 
     for i in range(n):
         tit = tit_lines[i]
         ai = ai_lines[i]
         comment = comment_lines[i] if i < len(comment_lines) else ''
 
-        # Parse type_instrument_time: "Stock purchase Core S&P 500 2025-04-22 07:48:59"
+        # O timestamp pode estar na secção 1 (Type Instrument ... Time) ou,
+        # consoante o ficheiro, ter ficado agrupado com a secção 2 (Time
+        # Amount ID) — procurar em ambas.
         dt_match = datetime_re.search(tit)
-        if not dt_match:
-            continue
+        if dt_match:
+            time_str = dt_match.group(1)
+            before_time = tit[:dt_match.start()].strip()
+            ai_rest = ai
+        else:
+            dt_match_ai = datetime_re.search(ai)
+            if not dt_match_ai:
+                continue
+            time_str = dt_match_ai.group(1)
+            before_time = tit.strip()
+            ai_rest = ai[dt_match_ai.end():].strip()
 
-        time_str = dt_match.group(1)
-        before_time = tit[:dt_match.start()].strip()
-
-        # Separar type e instrument
-        # Tipos conhecidos
+        # Separar type e instrument (+ ticker/categoria, se presentes)
         tipo_encontrado = ''
-        instrument = ''
-        for tipo_str in ['Stock purchase', 'Stock sale', 'Dividend', 'Deposit',
-                          'Withdrawal', 'Subaccount transfer', 'Free funds interest tax',
-                          'Free funds interest', 'Withholding tax']:
+        resto = before_time
+        for tipo_str in TIPOS_CONHECIDOS:
             if before_time.startswith(tipo_str):
                 tipo_encontrado = tipo_str
-                instrument = before_time[len(tipo_str):].strip()
+                resto = before_time[len(tipo_str):].strip()
                 break
 
         if not tipo_encontrado:
             tipo_encontrado = before_time
-            instrument = ''
+            resto = ''
+
+        # Extrair ticker directamente da linha (ex: "Nvidia NVDA.US STOCK")
+        ticker = ''
+        instrument = resto
+        tm = ticker_re.search(resto)
+        if tm:
+            ticker = tm.group(1)
+            instrument = resto[:tm.start()].strip()
 
         # Parse amount e ID
-        ai_parts = ai.split()
+        ai_parts = ai_rest.split()
         amount = float(ai_parts[0]) if ai_parts else 0
         tid = ai_parts[1] if len(ai_parts) > 1 else ''
 
         rows.append({
             'type': tipo_encontrado,
             'instrument': instrument,
+            'ticker': ticker,
             'time': time_str,
             'amount': amount,
             'id': tid,
