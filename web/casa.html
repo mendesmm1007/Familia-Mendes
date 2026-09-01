@@ -127,9 +127,15 @@
   <div class="card">
     <div class="card-header">
       <span class="card-title" id="invTitle">Inventário</span>
-      <button class="btn btn-primary btn-sm" onclick="abrirModalInventario()">
-        <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar artigo
-      </button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="position:relative;">
+          <i data-lucide="search" style="width:13px;height:13px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-4);"></i>
+          <input type="text" class="form-control" id="invSearch" placeholder="Pesquisar artigo..." oninput="filtrarInventario()" style="padding-left:30px;font-size:12.5px;width:200px;">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalInventario()">
+          <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar artigo
+        </button>
+      </div>
     </div>
     <div id="invLista"></div>
   </div>
@@ -169,9 +175,15 @@
   <div class="card">
     <div class="card-header">
       <span class="card-title">Receitas</span>
-      <button class="btn btn-primary btn-sm" onclick="abrirModalReceita()">
-        <i data-lucide="plus" style="width:13px;height:13px;"></i> Nova receita
-      </button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="position:relative;">
+          <i data-lucide="search" style="width:13px;height:13px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-4);"></i>
+          <input type="text" class="form-control" id="receitaSearch" placeholder="Pesquisar receita..." oninput="filtrarReceitas()" style="padding-left:30px;font-size:12.5px;width:200px;">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalReceita()">
+          <i data-lucide="plus" style="width:13px;height:13px;"></i> Nova receita
+        </button>
+      </div>
     </div>
     <div id="receitasLista"></div>
   </div>
@@ -188,6 +200,9 @@
         </button>
         <button class="btn btn-ghost btn-sm" onclick="limparComprados()">
           <i data-lucide="trash-2" style="width:13px;height:13px;"></i> Limpar comprados
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="partilharCompras()">
+          <i data-lucide="share-2" style="width:13px;height:13px;"></i> Partilhar
         </button>
         <button class="btn btn-primary btn-sm" onclick="abrirModalCompra()">
           <i data-lucide="plus" style="width:13px;height:13px;"></i> Adicionar
@@ -244,6 +259,10 @@
             <option>Em falta</option>
           </select>
         </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantidade mínima <span style="font-weight:400;color:var(--text-4);">(opcional — se definida, o estado passa a calcular-se sozinho)</span></label>
+        <input type="number" step="any" class="form-control" id="invQuantidadeMinima" placeholder="Ex: 2">
       </div>
       <div class="form-group">
         <label class="form-label">Notas</label>
@@ -618,67 +637,100 @@ function badgeEstado(estado) {
   return '<span class="casa-badge ' + cls + '">' + estado + '</span>';
 }
 
+let inventarioCache = [];
+
+function passoQuantidade(unidade) {
+  const u = (unidade || '').trim().toLowerCase();
+  return (u === 'kg' || u === 'l') ? 0.1 : 1;
+}
+
 function carregarInventario() {
   fetch('/api/casa/inventario').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then(itens => {
-    document.getElementById('invTitle').textContent = 'Inventário (' + itens.length + ')';
-    const el = document.getElementById('invLista');
-    if (!itens.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="package" style="width:32px;height:32px;"></i></div><div class="empty-title">Sem artigos no inventário</div></div>';
-      lucide.createIcons();
-      return;
-    }
-    const grupos = {};
-    itens.forEach(i => { (grupos[i.local] = grupos[i.local] || []).push(i); });
-    const locais = Object.keys(grupos).sort();
-
-    let html = '<div class="inv-board">';
-    locais.forEach(local => {
-      const artigos = grupos[local].slice().sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo));
-      const nRepor = artigos.filter(i => i.estado === 'Repor').length;
-      const nFalta = artigos.filter(i => i.estado === 'Em falta').length;
-
-      html += '<div class="inv-col">' +
-        '<div class="inv-col-header">' +
-          '<span class="inv-col-title">' + escapeHtml(local) + '</span>' +
-          '<div class="inv-col-alerts">' +
-            (nFalta ? '<span class="casa-badge casa-badge-falta">' + nFalta + '</span>' : '') +
-            (nRepor ? '<span class="casa-badge casa-badge-repor">' + nRepor + '</span>' : '') +
-          '</div>' +
-          '<span class="inv-col-count">' + artigos.length + '</span>' +
-        '</div>' +
-        '<div class="inv-col-body">';
-
-      let categoriaAnterior = null;
-      artigos.forEach(i => {
-        if (i.categoria !== categoriaAnterior) {
-          html += '<div class="inv-cat-title">' + escapeHtml(i.categoria) + '</div>';
-          categoriaAnterior = i.categoria;
-        }
-        html += '<div class="inv-item">' +
-          '<div class="inv-item-main">' +
-            '<div class="inv-item-name">' + escapeHtml(i.artigo) + '</div>' +
-            '<div class="inv-item-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade) + (i.notas ? ' · ' + escapeHtml(i.notas) : '') + '</div>' +
-          '</div>' +
-          badgeEstado(i.estado) +
-          '<div class="inv-item-actions">' +
-            '<button class="btn btn-ghost btn-icon btn-sm" onclick=\'editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
-            '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;color:var(--danger);"></i></button>' +
-          '</div>' +
-        '</div>';
-      });
-
-      html += '</div></div>';
-    });
-    html += '</div>';
-    el.innerHTML = html;
-    lucide.createIcons();
+    inventarioCache = itens;
+    filtrarInventario();
   }).catch(() => {
     document.getElementById('invLista').innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:32px;height:32px;"></i></div><div class="empty-title">Não foi possível carregar o inventário</div></div>';
     lucide.createIcons();
   });
+}
+
+function filtrarInventario() {
+  const termo = (document.getElementById('invSearch').value || '').trim().toLowerCase();
+  const itens = termo ? inventarioCache.filter(i => i.artigo.toLowerCase().includes(termo)) : inventarioCache;
+  renderInventario(itens, !!termo);
+}
+
+function renderInventario(itens, aFiltrar) {
+  document.getElementById('invTitle').textContent = 'Inventário (' + inventarioCache.length + ')';
+  const el = document.getElementById('invLista');
+  if (!itens.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="' + (aFiltrar ? 'search-x' : 'package') + '" style="width:32px;height:32px;"></i></div><div class="empty-title">' + (aFiltrar ? 'Nenhum artigo corresponde à pesquisa' : 'Sem artigos no inventário') + '</div></div>';
+    lucide.createIcons();
+    return;
+  }
+  const grupos = {};
+  itens.forEach(i => { (grupos[i.local] = grupos[i.local] || []).push(i); });
+  const locais = Object.keys(grupos).sort();
+
+  let html = '<div class="inv-board">';
+  locais.forEach(local => {
+    const artigos = grupos[local].slice().sort((a,b) => a.categoria.localeCompare(b.categoria) || a.artigo.localeCompare(b.artigo));
+    const nRepor = artigos.filter(i => i.estado === 'Repor').length;
+    const nFalta = artigos.filter(i => i.estado === 'Em falta').length;
+
+    html += '<div class="inv-col">' +
+      '<div class="inv-col-header">' +
+        '<span class="inv-col-title">' + escapeHtml(local) + '</span>' +
+        '<div class="inv-col-alerts">' +
+          (nFalta ? '<span class="casa-badge casa-badge-falta">' + nFalta + '</span>' : '') +
+          (nRepor ? '<span class="casa-badge casa-badge-repor">' + nRepor + '</span>' : '') +
+        '</div>' +
+        '<span class="inv-col-count">' + artigos.length + '</span>' +
+      '</div>' +
+      '<div class="inv-col-body">';
+
+    let categoriaAnterior = null;
+    artigos.forEach(i => {
+      if (i.categoria !== categoriaAnterior) {
+        html += '<div class="inv-cat-title">' + escapeHtml(i.categoria) + '</div>';
+        categoriaAnterior = i.categoria;
+      }
+      const passo = passoQuantidade(i.unidade);
+      html += '<div class="inv-item">' +
+        '<div class="inv-item-main">' +
+          '<div class="inv-item-name">' + escapeHtml(i.artigo) + '</div>' +
+          '<div class="inv-item-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade) + (i.quantidade_minima != null ? ' · mín. ' + i.quantidade_minima : '') + (i.notas ? ' · ' + escapeHtml(i.notas) : '') + '</div>' +
+        '</div>' +
+        badgeEstado(i.estado) +
+        '<div class="inv-item-actions">' +
+          '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeInventario(' + i.id + ',' + (-passo) + ')" title="Diminuir"><i data-lucide="minus" style="width:12px;height:12px;"></i></button>' +
+          '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeInventario(' + i.id + ',' + passo + ')" title="Aumentar"><i data-lucide="plus" style="width:12px;height:12px;"></i></button>' +
+          '<button class="btn btn-ghost btn-icon btn-sm" onclick=\'editarInventario(' + JSON.stringify(i) + ')\' title="Editar"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
+          '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarInventario(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;color:var(--danger);"></i></button>' +
+        '</div>' +
+      '</div>';
+    });
+
+    html += '</div></div>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+  lucide.createIcons();
+}
+
+function ajustarQuantidadeInventario(id, delta) {
+  const item = inventarioCache.find(i => i.id === id);
+  if (!item) return;
+  const nova = Math.max(0, Math.round((item.quantidade + delta) * 1000) / 1000);
+  fetch('/api/casa/inventario/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({quantidade: nova})})
+    .then(r => r.json()).then(actualizado => {
+      const idx = inventarioCache.findIndex(i => i.id === id);
+      if (idx !== -1) inventarioCache[idx] = actualizado;
+      filtrarInventario();
+    });
 }
 
 function abrirModalInventario() {
@@ -690,6 +742,7 @@ function abrirModalInventario() {
   document.getElementById('invQuantidade').value = 1;
   document.getElementById('invUnidade').value = '';
   document.getElementById('invEstado').value = 'OK';
+  document.getElementById('invQuantidadeMinima').value = '';
   document.getElementById('invNotas').value = '';
   abrirModal('modalInventario');
 }
@@ -703,6 +756,7 @@ function editarInventario(item) {
   document.getElementById('invQuantidade').value = item.quantidade;
   document.getElementById('invUnidade').value = item.unidade;
   document.getElementById('invEstado').value = item.estado;
+  document.getElementById('invQuantidadeMinima').value = item.quantidade_minima != null ? item.quantidade_minima : '';
   document.getElementById('invNotas').value = item.notas || '';
   abrirModal('modalInventario');
 }
@@ -711,12 +765,14 @@ function guardarInventario() {
   const id = document.getElementById('invId').value;
   const artigo = document.getElementById('invArtigo').value.trim();
   if (!artigo) { showToast('Indica o nome do artigo.', 'error'); return; }
+  const minimaStr = document.getElementById('invQuantidadeMinima').value.trim();
   const payload = {
     artigo, local: document.getElementById('invLocal').value,
     categoria: document.getElementById('invCategoria').value.trim() || 'Outros',
     quantidade: parseFloat(document.getElementById('invQuantidade').value) || 0,
     unidade: document.getElementById('invUnidade').value.trim() || 'un.',
     estado: document.getElementById('invEstado').value,
+    quantidade_minima: minimaStr ? parseFloat(minimaStr) : null,
     notas: document.getElementById('invNotas').value.trim() || null,
   };
   const url = id ? '/api/casa/inventario/' + id : '/api/casa/inventario';
@@ -741,13 +797,26 @@ function apagarInventario(id) {
 function carregarReceitas() {
   fetch('/api/casa/receitas').then(r=>r.json()).then(receitas => {
     receitasCache = receitas;
-    const el = document.getElementById('receitasLista');
-    if (!receitas.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="chef-hat" style="width:28px;height:28px;"></i></div><div class="empty-title">Sem receitas</div><div class="empty-sub">Cria uma receita para a usar no plano de refeições.</div></div>';
-      lucide.createIcons();
-      return;
-    }
-    el.innerHTML = receitas.map(r => `
+    filtrarReceitas();
+  });
+}
+
+function filtrarReceitas() {
+  const termo = (document.getElementById('receitaSearch').value || '').trim().toLowerCase();
+  const lista = termo ? receitasCache.filter(r => r.nome.toLowerCase().includes(termo)) : receitasCache;
+  renderReceitas(lista, !!termo);
+}
+
+function renderReceitas(receitas, aFiltrar) {
+  const el = document.getElementById('receitasLista');
+  if (!receitas.length) {
+    el.innerHTML = aFiltrar
+      ? '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="search-x" style="width:28px;height:28px;"></i></div><div class="empty-title">Nenhuma receita corresponde à pesquisa</div></div>'
+      : '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="chef-hat" style="width:28px;height:28px;"></i></div><div class="empty-title">Sem receitas</div><div class="empty-sub">Cria uma receita para a usar no plano de refeições.</div></div>';
+    lucide.createIcons();
+    return;
+  }
+  el.innerHTML = receitas.map(r => `
       <div class="receita-card">
         <div style="display:flex;align-items:center;justify-content:space-between;">
           <div>
@@ -761,8 +830,7 @@ function carregarReceitas() {
         </div>
       </div>
     `).join('');
-    lucide.createIcons();
-  });
+  lucide.createIcons();
 }
 
 function linhaIngrediente(ing) {
@@ -1053,33 +1121,59 @@ function gerarPlanoIA() {
 
 /* ── Lista de compras ── */
 
+let comprasCache = [];
+
 function carregarCompras() {
   fetch('/api/casa/compras').then(r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then(itens => {
-    document.getElementById('comprasTitle').textContent = 'Lista de compras (' + itens.filter(i=>!i.comprado).length + ')';
-    const el = document.getElementById('comprasLista');
-    if (!itens.length) {
-      el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="shopping-cart" style="width:32px;height:32px;"></i></div><div class="empty-title">Lista vazia</div><div class="empty-sub">Recalcula a partir do plano de refeições ou adiciona um item.</div></div>';
-      lucide.createIcons();
-      return;
-    }
-    el.innerHTML = itens.map(i => `
-      <div class="casa-row" style="${i.comprado ? 'opacity:0.5;' : ''}">
-        <input type="checkbox" ${i.comprado ? 'checked' : ''} onchange="toggleComprado(${i.id}, this.checked)" style="width:16px;height:16px;flex-shrink:0;">
-        <div class="casa-row-main">
-          <div class="casa-row-name" style="${i.comprado ? 'text-decoration:line-through;' : ''}">${escapeHtml(i.nome)}</div>
-          <div class="casa-row-sub">${i.quantidade} ${escapeHtml(i.unidade || '')}${i.categoria ? ' · ' + escapeHtml(i.categoria) : ''} · ${i.origem === 'auto' ? 'automático' : 'manual'}</div>
-        </div>
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="apagarCompra(${i.id})" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>
-      </div>
-    `).join('');
-    lucide.createIcons();
+    comprasCache = itens;
+    renderCompras();
   }).catch(() => {
     document.getElementById('comprasLista').innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:32px;height:32px;"></i></div><div class="empty-title">Não foi possível carregar a lista</div></div>';
     lucide.createIcons();
   });
+}
+
+function renderCompras() {
+  const itens = comprasCache;
+  document.getElementById('comprasTitle').textContent = 'Lista de compras (' + itens.filter(i=>!i.comprado).length + ')';
+  const el = document.getElementById('comprasLista');
+  if (!itens.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="shopping-cart" style="width:32px;height:32px;"></i></div><div class="empty-title">Lista vazia</div><div class="empty-sub">Recalcula a partir do plano de refeições ou adiciona um item.</div></div>';
+    lucide.createIcons();
+    return;
+  }
+  // Agrupa por categoria (corredor do supermercado); comprados ficam sempre no fim de cada grupo.
+  const grupos = {};
+  itens.forEach(i => { const cat = i.categoria || 'Outros'; (grupos[cat] = grupos[cat] || []).push(i); });
+  const categorias = Object.keys(grupos).sort();
+
+  let html = '';
+  categorias.forEach(cat => {
+    const doGrupo = grupos[cat].slice().sort((a,b) => (a.comprado === b.comprado ? a.nome.localeCompare(b.nome) : (a.comprado ? 1 : -1)));
+    html += '<div class="casa-group-title">' + escapeHtml(cat) + '</div>';
+    doGrupo.forEach(i => {
+      const passo = passoQuantidade(i.unidade);
+      html += '<div class="casa-row" style="' + (i.comprado ? 'opacity:0.5;' : '') + '">' +
+        '<input type="checkbox" ' + (i.comprado ? 'checked' : '') + ' onchange="toggleComprado(' + i.id + ', this.checked)" style="width:16px;height:16px;flex-shrink:0;">' +
+        '<div class="casa-row-main">' +
+          '<div class="casa-row-name" style="' + (i.comprado ? 'text-decoration:line-through;' : '') + '">' + escapeHtml(i.nome) + '</div>' +
+          '<div class="casa-row-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade || '') + ' · ' + (i.origem === 'auto' ? 'automático' : 'manual') + '</div>' +
+        '</div>' +
+        (i.comprado ? '' :
+          '<div style="display:flex;gap:2px;flex-shrink:0;">' +
+            '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeCompra(' + i.id + ',' + (-passo) + ')" title="Diminuir"><i data-lucide="minus" style="width:12px;height:12px;"></i></button>' +
+            '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeCompra(' + i.id + ',' + passo + ')" title="Aumentar"><i data-lucide="plus" style="width:12px;height:12px;"></i></button>' +
+          '</div>'
+        ) +
+        '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarCompra(' + i.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>' +
+      '</div>';
+    });
+  });
+  el.innerHTML = html;
+  lucide.createIcons();
 }
 
 function toggleComprado(id, comprado) {
@@ -1087,10 +1181,40 @@ function toggleComprado(id, comprado) {
     .then(r=>r.json()).then(() => { showToast(comprado ? 'Item marcado e somado ao inventário.' : 'Item desmarcado.'); carregarCompras(); });
 }
 
+function ajustarQuantidadeCompra(id, delta) {
+  const item = comprasCache.find(i => i.id === id);
+  if (!item) return;
+  const nova = Math.max(0, Math.round((item.quantidade + delta) * 1000) / 1000);
+  fetch('/api/casa/compras/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({quantidade: nova})})
+    .then(r => r.json()).then(actualizado => {
+      const idx = comprasCache.findIndex(i => i.id === id);
+      if (idx !== -1) comprasCache[idx] = actualizado;
+      renderCompras();
+    });
+}
+
 function apagarCompra(id) {
   fetch('/api/casa/compras/' + id, {method:'DELETE'}).then(r=>r.json()).then(data => {
     if (data.ok) carregarCompras();
   });
+}
+
+function partilharCompras() {
+  const porComprar = comprasCache.filter(i => !i.comprado);
+  if (!porComprar.length) { showToast('Não há itens por comprar.'); return; }
+  const grupos = {};
+  porComprar.forEach(i => { const cat = i.categoria || 'Outros'; (grupos[cat] = grupos[cat] || []).push(i); });
+  let texto = 'Lista de compras — Família Mendes\n';
+  Object.keys(grupos).sort().forEach(cat => {
+    texto += '\n' + cat.toUpperCase() + '\n';
+    grupos[cat].forEach(i => { texto += '- ' + i.nome + ' (' + i.quantidade + ' ' + (i.unidade || '') + ')\n'; });
+  });
+  if (navigator.share) {
+    navigator.share({title: 'Lista de compras', text: texto}).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(texto).then(() => showToast('Lista copiada — cola onde quiseres enviar.'))
+      .catch(() => showToast('Não foi possível copiar a lista.', 'error'));
+  }
 }
 
 function recalcularCompras() {

@@ -518,9 +518,20 @@ class ItemInventario(db.Model):
     artigo = db.Column(db.String(150), nullable=False)
     quantidade = db.Column(db.Float, nullable=False, default=0)
     unidade = db.Column(db.String(40), nullable=False)
+    quantidade_minima = db.Column(db.Float, nullable=True)
     estado = db.Column(db.String(10), nullable=False, default='OK')  # OK | Repor | Em falta
     notas = db.Column(db.Text, nullable=True)
     atualizado_em = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def calcular_estado(self):
+        """Estado automático quando há mínimo definido; caso contrário mantém o valor manual."""
+        if self.quantidade_minima is None:
+            return self.estado
+        if self.quantidade <= 0:
+            return 'Em falta'
+        if self.quantidade <= self.quantidade_minima:
+            return 'Repor'
+        return 'OK'
 
     def to_dict(self):
         return {
@@ -530,7 +541,8 @@ class ItemInventario(db.Model):
             'artigo': self.artigo,
             'quantidade': self.quantidade,
             'unidade': self.unidade,
-            'estado': self.estado,
+            'quantidade_minima': self.quantidade_minima,
+            'estado': self.calcular_estado(),
             'notas': self.notas,
             'atualizado_em': self.atualizado_em.strftime('%d/%m/%Y %H:%M') if self.atualizado_em else None,
         }

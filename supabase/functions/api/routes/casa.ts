@@ -5,14 +5,24 @@ import { json, erro, boundsMes } from '../../_shared/http.ts';
 
 interface ItemInventarioRow {
   id: number; local: string; categoria: string; artigo: string;
-  quantidade: number; unidade: string; estado: string; notas: string | null;
+  quantidade: number; unidade: string; quantidade_minima: number | null; estado: string; notas: string | null;
   atualizado_em: string;
+}
+
+// Espelha ItemInventario.calcular_estado() do Flask — quando há mínimo definido, o estado
+// deixa de ser manual e passa a calcular-se a partir da quantidade actual.
+function calcularEstado(quantidade: number, quantidadeMinima: number | null, estadoManual: string): string {
+  if (quantidadeMinima === null) return estadoManual;
+  if (quantidade <= 0) return 'Em falta';
+  if (quantidade <= quantidadeMinima) return 'Repor';
+  return 'OK';
 }
 
 function dictInventario(i: ItemInventarioRow) {
   return {
     id: i.id, local: i.local, categoria: i.categoria, artigo: i.artigo,
-    quantidade: i.quantidade, unidade: i.unidade, estado: i.estado, notas: i.notas,
+    quantidade: i.quantidade, unidade: i.unidade, quantidade_minima: i.quantidade_minima,
+    estado: calcularEstado(i.quantidade, i.quantidade_minima, i.estado), notas: i.notas,
     atualizado_em: i.atualizado_em,
   };
 }
@@ -32,11 +42,14 @@ export async function inventarioCriar(body: Record<string, unknown>): Promise<Re
   const categoria = (body.categoria as string) ?? 'Outros';
   const quantidade = Number(body.quantidade ?? 0);
   const unidade = (body.unidade as string) ?? 'un.';
-  const estado = (body.estado as string) ?? 'OK';
+  const quantidadeMinima = body.quantidade_minima !== undefined && body.quantidade_minima !== null && body.quantidade_minima !== ''
+    ? Number(body.quantidade_minima) : null;
+  const estadoManual = (body.estado as string) ?? 'OK';
+  const estado = calcularEstado(quantidade, quantidadeMinima, estadoManual);
   const notas = (body.notas as string | null) ?? null;
   const [item] = await sql<ItemInventarioRow[]>`
-    INSERT INTO itens_inventario (local, categoria, artigo, quantidade, unidade, estado, notas, atualizado_em)
-    VALUES (${local}, ${categoria}, ${artigo}, ${quantidade}, ${unidade}, ${estado}, ${notas}, NOW())
+    INSERT INTO itens_inventario (local, categoria, artigo, quantidade, unidade, quantidade_minima, estado, notas, atualizado_em)
+    VALUES (${local}, ${categoria}, ${artigo}, ${quantidade}, ${unidade}, ${quantidadeMinima}, ${estado}, ${notas}, NOW())
     RETURNING *`;
   return json(dictInventario(item));
 }
@@ -48,12 +61,17 @@ export async function inventarioEditar(id: number, body: Record<string, unknown>
   const categoria = (body.categoria as string) ?? existente.categoria;
   const artigo = (body.artigo as string) ?? existente.artigo;
   const unidade = (body.unidade as string) ?? existente.unidade;
-  const estado = (body.estado as string) ?? existente.estado;
+  const estadoManual = (body.estado as string) ?? existente.estado;
   const notas = body.notas !== undefined ? (body.notas as string | null) : existente.notas;
   const quantidade = body.quantidade !== undefined ? Number(body.quantidade) : existente.quantidade;
+  const quantidadeMinima = body.quantidade_minima !== undefined
+    ? (body.quantidade_minima !== null && body.quantidade_minima !== '' ? Number(body.quantidade_minima) : null)
+    : existente.quantidade_minima;
+  const estado = calcularEstado(quantidade, quantidadeMinima, estadoManual);
   const [item] = await sql<ItemInventarioRow[]>`
     UPDATE itens_inventario SET local=${local}, categoria=${categoria}, artigo=${artigo},
-      quantidade=${quantidade}, unidade=${unidade}, estado=${estado}, notas=${notas}, atualizado_em=NOW()
+      quantidade=${quantidade}, unidade=${unidade}, quantidade_minima=${quantidadeMinima}, estado=${estado},
+      notas=${notas}, atualizado_em=NOW()
     WHERE id = ${id} RETURNING *`;
   return json(dictInventario(item));
 }
