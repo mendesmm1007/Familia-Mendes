@@ -33,19 +33,37 @@
 
 <!-- ── Refeições ── -->
 <div id="abaRefeicoes" style="display:none;">
-  <div class="card" style="margin-bottom:16px;">
-    <div class="card-header">
-      <span class="card-title">Plano mensal</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button class="btn btn-secondary btn-sm" id="btnGerarPlanoIA" onclick="gerarPlanoIA()">
-          <i data-lucide="sparkles" style="width:13px;height:13px;"></i> Gerar plano com IA
+  <div class="ed-panel">
+    <div class="ed-top">
+      <div>
+        <div class="ed-h1">Plano de refeições</div>
+        <div class="ed-nav-label">Família Mendes</div>
+      </div>
+      <div class="ed-actions">
+        <button class="ed-btn" id="btnGerarPlanoIA" onclick="gerarPlanoIA()">
+          <i data-lucide="sparkles" style="width:12px;height:12px;"></i> Gerar plano com IA
         </button>
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="mudarMes(-1)"><i data-lucide="chevron-left" style="width:15px;height:15px;"></i></button>
-        <span id="mesLabel" style="font-size:13.5px;font-weight:600;min-width:130px;text-align:center;"></span>
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="mudarMes(1)"><i data-lucide="chevron-right" style="width:15px;height:15px;"></i></button>
+        <div class="ed-monthnav">
+          <button onclick="mudarMes(-1)"><i data-lucide="chevron-left" style="width:14px;height:14px;"></i></button>
+          <span id="mesLabel"></span>
+          <button onclick="mudarMes(1)"><i data-lucide="chevron-right" style="width:14px;height:14px;"></i></button>
+        </div>
       </div>
     </div>
-    <div id="calendarioRefeicoes" style="padding:12px;"></div>
+    <div id="calendarioRefeicoes"></div>
+
+    <div class="ed-recipes">
+      <div class="ed-recipes-top">
+        <div class="ed-recipes-h">Índice de receitas</div>
+        <div class="ed-recipes-actions">
+          <input type="text" id="receitaSearch" class="ed-search" placeholder="Pesquisar receita…" oninput="filtrarReceitas()">
+          <button class="ed-btn" onclick="abrirModalReceita()">
+            <i data-lucide="plus" style="width:12px;height:12px;"></i> Nova receita
+          </button>
+        </div>
+      </div>
+      <div id="receitasLista"></div>
+    </div>
   </div>
 
   <div id="ementaPrintArea">
@@ -62,21 +80,6 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-header">
-      <span class="card-title">Receitas</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <div style="position:relative;">
-          <i data-lucide="search" style="width:13px;height:13px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-4);"></i>
-          <input type="text" class="form-control" id="receitaSearch" placeholder="Pesquisar receita..." oninput="filtrarReceitas()" style="padding-left:30px;font-size:12.5px;width:200px;">
-        </div>
-        <button class="btn btn-primary btn-sm" onclick="abrirModalReceita()">
-          <i data-lucide="plus" style="width:13px;height:13px;"></i> Nova receita
-        </button>
-      </div>
-    </div>
-    <div id="receitasLista"></div>
-  </div>
 </div>
 
 <!-- ── Compras ── -->
@@ -345,16 +348,50 @@
 .cz-btn.danger:hover { background: #F8E4E0; color: #B34B3C; border-color: #F8E4E0; }
 .cz-empty { text-align: center; padding: 40px 20px; color: #a8988c; }
 .cz-empty i { color: #cbbfa8; }
-.casa-cal-wrap { overflow-x: auto; }
-.casa-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 34px; gap: 6px; min-width: 790px; }
-.casa-cal-head { font-size: 10.5px; font-weight: 700; color: var(--text-3); text-align: center; text-transform: uppercase; padding-bottom: 4px; min-width: 0; }
-.casa-cal-day { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px; min-height: 90px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
-.casa-cal-day.empty { background: transparent; border: none; }
-.casa-cal-num { font-size: 11px; font-weight: 700; color: var(--text-3); }
-.casa-cal-slot { font-size: 10.5px; padding: 3px 5px; border-radius: 6px; background: var(--bg-glass); color: var(--text-2); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.casa-cal-slot:hover { background: var(--accent-dim); color: var(--accent-light); }
-.casa-cal-slot.filled { background: var(--accent-dim); color: var(--accent-light); }
-.casa-week-print { display: flex; align-items: center; justify-content: center; }
+/* ── Refeições: "Editorial" (mesma linguagem da ementa impressa) ── */
+.ed-panel { background: #F7F1E6; color: #2B2117; font-family: "EB Garamond", "Cormorant Garamond", Georgia, serif; border-radius: var(--radius-lg); padding: 28px 32px 34px; }
+.ed-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 6px; }
+.ed-h1 { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 24px; }
+.ed-nav-label { font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5540; margin-top: 2px; }
+.ed-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ed-btn { appearance: none; font-family: "EB Garamond", serif; font-size: 12px; letter-spacing: 0.05em; font-weight: 600; color: #6B1F2B; border: 1px solid #6B1F2B; background: transparent; border-radius: 999px; padding: 7px 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+.ed-btn:hover { background: #6B1F2B; color: #F7F1E6; }
+.ed-monthnav { display: flex; align-items: center; gap: 6px; }
+.ed-monthnav button { appearance: none; border: none; background: transparent; color: #6B1F2B; cursor: pointer; padding: 4px; display: flex; }
+.ed-monthnav span { font-size: 13px; font-weight: 600; min-width: 118px; text-align: center; }
+.ed-week { margin-top: 22px; }
+.ed-week-h { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #6B1F2B; font-weight: 600; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ed-week-h .rule { flex: 1; height: 1px; background: rgba(107,31,43,0.3); }
+.ed-week-h button { appearance: none; border: none; background: transparent; color: #6B1F2B; cursor: pointer; padding: 3px; display: flex; opacity: 0.7; transition: opacity 0.15s; }
+.ed-week-h button:hover { opacity: 1; }
+.ed-day-row { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgba(107,31,43,0.12); flex-wrap: wrap; }
+.ed-day-row:last-child { border-bottom: none; }
+.ed-daylabel { font-size: 12px; font-weight: 600; color: #6B1F2B; width: 118px; flex-shrink: 0; }
+.ed-daylabel .d { color: #6b5540; font-weight: 400; margin-left: 4px; }
+.ed-meal-main { flex: 1; min-width: 180px; cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; transition: background 0.15s; }
+.ed-meal-main:hover { background: rgba(107,31,43,0.06); }
+.ed-dish { font-size: 15px; }
+.ed-dish.placeholder { color: #a8988c; font-style: italic; }
+.ed-side { font-style: italic; color: #6b5540; font-size: 12.5px; margin-left: 8px; }
+.ed-meal-sub { font-size: 11.5px; color: #a8988c; cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; transition: background 0.15s, color 0.15s; flex-shrink: 0; }
+.ed-meal-sub:hover { background: rgba(107,31,43,0.06); color: #6b5540; }
+.ed-recipes { margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(107,31,43,0.2); }
+.ed-recipes-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.ed-recipes-h { font-family: "Cormorant Garamond", serif; font-size: 19px; font-weight: 600; }
+.ed-recipes-actions { display: flex; align-items: center; gap: 12px; }
+.ed-search { border: none; border-bottom: 1px solid #6B1F2B; background: transparent; padding: 5px 2px; font-family: "EB Garamond", serif; font-style: italic; font-size: 13.5px; color: #3D3229; width: 200px; }
+.ed-search::placeholder { color: #a8988c; }
+.ed-search:focus { outline: none; }
+.ed-rrow { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px dotted rgba(107,31,43,0.25); cursor: pointer; }
+.ed-rrow:hover .ed-rname { color: #6B1F2B; }
+.ed-rname { font-size: 14.5px; transition: color 0.15s; }
+.ed-rmeta { font-size: 11.5px; color: #a8988c; font-style: italic; }
+.ed-rright { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.ed-rlink { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #7C8B6F; }
+.ed-ricon { color: #a8988c; opacity: 0; transition: opacity 0.15s; }
+.ed-rrow:hover .ed-ricon { opacity: 1; }
+.ed-ricon:hover { color: #6B1F2B; }
+.ed-empty { text-align: center; padding: 30px 20px; color: #a8988c; font-style: italic; }
 #ementaPrintArea {
   display: none;
   background: #f7f1e6; color: #2b2117; font-family: "EB Garamond", "Cormorant Garamond", Georgia, serif;
@@ -386,8 +423,6 @@
   .mm-frame, .mm-day { page-break-inside: avoid; }
   .mm-head, .mm-divider { page-break-after: avoid; }
 }
-.receita-card { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
-.receita-card:last-child { border-bottom: none; }
 .ing-row { display: flex; gap: 8px; align-items: center; }
 .ing-row .form-control { padding: 6px 10px; font-size: 12.5px; }
 </style>
@@ -629,25 +664,24 @@ function renderReceitas(receitas, aFiltrar) {
   const el = document.getElementById('receitasLista');
   if (!receitas.length) {
     el.innerHTML = aFiltrar
-      ? '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="search-x" style="width:28px;height:28px;"></i></div><div class="empty-title">Nenhuma receita corresponde à pesquisa</div></div>'
-      : '<div class="empty-state" style="padding:32px;"><div class="empty-icon"><i data-lucide="chef-hat" style="width:28px;height:28px;"></i></div><div class="empty-title">Sem receitas</div><div class="empty-sub">Cria uma receita para a usar no plano de refeições.</div></div>';
+      ? '<div class="ed-empty">Nenhuma receita corresponde à pesquisa</div>'
+      : '<div class="ed-empty">Sem receitas — cria uma para a usar no plano de refeições.</div>';
     lucide.createIcons();
     return;
   }
   el.innerHTML = receitas.map(r => `
-      <div class="receita-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <div>
-            <div class="casa-row-name">${escapeHtml(r.nome)}${r.link_cookidoo ? ' <a href="' + escapeHtml(r.link_cookidoo) + '" target="_blank" rel="noopener" style="font-size:11px;font-weight:600;color:var(--accent-light);" title="Ver no Cookidoo">Cookidoo ↗</a>' : ''}</div>
-            <div class="casa-row-sub">${r.porcoes_base} porções base${r.acompanhamento ? ' · Acompanhamento: ' + escapeHtml(r.acompanhamento) : ''} · ${r.ingredientes.map(i => escapeHtml(i.nome)).join(', ')}</div>
-          </div>
-          <div style="display:flex;gap:4px;flex-shrink:0;">
-            <button class="btn btn-ghost btn-icon btn-sm" onclick='editarReceita(${JSON.stringify(r)})' title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
-            <button class="btn btn-ghost btn-icon btn-sm" onclick="apagarReceita(${r.id})" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>
-          </div>
-        </div>
+    <div class="ed-rrow" onclick='editarReceita(${JSON.stringify(r)})'>
+      <div>
+        <span class="ed-rname">${escapeHtml(r.nome)}</span>
+        <span class="ed-rmeta"> · ${r.porcoes_base} porções${r.acompanhamento ? ' · ' + escapeHtml(r.acompanhamento) : ''}</span>
       </div>
-    `).join('');
+      <div class="ed-rright">
+        ${r.link_cookidoo ? '<a href="' + escapeHtml(r.link_cookidoo) + '" target="_blank" rel="noopener" class="ed-rlink" onclick="event.stopPropagation()" title="Ver no Cookidoo">Cookidoo ↗</a>' : ''}
+        <i data-lucide="pencil" class="ed-ricon" style="width:12px;height:12px;"></i>
+        <i data-lucide="trash-2" class="ed-ricon" style="width:12px;height:12px;" onclick="event.stopPropagation();apagarReceita(${r.id})" title="Apagar"></i>
+      </div>
+    </div>
+  `).join('');
   lucide.createIcons();
 }
 
@@ -749,40 +783,59 @@ function renderCalendario(mesRef, refeicoes) {
   const totalDias = new Date(ano, mm + 1, 0).getDate();
   const porDia = {};
   refeicoes.forEach(r => { (porDia[r.data] = porDia[r.data] || {})[r.tipo] = r; });
+  const nomesDia = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 
   const celulas = [];
   for (let i = 0; i < primeiroDiaSemana; i++) celulas.push(null);
   for (let dia = 1; dia <= totalDias; dia++) celulas.push(dia);
   while (celulas.length % 7 !== 0) celulas.push(null);
 
-  let html = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d => '<div class="casa-cal-head">' + d + '</div>').join('') + '<div></div>';
-
+  let html = '';
   for (let w = 0; w < celulas.length / 7; w++) {
-    const semana = celulas.slice(w * 7, w * 7 + 7);
-    if (semana.every(c => c === null)) continue;
-    let primeiraData = null, ultimaData = null;
-    semana.forEach(dia => {
-      if (dia === null) { html += '<div class="casa-cal-day empty"></div>'; return; }
-      const dataStr = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
-      if (!primeiraData) primeiraData = dataStr;
-      ultimaData = dataStr;
-      const almoco = porDia[dataStr] && porDia[dataStr].Almoço;
-      const jantar = porDia[dataStr] && porDia[dataStr].Jantar;
-      html += '<div class="casa-cal-day">' +
-        '<div class="casa-cal-num">' + dia + '</div>' +
-        slotHtml(dataStr, 'Almoço', almoco) +
-        slotHtml(dataStr, 'Jantar', jantar) +
+    const semana = celulas.slice(w * 7, w * 7 + 7).filter(d => d !== null);
+    if (!semana.length) continue;
+    const primeiraData = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(semana[0]).padStart(2,'0');
+    const ultimaData = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(semana[semana.length-1]).padStart(2,'0');
+    const mesNome = new Date(ano, mm, semana[semana.length-1]).toLocaleDateString('pt-PT', {month:'long'});
+    html += '<div class="ed-week">' +
+      '<div class="ed-week-h">Semana de ' + semana[0] + ' a ' + semana[semana.length-1] + ' de ' + mesNome +
+        '<div class="rule"></div>' +
+        '<button title="Imprimir ementa desta semana" onclick=\'imprimirEmenta("' + primeiraData + '","' + ultimaData + '")\'><i data-lucide="printer" style="width:13px;height:13px;"></i></button>' +
       '</div>';
+    semana.forEach(dia => {
+      const dataStr = ano + '-' + String(mm+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+      html += diaRowHtml(dataStr, nomesDia[new Date(ano, mm, dia).getDay()], porDia[dataStr]);
     });
-    html += '<div class="casa-week-print">' +
-      '<button class="btn btn-ghost btn-icon btn-sm" title="Imprimir ementa desta semana" onclick=\'imprimirEmenta("' + primeiraData + '","' + ultimaData + '")\'>' +
-        '<i data-lucide="printer" style="width:14px;height:14px;"></i>' +
-      '</button>' +
-    '</div>';
+    html += '</div>';
   }
 
-  document.getElementById('calendarioRefeicoes').innerHTML = '<div class="casa-cal-wrap"><div class="casa-cal">' + html + '</div></div>';
+  document.getElementById('calendarioRefeicoes').innerHTML = html || '<div class="ed-empty">Sem dias neste mês.</div>';
   lucide.createIcons();
+}
+
+function diaRowHtml(dataStr, nomeDia, refsDoDia) {
+  const almoco = refsDoDia && refsDoDia.Almoço;
+  const jantar = refsDoDia && refsDoDia.Jantar;
+  const principal = jantar || almoco;
+  const tipoPrincipal = jantar ? 'Jantar' : 'Almoço';
+  const outro = jantar ? almoco : null;
+  const tipoSecundario = jantar ? 'Almoço' : 'Jantar';
+
+  const nomePrincipal = principal ? (principal.receita_nome || principal.nome_livre || tipoPrincipal) : null;
+  const acompanhamento = principal && principal.receita_acompanhamento;
+  const nomeSecundario = outro ? (outro.receita_nome || outro.nome_livre || tipoSecundario) : null;
+  const dataFmt = dataStr.slice(8,10) + '/' + dataStr.slice(5,7);
+
+  return '<div class="ed-day-row">' +
+    '<div class="ed-daylabel">' + nomeDia + '<span class="d">' + dataFmt + '</span></div>' +
+    '<div class="ed-meal-main" onclick=\'abrirModalRefeicao("' + dataStr + '","' + tipoPrincipal + '",' + (principal ? JSON.stringify(principal) : 'null') + ')\'>' +
+      '<span class="ed-dish' + (nomePrincipal ? '' : ' placeholder') + '">' + escapeHtml(nomePrincipal || 'Por planear') + '</span>' +
+      (acompanhamento ? '<span class="ed-side">' + escapeHtml(acompanhamento) + '</span>' : '') +
+    '</div>' +
+    '<div class="ed-meal-sub" onclick=\'abrirModalRefeicao("' + dataStr + '","' + tipoSecundario + '",' + (outro ? JSON.stringify(outro) : 'null') + ')\'>' +
+      tipoSecundario + (nomeSecundario ? ': ' + escapeHtml(nomeSecundario) : ' — adicionar') +
+    '</div>' +
+  '</div>';
 }
 
 function imprimirEmenta(inicio, fim) {
@@ -836,12 +889,6 @@ function imprimirEmenta(inicio, fim) {
   // documento com a altura enorme da app "invisível" a gerar páginas em branco extra.
   document.body.appendChild(document.getElementById('ementaPrintArea'));
   window.print();
-}
-
-function slotHtml(data, tipo, refeicao) {
-  const texto = refeicao ? (refeicao.receita_nome || refeicao.nome_livre || tipo) : tipo;
-  const cls = refeicao ? 'casa-cal-slot filled' : 'casa-cal-slot';
-  return '<div class="' + cls + '" title="' + escapeHtml(texto) + '" onclick=\'abrirModalRefeicao("' + data + '","' + tipo + '",' + (refeicao ? JSON.stringify(refeicao) : 'null') + ')\'>' + escapeHtml(texto) + '</div>';
 }
 
 function popularSelectReceitas() {
