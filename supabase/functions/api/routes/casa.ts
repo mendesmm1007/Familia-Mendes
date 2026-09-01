@@ -329,22 +329,27 @@ interface SugestaoRefeicao {
   ingredientes?: IngredienteInput[]; notas?: string;
 }
 
-export async function refeicoesGerarIA(url: URL): Promise<Response> {
-  const mesParam = url.searchParams.get('mes');
-  const hoje = new Date();
-  const [ano, mes] = mesParam ? mesParam.split('-').map(Number) : [hoje.getFullYear(), hoje.getMonth() + 1];
+// Um mês completo (ex: mês seguinte, ainda todo por preencher) chega às 60+ vagas — pedir tudo
+// numa única chamada ao Claude excede o tempo razoável e o JSON sai truncado/inválido. Divide-se
+// em lotes de 1 semana e pede-se em paralelo, para que cada chamada seja rápida e caiba no max_tokens.
+const LOTE_SLOTS = 14;
 
-  const slots = await slotsVazios(ano, mes);
-  if (!slots.length) return json({ preenchidos: 0, mensagem: 'Não há vagas por preencher neste mês.' });
+function agruparEmLotes<T>(itens: T[], tamanho: number): T[][] {
+  const lotes: T[][] = [];
+  for (let i = 0; i < itens.length; i += tamanho) lotes.push(itens.slice(i, i + tamanho));
+  return lotes;
+}
 
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
+type ResultadoLote =
+  | { sugestoes: SugestaoRefeicao[]; usage: { input_tokens: number; output_tokens: number } }
+  | { erro: string };
 
-  const inventario = await sql<ItemInventarioRow[]>`SELECT artigo, categoria, quantidade, unidade, local, estado FROM itens_inventario`;
-
+async function pedirLoteClaude(
+  apiKey: string, loteSlots: SlotVazio[], inventario: ItemInventarioRow[], ano: number, mes: number,
+): Promise<ResultadoLote> {
   const user = `Vagas do plano de refeições a preencher (mês ${ano}-${String(mes).padStart(2, '0')}):
 \`\`\`json
-${JSON.stringify(slots)}
+${JSON.stringify(loteSlots)}
 \`\`\`
 
 Inventário actual em casa:
@@ -364,75 +369,97 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
   ]
 }`;
 
-  let raw: string;
-  let usage: { input_tokens: number; output_tokens: number };
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL_PLANO, max_tokens: 8000,
+        model: MODEL_PLANO, max_tokens: 6000,
         system: [{ type: 'text', text: SYSTEM_PLANO, cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: user }],
       }),
     });
-    if (!resp.ok) return erro(`Claude ${resp.status}`);
+    if (!resp.ok) return { erro: `Claude ${resp.status}` };
     const data = await resp.json();
-    raw = (data.content?.[0]?.text ?? '').trim();
-    usage = data.usage ?? { input_tokens: 0, output_tokens: 0 };
+    let raw: string = (data.content?.[0]?.text ?? '').trim();
+    raw = raw.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+    let parsed: { refeicoes?: SugestaoRefeicao[] };
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return { erro: `IA devolveu JSON inválido: ${raw.slice(0, 300)}` };
+    }
+    return { sugestoes: parsed.refeicoes ?? [], usage: data.usage ?? { input_tokens: 0, output_tokens: 0 } };
   } catch (e) {
-    return erro(String(e).slice(0, 150));
+    return { erro: String(e).slice(0, 150) };
   }
+}
 
-  raw = raw.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-  let parsed: { refeicoes?: SugestaoRefeicao[] };
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return erro(`IA devolveu JSON inválido: ${raw.slice(0, 300)}`);
-  }
+export async function refeicoesGerarIA(url: URL): Promise<Response> {
+  const mesParam = url.searchParams.get('mes');
+  const hoje = new Date();
+  const [ano, mes] = mesParam ? mesParam.split('-').map(Number) : [hoje.getFullYear(), hoje.getMonth() + 1];
 
-  const sugestoes = parsed.refeicoes ?? [];
-  if (!sugestoes.length) return erro('A IA não devolveu sugestões.');
+  const slots = await slotsVazios(ano, mes);
+  if (!slots.length) return json({ preenchidos: 0, mensagem: 'Não há vagas por preencher neste mês.' });
 
-  const custo = (usage.input_tokens / 1_000_000) * PRECO_HAIKU_INPUT_PER_MTOK +
-    (usage.output_tokens / 1_000_000) * PRECO_HAIKU_OUTPUT_PER_MTOK;
+  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
 
+  const inventario = await sql<ItemInventarioRow[]>`SELECT artigo, categoria, quantidade, unidade, local, estado FROM itens_inventario`;
+
+  const lotes = agruparEmLotes(slots, LOTE_SLOTS);
+  const resultados = await Promise.all(lotes.map((lote) => pedirLoteClaude(apiKey, lote, inventario, ano, mes)));
+
+  let custo = 0;
+  const errosLotes: string[] = [];
   const receitasCache = new Map<string, number>();
   let criados = 0;
-  for (const s of sugestoes) {
-    if (!s.data || !s.tipo || !s.receita_nome || !['Almoço', 'Jantar'].includes(s.tipo)) continue;
 
-    const [existenteRefeicao] = await sql<{ id: number }[]>`
-      SELECT id FROM refeicoes_planeadas WHERE data = ${s.data} AND tipo = ${s.tipo}`;
-    if (existenteRefeicao) continue;
+  for (const r of resultados) {
+    if ('erro' in r) { errosLotes.push(r.erro); continue; }
+    custo += (r.usage.input_tokens / 1_000_000) * PRECO_HAIKU_INPUT_PER_MTOK +
+      (r.usage.output_tokens / 1_000_000) * PRECO_HAIKU_OUTPUT_PER_MTOK;
 
-    const chave = s.receita_nome.trim().toLowerCase();
-    let receitaId = receitasCache.get(chave);
-    if (!receitaId) {
-      const [existente] = await sql<{ id: number }[]>`SELECT id FROM receitas WHERE lower(nome) = ${chave}`;
-      if (existente) {
-        receitaId = existente.id;
-      } else {
-        const [nova] = await sql<{ id: number }[]>`
-          INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
-          VALUES (${s.receita_nome.trim()}, ${s.acompanhamento ?? null}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
-        receitaId = nova.id;
-        for (const ing of s.ingredientes ?? []) {
-          if (!ing.nome) continue;
-          await sql`INSERT INTO receita_ingredientes (receita_id, nome, quantidade, unidade)
-            VALUES (${receitaId}, ${ing.nome}, ${Number(ing.quantidade ?? 0)}, ${ing.unidade ?? 'un.'})`;
+    for (const s of r.sugestoes) {
+      if (!s.data || !s.tipo || !s.receita_nome || !['Almoço', 'Jantar'].includes(s.tipo)) continue;
+
+      const [existenteRefeicao] = await sql<{ id: number }[]>`
+        SELECT id FROM refeicoes_planeadas WHERE data = ${s.data} AND tipo = ${s.tipo}`;
+      if (existenteRefeicao) continue;
+
+      const chave = s.receita_nome.trim().toLowerCase();
+      let receitaId = receitasCache.get(chave);
+      if (!receitaId) {
+        const [existente] = await sql<{ id: number }[]>`SELECT id FROM receitas WHERE lower(nome) = ${chave}`;
+        if (existente) {
+          receitaId = existente.id;
+        } else {
+          const [nova] = await sql<{ id: number }[]>`
+            INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
+            VALUES (${s.receita_nome.trim()}, ${s.acompanhamento ?? null}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
+          receitaId = nova.id;
+          for (const ing of s.ingredientes ?? []) {
+            if (!ing.nome) continue;
+            await sql`INSERT INTO receita_ingredientes (receita_id, nome, quantidade, unidade)
+              VALUES (${receitaId}, ${ing.nome}, ${Number(ing.quantidade ?? 0)}, ${ing.unidade ?? 'un.'})`;
+          }
         }
+        receitasCache.set(chave, receitaId);
       }
-      receitasCache.set(chave, receitaId);
-    }
 
-    await sql`INSERT INTO refeicoes_planeadas (data, tipo, receita_id, porcoes)
-      VALUES (${s.data}, ${s.tipo}, ${receitaId}, ${s.porcoes_base ?? 2})`;
-    criados++;
+      await sql`INSERT INTO refeicoes_planeadas (data, tipo, receita_id, porcoes)
+        VALUES (${s.data}, ${s.tipo}, ${receitaId}, ${s.porcoes_base ?? 2})`;
+      criados++;
+    }
   }
 
-  return json({ preenchidos: criados, custo_usd: Math.round(custo * 1e6) / 1e6, modelo: MODEL_PLANO });
+  if (criados === 0 && errosLotes.length) return erro(`Erro ao gerar plano: ${errosLotes[0]}`);
+
+  return json({
+    preenchidos: criados, custo_usd: Math.round(custo * 1e6) / 1e6, modelo: MODEL_PLANO,
+    ...(errosLotes.length ? { avisos: `${errosLotes.length} lote(s) falharam: ${errosLotes[0]}` } : {}),
+  });
 }
 
 export async function comprasCriar(body: Record<string, unknown>): Promise<Response> {
