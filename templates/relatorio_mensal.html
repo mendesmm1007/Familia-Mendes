@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set active_page = 'relatorio_mensal' %}
+{% set active_page = 'relatorio-mensal' %}
 {% block title %}Relatório Mensal{% endblock %}
 {% block page_title %}Relatório Mensal{% endblock %}
 
@@ -55,6 +55,15 @@
   .rm-alert .num{font-family:var(--font-display);font-size:16px;font-weight:800;margin-top:3px;}
 
   @media (max-width:640px){.rm-tile-grid,.rm-alerts{grid-template-columns:1fr;}}
+
+  @media (max-width:480px){
+    .rm-cat-row{grid-template-columns:1fr auto auto;grid-template-areas:"name val delta" "track track track";row-gap:4px;}
+    .rm-cat-row > *:nth-child(1){grid-area:name;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .rm-cat-row > *:nth-child(2){grid-area:track;align-self:center;}
+    .rm-cat-row > *:nth-child(3){grid-area:val;}
+    .rm-cat-row > *:nth-child(4){grid-area:delta;}
+    .rm-chip > *:first-child{min-width:0;}
+  }
 
   @media print{
     .no-print, .sidebar, .top-bar, .sidebar-overlay, .toast-container{display:none!important;}
