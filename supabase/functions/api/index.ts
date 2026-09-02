@@ -26,6 +26,7 @@ import * as casa from './routes/casa.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
+import { relatorioMensal } from './routes/relatorio.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -157,6 +158,7 @@ Deno.serve(async (req) => {
     // ── Pesquisa semântica / narrativa ──
     if (seg[0] === 'pesquisa' && seg[1] === 'semantica' && m === 'POST') return await pesquisaSemantica(await body(req));
     if (seg[0] === 'narrativa-mes' && m === 'GET') return await narrativaMes(url);
+    if (seg[0] === 'relatorio-mensal' && seg.length === 2 && m === 'GET') return await relatorioMensal(seg[1]);
 
     // ── Notícias (não migrado — stubs para as páginas não falharem) ──
     if (seg[0] === 'noticias' && seg[1] === 'resumo') return json({ resumo: null, aviso: 'Resumo de notícias ainda não migrado.' });

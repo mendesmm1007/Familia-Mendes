@@ -2586,6 +2586,12 @@ def api_narrativa_mes():
     return jsonify(gerar_narrativa(ano_mes, forcar=forcar))
 
 
+@bp.route('/relatorio-mensal/<ano_mes>', methods=['GET'])
+def api_relatorio_mensal(ano_mes):
+    from ..services.relatorio_mensal import gerar_relatorio_mensal
+    return jsonify(gerar_relatorio_mensal(ano_mes))
+
+
 @bp.route('/pesquisa/semantica', methods=['POST'])
 def api_pesquisa_semantica():
     from ..services.pesquisa_semantica import interpretar_query
