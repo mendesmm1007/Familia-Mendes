@@ -216,7 +216,7 @@
 
 <!-- Modal Drill-down de categoria -->
 <div id="drillModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharDrill()">
-  <div class="card" style="max-width:760px;width:100%;padding:0;overflow:hidden;">
+  <div class="card modal-box" style="max-width:760px;width:100%;padding:0;overflow:hidden;">
     <div style="padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;">
       <span id="drillTitulo" style="font-family:var(--font-display);font-size:16px;font-weight:700;">—</span>
       <button class="btn btn-ghost btn-sm" onclick="fecharDrill()" style="padding:4px 10px;">x</button>
@@ -278,6 +278,16 @@
   .tx-desc { font-size:12px; }
   .tx-meta { font-size:10px; }
   .tx-valor { font-size:12px; }
+  #drillConteudo [style*="grid-template-columns:1fr 1fr"],
+  #drillConteudo [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+  .filtros-popover,
+  .cat-inline-dropdown {
+    left: auto;
+    right: 0;
+    max-width: calc(100vw - 32px);
+  }
 }
 .tx-row:hover { background:var(--bg-glass); }
 .tx-row.selected { background:rgba(99,102,241,0.08); }

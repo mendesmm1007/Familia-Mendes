@@ -291,6 +291,11 @@ document.addEventListener('keydown', function(e) {
   font-size: 11px; font-weight: 600;
   padding: 2px 8px; border-radius: 20px;
 }
+@media (max-width: 480px) {
+  .imp-row { flex-wrap: wrap; }
+  .imp-row > div:last-child { flex-basis: 100%; justify-content: flex-end; margin-top: 4px; }
+  .imp-row .imp-status-label { display: none; }
+}
 </style>
 
 <script>
@@ -332,7 +337,7 @@ function loadHistorico() {
           '</div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;">' +
-          '<div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;"></div><span style="font-size:11px;color:var(--text-4);">Importado</span></div>' +
+          '<div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#10b981;"></div><span class="imp-status-label" style="font-size:11px;color:var(--text-4);">Importado</span></div>' +
           '<button class="btn btn-danger btn-sm" onclick="eliminarImportacao('+imp.id+',\''+imp.nome_ficheiro.replace(/'/g,"\\'")+'\')" style="padding:4px 8px;font-size:11px;"><i data-lucide="trash-2" style="width:12px;height:12px;"></i> Eliminar</button>' +
         '</div>' +
       '</div>';

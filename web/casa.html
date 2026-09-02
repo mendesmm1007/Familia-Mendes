@@ -663,6 +663,14 @@ document.addEventListener('keydown', function(e) {
 .mm-lunch { font-family: "EB Garamond", serif; font-size: 10.5px; color: #6b5540; margin-top: 3px; opacity: 0.85; }
 .mm-cookidoo { font-family: "EB Garamond", serif; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6b1f2b; font-weight: 600; text-decoration: none; margin-top: 3px; display: inline-block; }
 .mm-foot { text-align: center; margin-top: 14px; font-family: "EB Garamond", serif; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b5540; }
+@media (max-width: 480px) {
+  .cz-panel, .ed-panel { padding: 16px 14px; }
+  .cz-item { flex-wrap: wrap; }
+  .cz-adj { flex-basis: 100%; justify-content: flex-end; margin-top: 4px; }
+  .ed-recipes-actions { flex-wrap: wrap; gap: 8px; }
+  .ed-search { width: 100%; }
+}
+
 @media print {
   @page { size: A4; margin: 10mm; }
   #appLayout { display: none !important; }

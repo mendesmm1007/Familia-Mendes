@@ -90,12 +90,12 @@ function renderCategorias(cats, tipo) {
     return;
   }
   el.innerHTML = filtradas.map(c => `
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:1px solid var(--border);">
-      <div style="display:flex;align-items:center;gap:10px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:1px solid var(--border);">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <span style="width:10px;height:10px;border-radius:50%;background:${c.cor};flex-shrink:0;"></span>
-        <span style="font-size:14px;font-weight:500;color:var(--text-1);">${c.nome}</span>
+        <span style="font-size:14px;font-weight:500;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;">${c.nome}</span>
       </div>
-      <div style="display:flex;gap:4px;">
+      <div style="display:flex;gap:4px;flex-shrink:0;">
         <button class="btn btn-ghost btn-icon btn-sm" onclick="editarCategoria(${c.id},'${c.nome}','${c.cor}','${c.tipo}')" title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
         <button class="btn btn-ghost btn-icon btn-sm" onclick="apagarCategoria(${c.id})" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>
       </div>

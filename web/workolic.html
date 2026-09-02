@@ -277,6 +277,10 @@ document.addEventListener('keydown', function(e) {
 .imp-main { flex: 1; min-width: 0; }
 .imp-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .imp-meta { font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+@media (max-width: 480px) {
+  .imp-row { flex-wrap: wrap; }
+  .imp-row > div:last-child { flex-basis: 100%; justify-content: flex-end; margin-top: 4px; }
+}
 </style>
 
 <script>

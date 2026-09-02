@@ -688,6 +688,7 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .legend-color {
@@ -698,7 +699,13 @@ tbody tr:last-child td {
   flex-shrink: 0;
 }
 
-.legend-name { color: var(--text-2); }
+.legend-name {
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
 .legend-pct { color: var(--text-3); font-weight: 600; font-family: var(--font-display); }
 
 /* ── Drop Zone ─────────────────────────── */

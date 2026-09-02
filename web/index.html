@@ -192,9 +192,9 @@
       <div style="font-size:11.5px;color:var(--text-4);margin-top:4px;" id="burnVar"></div>
     </div>
   </div>
-  <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
-    Top categorias do mês
-    <a href="/orcamentos" style="color:var(--accent);float:right;text-decoration:none;">Gerir orçamentos →</a>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
+    <span>Top categorias do mês</span>
+    <a href="/orcamentos" style="color:var(--accent);text-decoration:none;flex-shrink:0;">Gerir orçamentos →</a>
   </div>
   <div id="orcCategorias" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"></div>
 </div>
@@ -233,7 +233,7 @@
 
 <!-- Modal Reconciliação -->
 <div id="reconciliacaoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharReconciliacaoModal()">
-  <div class="card" style="max-width:720px;width:100%;padding:22px;">
+  <div class="card modal-box" style="max-width:720px;width:100%;padding:22px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
       <span style="font-family:var(--font-display);font-size:16px;font-weight:700;">Reconciliação Tridimensional</span>
       <button class="btn btn-ghost btn-sm" onclick="fecharReconciliacaoModal()" style="padding:4px 10px;">x</button>
@@ -740,9 +740,9 @@ fetch('/api/calendario-debitos?dias=30').then(r=>r.json()).then(d => {
     const cor = ev.tipo === 'factura_cartao' ? '#f43f5e' : (ev.fixa ? '#6366f1' : '#22d3ee');
     const dia = new Date(ev.data).toLocaleDateString('pt-PT', {day:'2-digit', month:'short'});
     return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(255,255,255,0.02);border-radius:5px;border-left:3px solid '+cor+';">' +
-      '<div style="min-width:60px;font-family:var(--font-display);font-weight:700;color:var(--text-2);font-size:11px;">'+dia+'</div>' +
-      '<div style="flex:1;font-size:11.5px;color:var(--text-2);">'+ev.descricao.substring(0, 50)+'</div>' +
-      '<div style="font-family:var(--font-display);font-weight:700;color:var(--danger);font-size:13px;">'+fmtEurVal(ev.valor)+'</div>' +
+      '<div style="min-width:44px;flex-shrink:0;font-family:var(--font-display);font-weight:700;color:var(--text-2);font-size:11px;">'+dia+'</div>' +
+      '<div style="flex:1;min-width:0;font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+ev.descricao.substring(0, 50)+'</div>' +
+      '<div style="font-family:var(--font-display);font-weight:700;color:var(--danger);font-size:13px;flex-shrink:0;">'+fmtEurVal(ev.valor)+'</div>' +
     '</div>';
   }).join('');
 });
