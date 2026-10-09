@@ -138,8 +138,12 @@ function parseValorPt(val: string): number {
 // Datas dia-primeiro; valor = penultimo numero (ultimo e o saldo). Cashback e
 // devolucoes sao positivos; o resto e gasto (negativo). Ignora pagamentos e
 // linhas de saldo/fecho. Devolve o mesmo formato que chamarClaude.
+export function ehExtratoCetelem(texto: string): boolean {
+  return /Cart.o de Cr.dito Black/i.test(texto) && /Detalhes de Movimento/i.test(texto);
+}
+
 // deno-lint-ignore no-explicit-any
-function parseCetelem(texto: string): any {
+export function parseCetelem(texto: string): any {
   const lines = texto.split('\n');
   const transacoes: { data: string; descricao: string; valor: number }[] = [];
   for (const raw of lines) {
@@ -231,7 +235,7 @@ export async function importarIA(req: Request): Promise<Response> {
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
   // Aceita 'conta' (fluxo foto) ou 'banco' (fluxo extrato) — compatibilidade frontend.
-  const conta = String(form.get('conta') ?? form.get('banco') ?? '').trim();
+  let conta = String(form.get('conta') ?? form.get('banco') ?? '').trim();
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
@@ -250,6 +254,9 @@ export async function importarIA(req: Request): Promise<Response> {
   // Cetelem: tabela densa onde qualquer modelo (Haiku/Sonnet) desalinha as
   // datas. Parse deterministico do texto extraido (datas nunca vem do LLM).
   // Restantes bancos: leitura IA do PDF/imagem como antes.
+  // O drop directo envia 'santander' como dica por omissao, por isso o Cetelem
+  // e reconhecido pelo conteudo e nao pela conta recebida.
+  if (prep.texto && ehExtratoCetelem(prep.texto)) conta = 'cetelem';
   const resultado = (conta === 'cetelem' && prep.texto)
     ? parseCetelem(prep.texto)
     : await chamarClaude(buf, mt, conta);
