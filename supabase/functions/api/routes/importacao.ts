@@ -76,11 +76,12 @@ function extrairLinhas(doc: any): string | null {
   return texto.length > 40 ? texto : null;
 }
 
-// Prepara um PDF para a IA: desencripta com as passwords de PDF_PASSWORDS (ex:
+// Prepara um PDF para a IA: desencripta com a password enviada pelo frontend
+// (pwExtra) ou com as de PDF_PASSWORDS (ex:
 // Cetelem — a API da Anthropic rejeita PDFs encriptados) e extrai o texto
 // linearizado. Devolve o buffer (desencriptado) para fallback OCR e o texto.
 // mupdf so e carregado para PDFs (custo de cold start fica no import de PDF).
-export async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; texto: string | null }> {
+export async function prepararPdf(buf: Uint8Array, pwExtra?: string): Promise<{ buf: Uint8Array; texto: string | null }> {
   if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return { buf, texto: null };
   try {
     const mupdf = await import('npm:mupdf@1.26.4');
@@ -88,7 +89,7 @@ export async function prepararPdf(buf: Uint8Array): Promise<{ buf: Uint8Array; t
     const doc: any = (mupdf as any).PDFDocument.openDocument(buf, 'application/pdf');
     let saida = buf;
     if (doc.needsPassword()) {
-      const pwds = (Deno.env.get('PDF_PASSWORDS') || '').split(',').map((p) => p.trim()).filter(Boolean);
+      const pwds = [pwExtra ?? '', ...(Deno.env.get('PDF_PASSWORDS') || '').split(',')].map((p) => p.trim()).filter(Boolean);
       let ok = false;
       for (const pw of pwds) { if (doc.authenticatePassword(pw)) { ok = true; break; } }
       if (!ok) return { buf, texto: null }; // sem password certa: Claude devolve erro claro
@@ -239,7 +240,7 @@ export async function importarIA(req: Request): Promise<Response> {
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   if (!conta) return erro('Campo "conta" obrigatório.');
 
-  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())), String(form.get('pdf_password') ?? ''));
   const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
@@ -393,7 +394,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
   const file = form.get('ficheiro');
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
-  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())));
+  const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())), String(form.get('pdf_password') ?? ''));
   const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');

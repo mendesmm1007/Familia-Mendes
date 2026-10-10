@@ -304,76 +304,38 @@ async function carregarPdfjs() {
   return window.pdfjsLib;
 }
 
-// Rasteriza um PDF (já aberto) numa única imagem JPEG (fallback quando não dá para re-gravar o PDF).
-async function pdfParaImagem(doc) {
-  const escala = 2.0;
-  const nPag = Math.min(doc.numPages, 6);
-  const canvases = [];
-  for (let i = 1; i <= nPag; i++) {
-    const page = await doc.getPage(i);
-    const vp = page.getViewport({ scale: escala });
-    const c = document.createElement('canvas');
-    c.width = vp.width; c.height = vp.height;
-    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    canvases.push(c);
-  }
-  const w = Math.max(...canvases.map(c => c.width));
-  const h = canvases.reduce((s, c) => s + c.height, 0);
-  const big = document.createElement('canvas');
-  big.width = w; big.height = h;
-  const ctx = big.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-  let y = 0;
-  for (const c of canvases) { ctx.drawImage(c, 0, y); y += c.height; }
-  const blob = await new Promise(res => big.toBlob(res, 'image/jpeg', 0.85));
-  return new File([blob], 'extrato.jpg', { type: 'image/jpeg' });
-}
+// Se o PDF estiver protegido: descobre a password (conhecidas, depois pergunta) e
+// guarda-a para seguir com o upload. O PDF vai sempre original: e o backend que o
+// desencripta, porque rasterizar para imagem faz a IA errar datas e descritivos.
+let pdfPasswordPendente = null;
 
-// Se o PDF estiver protegido: tenta passwords conhecidas, depois pede ao utilizador,
-// e devolve um PDF desbloqueado (ou uma imagem se não for possível re-gravar).
 async function desbloquearPdf(file) {
   const pdfjsLib = await carregarPdfjs();
   const data = new Uint8Array(await file.arrayBuffer());
   const copia = () => new Uint8Array(data); // getDocument consome o buffer
+  const abre = (password) => pdfjsLib.getDocument({ data: copia(), password }).promise.then(d => { d.destroy(); return true; });
 
-  // 1ª tentativa sem password
   try {
-    const doc = await pdfjsLib.getDocument({ data: copia() }).promise;
-    doc.destroy();
-    return file; // não encriptado -> PDF original (melhor qualidade)
+    await abre(undefined);
+    return file; // não encriptado
   } catch (e) {
     if (!e || e.name !== 'PasswordException') return file; // outro erro: deixa o backend tentar
   }
 
-  // Encriptado: tentar passwords conhecidas, depois pedir
-  let doc = null;
   for (const p of PDF_PASSWORDS_CONHECIDAS) {
-    try { doc = await pdfjsLib.getDocument({ data: copia(), password: p }).promise; break; } catch (_) { /* proxima */ }
+    try { await abre(p); pdfPasswordPendente = p; return file; } catch (_) { /* proxima */ }
   }
-  while (!doc) {
+  while (true) {
     const entrada = prompt('Este extracto está protegido por password. Escreve a password:');
     if (entrada === null) throw new Error('Importação cancelada (PDF protegido).');
-    try { doc = await pdfjsLib.getDocument({ data: copia(), password: entrada }).promise; }
+    try { await abre(entrada); pdfPasswordPendente = entrada; return file; }
     catch (_) { alert('Password incorrecta. Tenta novamente.'); }
   }
-
-  // Re-gravar sem encriptação; se ainda vier protegido, rasterizar
-  try {
-    const bytes = await doc.saveDocument();
-    const teste = await pdfjsLib.getDocument({ data: new Uint8Array(bytes) }).promise.then(d => { d.destroy(); return true; }).catch(() => false);
-    if (teste) {
-      doc.destroy();
-      const base = (file.name || 'extrato').replace(/\.pdf$/i, '');
-      return new File([bytes], base + '.pdf', { type: 'application/pdf' });
-    }
-  } catch (_) { /* fallback imagem */ }
-  const img = await pdfParaImagem(doc);
-  doc.destroy();
-  return img;
 }
 
 // Ponto único: recebe o File escolhido e devolve um File que o backend lê sem erros.
 async function normalizarFicheiro(file) {
+  pdfPasswordPendente = null;
   const nome = (file.name || '').toLowerCase();
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
   const isZip = head[0] === 0x50 && head[1] === 0x4b;
@@ -425,6 +387,7 @@ async function processFile(fileOriginal, tipo) {
 
   const formData = new FormData();
   formData.append('ficheiro', file);
+  if (pdfPasswordPendente) formData.append('pdf_password', pdfPasswordPendente);
 
   if (tipo === 'banco') {
     // banco enviado é só uma dica; o backend deteta e sobrepõe-se
