@@ -194,13 +194,14 @@ REGRAS:
 - Valores em EUROS com ponto decimal (12.34), nunca vírgula.
 - Sinal: positivo = entrada, negativo = saída. Pagamento/Compra/Débito -> negativo; Recebimento/Transferência recebida/Devolução -> positivo.
 - Descritivos literais, como aparecem.
+- PERÍODO: se o documento indicar o período do extracto ("Período", "De ... a ...", "Movimentos de ... até ..."), devolve-o em periodo_inicio/periodo_fim. Se não indicar, null.
 - IGNORAR linhas de saldo, totais e cabeçalhos ao listar transacções — mas usa-as para preencher saldo_inicial_detectado/saldo_final_detectado.
 - SALDO INICIAL: procura o saldo ANTES da primeira transacção do período (rótulos: "Saldo Inicial", "Saldo Anterior", "Opening balance", "Previous balance"). Captura em saldo_inicial_detectado.
 - SALDO FINAL: procura o saldo DEPOIS da última transacção do período (rótulos: "Saldo Final", "Saldo Contabilístico Final", "Saldo em Dívida", "Closing balance"). Captura em saldo_final_detectado.
 - Extrai TODAS as transacções sem excepção — a soma delas tem de bater exactamente com saldo_final_detectado menos saldo_inicial_detectado. Não omitas pagamentos, comissões, impostos de selo ou taxas de câmbio associadas a uma compra: cada linha do extracto com o seu próprio valor é uma transacção própria (ou soma-a ao valor da compra a que pertence, nunca a ignores).
 
 Devolve EXCLUSIVAMENTE este JSON, sem texto adicional:
-{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>}],"saldo_inicial_detectado":<float ou null>,"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
+{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>}],"saldo_inicial_detectado":<float ou null>,"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"periodo_inicio":"YYYY-MM-DD" ou null,"periodo_fim":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -231,6 +232,114 @@ async function chamarClaude(buf: Uint8Array, mt: string, conta: string): Promise
   }
 }
 
+// ── Anti-duplicacao de extractos ──
+// Tres camadas, aplicadas no preview e outra vez no confirmar:
+//  1. impressao digital do CONTEUDO (texto do PDF), nao dos bytes: o mesmo
+//     extracto com outro nome, outra encriptacao ou outro embrulho e reconhecido;
+//  2. periodo do extracto (lido do documento) igual a um ja importado na conta;
+//  3. transaccao a transaccao: cada linha que ja existe na conta (mesmo valor,
+//     data proxima, descritivo semelhante) e emparelhada 1-para-1 e nao entra.
+let _periodoPronto: Promise<void> | null = null;
+function garantirPeriodoImportacoes(): Promise<void> {
+  return (_periodoPronto ??= (async () => {
+    await sql`ALTER TABLE importacoes ADD COLUMN IF NOT EXISTS periodo_inicio date, ADD COLUMN IF NOT EXISTS periodo_fim date`;
+  })().catch((e) => { _periodoPronto = null; throw e; }));
+}
+
+export async function hashConteudo(texto: string): Promise<string> {
+  return 'txt:' + await sha256(new TextEncoder().encode(texto.replace(/\s+/g, ' ').trim()));
+}
+
+// Formatos vistos: "Período Extrato 15/07/2026 - 17/08/2026" (Santander credito),
+// "Período Extrato Atual: 17/08/2026 a 16/09/2026" (Cetelem),
+// "PERÍODO DE 2026-07-01 A 2026-07-31" (Santander a ordem), "DATE 01 May 2026 - 29 Aug 2026" (Trade Republic).
+const MESES_ABREV: Record<string, string> = {
+  jan: '01', feb: '02', fev: '02', mar: '03', apr: '04', abr: '04', may: '05', mai: '05', jun: '06',
+  jul: '07', aug: '08', ago: '08', sep: '09', set: '09', oct: '10', out: '10', nov: '11', dec: '12', dez: '12',
+};
+const RE_DATA = String.raw`(\d{2}[\/.-]\d{2}[\/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-zç]{3,9}\.?\s+\d{4})`;
+function dataIsoDe(t: string): string | null {
+  let m = t.match(/^(\d{2})[\/.-](\d{2})[\/.-](\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return t;
+  m = t.match(/^(\d{1,2})\s+([A-Za-zç]{3})[A-Za-zç]*\.?\s+(\d{4})$/);
+  const mes = m ? MESES_ABREV[m[2].toLowerCase()] : undefined;
+  return m && mes ? `${m[3]}-${mes}-${m[1].padStart(2, '0')}` : null;
+}
+export function periodoDoTexto(texto: string): { inicio: string; fim: string } | null {
+  const re = new RegExp(String.raw`(?:Per[ií]odo|Period|\bDATE\b)[^\d\n]{0,40}?` + RE_DATA + String.raw`\s*(?:a|-|–|at[ée])\s*` + RE_DATA, 'i');
+  const m = texto.match(re);
+  if (!m) return null;
+  const inicio = dataIsoDe(m[1].trim()), fim = dataIsoDe(m[2].trim());
+  return inicio && fim && inicio <= fim ? { inicio, fim } : null;
+}
+
+function tokensDesc(d: string): Set<string> {
+  return new Set(d.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().split(/[^A-Z0-9]+/)
+    .filter((t) => t.length >= 3 && /[A-Z]/.test(t)));
+}
+function semelhanca(a: string, b: string): number {
+  const ta = tokensDesc(a), tb = tokensDesc(b);
+  if (!ta.size || !tb.size) return a.trim().toUpperCase() === b.trim().toUpperCase() ? 1 : 0;
+  let comuns = 0;
+  for (const t of ta) if (tb.has(t)) comuns++;
+  return comuns / (ta.size + tb.size - comuns);
+}
+
+// Devolve, para cada linha, o id da transaccao existente que a duplica (ou null).
+// Emparelhamento 1-para-1: compras repetidas legitimas (5 capsulas no mesmo dia)
+// so contam como duplicadas ate ao numero que ja existe na conta.
+export async function detectarDuplicados(conta: string, linhas: { data: string; valor: number; descricao: string }[]): Promise<(number | null)[]> {
+  const out: (number | null)[] = linhas.map(() => null);
+  if (!linhas.length) return out;
+  const datas = linhas.map((l) => l.data).sort();
+  const existentes = await sql<{ id: number; data: string; valor: number; descricao: string }[]>`
+    SELECT id, to_char(data, 'YYYY-MM-DD') AS data, valor::int AS valor, descricao FROM transacoes
+    WHERE conta = ${conta} AND data >= (${datas[0]}::date - 4) AND data <= (${datas[datas.length - 1]}::date + 4)`;
+  const usados = new Set<number>();
+  const dias = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+  // 1.ª passagem so com correspondencias exactas, para nao "roubarem" pares umas as outras.
+  for (const exacta of [true, false]) {
+    linhas.forEach((l, i) => {
+      if (out[i] !== null) return;
+      const cent = eurToCentimos(Number(l.valor));
+      let melhor: number | null = null, melhorScore = -1;
+      for (const e of existentes) {
+        if (usados.has(e.id) || e.valor !== cent) continue;
+        const d = dias(e.data, l.data);
+        if (d > 3) continue;
+        const sim = semelhanca(e.descricao, String(l.descricao));
+        const ok = exacta ? (d === 0 && sim >= 0.5) : (sim >= 0.5 || (d <= 1 && sim >= 0.25));
+        if (ok && sim - d * 0.1 > melhorScore) { melhor = e.id; melhorScore = sim - d * 0.1; }
+      }
+      if (melhor !== null) { usados.add(melhor); out[i] = melhor; }
+    });
+  }
+  return out;
+}
+
+function fmtDataPt(d: Date | string): string {
+  const x = new Date(d);
+  return `${String(x.getUTCDate()).padStart(2, '0')}/${String(x.getUTCMonth() + 1).padStart(2, '0')}/${x.getUTCFullYear()}`;
+}
+
+// Mensagem de bloqueio se o extracto ja foi importado (por conteudo ou periodo), senao null.
+export async function extratoJaImportado(conta: string, hashes: string[], periodo: { inicio: string; fim: string } | null): Promise<string | null> {
+  await garantirPeriodoImportacoes();
+  const [h] = await sql<{ nome_ficheiro: string; importada_em: Date }[]>`
+    SELECT nome_ficheiro, importada_em FROM importacoes WHERE hash_ficheiro = ANY(${hashes}) LIMIT 1`;
+  if (h) return `Este extracto já foi importado em ${fmtDataPt(h.importada_em)} (ficheiro "${h.nome_ficheiro}").`;
+  if (!periodo) return null;
+  const [p] = await sql<{ nome_ficheiro: string; importada_em: Date }[]>`
+    SELECT nome_ficheiro, importada_em FROM importacoes
+    WHERE banco = ${conta} AND periodo_inicio IS NOT NULL
+      AND abs(periodo_inicio - ${periodo.inicio}::date) <= 1 AND abs(periodo_fim - ${periodo.fim}::date) <= 1
+    LIMIT 1`;
+  if (p) return `O extracto desta conta para ${fmtDataPt(periodo.inicio)} a ${fmtDataPt(periodo.fim)} já foi importado em ${fmtDataPt(p.importada_em)} (ficheiro "${p.nome_ficheiro}").`;
+  return null;
+}
+
 export async function importarIA(req: Request): Promise<Response> {
   let form: FormData;
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
@@ -245,10 +354,11 @@ export async function importarIA(req: Request): Promise<Response> {
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
 
-  const hash = await sha256(buf);
-  const [dup] = await sql<{ importada_em: Date; num_transacoes: number }[]>`
-    SELECT importada_em, num_transacoes FROM importacoes WHERE hash_ficheiro = ${hash} LIMIT 1`;
-  if (dup) return erro(`Este ficheiro já foi importado (${dup.num_transacoes} transacções).`);
+  const hashBytes = await sha256(buf);
+  const hash = prep.texto ? await hashConteudo(prep.texto) : hashBytes;
+  const periodoTexto = prep.texto ? periodoDoTexto(prep.texto) : null;
+  const jaFoi = await extratoJaImportado(conta, [hash, hashBytes], periodoTexto);
+  if (jaFoi) return erro(jaFoi);
 
   const mt = mediaType(buf);
   if (mt === 'application/vnd.spreadsheet') return erro('Formato XLSX/XLS nao suportado pela leitura IA. Exporta o extracto em PDF ou CSV.', 400);
@@ -263,21 +373,30 @@ export async function importarIA(req: Request): Promise<Response> {
     : await chamarClaude(buf, mt, conta);
   if (resultado.erro) return erro(resultado.erro, 400);
 
+  // Periodo: o do texto do PDF; senao o que a IA leu do documento (so se for valido).
+  const iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
+  const periodoIA = iso(resultado.periodo_inicio) && iso(resultado.periodo_fim) && resultado.periodo_inicio <= resultado.periodo_fim
+    ? { inicio: resultado.periodo_inicio as string, fim: resultado.periodo_fim as string } : null;
+  const periodo = periodoTexto ?? periodoIA;
+  if (!periodoTexto && periodo) {
+    const jaFoiPeriodo = await extratoJaImportado(conta, [], periodo);
+    if (jaFoiPeriodo) return erro(jaFoiPeriodo);
+  }
+
   // Arquivar o ficheiro original (best-effort; chave = hash).
   await guardarFicheiro(hash, buf, contentTypeDe(mt));
 
-  // Validar + detectar duplicados
   // deno-lint-ignore no-explicit-any
-  const transacoes: any[] = [];
-  for (const t of resultado.transacoes ?? []) {
-    if (!t.data || t.valor === null || t.valor === undefined || !t.descricao) continue;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.data)) continue;
-    const valorCent = eurToCentimos(Number(t.valor));
-    const [ex] = await sql<{ id: number; descricao: string }[]>`
-      SELECT id, descricao FROM transacoes
-      WHERE conta = ${conta} AND valor = ${valorCent}
-        AND data >= (${t.data}::date - 2) AND data <= (${t.data}::date + 2) LIMIT 1`;
-    transacoes.push({ data: t.data, descricao: String(t.descricao).trim(), valor: Number(t.valor), conta, duplicado: Boolean(ex), duplicado_id: ex?.id ?? null });
+  const validas = (resultado.transacoes ?? []).filter((t: any) =>
+    t.data && t.valor !== null && t.valor !== undefined && t.descricao && /^\d{4}-\d{2}-\d{2}$/.test(t.data))
+    // deno-lint-ignore no-explicit-any
+    .map((t: any) => ({ data: t.data as string, descricao: String(t.descricao).trim(), valor: Number(t.valor) }));
+  const dupIds = await detectarDuplicados(conta, validas);
+  const transacoes = validas.map((t: { data: string; descricao: string; valor: number }, i: number) =>
+    ({ ...t, conta, duplicado: dupIds[i] !== null, duplicado_id: dupIds[i] }));
+  const nDup = dupIds.filter((x) => x !== null).length;
+  if (transacoes.length && nDup === transacoes.length) {
+    return erro(`Todas as ${nDup} transacções deste extracto já existem na conta (importadas anteriormente). Nada a importar.`);
   }
 
   return json({
@@ -289,6 +408,7 @@ export async function importarIA(req: Request): Promise<Response> {
     saldo_final: resultado.saldo_final_detectado ?? null,
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
     data_extrato: resultado.data_extrato_detectada ?? null,
+    periodo_inicio: periodo?.inicio ?? null, periodo_fim: periodo?.fim ?? null, duplicados: nDup,
     banco_inferido: resultado.banco_inferido ?? null,
     banco_detectado: resultado.banco_inferido ?? null,
     iban_detectado: null,
@@ -304,8 +424,11 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   const nome = (body.nome_ficheiro as string) ?? 'extracto';
   if (!conta || !hash || !linhas.length) return erro('conta, hash e linhas obrigatórios.');
 
-  const [dup] = await sql<{ id: number }[]>`SELECT id FROM importacoes WHERE hash_ficheiro = ${hash} LIMIT 1`;
-  if (dup) return erro('Este ficheiro já foi importado anteriormente.');
+  const iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
+  const pIni = iso(body.periodo_inicio), pFim = iso(body.periodo_fim);
+  const periodo = pIni && pFim ? { inicio: pIni, fim: pFim } : null;
+  const jaFoi = await extratoJaImportado(conta, [hash], periodo);
+  if (jaFoi) return erro(jaFoi);
 
   // Reconciliação: soma das transacções tem de bater com saldo_final - saldo_inicial
   // declarados no próprio extracto. Apanha o que os totais por si só escondem
@@ -330,14 +453,21 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     }
   }
 
+  // Verificacao autoritativa no servidor: linhas que ja existem na conta nunca
+  // sao gravadas, independentemente do que o preview/utilizador marcou.
+  const aConsiderar = linhas.filter((l) => !l.skip);
+  const dupIds = await detectarDuplicados(conta, aConsiderar.map((l) => ({ data: String(l.data), valor: Number(l.valor), descricao: String(l.descricao) })));
+  const aGravar = aConsiderar.filter((_, i) => dupIds[i] === null);
+  const duplicadasIgnoradas = aConsiderar.length - aGravar.length;
+  if (!aGravar.length) return erro(`Todas as ${duplicadasIgnoradas} transacções já existem na conta. Nada foi importado.`);
+
   const [imp] = await sql<{ id: number }[]>`
-    INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em)
-    VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW()) RETURNING id`;
+    INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em, periodo_inicio, periodo_fim)
+    VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW(), ${periodo?.inicio ?? null}, ${periodo?.fim ?? null}) RETURNING id`;
 
   let importadas = 0;
   const novas: { id: number; data: string; valor: number; descricao: string; cat: number | null }[] = [];
-  for (const linha of linhas) {
-    if (linha.skip) continue;
+  for (const linha of aGravar) {
     const valorCent = eurToCentimos(Number(linha.valor));
     const dataT = String(linha.data);
     const descricao = String(linha.descricao);
@@ -349,7 +479,11 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     importadas += 1;
     novas.push({ id: t.id, data: dataT, valor: valorCent, descricao, cat: catId });
   }
-  await sql`UPDATE importacoes SET num_transacoes = ${importadas} WHERE id = ${imp.id}`;
+  // Sem periodo no documento: fica o intervalo das transaccoes, para o historico.
+  await sql`UPDATE importacoes SET num_transacoes = ${importadas},
+    periodo_inicio = COALESCE(periodo_inicio, (SELECT min(data) FROM transacoes WHERE importacao_id = ${imp.id})),
+    periodo_fim = COALESCE(periodo_fim, (SELECT max(data) FROM transacoes WHERE importacao_id = ${imp.id}))
+    WHERE id = ${imp.id}`;
 
   // Auto-categorização (cache + Claude) das que ficaram sem categoria
   const relatorioCat = await categorizarTransacoesPendentes(importadas);
@@ -367,7 +501,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     transferenciasInfo = await (await pairingAutomaticoTransferencias()).json();
   }
 
-  return json({ ok: true, importadas, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
+  return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
 }
 
 // ── Importação XTB (investimentos) via Claude ──

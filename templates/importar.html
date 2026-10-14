@@ -255,6 +255,7 @@
 let linhasBanco = [];
 let linhasXTB = [];
 let xtbSaldo = null;
+let bancoPeriodo = {inicio: null, fim: null};
 let xtbSaldoSuspeito = false;
 let xtbSaldoOrigem = null;
 let xtbSaldoDesde = null;
@@ -435,6 +436,7 @@ async function processFile(fileOriginal, tipo) {
         bancoSaldoInicial = data.saldo_inicial;
         bancoSaldoFinal = data.saldo_final;
         bancoDataExtrato = data.data_extrato;
+        bancoPeriodo = {inicio: data.periodo_inicio || null, fim: data.periodo_fim || null};
         mostrarDeteccao(data.banco_detectado, data.iban_detectado);
         renderPreviewBanco();
       })
@@ -508,7 +510,10 @@ function mostrarDeteccao(banco, iban) {
 
 function renderPreviewBanco() {
   document.getElementById('previewBanco').style.display = 'block';
-  document.getElementById('previewCount').textContent = linhasBanco.length + ' transações detetadas';
+  const nDup = linhasBanco.filter(l => l.duplicado).length;
+  document.getElementById('previewCount').textContent = (linhasBanco.length - nDup) + ' transações novas' +
+    (nDup ? ' · ' + nDup + ' já existiam (não serão importadas)' : '') +
+    (bancoPeriodo.inicio ? ' · período ' + fmtData(bancoPeriodo.inicio) + ' a ' + fmtData(bancoPeriodo.fim) : '');
 
   const recDiv = document.getElementById('previewReconciliacao');
   if (bancoSaldoInicial != null && bancoSaldoFinal != null) {
@@ -538,7 +543,8 @@ function renderPreviewBanco() {
 
   tb.innerHTML = linhasBanco.map((l, i) => {
     const cls = l.valor >= 0 ? 'val-pos' : 'val-neg';
-    return '<tr><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);">'+l.descricao+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td><td><select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="linhasBanco['+i+'].categoria_id=this.value||null">'+catOptions+'</select></td></tr>';
+    if (l.duplicado) return '<tr style="opacity:0.45;"><td>'+fmtData(l.data)+'</td><td>'+esc(l.descricao)+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td><td style="font-size:11px;color:var(--text-4);">Já existe</td></tr>';
+    return '<tr><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);">'+esc(l.descricao)+'</td><td style="text-align:right;" class="'+cls+'">'+fmtEurVal(l.valor)+'</td><td><select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" onchange="linhasBanco['+i+'].categoria_id=this.value||null">'+catOptions+'</select></td></tr>';
   }).join('');
   lucide.createIcons();
 }
@@ -587,7 +593,7 @@ function importarBanco(forcar) {
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, forcar: !!forcar})
+    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, periodo_inicio:bancoPeriodo.inicio, periodo_fim:bancoPeriodo.fim, forcar: !!forcar})
   })
   .then(r=>r.json())
   .then(data => {
@@ -596,7 +602,7 @@ function importarBanco(forcar) {
       return;
     }
     if (data.erro) { showToast(data.erro, 'error'); return; }
-    showToast(data.importadas + ' transações importadas!');
+    showToast(data.importadas + ' transações importadas' + (data.duplicadas_ignoradas ? ' · ' + data.duplicadas_ignoradas + ' já existiam e foram ignoradas' : '') + '!');
     linhasBanco = [];
     bancoHintPendente = null;
     document.getElementById('previewBanco').style.display = 'none';
