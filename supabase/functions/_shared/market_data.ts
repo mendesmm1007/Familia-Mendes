@@ -3,7 +3,7 @@
 
 const XTB_TO_YAHOO: Record<string, string> = {
   'NVDA.US': 'NVDA', 'GOOGL.US': 'GOOGL', 'AAPL.US': 'AAPL', 'MSFT.US': 'MSFT',
-  'AMZN.US': 'AMZN', 'TSLA.US': 'TSLA', 'META.US': 'META', 'IMAE.NL': 'IMAE.AS',
+  'AMZN.US': 'AMZN', 'TSLA.US': 'TSLA', 'META.US': 'META', 'IMAE.NL': 'IMAE.AS', 'GALP.PT': 'GALP.LS',
 };
 
 export function yahooSymbol(ticker: string, override?: string | null): string {
