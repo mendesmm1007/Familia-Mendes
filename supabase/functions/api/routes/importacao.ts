@@ -133,12 +133,15 @@ function parseValorPt(val: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-// Parser deterministico do extracto Cetelem Black (porta do _parse_cetelem_pdf
-// do Flask). Opera sobre o texto ja linearizado por extrairLinhas. Cada linha:
-//   DD/MM/AA DD/MM/AA DESCRITIVO [cashback] - - - - VALOR SALDO
-// Datas dia-primeiro; valor = penultimo numero (ultimo e o saldo). Cashback e
-// devolucoes sao positivos; o resto e gasto (negativo). Ignora pagamentos e
-// linhas de saldo/fecho. Devolve o mesmo formato que chamarClaude.
+// Parser deterministico do extracto Cetelem Black. Opera sobre o texto ja
+// linearizado por extrairLinhas. Cada linha de movimento:
+//   DD/MM/AA DD/MM/AA DESCRITIVO [cashback] - - - - VALOR [SALDO]
+// Sinal pelo tipo de movimento: compras sao gasto (negativo); pagamentos,
+// anulacoes, cashback e a apresentacao da mensalidade baixam a divida (positivo);
+// a devolucao da mensalidade (debito directo devolvido) volta a subi-la. O saldo
+// impresso nao serve de fonte: nos dias da mensalidade o banco reordena-o.
+// Inclui os pagamentos, para o razao do cartao fechar com o extracto. Devolve o
+// mesmo formato que chamarClaude.
 export function ehExtratoCetelem(texto: string): boolean {
   return /Cart.o de Cr.dito Black/i.test(texto) && /Detalhes de Movimento/i.test(texto);
 }
@@ -149,22 +152,21 @@ export function parseCetelem(texto: string): any {
   const transacoes: { data: string; descricao: string; valor: number }[] = [];
   for (const raw of lines) {
     const line = raw.trim();
-    if (!line || line.startsWith('Nº') || line.startsWith('Data') || line === '- - - - - -') continue;
-    if (line.includes('VALOR EM DIVIDA') || line.includes('FECHO EXTRATO')) continue;
-    const dm = line.match(/^(\d{2})\/(\d{2})\/(\d{2})\b/);
+    const dm = line.match(/^(\d{2})\/(\d{2})\/(\d{2}) \d{2}\/\d{2}\/\d{2}\s+(.+)$/);
     if (!dm) continue;
-    const dataIso = `20${dm[3]}-${dm[2]}-${dm[1]}`;
-    const rest = line.slice(8).trim().replace(/^\d{2}\/\d{2}\/\d{2}\s+/, '');
-    const numeros = [...rest.matchAll(/(\d+[,.]\d{2})/g)].map((m) => m[1]);
-    if (numeros.length === 0) continue;
-    const valorStr = numeros.length >= 2 ? numeros[numeros.length - 2] : numeros[numeros.length - 1];
-    let descricao = rest.split(/\s+\d+[,.]\d{2}|\s+- /)[0].trim().replace(/\s+/g, ' ').replace(/\s*-\s*$/, '').trim();
+    const resto = dm[4];
+    const partes = resto.split(/(?:\s-){4,}\s/);
+    const numeros = [...(partes.length > 1 ? partes[partes.length - 1] : resto).matchAll(/(\d[\d.]*,\d{2})/g)].map((m) => m[1]);
+    if (resto.includes('FECHO EXTRATO ANTERIOR')) continue;
+    if (!numeros.length) continue;
+    const descricao = partes[0].replace(/\s+\d[\d.]*,\d{2}$/, '').replace(/\s+/g, ' ').trim();
     if (!descricao || descricao.length < 2) continue;
+    const valor = parseValorPt(numeros[0]);
+    if (valor === 0) continue;
     const du = descricao.toUpperCase();
-    if (['PAGAMENTO', 'DEBITO DIRETO', 'VALOR EM DIVIDA'].some((x) => du.includes(x))) continue;
-    let valor = parseValorPt(valorStr);
-    valor = (du.includes('CASHBACK') || du.includes('DEVOLUCAO')) ? Math.abs(valor) : -Math.abs(valor);
-    transacoes.push({ data: dataIso, descricao, valor: Math.round(valor * 100) / 100 });
+    const credito = ['PAGAMENTO', 'APRESENTACAO', 'ANULA', 'CASHBACK'].some((k) => du.includes(k));
+    const v = credito ? valor : -valor;
+    transacoes.push({ data: `20${dm[3]}-${dm[2]}-${dm[1]}`, descricao, valor: Math.round(v * 100) / 100 });
   }
   if (transacoes.length === 0) return { erro: 'Nao foi possivel extrair transaccoes do PDF Cetelem (password ou formato).' };
   // Saldo anterior/em divida (negativos) e data de emissao, dos cabecalhos.
@@ -378,6 +380,37 @@ async function registarSaldoExtrato(conta: string, saldo: number | null, data: s
   return true;
 }
 
+// Pagamentos de cartao (nos dois lados) e a mecanica da mensalidade Cetelem vao
+// sempre para 'Créditos': nao sao despesa nem receita (regras.ts exclui-os).
+// 20839 = entidade Multibanco da Cetelem; CARTOES BK = cartao Bankinter.
+export function eMovimentoDeCartao(conta: string, descricao: string): boolean {
+  const d = descricao.toUpperCase();
+  if (CONTAS_CREDITO.includes(conta)) return /^PAGAMENTO|MENSALIDADE|^ADIAMENTO/.test(d);
+  return /PAG\.CTA\.CART|CARTOES BK|PAG SERVICOS.*\b20839-/.test(d);
+}
+
+// Cartao Bankinter: o extracto (Excel) nao traz saldo, por isso a divida e o
+// ultimo saldo conhecido (snapshot) mais as utilizacoes menos os pagamentos feitos
+// a partir da conta Bankinter desde essa data.
+export async function recalcularSaldoBankinterCC(): Promise<void> {
+  const [catCred] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Créditos' LIMIT 1`;
+  if (!catCred) return;
+  const [base] = await sql<{ data: string; saldo_centimos: number }[]>`
+    SELECT to_char(data, 'YYYY-MM-DD') AS data, saldo_centimos FROM snapshots_saldo
+    WHERE conta = 'bankinter_cc' ORDER BY data DESC LIMIT 1`;
+  const desde = base?.data ?? '1900-01-01';
+  const [r] = await sql<{ uso: number; pag: number; ult: string | null }[]>`
+    SELECT
+      (SELECT COALESCE(SUM(valor), 0)::int FROM transacoes WHERE conta = 'bankinter_cc' AND data > ${desde}) AS uso,
+      (SELECT COALESCE(SUM(-valor), 0)::int FROM transacoes
+        WHERE conta = 'bankinter' AND categoria_id = ${catCred.id} AND descricao ILIKE 'CARTOES BK%' AND data > ${desde}) AS pag,
+      (SELECT to_char(MAX(data), 'YYYY-MM-DD') FROM transacoes
+        WHERE (conta = 'bankinter_cc' OR (conta = 'bankinter' AND descricao ILIKE 'CARTOES BK%')) AND data > ${desde}) AS ult`;
+  const cent = (base?.saldo_centimos ?? 0) + r.uso + r.pag;
+  await sql`UPDATE saldos_conta SET saldo = ${centimosToEur(cent)}, saldo_centimos = ${cent}, data_extrato = ${r.ult ?? desde}, atualizado_em = NOW()
+            WHERE conta = 'bankinter_cc'`;
+}
+
 export async function importarIA(req: Request): Promise<Response> {
   let form: FormData;
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
@@ -505,13 +538,15 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em, periodo_inicio, periodo_fim)
     VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW(), ${periodo?.inicio ?? null}, ${periodo?.fim ?? null}) RETURNING id`;
 
+  const [cc] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Créditos' LIMIT 1`;
+  const catCreditos = cc?.id ?? null;
   let importadas = 0;
   const novas: { id: number; data: string; valor: number; descricao: string; cat: number | null }[] = [];
   for (const linha of aGravar) {
     const valorCent = eurToCentimos(Number(linha.valor));
     const dataT = String(linha.data);
     const descricao = String(linha.descricao);
-    const catId = (linha.categoria_id as number) || null;
+    const catId = (linha.categoria_id as number) || (eMovimentoDeCartao(conta, descricao) ? catCreditos : null);
     const [t] = await sql<{ id: number }[]>`
       INSERT INTO transacoes (data, descricao, valor, categoria_id, conta, importada, importacao_id, tipo)
       VALUES (${dataT}, ${descricao}, ${valorCent}, ${catId}, ${conta}, true, ${imp.id}, 'normal') RETURNING id`;
@@ -538,6 +573,8 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
       categoria_id: n.cat, conta, importacao_id: imp.id, tipo: 'normal', origem: 'ia',
     }, 'parser', n.data);
   }
+
+  if (conta === 'bankinter' || conta === 'bankinter_cc') await recalcularSaldoBankinterCC();
 
   // Contas próprias (à ordem/investimento) → tentar parear transferências entre elas
   let transferenciasInfo: unknown = null;
