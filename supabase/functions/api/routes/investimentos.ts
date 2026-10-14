@@ -133,8 +133,15 @@ export async function precos(): Promise<Response> {
   const tickers = ativosL.map((a) => ({ ticker: a.ticker, yahoo_ticker: a.yahoo_ticker }));
   const [precosMap, eurusd, variacoes] = await Promise.all([obterPrecos(tickers), obterTaxaCambio(), obterVariacaoPeriodos(tickers)]);
 
-  let mercadoAberto = false, estadoMercado = 'CLOSED';
-  for (const p of Object.values(precosMap)) { estadoMercado = p.estado_mercado; if (p.mercado_aberto) mercadoAberto = true; break; }
+  // Estado por regiao (bolsas europeias e americanas abrem a horas diferentes):
+  // fica o "mais aberto" de cada uma. estado_mercado = o mais aberto no geral.
+  const rank: Record<string, number> = { REGULAR: 3, PRE: 2, PREPRE: 2, POST: 2, POSTPOST: 2, CLOSED: 0 };
+  const mercados: Record<string, string> = {};
+  for (const p of Object.values(precosMap)) {
+    if ((rank[p.estado_mercado] ?? 0) >= (rank[mercados[p.regiao]] ?? -1)) mercados[p.regiao] = p.estado_mercado;
+  }
+  const estadoMercado = Object.values(mercados).sort((a, b) => (rank[b] ?? 0) - (rank[a] ?? 0))[0] ?? 'CLOSED';
+  const mercadoAberto = estadoMercado === 'REGULAR';
 
   const resultado: PrecoLinha[] = [];
   for (const a of ativosL) {
@@ -214,6 +221,6 @@ export async function precos(): Promise<Response> {
     totais_eur: totaisEur, totais_usd: totaisUsd,
     saldos: { eur: r2(saldoEur), usd: r2(saldoUsd), usd_em_eur: saldoUsdEur, total_eur: saldoTotalEur },
     patrimonio_total: r2(totalValorAtual + saldoTotalEur),
-    eurusd: r4(eurusd), num_ativos: resultado.length, mercado_aberto: mercadoAberto, estado_mercado: estadoMercado,
+    eurusd: r4(eurusd), num_ativos: resultado.length, mercado_aberto: mercadoAberto, estado_mercado: estadoMercado, mercados,
   });
 }

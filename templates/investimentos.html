@@ -461,25 +461,16 @@ function loadPrecos() {
         onTaxaChange();
       }
 
-      // Status do mercado baseado no estado real do yfinance
-      const now = new Date();
-      const hora = now.toLocaleTimeString('pt-PT');
+      // Estado por região (Europa e EUA têm horários diferentes)
+      const hora = new Date().toLocaleTimeString('pt-PT');
       const estado = (data.estado_mercado || 'CLOSED').toUpperCase();
+      const nomeEstado = e => e === 'REGULAR' ? 'aberto' : (e === 'PRE' || e === 'PREPRE') ? 'pré-mercado' : (e === 'POST' || e === 'POSTPOST') ? 'pós-mercado' : 'fechado';
+      const mercados = data.mercados || {};
+      const partes = [['eu', 'Europa'], ['us', 'EUA']].filter(([k]) => mercados[k]).map(([k, nome]) => nome + ' ' + nomeEstado(mercados[k]));
       const indicador = document.getElementById('liveIndicator');
-      const statusEl = document.getElementById('liveStatus');
-      if (estado === 'REGULAR') {
-        indicador.style.background = '#10b981';
-        statusEl.textContent = '\ud83d\udfe2 Mercado aberto · Atualizado às ' + hora;
-      } else if (estado === 'PRE' || estado === 'PREPRE') {
-        indicador.style.background = '#f59e0b';
-        statusEl.textContent = '\ud83d\udfe1 Pré-mercado · Atualizado às ' + hora;
-      } else if (estado === 'POST' || estado === 'POSTPOST') {
-        indicador.style.background = '#f59e0b';
-        statusEl.textContent = '\ud83d\udfe1 Pós-mercado · Atualizado às ' + hora;
-      } else {
-        indicador.style.background = '#f43f5e';
-        statusEl.textContent = '\ud83d\udd34 Mercado fechado · Atualizado às ' + hora;
-      }
+      indicador.style.background = estado === 'REGULAR' ? '#10b981' : estado === 'CLOSED' ? '#f43f5e' : '#f59e0b';
+      document.getElementById('liveStatus').textContent =
+        (partes.length ? partes.join(' · ') : 'Mercado ' + nomeEstado(estado)) + ' · Atualizado às ' + hora;
       document.getElementById('eurusdRate').textContent = 'EUR/USD: ' + data.eurusd.toFixed(4);
 
       lucide.createIcons();

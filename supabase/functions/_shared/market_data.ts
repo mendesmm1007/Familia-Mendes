@@ -10,7 +10,21 @@ export function yahooSymbol(ticker: string, override?: string | null): string {
   return override || XTB_TO_YAHOO[ticker] || ticker;
 }
 
-interface Chart { ts: number[]; closes: number[]; marketState: string; regularPrice: number | null }
+interface Chart { ts: number[]; closes: number[]; marketState: string; regiao: string; regularPrice: number | null }
+
+// O endpoint chart do Yahoo deixou de trazer meta.marketState; o horario da
+// sessao (currentTradingPeriod) continua a vir e e por bolsa.
+// deno-lint-ignore no-explicit-any
+function estadoSessao(meta: any): string {
+  if (meta?.marketState) return String(meta.marketState).toUpperCase();
+  const p = meta?.currentTradingPeriod;
+  const agora = Date.now() / 1000;
+  const dentro = (x: { start?: number; end?: number } | undefined) => !!x && (x.start ?? 0) <= agora && agora < (x.end ?? 0);
+  if (dentro(p?.regular)) return 'REGULAR';
+  if (dentro(p?.pre)) return 'PRE';
+  if (dentro(p?.post)) return 'POST';
+  return 'CLOSED';
+}
 
 const _cache = new Map<string, { data: Chart; at: number }>();
 const TTL_MS = 120_000;
@@ -34,7 +48,8 @@ async function fetchChart(symbol: string, range: string, interval = '1d'): Promi
     }
     const data: Chart = {
       ts: tsClean, closes,
-      marketState: (r.meta?.marketState ?? 'CLOSED').toUpperCase(),
+      marketState: estadoSessao(r.meta),
+      regiao: String(r.meta?.exchangeTimezoneName ?? '').startsWith('America') ? 'us' : 'eu',
       regularPrice: r.meta?.regularMarketPrice ?? null,
     };
     _cache.set(key, { data, at: Date.now() });
@@ -49,7 +64,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface PrecoInfo {
   preco: number; preco_anterior: number; variacao_dia_val: number; variacao_dia_pct: number;
-  data_fecho: string; mercado_aberto: boolean; estado_mercado: string;
+  data_fecho: string; mercado_aberto: boolean; estado_mercado: string; regiao: string;
 }
 
 // tickers: lista de {ticker, yahoo_ticker?}. Devolve {ticker: PrecoInfo}.
@@ -67,7 +82,7 @@ export async function obterPrecos(tickers: { ticker: string; yahoo_ticker?: stri
       preco: r4(ultimo), preco_anterior: r4(anterior),
       variacao_dia_val: r4(varVal), variacao_dia_pct: r2(varPct),
       data_fecho: new Date(ch.ts[ch.ts.length - 1] * 1000).toISOString().slice(0, 10),
-      mercado_aberto: ch.marketState === 'REGULAR', estado_mercado: ch.marketState,
+      mercado_aberto: ch.marketState === 'REGULAR', estado_mercado: ch.marketState, regiao: ch.regiao,
     };
   }));
   return out;
