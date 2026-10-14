@@ -602,7 +602,8 @@ function importarBanco(forcar) {
       return;
     }
     if (data.erro) { showToast(data.erro, 'error'); return; }
-    showToast(data.importadas + ' transações importadas' + (data.duplicadas_ignoradas ? ' · ' + data.duplicadas_ignoradas + ' já existiam e foram ignoradas' : '') + '!');
+    showToast(data.importadas + ' transações importadas' + (data.duplicadas_ignoradas ? ' · ' + data.duplicadas_ignoradas + ' já existiam e foram ignoradas' : '') +
+      (data.saldo_actualizado != null ? ' · saldo da conta actualizado para ' + fmtEurVal(data.saldo_actualizado) : '') + '!');
     linhasBanco = [];
     bancoHintPendente = null;
     document.getElementById('previewBanco').style.display = 'none';

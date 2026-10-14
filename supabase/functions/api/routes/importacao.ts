@@ -340,6 +340,44 @@ export async function extratoJaImportado(conta: string, hashes: string[], period
   return null;
 }
 
+// ── Saldo das contas a partir dos extractos ──
+// O saldo final de cada extracto importado e a fonte da verdade do saldo da conta
+// ("Onde esta o dinheiro"): fica um snapshot por extracto e saldos_conta passa a
+// ter o do extracto mais recente (um extracto antigo nao sobrepoe um mais novo).
+const CONTAS_CREDITO = ['credito_santander', 'bankinter_cc', 'cetelem'];
+const NOMES_CONTA: Record<string, string> = {
+  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic',
+  credito_santander: 'Cartão Santander', bankinter_cc: 'Cartão Bankinter', cetelem: 'Cartão Cetelem',
+};
+
+// Cartoes: divida sempre negativa, venha o "Saldo em Divida" do extracto com ou sem sinal.
+export function saldoNormalizado(conta: string, v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return CONTAS_CREDITO.includes(conta) ? -Math.abs(n) : n;
+}
+
+async function registarSaldoExtrato(conta: string, saldo: number | null, data: string | null, impId: number): Promise<boolean> {
+  if (saldo === null || !data) return false;
+  const cent = eurToCentimos(saldo);
+  await sql`DELETE FROM snapshots_saldo WHERE conta = ${conta} AND data = ${data} AND origem = 'extracto'`;
+  await sql`INSERT INTO snapshots_saldo (conta, data, saldo_centimos, origem, importacao_id, criada_em)
+            VALUES (${conta}, ${data}, ${cent}, 'extracto', ${impId}, NOW())`;
+  const [atual] = await sql<{ id: number; data_extrato: string | null }[]>`
+    SELECT id, to_char(data_extrato, 'YYYY-MM-DD') AS data_extrato FROM saldos_conta WHERE conta = ${conta} LIMIT 1`;
+  if (!atual) {
+    await sql`INSERT INTO saldos_conta (conta, saldo, saldo_centimos, tipo, descritivo, data_extrato, atualizado_em)
+              VALUES (${conta}, ${centimosToEur(cent)}, ${cent}, ${CONTAS_CREDITO.includes(conta) ? 'credit' : 'asset'},
+                      ${NOMES_CONTA[conta] ?? conta}, ${data}, NOW())`;
+    return true;
+  }
+  if (atual.data_extrato && data < atual.data_extrato) return false;
+  await sql`UPDATE saldos_conta SET saldo = ${centimosToEur(cent)}, saldo_centimos = ${cent}, data_extrato = ${data}, atualizado_em = NOW()
+            WHERE id = ${atual.id}`;
+  return true;
+}
+
 export async function importarIA(req: Request): Promise<Response> {
   let form: FormData;
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
@@ -399,13 +437,15 @@ export async function importarIA(req: Request): Promise<Response> {
     return erro(`Todas as ${nDup} transacções deste extracto já existem na conta (importadas anteriormente). Nada a importar.`);
   }
 
+  const saldoIni = saldoNormalizado(conta, resultado.saldo_inicial_detectado);
+  const saldoFim = saldoNormalizado(conta, resultado.saldo_final_detectado);
   return json({
     transacoes,
     linhas: transacoes, // alias p/ o fluxo importar.html (banco)
-    saldo_inicial_detectado: resultado.saldo_inicial_detectado ?? null,
-    saldo_inicial: resultado.saldo_inicial_detectado ?? null,
-    saldo_final_detectado: resultado.saldo_final_detectado ?? null,
-    saldo_final: resultado.saldo_final_detectado ?? null,
+    saldo_inicial_detectado: saldoIni,
+    saldo_inicial: saldoIni,
+    saldo_final_detectado: saldoFim,
+    saldo_final: saldoFim,
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
     data_extrato: resultado.data_extrato_detectada ?? null,
     periodo_inicio: periodo?.inicio ?? null, periodo_fim: periodo?.fim ?? null, duplicados: nDup,
@@ -433,8 +473,8 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   // Reconciliação: soma das transacções tem de bater com saldo_final - saldo_inicial
   // declarados no próprio extracto. Apanha o que os totais por si só escondem
   // (transacções em falta, valores mal lidos) — só avança sem aviso se baterem certo.
-  const saldoInicial = body.saldo_inicial != null ? Number(body.saldo_inicial) : null;
-  const saldoFinal = body.saldo_final != null ? Number(body.saldo_final) : null;
+  const saldoInicial = saldoNormalizado(conta, body.saldo_inicial);
+  const saldoFinal = saldoNormalizado(conta, body.saldo_final);
   const forcar = Boolean(body.forcar);
   if (saldoInicial != null && saldoFinal != null && Number.isFinite(saldoInicial) && Number.isFinite(saldoFinal)) {
     const somaCent = linhas.filter((l) => !l.skip).reduce((s, l) => s + eurToCentimos(Number(l.valor)), 0);
@@ -485,6 +525,10 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     periodo_fim = COALESCE(periodo_fim, (SELECT max(data) FROM transacoes WHERE importacao_id = ${imp.id}))
     WHERE id = ${imp.id}`;
 
+  // Data do saldo: fim do periodo do extracto; senao a data do extracto; senao o ultimo movimento.
+  const dataSaldo = periodo?.fim ?? iso(body.data_extrato) ?? aConsiderar.map((l) => String(l.data)).sort().pop() ?? null;
+  const saldoActualizado = await registarSaldoExtrato(conta, saldoFinal, dataSaldo, imp.id);
+
   // Auto-categorização (cache + Claude) das que ficaram sem categoria
   const relatorioCat = await categorizarTransacoesPendentes(importadas);
 
@@ -501,7 +545,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     transferenciasInfo = await (await pairingAutomaticoTransferencias()).json();
   }
 
-  return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
+  return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, saldo_actualizado: saldoActualizado ? saldoFinal : null, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
 }
 
 // ── Importação XTB (investimentos) via Claude ──
