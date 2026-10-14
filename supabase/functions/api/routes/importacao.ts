@@ -383,6 +383,8 @@ REGRAS:
 - tipo: "compra" | "venda" | "dividendo".
 - quantidade e preco como floats (ponto decimal). preco = preço unitário na moeda do activo.
 - Inclui o nome do activo se visível.
+- EXPORT EXCEL DA XTB: o texto pode trazer várias folhas, cada uma iniciada por "### Folha: <nome>", com linhas de cabeçalho da conta antes da tabela. Se existir a folha de operações de caixa ("CASH OPERATION HISTORY"), usa-a como ÚNICA fonte das transacções e ignora as folhas de posições abertas/fechadas (descrevem as mesmas operações; usá-las duplicaria tudo). Nessa folha: Type "Stock purchase" = compra e "Stock sale" = venda, com quantidade e preço no Comment ("OPEN BUY 3 @ 73.25" -> quantidade 3, preco 73.25; "CLOSE BUY 1/3 @ 80.10" -> quantidade 1, preco 80.10; fracções como "0.4521" são válidas); Type "DIVIDENT"/"Dividend" = dividendo. Ignora depósitos, levantamentos, juros, impostos retidos, comissões e conversões cambiais. Sem folha de caixa, usa as posições: cada posição aberta é uma compra (data e preço de abertura) e cada posição fechada é uma compra mais uma venda.
+- Datas já em YYYY-MM-DD mantêm-se; "DD.MM.YYYY" ou "DD/MM/YYYY" são dia-primeiro.
 - SALDO/CASH DISPONÍVEL: procura o saldo de dinheiro (cash) disponível na conta e captura-o em "saldo" (float) com a moeda em "moeda_conta". Rótulos possíveis: "Saldo", "Balance", "Free funds", "Fundos livres", "Cash", "Dinheiro disponível", "Saldo de fecho", "Closing balance", "Valor de liquidez". Usa o valor de FECHO (mais recente). Se não existir na fonte, "saldo": null.
 
 Devolve EXCLUSIVAMENTE este JSON:
@@ -421,7 +423,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 8000, system: systemXtb(), messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 16000, system: systemXtb(), messages: [{ role: 'user', content }] }),
     });
     if (!resp.ok) return erro(`Claude ${resp.status}`, 400);
     const data = await resp.json();

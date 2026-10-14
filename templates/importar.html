@@ -283,11 +283,36 @@ function carregarScript(src, jaCarregado) {
   });
 }
 
+// Converte TODAS as folhas do Excel para CSV (o export da XTB tem as compras,
+// vendas e dividendos na folha de operações de caixa, que não é a primeira).
+// Células de data passam a ISO: o texto formatado do Excel pode vir em m/d/yy
+// e ser lido como dia/mês.
+function folhasParaCsv(XLSX, wb) {
+  const p2 = n => String(n).padStart(2, '0');
+  const folhas = wb.SheetNames.map(nome => {
+    const ws = wb.Sheets[nome];
+    for (const ref in ws) {
+      const c = ws[ref];
+      if (ref[0] === '!' || !c || c.t !== 'n' || !c.z || !XLSX.SSF.is_date(c.z)) continue;
+      const d = XLSX.SSF.parse_date_code(c.v);
+      if (!d || d.y < 1990) continue;
+      const iso = d.y + '-' + p2(d.m) + '-' + p2(d.d) + ((d.H || d.M || d.S) ? ' ' + p2(d.H) + ':' + p2(d.M) + ':' + p2(d.S) : '');
+      c.t = 's'; c.v = iso; c.w = iso;
+    }
+    return { nome, csv: XLSX.utils.sheet_to_csv(ws, { blankrows: false }).replace(/,+$/gm, '').trim() };
+  }).filter(f => f.csv);
+  if (folhas.length <= 1) return folhas.length ? folhas[0].csv : '';
+  // Operações de caixa primeiro: é a fonte das transacções e o backend trunca textos longos.
+  const peso = f => /cash|caixa/i.test(f.nome) ? 0 : 1;
+  folhas.sort((x, y) => peso(x) - peso(y));
+  return folhas.map(f => '### Folha: ' + f.nome + '\n' + f.csv).join('\n\n');
+}
+
 async function xlsxParaCsv(file) {
   await carregarScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', () => window.XLSX);
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const csv = XLSX.utils.sheet_to_csv(ws);
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellNF: true });
+  const csv = folhasParaCsv(XLSX, wb);
+  if (!csv) throw new Error('O ficheiro Excel não tem dados legíveis.');
   const base = (file.name || 'extrato').replace(/\.(xlsx|xls)$/i, '');
   return new File([csv], base + '.csv', { type: 'text/csv' });
 }
