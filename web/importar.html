@@ -321,6 +321,7 @@
       <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div><span style="font-size:12px;color:var(--text-3);">Importado</span></div>
       <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#f43f5e;"></div><span style="font-size:12px;color:var(--text-3);">Em falta</span></div>
       <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:10px;border-radius:50%;background:#334155;"></div><span style="font-size:12px;color:var(--text-3);">Mês futuro</span></div>
+      <div style="display:flex;align-items:center;gap:6px;"><i data-lucide="circle-slash" style="width:12px;height:12px;color:var(--text-4);"></i><span style="font-size:12px;color:var(--text-3);">Sem movimentos</span></div>
     </div>
   </div>
 </details>
@@ -492,6 +493,8 @@ document.addEventListener('keydown', function(e) {
 .ck-miss button { color: #f43f5e; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 4px; }
 .ck-miss button:hover { color: #fb7185; }
 .ck-future { color: var(--text-4); opacity: 0.3; }
+.ck-semmov button { color: var(--text-4); background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%; padding: 4px; }
+.ck-semmov button:hover { color: var(--text-2); }
 .ck-mes { font-family: var(--font-display); font-weight: 600; color: var(--text-1); font-size: 13px; text-transform: capitalize; white-space: nowrap; }
 </style>
 
@@ -860,9 +863,12 @@ function loadExtratosEmFalta() {
         const cor = cores[item.prioridade] || '#94a3b8';
         const lbl = labels[item.prioridade] || item.prioridade.toUpperCase();
         const conta = item.conta || '';
-        return '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(127,127,127,0.04);border:1px solid var(--border);border-left:3px solid '+cor+';border-radius:6px;">' +
+        const semMov = item.prioridade === 'em_curso' ? '' :
+          '<button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px;" title="Não houve movimentos neste mês: deixar de avisar" onclick="marcarSemMovimentos(\''+conta+'\',\''+item.mes+'\',true)"><i data-lucide="circle-slash" style="width:12px;height:12px;"></i> Sem movimentos</button>';
+        return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 12px;background:rgba(127,127,127,0.04);border:1px solid var(--border);border-left:3px solid '+cor+';border-radius:6px;">' +
           '<span style="background:'+cor+'22;color:'+cor+';padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:0.5px;min-width:90px;text-align:center;">'+lbl+'</span>' +
-          '<span style="flex:1;font-size:12.5px;font-weight:600;color:var(--text-1);">'+esc(item.titulo)+'</span>' +
+          '<span style="flex:1;min-width:140px;font-size:12.5px;font-weight:600;color:var(--text-1);">'+esc(item.titulo)+'</span>' +
+          semMov +
           '<button class="btn btn-primary btn-sm" style="padding:4px 12px;font-size:11px;" onclick="escolherFicheiroPara(\''+conta+'\')"><i data-lucide="upload" style="width:12px;height:12px;"></i> Importar</button>' +
         '</div>';
       }).join('');
@@ -879,6 +885,20 @@ function loadExtratosEmFalta() {
 
     lucide.createIcons();
   });
+}
+
+// Marca (ou repõe) um mês de uma conta como "sem movimentos": sai da lista de extratos em falta.
+function marcarSemMovimentos(conta, mes, marcar) {
+  if (!marcar && !confirm('Voltar a avisar que falta este extrato?')) return;
+  fetch('/api/checklist/sem-movimentos/' + conta + '/' + mes, {method: marcar ? 'POST' : 'DELETE'})
+    .then(r => r.json())
+    .then(d => {
+      if (d.erro) { showToast(d.erro, 'error'); return; }
+      showToast(marcar ? 'Marcado como sem movimentos.' : 'Aviso reposto.');
+      loadExtratosEmFalta();
+      if (grelhaCarregada) loadChecklist();
+    })
+    .catch(() => showToast('Erro ao guardar.', 'error'));
 }
 
 // Clicar "Importar" na lista em falta: guarda a dica de conta e abre o seletor de ficheiro
@@ -1136,6 +1156,7 @@ function loadChecklist() {
     const contas = data.contas;
     const meses = data.meses;
     const importados = data.importados;
+    const semMov = data.sem_movimentos || {};
     const hoje = new Date();
     const mesAtual = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
 
@@ -1152,6 +1173,7 @@ function loadChecklist() {
         contas.map(c => {
           if (isFuturo) return '<td class="ck-cell ck-future"><i data-lucide="minus" style="width:14px;height:14px;"></i></td>';
           if (importadosMes.includes(c.key)) return '<td class="ck-cell ck-ok"><i data-lucide="check-circle" style="width:18px;height:18px;"></i></td>';
+          if ((semMov[mes] || []).includes(c.key)) return '<td class="ck-cell ck-semmov"><button onclick="marcarSemMovimentos(\''+c.key+'\',\''+mes+'\',false)" title="Sem movimentos em ' + mesLabel + ' (clicar para repor o aviso)"><i data-lucide="circle-slash" style="width:16px;height:16px;"></i></button></td>';
           const hint = c.key.startsWith('xtb') ? '' : c.key;
           return '<td class="ck-cell ck-miss"><button onclick="escolherFicheiroPara(\''+hint+'\')" title="Importar ' + esc(c.label) + ' - ' + mesLabel + '"><i data-lucide="alert-circle" style="width:16px;height:16px;"></i></button></td>';
         }).join('') +

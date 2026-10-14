@@ -184,6 +184,7 @@ Deno.serve(async (req) => {
     }
     if (seg[0] === 'checklist-importacoes' && m === 'GET') return await ext.checklistImportacoes(url);
     if (seg[0] === 'checklist' && seg[1] === 'extratos-em-falta' && m === 'GET') return await ext.extratosEmFalta();
+    if (seg[0] === 'checklist' && seg[1] === 'sem-movimentos' && seg.length === 4 && (m === 'POST' || m === 'DELETE')) return await ext.marcarSemMovimentos(seg[2], seg[3], m === 'POST');
     if (seg[0] === 'regras-categoria' && m === 'GET') return await ext.regrasCategoria();
     if (seg[0] === 'importacoes' && seg.length === 1 && m === 'GET') return await ext.importacoesList();
     if (seg[0] === 'importacoes' && seg.length === 3 && seg[2] === 'ficheiro' && m === 'GET') return await ext.ficheiroImportacao(Number(seg[1]));

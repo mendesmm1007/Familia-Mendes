@@ -160,7 +160,12 @@ export async function checklistImportacoes(url: URL): Promise<Response> {
   const ultimoMes = ano === yHoje ? parseInt(hojeISO().slice(5, 7)) : 12;
   const meses = [];
   for (let m = ultimoMes; m >= 1; m--) meses.push(`${ano}-${String(m).padStart(2, '0')}`);
-  return json({ contas: CONTAS_CHECKLIST, meses, importados, ano });
+  const sem_movimentos: Record<string, string[]> = {};
+  for (const k of await semMovimentos()) {
+    const [conta, mes] = k.split('|');
+    if (mes.startsWith(`${ano}-`)) (sem_movimentos[mes] ??= []).push(conta);
+  }
+  return json({ contas: CONTAS_CHECKLIST, meses, importados, sem_movimentos, ano });
 }
 
 // ── Detector de extractos em falta (porto de checklist_extratos.py) ──
@@ -205,8 +210,42 @@ function _blocoContinuoMaisRecente(cobertos: string[]): string[] {
   return blocos[blocos.length - 1];
 }
 
+// Meses que o utilizador marcou como "sem movimentos" (ex: cartao nao usado):
+// deixam de contar como extracto em falta. Tabela criada a pedido porque a BD
+// nao tem migracoes versionadas; RLS activo para nao ficar exposta via PostgREST.
+let _semMovPronta: Promise<void> | null = null;
+function garantirSemMov(): Promise<void> {
+  return (_semMovPronta ??= (async () => {
+    await sql`CREATE TABLE IF NOT EXISTS extratos_sem_movimentos (
+      conta text NOT NULL, mes text NOT NULL, criado_em timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (conta, mes))`;
+    await sql`ALTER TABLE extratos_sem_movimentos ENABLE ROW LEVEL SECURITY`;
+  })().catch((e) => { _semMovPronta = null; throw e; }));
+}
+
+async function semMovimentos(): Promise<Set<string>> {
+  await garantirSemMov();
+  const rows = await sql<{ conta: string; mes: string }[]>`SELECT conta, mes FROM extratos_sem_movimentos`;
+  return new Set(rows.map((r) => `${r.conta}|${r.mes}`));
+}
+
+// So meses ja fechados: no mes em curso ainda podem surgir movimentos.
+export async function marcarSemMovimentos(conta: string, mes: string, marcar: boolean): Promise<Response> {
+  if (!CONTAS_EXTRATO.some((c) => c.key === conta)) return json({ erro: 'Conta desconhecida.' }, 400);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return json({ erro: 'Mês inválido (YYYY-MM).' }, 400);
+  await garantirSemMov();
+  if (!marcar) {
+    await sql`DELETE FROM extratos_sem_movimentos WHERE conta = ${conta} AND mes = ${mes}`;
+    return json({ ok: true });
+  }
+  if (mes >= hojeISO().slice(0, 7)) return json({ erro: 'Só é possível marcar meses já fechados.' }, 400);
+  await sql`INSERT INTO extratos_sem_movimentos (conta, mes) VALUES (${conta}, ${mes}) ON CONFLICT DO NOTHING`;
+  return json({ ok: true });
+}
+
 export async function extratosEmFalta(): Promise<Response> {
   const ymHoje = hojeISO().slice(0, 7);
+  const semMov = await semMovimentos();
   const rows = await sql<{ conta: string; ym: string; n: number }[]>`
     SELECT conta, to_char(data, 'YYYY-MM') AS ym, COUNT(id)::int AS n
     FROM transacoes WHERE importada = true GROUP BY conta, to_char(data, 'YYYY-MM')`;
@@ -225,7 +264,7 @@ export async function extratosEmFalta(): Promise<Response> {
     const ultimo = cobertos[cobertos.length - 1];
     for (const ym of _gerarMeses(primeiro, ymHoje)) {
       const n = cobertura[conta]?.[ym] ?? 0;
-      if (n > 0) continue;
+      if (n > 0 || semMov.has(`${conta}|${ym}`)) continue;
       let estado: string, prioridade: string;
       if (ym <= ultimo) { estado = 'gap_no_meio'; prioridade = 'critica'; totalGaps++; }
       else if (ym === ymHoje) { estado = 'em_curso'; prioridade = 'em_curso'; totalEmCurso++; }
