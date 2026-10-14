@@ -504,6 +504,9 @@ let linhasXTB = [];
 let xtbSaldo = null;
 let xtbSaldoSuspeito = false;
 let xtbSaldoOrigem = null;
+let xtbSaldoDesde = null;
+let xtbContaRef = '';
+let xtbSnapshot = false;
 let caixaXTB = [];
 let xtbMoedaConta = 'EUR';
 let bancoHash = null;
@@ -692,6 +695,9 @@ async function processFile(fileOriginal, tipo) {
         xtbSaldo = data.saldo;
         xtbSaldoSuspeito = !!data.saldo_suspeito;
         xtbSaldoOrigem = data.saldo_origem || null;
+        xtbSaldoDesde = data.saldo_desde || null;
+        xtbContaRef = data.conta_xtb || '';
+        xtbSnapshot = !!data.snapshot;
         caixaXTB = data.caixa || [];
         xtbMoedaConta = data.moeda_conta;
         xtbHash = data.hash;
@@ -801,7 +807,7 @@ function renderPreviewXTB() {
     auto.textContent = '(não detetado — preenche manualmente)';
     auto.style.color = 'var(--text-4)';
   } else if (xtbSaldoOrigem === 'movimentos') {
-    auto.textContent = '(calculado pela soma dos movimentos de caixa — só é exacto com o histórico completo desde a abertura da conta)';
+    auto.textContent = '(soma dos movimentos de caixa desde ' + (xtbSaldoDesde ? fmtData(xtbSaldoDesde) : '?') + ' — só é o saldo real se a conta não tinha dinheiro antes dessa data; corrige se for preciso)';
     auto.style.color = 'var(--text-4)';
   } else if (xtbSaldoSuspeito) {
     auto.textContent = '⚠ este valor não foi encontrado no texto do extrato — confirma manualmente antes de importar';
@@ -863,7 +869,7 @@ function importarXTB() {
   fetch('/api/importar/xtb/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasXTB, caixa:caixaXTB, saldo:xtbSaldo, moeda_conta:xtbMoedaConta, hash:xtbHash, nome_ficheiro:xtbNomeFicheiro})
+    body:JSON.stringify({linhas:linhasXTB, caixa:caixaXTB, conta_xtb:xtbContaRef, snapshot:xtbSnapshot, saldo:xtbSaldo, moeda_conta:xtbMoedaConta, hash:xtbHash, nome_ficheiro:xtbNomeFicheiro})
   })
   .then(r=>r.json())
   .then(data => {
