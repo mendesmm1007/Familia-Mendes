@@ -373,6 +373,134 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
 // ── Importação XTB (investimentos) via Claude ──
 const ETF_PREFIXES = ['EUNL', 'SXR8', 'XAIX', 'GOAI', 'EXUS', 'SEC0', 'VVSM', 'IMAE'];
 
+// ── Operações de caixa da XTB (depósitos, juros, impostos, compras...) ──
+// A XTB exporta a folha/CSV "cash operations" com colunas ID, Type, Time,
+// Comment, Symbol, Amount (ordem e idioma dos tipos variam). Lida aqui de forma
+// deterministica: e a fonte do saldo de caixa (soma dos Amount) e das
+// compras/vendas/dividendos, sem depender da IA.
+export type MovCaixa = { id_externo: string; data: string; tipo: string; valor: number; simbolo: string; descricao: string };
+
+function celulasCsv(linha: string, delim: string): string[] {
+  const out: string[] = [];
+  let cur = '', aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (aspas) {
+      if (ch === '"' && linha[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') aspas = false;
+      else cur += ch;
+    } else if (ch === '"') aspas = true;
+    else if (ch === delim) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function semAcentos(t: string): string {
+  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+// Imposto primeiro: "Imposto sobre os juros..." e "Withholding tax" (dividendos)
+// contem as palavras das outras classes.
+function tipoCaixa(tipoOriginal: string): string {
+  const t = semAcentos(tipoOriginal);
+  if (/imposto|tax|sec fee|stamp/.test(t)) return 'imposto';
+  if (/compra|purchase/.test(t)) return 'compra';
+  if (/venda|sale/.test(t)) return 'venda';
+  if (/dividen/.test(t)) return 'dividendo';
+  if (/juro|interest/.test(t)) return 'juros';
+  if (/transfer/.test(t)) return 'transferencia';
+  if (/deposit/.test(t)) return 'deposito';
+  if (/levantamento|withdraw/.test(t)) return 'levantamento';
+  if (/comiss|commission|fee/.test(t)) return 'comissao';
+  return 'outro';
+}
+
+function dataCaixa(v: string): string | null {
+  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = v.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return null;
+}
+
+export function parseCaixaXtb(texto: string): { movimentos: MovCaixa[]; moeda: string } | null {
+  const linhas = texto.replace(/^﻿/, '').split(/\r?\n/);
+  for (let h = 0; h < linhas.length; h++) {
+    const delim = linhas[h].split(';').length > linhas[h].split(',').length ? ';' : ',';
+    const cab = celulasCsv(linhas[h], delim).map(semAcentos);
+    const col = (...nomes: string[]) => cab.findIndex((c) => nomes.includes(c));
+    const iId = col('id'), iTipo = col('type', 'tipo'), iData = col('time', 'data', 'hora', 'date');
+    const iValor = col('amount', 'montante', 'valor'), iSimb = col('symbol', 'simbolo'), iCom = col('comment', 'comentario');
+    if (iId < 0 || iTipo < 0 || iData < 0 || iValor < 0) continue;
+
+    const movimentos: MovCaixa[] = [];
+    for (let k = h + 1; k < linhas.length; k++) {
+      if (linhas[k].startsWith('### Folha:')) break;
+      const c = celulasCsv(linhas[k], delim);
+      const data = dataCaixa(c[iData] ?? '');
+      if (!/^\d+$/.test(c[iId] ?? '') || !data) continue;
+      movimentos.push({
+        id_externo: c[iId], data, tipo: tipoCaixa(c[iTipo] ?? ''),
+        valor: Math.round(parseValorPt(c[iValor] ?? '0') * 100) / 100,
+        simbolo: iSimb >= 0 ? (c[iSimb] ?? '') : '',
+        descricao: [c[iTipo], iCom >= 0 ? c[iCom] : ''].filter(Boolean).join(' · '),
+      });
+    }
+    if (!movimentos.length) return null;
+    // Moeda da conta: vem nas linhas de cabecalho da conta, antes da tabela.
+    const antes = linhas.slice(Math.max(0, h - 15), h).join(' ');
+    const moeda = antes.match(/\b(EUR|USD|GBP|PLN)\b/)?.[1] ?? 'EUR';
+    return { movimentos, moeda };
+  }
+  return null;
+}
+
+// "OPEN BUY 1/2.5 @ 85.30": executou 1 (de uma ordem de 2.5) a 85.30.
+export function linhasDeCaixa(movimentos: MovCaixa[]): { data: string; ticker: string; tipo: string; quantidade: number; preco: number; nome: string }[] {
+  const out = [];
+  for (const m of movimentos) {
+    if (!m.simbolo) continue;
+    if (m.tipo === 'dividendo') { out.push({ data: m.data, ticker: m.simbolo, tipo: 'dividendo', quantidade: 0, preco: m.valor, nome: m.simbolo }); continue; }
+    if (m.tipo !== 'compra' && m.tipo !== 'venda') continue;
+    const x = m.descricao.match(/(?:OPEN|CLOSE)\s+(?:BUY|SELL)\s+([\d.]+)(?:\/[\d.]+)?\s*@\s*([\d.]+)/i);
+    if (!x) continue;
+    out.push({ data: m.data, ticker: m.simbolo, tipo: m.tipo, quantidade: Number(x[1]), preco: Number(x[2]), nome: m.simbolo });
+  }
+  return out;
+}
+
+// Tabela criada a pedido (a BD nao tem migracoes versionadas); RLS activo para
+// nao ficar exposta via PostgREST. O id da operacao na XTB e a chave de dedup.
+let _movCorretoraPronta: Promise<void> | null = null;
+function garantirMovCorretora(): Promise<void> {
+  return (_movCorretoraPronta ??= (async () => {
+    await sql`CREATE TABLE IF NOT EXISTS movimentos_corretora (
+      id serial PRIMARY KEY, corretora text NOT NULL, id_externo text NOT NULL, data date NOT NULL,
+      tipo text NOT NULL, valor numeric(14,2) NOT NULL, moeda text NOT NULL DEFAULT 'EUR',
+      simbolo text, descricao text,
+      importacao_id integer REFERENCES importacoes(id) ON DELETE CASCADE,
+      criada_em timestamptz NOT NULL DEFAULT now(), UNIQUE (corretora, id_externo))`;
+    await sql`ALTER TABLE movimentos_corretora ENABLE ROW LEVEL SECURITY`;
+  })().catch((e) => { _movCorretoraPronta = null; throw e; }));
+}
+
+// Saldo de caixa = soma de TODAS as operacoes de caixa conhecidas (as ja
+// guardadas mais as deste ficheiro, sem repetir ids). So e exacto se o
+// historico importado cobrir a conta desde a abertura.
+async function saldoPorMovimentos(movimentos: MovCaixa[], moeda: string): Promise<{ saldo: number; novos: number }> {
+  await garantirMovCorretora();
+  const guardados = await sql<{ id_externo: string; valor: number }[]>`
+    SELECT id_externo, valor::float8 AS valor FROM movimentos_corretora WHERE corretora = 'xtb' AND moeda = ${moeda}`;
+  const noFicheiro = new Set(movimentos.map((m) => m.id_externo));
+  const conhecidos = new Set(guardados.map((g) => g.id_externo));
+  let cent = 0;
+  for (const g of guardados) if (!noFicheiro.has(g.id_externo)) cent += Math.round(g.valor * 100);
+  for (const m of movimentos) cent += Math.round(m.valor * 100);
+  return { saldo: cent / 100, novos: movimentos.filter((m) => !conhecidos.has(m.id_externo)).length };
+}
+
 function systemXtb(): string {
   const ano = hojeISO().slice(0, 4);
   return `És um extractor de movimentos de investimentos de extractos da corretora XTB (PT). Recebes um extracto (PDF ou CSV) e extrais TODAS as transacções de compra/venda num JSON estrito.
@@ -411,6 +539,18 @@ export async function importarXtbIA(req: Request): Promise<Response> {
 
   // Arquivar o ficheiro original (best-effort; chave = hash).
   await guardarFicheiro(hash, buf, contentTypeDe(mt));
+
+  // Export de operacoes de caixa (Excel convertido no browser, ou CSV): leitura
+  // deterministica, sem IA. PDFs e outros formatos seguem para a IA.
+  const caixa = mt === 'text' ? parseCaixaXtb(new TextDecoder().decode(buf)) : null;
+  if (caixa) {
+    const { saldo, novos } = await saldoPorMovimentos(caixa.movimentos, caixa.moeda);
+    return json({
+      linhas: linhasDeCaixa(caixa.movimentos), caixa: caixa.movimentos, caixa_novos: novos,
+      saldo, saldo_origem: 'movimentos', saldo_suspeito: false, moeda_conta: caixa.moeda,
+      hash, nome_ficheiro: file.name || 'xtb',
+    });
+  }
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
@@ -504,8 +644,23 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     importadas += 1;
   }
 
-  const saldo = body.saldo;
   const moedaConta = (body.moeda_conta as string) ?? 'EUR';
+  const caixa = (body.caixa as MovCaixa[] | undefined) ?? [];
+  let caixaNovos = 0;
+  if (caixa.length) {
+    await garantirMovCorretora();
+    for (const m of caixa) {
+      if (!/^\d+$/.test(String(m.id_externo)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(m.data)) || !isFinite(Number(m.valor))) continue;
+      const r = await sql`
+        INSERT INTO movimentos_corretora (corretora, id_externo, data, tipo, valor, moeda, simbolo, descricao, importacao_id)
+        VALUES ('xtb', ${String(m.id_externo)}, ${String(m.data)}, ${String(m.tipo ?? 'outro')}, ${Number(m.valor)}, ${moedaConta},
+                ${String(m.simbolo ?? '')}, ${String(m.descricao ?? '')}, ${impId})
+        ON CONFLICT (corretora, id_externo) DO NOTHING`;
+      caixaNovos += r.count;
+    }
+  }
+
+  const saldo = body.saldo;
   if (saldo !== undefined && saldo !== null) {
     const [ex] = await sql<{ id: number }[]>`SELECT id FROM saldos_corretora WHERE corretora='xtb' AND moeda=${moedaConta} LIMIT 1`;
     if (ex) await sql`UPDATE saldos_corretora SET saldo=${Number(saldo)}, atualizado_em=NOW() WHERE id=${ex.id}`;
@@ -513,8 +668,8 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
   }
 
   if (impId !== null) {
-    if (importadas === 0) await sql`DELETE FROM importacoes WHERE id = ${impId}`;
-    else await sql`UPDATE importacoes SET num_transacoes = ${importadas} WHERE id = ${impId}`;
+    if (importadas === 0 && caixaNovos === 0) await sql`DELETE FROM importacoes WHERE id = ${impId}`;
+    else await sql`UPDATE importacoes SET num_transacoes = ${importadas || caixaNovos} WHERE id = ${impId}`;
   }
-  return json({ importadas, duplicadas, ativos_criados: ativosCriados, saldo_guardado: saldo !== undefined && saldo !== null });
+  return json({ importadas, duplicadas, ativos_criados: ativosCriados, caixa_novos: caixaNovos, saldo_guardado: saldo !== undefined && saldo !== null });
 }

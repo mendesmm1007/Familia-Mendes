@@ -503,6 +503,8 @@ let linhasBanco = [];
 let linhasXTB = [];
 let xtbSaldo = null;
 let xtbSaldoSuspeito = false;
+let xtbSaldoOrigem = null;
+let caixaXTB = [];
 let xtbMoedaConta = 'EUR';
 let bancoHash = null;
 let bancoNomeFicheiro = null;
@@ -689,6 +691,8 @@ async function processFile(fileOriginal, tipo) {
         linhasXTB = data.linhas;
         xtbSaldo = data.saldo;
         xtbSaldoSuspeito = !!data.saldo_suspeito;
+        xtbSaldoOrigem = data.saldo_origem || null;
+        caixaXTB = data.caixa || [];
         xtbMoedaConta = data.moeda_conta;
         xtbHash = data.hash;
         xtbNomeFicheiro = data.nome_ficheiro;
@@ -782,7 +786,11 @@ function renderPreviewBanco() {
 
 function renderPreviewXTB() {
   document.getElementById('previewXTB').style.display = 'block';
-  document.getElementById('xtbCount').textContent = linhasXTB.length + ' transações detetadas';
+  // Movimentos de caixa que não são compra/venda/dividendo (esses já estão em linhasXTB)
+  const TIPOS_CAIXA = {deposito:'Depósito', levantamento:'Levantamento', juros:'Juros', imposto:'Imposto', transferencia:'Transferência', comissao:'Comissão', outro:'Outro'};
+  const soCaixa = caixaXTB.filter(m => TIPOS_CAIXA[m.tipo]);
+  document.getElementById('xtbCount').textContent = linhasXTB.length + ' transações detetadas' +
+    (soCaixa.length ? ' · ' + soCaixa.length + ' movimentos de caixa' : '');
 
   const inpSaldo = document.getElementById('xtbSaldoInput');
   const selMoeda = document.getElementById('xtbMoedaInput');
@@ -791,6 +799,9 @@ function renderPreviewXTB() {
   selMoeda.value = xtbMoedaConta || 'EUR';
   if (xtbSaldo == null) {
     auto.textContent = '(não detetado — preenche manualmente)';
+    auto.style.color = 'var(--text-4)';
+  } else if (xtbSaldoOrigem === 'movimentos') {
+    auto.textContent = '(calculado pela soma dos movimentos de caixa — só é exacto com o histórico completo desde a abertura da conta)';
     auto.style.color = 'var(--text-4)';
   } else if (xtbSaldoSuspeito) {
     auto.textContent = '⚠ este valor não foi encontrado no texto do extrato — confirma manualmente antes de importar';
@@ -801,10 +812,13 @@ function renderPreviewXTB() {
   }
 
   const tb = document.getElementById('xtbBody');
-  tb.innerHTML = linhasXTB.map(l => {
-    const cls = l.tipo === 'compra' ? 'val-pos' : l.tipo === 'venda' ? 'val-neg' : '';
-    return '<tr><td>'+fmtData(l.data)+'</td><td style="color:var(--text-1);font-weight:600;">'+l.ticker+'</td><td style="text-transform:capitalize;" class="'+cls+'">'+l.tipo+'</td><td style="text-align:right;">'+l.quantidade.toFixed(4)+'</td><td style="text-align:right;">€'+l.preco.toFixed(2)+'</td></tr>';
-  }).join('');
+  const fmtVal = v => (v < 0 ? '-' : '') + '€' + Math.abs(v).toFixed(2);
+  const linhasTab = linhasXTB.map(l => ({data:l.data, html:
+    '<td style="color:var(--text-1);font-weight:600;">'+esc(l.ticker)+'</td><td style="text-transform:capitalize;" class="'+(l.tipo === 'compra' ? 'val-pos' : l.tipo === 'venda' ? 'val-neg' : '')+'">'+esc(l.tipo)+'</td><td style="text-align:right;">'+(l.tipo === 'dividendo' ? '' : l.quantidade.toFixed(4))+'</td><td style="text-align:right;">'+fmtVal(l.preco)+'</td>'}))
+    .concat(soCaixa.map(m => ({data:m.data, html:
+    '<td style="color:var(--text-4);">Caixa</td><td title="'+esc(m.descricao)+'">'+TIPOS_CAIXA[m.tipo]+'</td><td></td><td style="text-align:right;" class="'+(m.valor >= 0 ? 'val-pos' : 'val-neg')+'">'+fmtVal(m.valor)+'</td>'})));
+  linhasTab.sort((a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0);
+  tb.innerHTML = linhasTab.map(l => '<tr><td>'+fmtData(l.data)+'</td>'+l.html+'</tr>').join('');
 }
 
 function importarBanco(forcar) {
@@ -845,20 +859,22 @@ function resetDropZoneBanco() {
 }
 
 function importarXTB() {
-  if (!linhasXTB.length) return;
+  if (!linhasXTB.length && !caixaXTB.length) return;
   fetch('/api/importar/xtb/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasXTB, saldo:xtbSaldo, moeda_conta:xtbMoedaConta, hash:xtbHash, nome_ficheiro:xtbNomeFicheiro})
+    body:JSON.stringify({linhas:linhasXTB, caixa:caixaXTB, saldo:xtbSaldo, moeda_conta:xtbMoedaConta, hash:xtbHash, nome_ficheiro:xtbNomeFicheiro})
   })
   .then(r=>r.json())
   .then(data => {
     if (data.erro) { showToast(data.erro, 'error'); return; }
     let msg = data.importadas + ' transações importadas';
     if (data.ativos_criados > 0) msg += ', ' + data.ativos_criados + ' ativos criados';
+    if (data.caixa_novos > 0) msg += ', ' + data.caixa_novos + ' movimentos de caixa';
     if (data.duplicadas > 0) msg += ' · ' + data.duplicadas + ' já existiam (ignoradas)';
     showToast(msg + '!');
     linhasXTB = [];
+    caixaXTB = [];
     document.getElementById('previewXTB').style.display = 'none';
     const zone = document.getElementById('dropZoneXTB');
     zone.querySelector('.drop-zone-title').textContent = 'Ficheiro XTB';
