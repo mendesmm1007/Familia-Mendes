@@ -19,7 +19,9 @@ const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
 
 // Nomes das contas próprias do utilizador — qualquer transferência de/para
 // estes nomes é SEMPRE interna, mesmo sem par confirmado por valor+data.
-const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'refirvo', 'refoco'];
+// Formas como as contas do titular aparecem nos extractos (Santander, Bankinter, Trade
+// Republic). Ha outras pessoas chamadas Alexandre: nunca usar so o primeiro nome.
+const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex'];
 
 function normalizar(s: string): string {
   return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -56,36 +58,33 @@ export async function pairingAutomatico(): Promise<Response> {
   const catTiId = await idCatTi();
   if (!catTiId) return json({ pareados: 0, pendentes: 0, ambiguos: 0, confirmados_por_nome: 0, detalhe: [] });
 
+  // So sao internas as transferencias com o nome do titular (regra do projecto). Essas
+  // emparelham-se entre contas por valor e data; as que nao tem par vao para uma conta
+  // propria fora da app (XTB, Revolut) e ficam internas na mesma. Transferencias de
+  // terceiros nunca sao emparelhadas por valor: um debito permanente ou uma transferencia
+  // de outra pessoa com o mesmo valor nao e um par (ex.: creche -80 no Bankinter vs +80
+  // recebidos de terceiro no Santander).
   const candidatasRaw = await sql<Cand[]>`
     SELECT id, data, valor, conta, categoria_id, estado_transferencia, descricao FROM transacoes
-    WHERE conta = ANY(${CONTAS_PROPRIAS})
-      AND (estado_transferencia IS NULL OR estado_transferencia = 'pendente')
+    WHERE conta = ANY(${CONTAS_PROPRIAS}) AND transferencia_par_id IS NULL
+      AND (estado_transferencia IS NULL OR estado_transferencia IN ('pendente', 'confirmada'))
   `;
-
-  // Nomes próprios (Alexandre/Refirvo/Refoco) são SEMPRE internos — nunca
-  // precisam de par confirmado por valor+data, nem ficam "pendente".
-  const idsConfirmarPorNome: number[] = [];
-  const outras: Cand[] = [];
-  for (const t of candidatasRaw) {
-    if (eNomeProprio(t.descricao ?? '')) idsConfirmarPorNome.push(t.id);
-    else outras.push(t);
-  }
-
   const idsExcluir = (await sql<{ id: number }[]>`
     SELECT id FROM categorias WHERE nome = ANY(${CATEGORIAS_EXCLUIR_BUSCA})`).map((c) => c.id);
-  const candidatas: Cand[] = idsExcluir.length
-    ? outras.filter((t) => !idsExcluir.includes(t.categoria_id as number))
-    : outras;
+  const candidatas: Cand[] = candidatasRaw.filter((t) => eNomeProprio(t.descricao ?? '') && !idsExcluir.includes(t.categoria_id as number));
+  const idsCandidatas = new Set(candidatas.map((t) => t.id));
+  // pendentes antigos que nao sao transferencias proprias deixam de o ser
+  const idsLimparTerceiros = candidatasRaw.filter((t) => !idsCandidatas.has(t.id) && t.estado_transferencia === 'pendente').map((t) => t.id);
 
   const entradas = candidatas.filter((t) => t.valor > 0).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
   const saidasDisponiveis = new Map<number, Cand>(candidatas.filter((t) => t.valor < 0).map((t) => [t.id, t]));
 
-  let pareados = 0, pendentes = 0, ambiguos = 0;
+  let pareados = 0, ambiguos = 0;
+  const pendentes = 0;
   // deno-lint-ignore no-explicit-any
   const detalhe: any[] = [];
   const paraConfirmar: { entradaId: number; saidaId: number; dataIso: string; valorCent: number }[] = [];
   const paraPendente = new Set<number>();
-  const paraLimpar = new Set<number>();
 
   for (const e of entradas) {
     const janelaMin = new Date(e.data); janelaMin.setUTCDate(janelaMin.getUTCDate() - TOLERANCIA_DIAS);
@@ -97,11 +96,7 @@ export async function pairingAutomatico(): Promise<Response> {
       && Math.abs(Math.abs(s.valor) - e.valor) <= TOLERANCIA_CENTIMOS
     );
 
-    if (!candidatos.length) {
-      if (e.categoria_id === catTiId) { paraPendente.add(e.id); pendentes += 1; }
-      else paraLimpar.add(e.id);
-      continue;
-    }
+    if (!candidatos.length) continue; // sem par: conta propria fora da app (tratado abaixo)
 
     candidatos.sort((a, b) => {
       const sa = score(a, e), sb = score(b, e);
@@ -131,13 +126,6 @@ export async function pairingAutomatico(): Promise<Response> {
     });
   }
 
-  // Saídas nunca escolhidas como par de nenhuma entrada
-  for (const s of saidasDisponiveis.values()) {
-    if (s.estado_transferencia === 'confirmada' || s.estado_transferencia === 'rejeitada') continue;
-    if (s.categoria_id === catTiId) { paraPendente.add(s.id); pendentes += 1; }
-    else paraLimpar.add(s.id);
-  }
-
   for (const { entradaId, saidaId } of paraConfirmar) {
     await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${saidaId}, estado_transferencia = 'confirmada' WHERE id = ${entradaId}`;
     await sql`UPDATE transacoes SET categoria_id = ${catTiId}, transferencia_par_id = ${entradaId}, estado_transferencia = 'confirmada' WHERE id = ${saidaId}`;
@@ -145,19 +133,17 @@ export async function pairingAutomatico(): Promise<Response> {
   for (const id of paraPendente) {
     await sql`UPDATE transacoes SET estado_transferencia = 'pendente' WHERE id = ${id}`;
   }
-  for (const id of paraLimpar) {
-    await sql`UPDATE transacoes SET estado_transferencia = NULL WHERE id = ${id}`;
-  }
-  if (idsConfirmarPorNome.length) {
-    await sql`UPDATE transacoes SET categoria_id = ${catTiId}, estado_transferencia = 'confirmada' WHERE id = ANY(${idsConfirmarPorNome})`;
-  }
+  // transferencias proprias sem par (conta propria fora da app): internas, confirmadas
+  const semPar = candidatas.filter((t) => !paraConfirmar.some((p) => p.entradaId === t.id || p.saidaId === t.id) && !paraPendente.has(t.id)).map((t) => t.id);
+  if (semPar.length) await sql`UPDATE transacoes SET categoria_id = ${catTiId}, estado_transferencia = 'confirmada' WHERE id = ANY(${semPar})`;
+  if (idsLimparTerceiros.length) await sql`UPDATE transacoes SET estado_transferencia = NULL WHERE id = ANY(${idsLimparTerceiros})`;
   for (const { entradaId, saidaId, dataIso, valorCent } of paraConfirmar) {
     await emit('transferencia_par_estabelecida', {
       entrada_id: entradaId, saida_id: saidaId, valor_centimos: valorCent, data: dataIso,
     }, 'sistema', dataIso);
   }
 
-  return json({ pareados, pendentes, ambiguos, confirmados_por_nome: idsConfirmarPorNome.length, detalhe });
+  return json({ pareados, pendentes, ambiguos, confirmados_sem_par: semPar.length, detalhe });
 }
 
 export async function pairingManual(body: Record<string, unknown>): Promise<Response> {

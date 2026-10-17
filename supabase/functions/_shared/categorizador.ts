@@ -51,10 +51,11 @@ REGRAS:
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
 
-async function categorizarBatchClaude(descritivos: string[], cats: CatRow[]): Promise<Record<string, { categoria_id: number; confianca: number }>> {
+async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sentidos: string[] = []): Promise<Record<string, { categoria_id: number; confianca: number }>> {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey || !descritivos.length) return {};
-  const arr = descritivos.map((d, i) => `  ${i + 1}. "${d}"`).join('\n');
+  // o sentido (entrada/saida) diz que tipo de categoria e valido para cada descritivo
+  const arr = descritivos.map((d, i) => `  ${i + 1}. "${d}"${sentidos[i] ? ` (${sentidos[i]})` : ''}`).join('\n');
   const user = `Classifica os seguintes ${descritivos.length} descritivos:\n\n${arr}\n\nDevolve JSON: {"resultados":[{"i":1,"categoria_id":<int>,"confianca":<int 0-100>}]}`;
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
@@ -90,42 +91,56 @@ export async function categorizarTransacoesPendentes(limite = 1000): Promise<any
   const cats = await sql<CatRow[]>`SELECT id, nome, tipo FROM categorias`;
   const catOutros = cats.find((c) => c.nome === 'Outros' && c.tipo === 'saida')?.id ?? null;
   // catOutros pode ser null: nesse caso `categoria_id = NULL` nunca dá match, equivale a só IS NULL.
-  const pendentes = await sql<{ id: number; descricao: string }[]>`
-    SELECT id, descricao FROM transacoes
+  const pendentes = await sql<{ id: number; descricao: string; valor: number }[]>`
+    SELECT id, descricao, valor::int AS valor FROM transacoes
     WHERE categoria_id IS NULL OR categoria_id = ${catOutros}
     LIMIT ${limite}`;
+  // Uma categoria so serve se o tipo bater com o sentido do movimento (ha nomes repetidos,
+  // ex.: "Outros" de entrada e de saida). Categorias de sistema servem nos dois sentidos.
+  const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação']);
+  const porId = new Map(cats.map((c) => [c.id, c]));
+  const sentido = (v: number) => (v < 0 ? 'saida' : 'entrada');
+  const ajustar = (catId: number | null, v: number): number | null => {
+    const c = catId === null ? undefined : porId.get(catId);
+    if (!c) return null;
+    if (SISTEMA.has(c.nome) || c.tipo === sentido(v)) return c.id;
+    return cats.find((x) => x.nome === c.nome && x.tipo === sentido(v))?.id ?? null;
+  };
   // deno-lint-ignore no-explicit-any
   const rel: any = { total_pendentes: pendentes.length, por_regra_local: 0, por_keyword: 0, por_claude: 0, sem_classificacao: 0, descritivos_unicos: 0, batches_claude: 0, custo_usd_total: 0 };
   if (!pendentes.length) return rel;
 
   // Camada 1: cache de regras
-  const paraClaude: { id: number; descricao: string }[] = [];
+  const paraClaude: { id: number; descricao: string; valor: number }[] = [];
   for (const t of pendentes) {
-    const catId = await categorizarViaRegras(t.descricao);
+    const catId = ajustar(await categorizarViaRegras(t.descricao), t.valor);
     if (catId) { await sql`UPDATE transacoes SET categoria_id = ${catId} WHERE id = ${t.id}`; rel.por_regra_local += 1; }
     else paraClaude.push(t);
   }
 
   // Camada 3: Claude por descritivo único
-  const unicos = new Map<string, { original: string; ids: number[] }>();
+  const unicos = new Map<string, { original: string; ids: number[]; valor: number }>();
   for (const t of paraClaude) {
     const norm = normalizarDescritivo(t.descricao);
     if (!norm) continue;
-    const u = unicos.get(norm) ?? { original: t.descricao, ids: [] };
-    u.ids.push(t.id); unicos.set(norm, u);
+    const chave = `${norm}|${sentido(t.valor)}`;
+    const u = unicos.get(chave) ?? { original: t.descricao, ids: [] as number[], valor: t.valor };
+    u.ids.push(t.id); unicos.set(chave, u);
   }
   rel.descritivos_unicos = unicos.size;
 
   const lista = [...unicos.values()];
   for (let i = 0; i < lista.length; i += BATCH_SIZE) {
     const batch = lista.slice(i, i + BATCH_SIZE);
-    const resultados = await categorizarBatchClaude(batch.map((b) => b.original), cats);
+    const resultados = await categorizarBatchClaude(batch.map((b) => b.original), cats, batch.map((b) => sentido(b.valor)));
     rel.batches_claude += 1;
-    for (const [desc, info] of Object.entries(resultados)) {
-      await aprenderRegra(desc, info.categoria_id, 'claude', info.confianca);
-      const norm = normalizarDescritivo(desc);
-      const u = unicos.get(norm);
-      if (u) { await sql`UPDATE transacoes SET categoria_id = ${info.categoria_id} WHERE id = ANY(${u.ids})`; rel.por_claude += u.ids.length; }
+    for (const u of batch) {
+      const info = resultados[u.original];
+      const catId = info ? ajustar(info.categoria_id, u.valor) : null;
+      if (!catId) continue;
+      await aprenderRegra(u.original, catId, 'claude', info.confianca);
+      await sql`UPDATE transacoes SET categoria_id = ${catId} WHERE id = ANY(${u.ids})`;
+      rel.por_claude += u.ids.length;
     }
   }
   rel.sem_classificacao = paraClaude.length - rel.por_claude;

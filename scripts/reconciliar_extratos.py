@@ -368,7 +368,17 @@ def emparelhar(ext, bd, tol=5):
                 best = (i, dd)
         return best
 
+    # 1.a passagem: so datas exactas, para que compras repetidas do mesmo valor (ex.: capsulas
+    # de 0,42) nao fiquem trocadas entre dias quando cada uma tem o seu par exacto.
+    restantes = []
     for x in sorted(ext, key=lambda x: (x[0], x[1])):
+        d, v, desc, f = x[:4]
+        i = next((i for i, b in enumerate(bd) if i not in usados and b["valor"] == v and b["data"] == d), None)
+        if i is not None:
+            usados[i] = (d, v, desc, f)
+        else:
+            restantes.append(x)
+    for x in restantes:
         d, v, desc, f = x[:4]
         partes = x[4] if len(x) > 4 else None
         best = procura(d, v)

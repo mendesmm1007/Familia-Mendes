@@ -230,6 +230,8 @@ export async function latteFactor(url: URL): Promise<Response> {
     SELECT t.valor, t.data, t.descricao, c.nome AS cat_nome
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${desde} AND t.valor < 0 AND t.valor >= ${-valorMax}
+      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Transferências para Terceiros'))
+      AND t.estado_transferencia IS DISTINCT FROM 'pendente'
   `;
   const grupos = new Map<string, LatteRow[]>();
   for (const t of trans) {

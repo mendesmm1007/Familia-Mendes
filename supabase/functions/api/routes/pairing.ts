@@ -20,7 +20,7 @@ import { json, erro } from '../../_shared/http.ts';
 import { emit } from '../../_shared/event_store.ts';
 
 export const REGRAS_PAGAMENTO: { cartao: string; banco: RegExp; noCartao: RegExp | null }[] = [
-  { cartao: 'credito_santander', banco: /PAG\.?CTA\.?CART\.?\s*31005126737670011/i, noCartao: /^PAGAMENTO CTA_CART/i },
+  { cartao: 'credito_santander', banco: /PAG\.?CTA\.?CART(AO\b|\.?\s*31005126737670011)/i, noCartao: /^PAGAMENTO CTA_CART/i },
   { cartao: 'cetelem', banco: /PAG SERVICOS.*\b20839-961591846/i, noCartao: /^PAGAMENTO POR ENT E REF/i },
   { cartao: 'bankinter_cc', banco: /^CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)/i, noCartao: null },
 ];

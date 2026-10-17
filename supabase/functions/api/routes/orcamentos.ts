@@ -21,10 +21,13 @@ export async function consumoMes(anoMes: string): Promise<Response> {
 export async function dadosConsumoMes(anoMes: string): Promise<any> {
   const [inicio, fim] = mesFinanceiroBounds(anoMes);
   const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
+  // transferencias internas e pagamentos de cartao nao sao consumo (regras.ts)
   const gastosRows = await sql<{ categoria_id: number | null; soma: number }[]>`
-    SELECT categoria_id, SUM(valor)::int AS soma FROM transacoes
-    WHERE data >= ${inicio} AND data < ${fim} AND valor < 0
-    GROUP BY categoria_id`;
+    SELECT t.categoria_id, SUM(t.valor)::int AS soma FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    WHERE t.data >= ${inicio} AND t.data < ${fim} AND t.valor < 0
+      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos'))
+      AND t.estado_transferencia IS DISTINCT FROM 'pendente'
+    GROUP BY t.categoria_id`;
   const gastos = new Map(gastosRows.map((g) => [g.categoria_id, g.soma]));
   const orcRows = await sql<{ categoria_id: number; limite_centimos: number }[]>`
     SELECT categoria_id, limite_centimos FROM orcamentos_categoria WHERE ano_mes = ${anoMes}`;

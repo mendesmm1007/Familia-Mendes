@@ -4,28 +4,39 @@ import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from './forecast.ts';
+import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
 
-interface TG { id: number; valor: number; data: Date; descricao: string; categoria_id: number | null }
+interface TG { id: number; valor: number; data: Date; descricao: string; categoria_id: number | null; conta: string; estado_transferencia: string | null }
 
 function filtroPeriodo(anoMes: string | null): [string | null, string | null] {
   if (!anoMes) return [null, null];
   return mesFinanceiroBounds(anoMes);
 }
 
+// Mesma regra do dashboard (regras.ts): transferencias internas e pagamentos de cartao
+// nao sao despesa nem receita; sem isto as vistas contavam-nos em dobro.
 async function fetchTrans(anoMes: string | null, tipo: string): Promise<TG[]> {
+  const ids = await carregarCatIds();
+  const todas = await fetchTransBruto(anoMes, tipo);
+  if (tipo === 'saida') return todas.filter((t) => isSaidaReal(t, ids));
+  if (tipo === 'entrada') return todas.filter((t) => isEntradaReal(t, ids));
+  return todas.filter((t) => isSaidaReal(t, ids) || isEntradaReal(t, ids));
+}
+
+async function fetchTransBruto(anoMes: string | null, tipo: string): Promise<TG[]> {
   const [ini, fim] = filtroPeriodo(anoMes);
   // Construir condicoes dinamicamente mantendo parametrizacao.
   if (ini && fim) {
     if (tipo === 'entrada') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
     } else if (tipo === 'saida') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
     }
-    return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
+    return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
   }
-  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE valor > 0`;
-  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes WHERE valor < 0`;
-  return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id FROM transacoes`;
+  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE valor > 0`;
+  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE valor < 0`;
+  return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes`;
 }
 
 const absV = (v: number) => (v < 0 ? -v : v);
