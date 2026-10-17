@@ -616,9 +616,15 @@ def comparar_b(a_movs, b):
 
 
 def cmd_validar(ex, cur, ficheiro_b):
+    """Devolve True se A, B e C batem em todos os extractos. Sem BD (cur=None) usa a lista
+    de extractos do ficheiro B e salta a comparacao com a BD."""
     b_res = {r["ficheiro"]: r for r in json.load(open(ficheiro_b))}
-    rec = reconciliar(cur, ex)
-    ex = relevantes(cur, ex)
+    if cur is None:
+        rec = {}
+        ex = [e for e in ex if e["ficheiro"] in b_res]
+    else:
+        rec = reconciliar(cur, ex)
+        ex = relevantes(cur, ex)
     print("\n" + "═" * 100)
     print("VALIDACAO EM 3 METODOS  (A = leitura deterministica | B = motor de importacao da app | C = contas do extracto)")
     print("═" * 100)
@@ -633,7 +639,7 @@ def cmd_validar(ex, cur, ficheiro_b):
         elif b.get("erro"):
             b_txt, b_prob = "ERRO", [b["erro"]]
         else:
-            b_prob = comparar_b(e["movs"], b)
+            b_prob = comparar_b(e["movs"], b) + [f"a app recusaria: {x}" for x in b.get("falhas", [])]
             if b.get("saldo_inicial") is not None and b.get("saldo_final") is not None:
                 sb = sum(round(float(t["valor"]) * 100) for t in b["transacoes"])
                 si, sf = round(b["saldo_inicial"] * 100), round(b["saldo_final"] * 100)
@@ -641,13 +647,13 @@ def cmd_validar(ex, cur, ficheiro_b):
                     b_prob.append(f"a reconciliacao da app falharia: {eur(si)} + {eur(sb)} != {eur(sf)}")
                 if e.get("fim") is not None and sf != e["fim"]:
                     b_prob.append(f"saldo final lido pela app {eur(sf)} vs extracto {eur(e['fim'])}")
-            b_txt = "OK" if not b_prob else f"{len(b_prob)} problema(s)"
-        bd_ok = not rec.get(e["conta"], {}).get("faltam") and not rec.get(e["conta"], {}).get("sobram")
-        resumo["A"] += 1; resumo["C ok"] += not c_falhas; resumo["B ok"] += b_txt == "OK"; resumo["B corrido"] += b is not None
+            b_txt = ("OK" if not b_prob else f"{len(b_prob)} problema(s)") + (f" [{b.get('leitor')}]" if b.get("leitor") else "")
+        bd_ok = None if cur is None else (not rec.get(e["conta"], {}).get("faltam") and not rec.get(e["conta"], {}).get("sobram"))
+        resumo["A"] += 1; resumo["C ok"] += not c_falhas; resumo["B ok"] += b_txt.startswith("OK"); resumo["B corrido"] += b is not None
         print(f"\n{e['conta']:18} {e['periodo'][0]} a {e['periodo'][1]}  {os.path.basename(e['ficheiro'])}")
         print(f"   A: {len(e['movs'])} movimentos, {eur(sum(m[1] for m in e['movs']))}"
               f" | C: {'OK' if not c_falhas else 'FALHA'} | B (app): {b_txt}" + (f", {len(b['transacoes'])} mov" if b and not b.get('erro') else "")
-              + f" | BD: {'bate' if bd_ok else 've reconciliar'}")
+              + ("" if bd_ok is None else f" | BD: {'bate' if bd_ok else 've reconciliar'}"))
         for f in c_falhas:
             print(f"      C ✗ {f}")
         for f in b_prob[:25]:
@@ -656,6 +662,7 @@ def cmd_validar(ex, cur, ficheiro_b):
             print(f"      B ✗ ... mais {len(b_prob) - 25}")
     print(f"\nResumo: {resumo['A']} extractos | C (contas do extracto) OK em {resumo['C ok']} | "
           f"B (app) OK em {resumo['B ok']} de {resumo['B corrido']} corridos")
+    return resumo["C ok"] == resumo["A"] and resumo["B ok"] == resumo["A"]
 
 
 if __name__ == "__main__":
@@ -663,6 +670,8 @@ if __name__ == "__main__":
     ex = cmd_extractos()
     if modo == "extractos":
         sys.exit(0)
+    if modo == "validar" and "--sem-bd" in sys.argv:
+        sys.exit(0 if cmd_validar(ex, None, sys.argv[2]) else 1)
     con, cur = ligar()
     if modo == "reconciliar":
         for conta, r in reconciliar(cur, ex).items():
@@ -676,7 +685,7 @@ if __name__ == "__main__":
         json.dump([{"ficheiro": e["ficheiro"], "conta": e["conta"]} for e in relevantes(cur, ex)], open(destino, "w"), ensure_ascii=False, indent=1)
         print(f"{len(relevantes(cur, ex))} extractos -> {destino}")
     elif modo == "validar":
-        cmd_validar(ex, cur, sys.argv[2])
+        sys.exit(0 if cmd_validar(ex, cur, sys.argv[2]) else 1)
     elif modo == "duplicados":
         a = auditoria_duplicados(cur, ex)
         print(f"\nTotal de achados: {len(a)}")

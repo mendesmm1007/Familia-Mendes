@@ -7,6 +7,7 @@ import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes, aprenderRegra } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
+import { lerExtractoConhecido, validarLeitura, type Controlo } from './extratos_conhecidos.ts';
 import { CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA, pairingAutomatico as pairingAutomaticoTransferencias } from './transferencias.ts';
 
 function contentTypeDe(mt: string): string {
@@ -48,30 +49,39 @@ export function sanitizarPdf(buf: Uint8Array): Uint8Array {
   return buf.slice(i, fim);
 }
 
-// Reconstroi as linhas visuais do PDF agrupando os spans por coordenada Y e
-// ordenando por X. Da linhas do tipo "DD/MM/AA DESCRICAO ... VALOR SALDO",
-// muito mais fiaveis para a IA alinhar data<->transaccao do que a leitura
-// visual da tabela (a Haiku/Sonnet deriva menos com texto linearizado).
+// Reconstroi as linhas visuais do PDF: agrupa os fragmentos de texto cuja altura
+// (centro vertical) esta a menos de 2,5 pt da linha em construcao e ordena-os por X.
+// Da linhas do tipo "DD/MM/AA DESCRICAO ... VALOR SALDO". Antes usava faixas fixas
+// de 3 pt, que partiam em duas as linhas que caiam na fronteira de uma faixa
+// (descricao numa linha, data e valores noutra).
 // deno-lint-ignore no-explicit-any
 function extrairLinhas(doc: any): string | null {
-  const spans: { y: number; x: number; t: string }[] = [];
+  const paginas: string[] = [];
   const n = doc.countPages();
   for (let i = 0; i < n; i++) {
     const page = doc.loadPage(i);
     const data = JSON.parse(page.toStructuredText('preserve-whitespace').asJSON());
+    const spans: { yc: number; x: number; t: string }[] = [];
     for (const b of data.blocks ?? []) {
       for (const l of b.lines ?? []) {
         const t = String(l.text ?? '').trim();
-        if (t) spans.push({ y: Math.round((l.bbox?.y ?? 0) / 3) * 3 + i * 100000, x: l.bbox?.x ?? 0, t });
+        const w = l.bbox?.w ?? 0, h = l.bbox?.h ?? 0;
+        // texto rodado (ex.: rodape legal do Santander ao longo da margem) cruza
+        // varias linhas e engoliria uma transaccao
+        if (h > 30 && h > 3 * w) continue;
+        if (t) spans.push({ yc: (l.bbox?.y ?? 0) + h / 2, x: l.bbox?.x ?? 0, t });
       }
     }
+    spans.sort((a, b) => a.yc - b.yc || a.x - b.x);
+    const linhas: { yc: number; itens: { x: number; t: string }[] }[] = [];
+    for (const s of spans) {
+      const ult = linhas[linhas.length - 1];
+      if (ult && Math.abs(s.yc - ult.yc) <= 2.5) ult.itens.push(s);
+      else linhas.push({ yc: s.yc, itens: [s] });
+    }
+    paginas.push(linhas.map((l) => l.itens.sort((a, b) => a.x - b.x).map((s) => s.t).join(' ')).join('\n'));
   }
-  if (spans.length === 0) return null;
-  const porY = new Map<number, { x: number; t: string }[]>();
-  for (const s of spans) { const a = porY.get(s.y) ?? []; a.push(s); porY.set(s.y, a); }
-  const texto = [...porY.keys()].sort((a, b) => a - b)
-    .map((y) => porY.get(y)!.sort((a, b) => a.x - b.x).map((s) => s.t).join(' '))
-    .join('\n').trim();
+  const texto = paginas.join('\n').trim();
   // < 40 chars => PDF digitalizado (sem camada de texto): deixar o Claude fazer OCR
   return texto.length > 40 ? texto : null;
 }
@@ -178,7 +188,7 @@ export function parseCetelem(texto: string): any {
       if (vals.length) saldo = -parseValorPt(vals[vals.length - 1]);
       header = false;
     }
-    const m1 = line.match(/Saldo Anterior\s+([\d.,]+)\s*€/);
+    const m1 = line.match(/Saldo Anterior\s+([\d.,]+)\s*€/) ?? line.match(/FECHO EXTRATO ANTERIOR[\s-]*([\d.]+,\d{2})/);
     if (m1) saldoAnterior = -parseValorPt(m1[1]);
     const m2 = line.match(/Data Emiss.o Extrato:\s*(\d{2})\/(\d{2})\/(\d{4})/);
     if (m2) dataExtrato = `${m2[3]}-${m2[2]}-${m2[1]}`;
@@ -417,11 +427,26 @@ export async function recalcularSaldoBankinterCC(): Promise<void> {
 // Parse deterministico do texto extraido (datas nunca vem do LLM). Restantes
 // bancos: leitura IA do PDF/imagem/CSV. O drop directo envia 'santander' como
 // dica por omissao, por isso o Cetelem e reconhecido pelo conteudo.
+// Formatos conhecidos (Cetelem, Santander, Trade Republic, Bankinter) sao lidos de
+// forma deterministica e a conta vem do conteudo; a IA so le formatos novos. Em
+// qualquer caso, "falhas" lista o que nao bate com as contas do proprio extracto:
+// com falhas, a importacao e recusada.
 // deno-lint-ignore no-explicit-any
-export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: string | null, conta: string): Promise<{ conta: string; resultado: any }> {
-  if (texto && ehExtratoCetelem(texto)) conta = 'cetelem';
-  const resultado = (conta === 'cetelem' && texto) ? parseCetelem(texto) : await chamarClaude(buf, mt, conta);
-  return { conta, resultado };
+export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: string | null, conta: string): Promise<{ conta: string; resultado: any; falhas: string[] }> {
+  const txt = texto ?? (mt === 'text' ? new TextDecoder().decode(buf) : null);
+  if (txt && ehExtratoCetelem(txt)) {
+    const r = parseCetelem(txt);
+    if (r.erro) return { conta: 'cetelem', resultado: r, falhas: [] };
+    const c: Controlo = { saldo_inicial: Math.round((r.saldo_inicial_detectado ?? 0) * 100), saldo_final: r.saldo_final_detectado === null ? null : Math.round(r.saldo_final_detectado * 100) };
+    return { conta: 'cetelem', resultado: { ...r, leitor: 'deterministico' }, falhas: validarLeitura(r.transacoes, c) };
+  }
+  const conhecido = txt ? lerExtractoConhecido(txt) : null;
+  if (conhecido) return { conta: conhecido.conta, resultado: conhecido.resultado, falhas: validarLeitura(conhecido.resultado.transacoes, conhecido.controlo) };
+  const r = await chamarClaude(buf, mt, conta);
+  if (r.erro) return { conta, resultado: r, falhas: [] };
+  const si = saldoNormalizado(conta, r.saldo_inicial_detectado), sf = saldoNormalizado(conta, r.saldo_final_detectado);
+  const c: Controlo = { saldo_inicial: si === null ? null : Math.round(si * 100), saldo_final: sf === null ? null : Math.round(sf * 100) };
+  return { conta, resultado: { ...r, leitor: 'ia' }, falhas: validarLeitura(r.transacoes ?? [], c) };
 }
 
 export async function importarIA(req: Request): Promise<Response> {
@@ -450,6 +475,10 @@ export async function importarIA(req: Request): Promise<Response> {
   conta = interp.conta;
   const resultado = interp.resultado;
   if (resultado.erro) return erro(resultado.erro, 400);
+  if (interp.falhas.length) {
+    return erro(`O extracto não foi importado porque a leitura não bate com as contas do próprio extracto: ${interp.falhas.join('; ')}. `
+      + (resultado.leitor === 'ia' ? 'Este formato é lido por IA; envie-me o ficheiro para acrescentar um leitor próprio.' : 'Envie-me o ficheiro para corrigir o leitor.'), 422);
+  }
 
   // Periodo: o do texto do PDF; senao o que a IA leu do documento (so se for valido).
   const iso = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
@@ -515,16 +544,17 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   // (transacções em falta, valores mal lidos) — só avança sem aviso se baterem certo.
   const saldoInicial = saldoNormalizado(conta, body.saldo_inicial);
   const saldoFinal = saldoNormalizado(conta, body.saldo_final);
-  const forcar = Boolean(body.forcar);
   if (saldoInicial != null && saldoFinal != null && Number.isFinite(saldoInicial) && Number.isFinite(saldoFinal)) {
     const somaCent = linhas.filter((l) => !l.skip).reduce((s, l) => s + eurToCentimos(Number(l.valor)), 0);
     const esperadoCent = Math.round((saldoFinal - saldoInicial) * 100);
     const diferencaCent = somaCent - esperadoCent;
-    if (Math.abs(diferencaCent) > 2 && !forcar) {
+    // Sem excepcoes: um extracto que nao fecha nunca e gravado (era assim que leituras
+    // erradas entravam na BD quando se escolhia "importar mesmo assim").
+    if (diferencaCent !== 0) {
       return json({
-        erro: `A soma das transacções (${centimosToEur(somaCent).toFixed(2)}€) não bate com a variação de saldo do extracto `
+        erro: `Nada foi importado: a soma das transacções (${centimosToEur(somaCent).toFixed(2)}€) não bate com a variação de saldo do extracto `
           + `(${saldoInicial.toFixed(2)}€ → ${saldoFinal.toFixed(2)}€ = ${centimosToEur(esperadoCent).toFixed(2)}€). `
-          + `Diferença: ${centimosToEur(diferencaCent).toFixed(2)}€. Pode faltar/sobrar uma transacção ou um valor estar mal lido.`,
+          + `Diferença: ${centimosToEur(diferencaCent).toFixed(2)}€.`,
         reconciliacao_falhou: true,
         soma_calculada: centimosToEur(somaCent),
         variacao_esperada: centimosToEur(esperadoCent),

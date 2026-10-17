@@ -43,6 +43,7 @@ async function um(i: number) {
     const res = r.resultado ?? {};
     resultados[i] = {
       ficheiro, conta_pedida: conta, conta: r.conta, erro: res.erro ?? null, segundos: Math.round((Date.now() - t0) / 1000),
+      leitor: res.leitor ?? null, falhas: r.falhas ?? [],
       transacoes: (res.transacoes ?? []).map((t: { data: string; descricao: string; valor: number }) => ({ data: t.data, descricao: t.descricao, valor: t.valor })),
       saldo_inicial: imp.saldoNormalizado(r.conta, res.saldo_inicial_detectado),
       saldo_final: imp.saldoNormalizado(r.conta, res.saldo_final_detectado),
@@ -51,7 +52,8 @@ async function um(i: number) {
   } catch (e) {
     resultados[i] = { ficheiro, conta_pedida: conta, erro: String(e).slice(0, 300), transacoes: [] };
   }
-  console.log(`${String(i + 1).padStart(2)}/${lista.length} ${resultados[i].erro ? 'ERRO' : 'ok  '} ${resultados[i].segundos ?? '-'}s ${ficheiro.split('/').pop()}`);
+  const r_ = resultados[i];
+  console.log(`${String(i + 1).padStart(2)}/${lista.length} ${r_.erro ? 'ERRO' : r_.falhas?.length ? 'RECUSADO' : 'ok  '} ${(r_.leitor ?? '-').padEnd(15)} ${r_.segundos ?? '-'}s ${ficheiro.split('/').pop()}${r_.falhas?.length ? ' :: ' + r_.falhas.join('; ') : ''}`);
 }
 
 let proximo = 0;

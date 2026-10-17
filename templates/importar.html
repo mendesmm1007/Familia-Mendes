@@ -586,21 +586,17 @@ function renderPreviewXTB() {
   tb.innerHTML = linhasTab.map(l => '<tr><td>'+fmtData(l.data)+'</td>'+l.html+'</tr>').join('');
 }
 
-function importarBanco(forcar) {
+function importarBanco() {
   if (!linhasBanco.length) return;
   const conta = document.getElementById('bancoSelect').value;
   if (!conta) { showToast('Escolhe a conta antes de importar.', 'error'); return; }
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, periodo_inicio:bancoPeriodo.inicio, periodo_fim:bancoPeriodo.fim, forcar: !!forcar})
+    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, periodo_inicio:bancoPeriodo.inicio, periodo_fim:bancoPeriodo.fim})
   })
   .then(r=>r.json())
   .then(data => {
-    if (data.reconciliacao_falhou) {
-      if (confirm(data.erro + '\n\nQueres importar mesmo assim?')) importarBanco(true);
-      return;
-    }
     if (data.erro) { showToast(data.erro, 'error'); return; }
     showToast(data.importadas + ' transações importadas' + (data.duplicadas_ignoradas ? ' · ' + data.duplicadas_ignoradas + ' já existiam e foram ignoradas' : '') +
       (data.saldo_actualizado != null ? ' · saldo da conta actualizado para ' + fmtEurVal(data.saldo_actualizado) : '') + '!');
