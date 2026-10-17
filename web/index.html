@@ -621,6 +621,24 @@ fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
     if (c.utilizacao_aberta === 0 && c.facturas_pendentes.length === 0) {
       html += '<div style="font-size:11px;color:var(--success);margin-top:4px;">Sem dívida</div>';
     }
+    const uf = c.ultima_factura;
+    if (uf) {
+      const nomes = {santander:'Santander', bankinter:'Bankinter', credito_santander:'cartão', cetelem:'cartão'};
+      const pagoTxt = uf.pagamentos.length
+        ? uf.pagamentos.map(p => fmtEurVal(p.valor) + ' a ' + fmtData(p.data) + ' (' + (nomes[p.conta] || p.conta) + ')').join(', ')
+        : 'ainda sem pagamento';
+      html += '<div style="font-size:10px;color:var(--text-4);margin-top:6px;">Factura de ' + fmtData(uf.data_fecho) + ': ' + fmtEurVal(uf.valor) +
+        (uf.estado === 'paga' ? ' · paga' : '') + '</div>';
+      html += '<div style="font-size:10px;color:var(--text-3);">' + pagoTxt + '</div>';
+    }
+    if (!uf && c.ultimo_pagamento) {
+      const up = c.ultimo_pagamento;
+      html += '<div style="font-size:10px;color:var(--text-3);margin-top:6px;">Último pagamento: ' + fmtEurVal(up.valor) + ' a ' + fmtData(up.data) +
+        ' (' + (up.conta === 'bankinter' ? 'Bankinter' : 'Santander') + ')</div>';
+    }
+    if (c.debito_directo_devolvido_em) {
+      html += '<div style="font-size:10px;color:#f59e0b;margin-top:4px;">Débito directo devolvido a ' + fmtData(c.debito_directo_devolvido_em) + ' — paga por referência MB</div>';
+    }
     html += '</div>';
     return html;
   });

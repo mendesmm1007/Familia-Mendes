@@ -8,6 +8,7 @@ import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes, aprenderRegra } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
 import { lerExtractoConhecido, validarLeitura, type Controlo } from './extratos_conhecidos.ts';
+import { cartaoDoPagamento, processarPagamentosCartoes } from './pairing.ts';
 import { CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA, pairingAutomatico as pairingAutomaticoTransferencias } from './transferencias.ts';
 
 function contentTypeDe(mt: string): string {
@@ -193,7 +194,14 @@ export function parseCetelem(texto: string): any {
     const m2 = line.match(/Data Emiss.o Extrato:\s*(\d{2})\/(\d{2})\/(\d{4})/);
     if (m2) dataExtrato = `${m2[3]}-${m2[2]}-${m2[1]}`;
   }
-  return { transacoes, saldo_inicial_detectado: saldoAnterior, saldo_final_detectado: saldo, data_extrato_detectada: dataExtrato, banco_inferido: 'cetelem' };
+  // "Data de Pagamento ... Valor Total a Pagar" seguido (uma ou duas linhas abaixo) de "dd/mm/aaaa DEBITO DIRETO x €"
+  const pg = texto.match(/Data de Pagamento[\s\S]{0,200}?(\d{2})\/(\d{2})\/(\d{4})\s+DEBITO DIRETO/);
+  const per = texto.match(/Extrato Atual:\s*(\d{2})\/(\d{2})\/(\d{4}) a (\d{2})\/(\d{2})\/(\d{4})/);
+  return {
+    transacoes, saldo_inicial_detectado: saldoAnterior, saldo_final_detectado: saldo, data_extrato_detectada: dataExtrato, banco_inferido: 'cetelem',
+    periodo_inicio: per ? `${per[3]}-${per[2]}-${per[1]}` : null, periodo_fim: per ? `${per[6]}-${per[5]}-${per[4]}` : null,
+    data_limite_pagamento: pg ? `${pg[3]}-${pg[2]}-${pg[1]}` : null,
+  };
 }
 
 function systemPrompt(conta: string): string {
@@ -396,7 +404,7 @@ async function registarSaldoExtrato(conta: string, saldo: number | null, data: s
 export function eMovimentoDeCartao(conta: string, descricao: string): boolean {
   const d = descricao.toUpperCase();
   if (CONTAS_CREDITO.includes(conta)) return /^PAGAMENTO|MENSALIDADE|^ADIAMENTO/.test(d);
-  return /PAG\.CTA\.CART|CARTOES BK|PAG SERVICOS.*\b20839-/.test(d);
+  return cartaoDoPagamento(descricao) !== null;
 }
 
 // Cartao Bankinter: o extracto (Excel) nao traz saldo, por isso a divida e o
@@ -518,6 +526,7 @@ export async function importarIA(req: Request): Promise<Response> {
     data_extrato_detectada: resultado.data_extrato_detectada ?? null,
     data_extrato: resultado.data_extrato_detectada ?? null,
     periodo_inicio: periodo?.inicio ?? null, periodo_fim: periodo?.fim ?? null, duplicados: nDup,
+    data_limite_pagamento: iso(resultado.data_limite_pagamento) ?? null,
     banco_inferido: resultado.banco_inferido ?? null,
     banco_detectado: resultado.banco_inferido ?? null,
     iban_detectado: null,
@@ -613,13 +622,31 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
 
   if (conta === 'bankinter' || conta === 'bankinter_cc') await recalcularSaldoBankinterCC();
 
+  // Extracto de cartao (Santander/Cetelem): a divida no fecho e a factura do ciclo.
+  if ((conta === 'credito_santander' || conta === 'cetelem') && periodo && saldoFinal !== null) {
+    const valor = Math.round(Math.abs(saldoFinal) * 100);
+    const venc = iso(body.data_limite_pagamento);
+    const [ex] = await sql<{ id: number }[]>`SELECT id FROM facturas_cartao WHERE cartao = ${conta} AND data_fecho = ${periodo.fim} LIMIT 1`;
+    if (ex) await sql`UPDATE facturas_cartao SET valor_centimos = ${valor}, data_debito = ${venc}, importacao_id = ${imp.id} WHERE id = ${ex.id}`;
+    else await sql`INSERT INTO facturas_cartao (cartao, data_fecho, data_debito, valor_centimos, valor_pago_centimos, estado, importacao_id, criada_em)
+                   VALUES (${conta}, ${periodo.fim}, ${venc}, ${valor}, 0, 'fechada', ${imp.id}, NOW())`;
+    await sql`UPDATE transacoes SET factura_cartao_id = (SELECT id FROM facturas_cartao WHERE cartao = ${conta} AND data_fecho = ${periodo.fim})
+              WHERE importacao_id = ${imp.id} AND valor < 0`;
+  }
+  // Pagamentos dos cartoes: emparelhar saida da conta a ordem com a entrada no cartao
+  // e imputar as facturas (corre em qualquer importacao das contas envolvidas).
+  let pagamentosCartoes: unknown = null;
+  if (['santander', 'bankinter', 'credito_santander', 'cetelem', 'bankinter_cc'].includes(conta)) {
+    pagamentosCartoes = await processarPagamentosCartoes();
+  }
+
   // Contas próprias (à ordem/investimento) → tentar parear transferências entre elas
   let transferenciasInfo: unknown = null;
   if (CONTAS_PROPRIAS_TRANSFERENCIA.includes(conta)) {
     transferenciasInfo = await (await pairingAutomaticoTransferencias()).json();
   }
 
-  return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, saldo_actualizado: saldoActualizado ? saldoFinal : null, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
+  return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, saldo_actualizado: saldoActualizado ? saldoFinal : null, pagamentos_cartoes: pagamentosCartoes, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
 }
 
 // ── Importação XTB (investimentos) via Claude ──

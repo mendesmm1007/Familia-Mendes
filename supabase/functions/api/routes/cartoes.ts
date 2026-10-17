@@ -2,6 +2,7 @@
 import { sql } from '../../_shared/db.ts';
 import { json } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { cartaoDoPagamento } from './pairing.ts';
 
 const CONTAS_CARTAO = ['credito_santander', 'bankinter_cc', 'cetelem'];
 
@@ -41,9 +42,36 @@ export async function cartoesEmUso(): Promise<Response> {
       const jaFacturado = fs.filter((f) => f.estado === 'fechada').reduce((s, f) => s + f.valor_centimos, 0);
       utilizacaoAberta = Math.max(0, utilizacaoTotal - jaFacturado);
     }
+    // Ultima factura e os pagamentos que a liquidaram (lado da conta a ordem quando ha par).
+    const ult = fs[0];
+    let ultimaFactura = null;
+    if (ult) {
+      const pags = await sql<{ data: string; valor: number; conta: string; descricao: string }[]>`
+        SELECT to_char(COALESCE(b.data, t.data), 'YYYY-MM-DD') AS data, ABS(t.valor)::int AS valor,
+               COALESCE(b.conta, t.conta) AS conta, COALESCE(b.descricao, t.descricao) AS descricao
+        FROM transacoes t LEFT JOIN transacoes b ON b.id = t.transferencia_par_id AND b.conta <> t.conta
+        WHERE t.factura_cartao_id = ${ult.id} AND (t.conta <> ${cartao} AND t.valor < 0 OR t.conta = ${cartao} AND t.valor > 0)
+        ORDER BY 1`;
+      ultimaFactura = {
+        ...factDict(ult), valor_pago: centimosToEur(ult.valor_pago_centimos),
+        pagamentos: pags.map((p) => ({ data: p.data, valor: centimosToEur(p.valor), conta: p.conta })),
+      };
+    }
+    // Cetelem: o debito directo da mensalidade e apresentado e devolvido; a divida e
+    // paga por referencia Multibanco. Mostra a ultima devolucao para nao surpreender.
+    const [dev] = cartao === 'cetelem' ? await sql<{ data: string }[]>`
+      SELECT to_char(MAX(data), 'YYYY-MM-DD') AS data FROM transacoes WHERE conta = 'cetelem' AND descricao ILIKE 'DEVOLUCAO MENSALIDADE%'` : [];
+    // Ultimo pagamento feito a partir de uma conta a ordem (o cartao Bankinter nao tem facturas).
+    const saidas = await sql<{ data: string; valor: number; conta: string; descricao: string }[]>`
+      SELECT to_char(data, 'YYYY-MM-DD') AS data, -valor::int AS valor, conta, descricao FROM transacoes
+      WHERE conta IN ('santander', 'bankinter') AND valor < 0 AND data > CURRENT_DATE - 400 ORDER BY data DESC, id DESC`;
+    const up = saidas.find((t) => cartaoDoPagamento(t.descricao) === cartao);
     resultado[cartao] = {
       cartao,
       descritivo: sc?.descritivo ?? cartao,
+      ultima_factura: ultimaFactura,
+      ultimo_pagamento: up ? { data: up.data, valor: centimosToEur(up.valor), conta: up.conta } : null,
+      debito_directo_devolvido_em: dev?.data ?? null,
       utilizacao_aberta: centimosToEur(utilizacaoAberta),
       facturas_pendentes: pendentes,
       facturas_pagas_recentes: pagas.slice(0, 3),

@@ -503,6 +503,7 @@ let linhasBanco = [];
 let linhasXTB = [];
 let xtbSaldo = null;
 let bancoPeriodo = {inicio: null, fim: null};
+let bancoDataLimite = null;
 let xtbSaldoSuspeito = false;
 let xtbSaldoOrigem = null;
 let xtbSaldoDesde = null;
@@ -684,6 +685,7 @@ async function processFile(fileOriginal, tipo) {
         bancoSaldoFinal = data.saldo_final;
         bancoDataExtrato = data.data_extrato;
         bancoPeriodo = {inicio: data.periodo_inicio || null, fim: data.periodo_fim || null};
+        bancoDataLimite = data.data_limite_pagamento || null;
         mostrarDeteccao(data.banco_detectado, data.iban_detectado);
         renderPreviewBanco();
       })
@@ -840,7 +842,7 @@ function importarBanco() {
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, periodo_inicio:bancoPeriodo.inicio, periodo_fim:bancoPeriodo.fim})
+    body:JSON.stringify({linhas:linhasBanco, conta:conta, hash:bancoHash, nome_ficheiro:bancoNomeFicheiro, saldo_inicial:bancoSaldoInicial, saldo_final:bancoSaldoFinal, data_extrato:bancoDataExtrato, periodo_inicio:bancoPeriodo.inicio, periodo_fim:bancoPeriodo.fim, data_limite_pagamento:bancoDataLimite})
   })
   .then(r=>r.json())
   .then(data => {

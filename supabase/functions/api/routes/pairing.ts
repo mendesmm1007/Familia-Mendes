@@ -1,92 +1,127 @@
-// Pairing de pagamentos a facturas de cartão (conta-corrente FIFO) — porto de cartoes.py.
+// Pagamentos dos cartoes de credito a partir das contas a ordem.
+//
+// Dinamica real (confirmada nos extractos):
+// - Cartao Santander: pago da conta Santander ("PAG.CTA.CART.31005126737670011"); no
+//   extracto do cartao aparece no mesmo dia como "PAGAMENTO CTA_CARTAO".
+// - Cetelem: no dia 1 a mensalidade e apresentada a debito directo e devolvida
+//   ("APRESENTACAO"/"DEVOLUCAO MENSALIDADE"); o pagamento e feito por referencia
+//   Multibanco a partir do Santander ("PAG SERVICOS *nnnn 20839-961591846"), que no
+//   extracto Cetelem aparece como "PAGAMENTO POR ENT E REF".
+// - Cartao Bankinter: pago da conta Bankinter, por debito mensal no dia 20 do total
+//   processado no mes anterior ("CARTOES BKCF - DEB. MENSAL-COB") ou antecipadamente
+//   ("CARTOES BK(CF) - PAG. ANTECIPADO"). O Excel do cartao nao mostra os pagamentos.
+//
+// O valor de cada factura e a divida no fecho, ja liquida dos pagamentos anteriores;
+// por isso a factura N e paga pelos pagamentos entre o fecho N e o fecho N+1 (a ultima,
+// pelos pagamentos depois do fecho, incluindo os que ainda nao aparecem num extracto
+// do cartao: "em transito").
 import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
 import { emit } from '../../_shared/event_store.ts';
 
-const MAPEAMENTO: [string, string][] = [
-  ['31005126737670011', 'credito_santander'],
-  ['CARTOES BKCF', 'bankinter_cc'],
-  ['PAG.CTA.CART.', 'credito_santander'],
-  ['CETELEM', 'cetelem'],
-  ['*5551 20839', 'cetelem'],
+export const REGRAS_PAGAMENTO: { cartao: string; banco: RegExp; noCartao: RegExp | null }[] = [
+  { cartao: 'credito_santander', banco: /PAG\.?CTA\.?CART\.?\s*31005126737670011/i, noCartao: /^PAGAMENTO CTA_CART/i },
+  { cartao: 'cetelem', banco: /PAG SERVICOS.*\b20839-961591846/i, noCartao: /^PAGAMENTO POR ENT E REF/i },
+  { cartao: 'bankinter_cc', banco: /^CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)/i, noCartao: null },
 ];
-const NAO_PAGAMENTO = ['PAG. ANTECIPADO', 'PAG ANTECIPADO', 'JUROS ULTRAP', 'IMPOSTO SELO'];
+const CONTAS_ORDEM = ['santander', 'bankinter', 'trade_republic'];
 
-function detectarCartao(desc: string): string | null {
-  const d = (desc ?? '').toUpperCase();
-  for (const [chave, cartao] of MAPEAMENTO) if (d.includes(chave.toUpperCase())) return cartao;
-  return null;
+export function cartaoDoPagamento(descricao: string): string | null {
+  return REGRAS_PAGAMENTO.find((r) => r.banco.test(descricao ?? ''))?.cartao ?? null;
 }
 
-interface Pag { id: number; data: Date; valor: number; descricao: string; factura_cartao_id: number | null }
-interface Fact { id: number; cartao: string; data_fecho: Date; valor_centimos: number; valor_pago_centimos: number; estado: string; transacao_pagamento_id: number | null }
+interface Mov { id: number; conta: string; data: string; valor: number; descricao: string; transferencia_par_id: number | null }
+interface Fact { id: number; cartao: string; data_fecho: string; valor_centimos: number }
+
+const dias = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+
+export async function processarPagamentosCartoes(): Promise<Record<string, unknown>> {
+  const [cat] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Créditos' LIMIT 1`;
+  if (!cat) return { erro: "categoria 'Créditos' em falta" };
+  const mov = await sql<Mov[]>`
+    SELECT id, conta, to_char(data, 'YYYY-MM-DD') AS data, valor::int AS valor, descricao, transferencia_par_id
+    FROM transacoes WHERE conta = ANY(${[...CONTAS_ORDEM, ...REGRAS_PAGAMENTO.map((r) => r.cartao)]}) ORDER BY data, id`;
+
+  // 1. Saidas das contas a ordem que pagam cartoes (por cartao) e entradas no extracto do cartao.
+  const banco = new Map<string, Mov[]>(), noCartao = new Map<string, Mov[]>();
+  for (const r of REGRAS_PAGAMENTO) { banco.set(r.cartao, []); noCartao.set(r.cartao, []); }
+  for (const t of mov) {
+    if (CONTAS_ORDEM.includes(t.conta) && t.valor < 0) {
+      const c = cartaoDoPagamento(t.descricao);
+      if (c) banco.get(c)!.push(t);
+    } else {
+      const r = REGRAS_PAGAMENTO.find((x) => x.cartao === t.conta);
+      if (r?.noCartao && t.valor > 0 && r.noCartao.test(t.descricao)) noCartao.get(t.conta)!.push(t);
+    }
+  }
+  const idsBanco = [...banco.values()].flat().map((t) => t.id);
+  if (idsBanco.length) await sql`UPDATE transacoes SET categoria_id = ${cat.id} WHERE id = ANY(${idsBanco}) AND categoria_id IS DISTINCT FROM ${cat.id}`;
+
+  // 2. Emparelhar os dois lados (mesmo valor, ate 4 dias).
+  let pares = 0;
+  for (const r of REGRAS_PAGAMENTO) {
+    const livres = [...banco.get(r.cartao)!];
+    for (const c of noCartao.get(r.cartao)!) {
+      const i = livres.findIndex((b) => -b.valor === c.valor && Math.abs(dias(b.data, c.data)) <= 4);
+      if (i < 0) continue;
+      const b = livres.splice(i, 1)[0];
+      if (b.transferencia_par_id !== c.id || c.transferencia_par_id !== b.id) {
+        await sql`UPDATE transacoes SET transferencia_par_id = ${c.id}, estado_transferencia = 'confirmada' WHERE id = ${b.id}`;
+        await sql`UPDATE transacoes SET transferencia_par_id = ${b.id}, estado_transferencia = 'confirmada' WHERE id = ${c.id}`;
+        await emit('pagamento_cartao_emparelhado', { cartao: r.cartao, saida_id: b.id, entrada_id: c.id, valor_centimos: c.valor, data: c.data }, 'pairing', c.data);
+      }
+      pares += 1;
+    }
+  }
+
+  // 3. Imputar pagamentos as facturas. Fonte: o extracto do cartao (entradas) e, depois do
+  //    ultimo extracto do cartao, as saidas da conta a ordem ainda sem par ("em transito").
+  //    No cartao Bankinter o extracto nao mostra pagamentos: usam-se sempre as saidas.
+  const fact = await sql<Fact[]>`
+    SELECT id, cartao, to_char(data_fecho, 'YYYY-MM-DD') AS data_fecho, valor_centimos FROM facturas_cartao ORDER BY data_fecho`;
+  const resumo: Record<string, unknown> = {};
+  for (const r of REGRAS_PAGAMENTO) {
+    const fs = fact.filter((f) => f.cartao === r.cartao);
+    const [ult] = await sql<{ fim: string | null }[]>`
+      SELECT to_char(MAX(periodo_fim), 'YYYY-MM-DD') AS fim FROM importacoes WHERE banco = ${r.cartao}`;
+    const fimCartao = ult?.fim ?? '1900-01-01';
+    const pagos: { id: number; data: string; valor: number; transito: boolean }[] = [];
+    if (r.noCartao) {
+      for (const c of noCartao.get(r.cartao)!) pagos.push({ id: c.id, data: c.data, valor: c.valor, transito: false });
+      const comPar = new Set(noCartao.get(r.cartao)!.map((c) => c.transferencia_par_id));
+      for (const b of banco.get(r.cartao)!) if (b.data > fimCartao && !comPar.has(b.id)) pagos.push({ id: b.id, data: b.data, valor: -b.valor, transito: true });
+    } else {
+      for (const b of banco.get(r.cartao)!) pagos.push({ id: b.id, data: b.data, valor: -b.valor, transito: false });
+    }
+    pagos.sort((a, b) => a.data.localeCompare(b.data));
+    let pagas = 0, emTransito = 0;
+    const estados: { f: Fact; pago: number; estado: string; primeiro: number | null }[] = [];
+    for (let k = 0; k < fs.length; k++) {
+      const f = fs[k], seguinte = fs[k + 1]?.data_fecho ?? '9999-12-31';
+      const doCiclo = pagos.filter((p) => p.data > f.data_fecho && p.data <= seguinte);
+      const total = doCiclo.reduce((s, p) => s + p.valor, 0);
+      const pago = Math.min(total, f.valor_centimos);
+      const estado = f.valor_centimos === 0 || pago >= f.valor_centimos ? 'paga' : pago > 0 ? 'parcialmente_paga' : 'fechada';
+      estados.push({ f, pago, estado, primeiro: doCiclo[0]?.id ?? null });
+      if (doCiclo.length) await sql`UPDATE transacoes SET factura_cartao_id = ${f.id} WHERE id = ANY(${doCiclo.map((p) => p.id)})`;
+      if (doCiclo.some((p) => p.transito)) emTransito += 1;
+    }
+    // O que fica por pagar num ciclo transita para a divida do ciclo seguinte (o extracto
+    // seguinte abre com esse saldo): quando a factura seguinte fica paga, esta tambem.
+    for (let k = estados.length - 2; k >= 0; k--) {
+      if (estados[k].estado !== 'paga' && estados[k + 1].estado === 'paga') { estados[k].estado = 'paga'; estados[k].pago = estados[k].f.valor_centimos; }
+    }
+    for (const e of estados) {
+      await sql`UPDATE facturas_cartao SET valor_pago_centimos = ${e.pago}, estado = ${e.estado}, transacao_pagamento_id = ${e.primeiro} WHERE id = ${e.f.id}`;
+      if (e.estado === 'paga') pagas += 1;
+    }
+    resumo[r.cartao] = { facturas: fs.length, pagas, com_pagamento_em_transito: emTransito, pagamentos: pagos.length };
+  }
+  return { pares, cartoes: resumo };
+}
 
 export async function pairingAutomatico(): Promise<Response> {
-  const [cat] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Créditos' LIMIT 1`;
-  if (!cat) return json({ pareados: 0, parcial: 0, sem_factura_destino: 0, cartoes_processados: 0, detalhe: [] });
-
-  let pagamentos: Pag[] = await sql<Pag[]>`
-    SELECT id, data, valor, descricao, factura_cartao_id FROM transacoes
-    WHERE categoria_id = ${cat.id} AND valor < 0 ORDER BY data`;
-  pagamentos = pagamentos.filter((p) => -p.valor >= 100)
-    .filter((p) => !NAO_PAGAMENTO.some((x) => (p.descricao ?? '').toUpperCase().includes(x)));
-
-  const facturas = await sql<Fact[]>`SELECT id, cartao, data_fecho, valor_centimos, valor_pago_centimos, estado, transacao_pagamento_id FROM facturas_cartao`;
-
-  // Reset suave (em memória; escrito no fim)
-  for (const f of facturas) { f.valor_pago_centimos = 0; f.transacao_pagamento_id = null; if (f.estado === 'paga' || f.estado === 'parcialmente_paga') f.estado = 'fechada'; }
-  const pagFactura = new Map<number, number | null>(); // pagamento_id -> factura_id
-  for (const p of pagamentos) pagFactura.set(p.id, null);
-
-  const porCartao = new Map<string, Pag[]>();
-  let semDestino = 0;
-  for (const p of pagamentos) {
-    const cartao = detectarCartao(p.descricao);
-    if (!cartao) { semDestino += 1; continue; }
-    (porCartao.get(cartao) ?? porCartao.set(cartao, []).get(cartao)!).push(p);
-  }
-
-  let pareados = 0, parcial = 0;
-  // deno-lint-ignore no-explicit-any
-  const detalhe: any[] = [];
-  const dias = (a: Date, b: Date) => Math.round((new Date(a).getTime() - new Date(b).getTime()) / 86400000);
-
-  for (const [cartao, pagts] of porCartao) {
-    const fats = facturas.filter((f) => f.cartao === cartao).sort((a, b) => new Date(a.data_fecho).getTime() - new Date(b.data_fecho).getTime());
-    if (!fats.length) continue;
-    let idx = 0, credito = 0;
-    for (const pgto of pagts) {
-      let restante = -pgto.valor + credito; credito = 0;
-      let primeira: Fact | null = null;
-      while (restante > 0 && idx < fats.length) {
-        const f = fats[idx];
-        if (dias(pgto.data, f.data_fecho) < -30) break;
-        const emAberto = f.valor_centimos - f.valor_pago_centimos;
-        if (emAberto <= 0) { idx += 1; continue; }
-        const aplicar = Math.min(restante, emAberto);
-        f.valor_pago_centimos += aplicar; restante -= aplicar;
-        if (!primeira) primeira = f;
-        if (f.valor_pago_centimos >= f.valor_centimos) {
-          f.estado = 'paga'; pareados += 1;
-          detalhe.push({ pagamento_id: pgto.id, data: new Date(pgto.data).toISOString().slice(0, 10), valor: -pgto.valor / 100, factura_id: f.id, cartao: f.cartao, tipo: 'cobertura_total' });
-          idx += 1;
-        } else f.estado = 'parcialmente_paga';
-      }
-      if (primeira) { pagFactura.set(pgto.id, primeira.id); if (primeira.transacao_pagamento_id === null) primeira.transacao_pagamento_id = pgto.id; }
-      if (restante > 0) { credito = restante; detalhe.push({ pagamento_id: pgto.id, data: new Date(pgto.data).toISOString().slice(0, 10), valor_excedente_eur: restante / 100, cartao, tipo: 'pagamento_antecipado_ou_excedente' }); }
-    }
-    for (const f of fats) if (f.estado === 'parcialmente_paga') parcial += 1;
-  }
-
-  // Persistir
-  for (const f of facturas) {
-    await sql`UPDATE facturas_cartao SET valor_pago_centimos = ${f.valor_pago_centimos}, transacao_pagamento_id = ${f.transacao_pagamento_id}, estado = ${f.estado} WHERE id = ${f.id}`;
-  }
-  for (const [pid, fid] of pagFactura) {
-    await sql`UPDATE transacoes SET factura_cartao_id = ${fid} WHERE id = ${pid}`;
-  }
-
-  return json({ pareados, parcial, sem_factura_destino: semDestino, cartoes_processados: porCartao.size, detalhe });
+  return json(await processarPagamentosCartoes());
 }
 
 export async function pairingManual(body: Record<string, unknown>): Promise<Response> {
