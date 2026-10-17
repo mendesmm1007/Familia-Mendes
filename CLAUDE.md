@@ -16,7 +16,7 @@ App de gestão financeira pessoal/familiar (Alexandre Mendes + Sara). **Produç�
 
 | Serviço | URL | Conta |
 |---|---|---|
-| App online (Vercel) | https://web-six-self-60.vercel.app | login `alexandremendes1007@gmail.com` (Supabase Auth) |
+| App online (Vercel) | https://familiamendes.vercel.app (web-six-self-60 redirecciona) | login `alexandremendes1007@gmail.com` (Supabase Auth) |
 | Backend (Edge Fn) | https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/api | header `apikey` + `Authorization: Bearer <token>` |
 | Repo | https://github.com/mendesmm1007/Familia-Mendes | `mendesmm1007` (privado) |
 | Vercel | projecto `web` (team `team_bLbtpXDFxE27Gy07s2RlbvfX`) | `mendesmm1007` |
