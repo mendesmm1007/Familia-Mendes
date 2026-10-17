@@ -7,7 +7,7 @@
 // (gasto negativo), saldos como aparecem no extracto (divida dos cartoes positiva;
 // saldoNormalizado trata do sinal) e "controlo" com as contas do proprio extracto.
 
-type Tx = { data: string; descricao: string; valor: number };
+type Tx = { data: string; descricao: string; valor: number; data_processamento?: string };
 export type Controlo = {
   saldo_inicial: number | null; saldo_final: number | null; // no sinal da BD (cartao: divida negativa)
   saldos_linha?: number[]; // saldo impresso em cada linha (contas a ordem)
@@ -179,7 +179,7 @@ export function lerBankinterCartao(texto: string): Lido | null {
     for (const r of linhasCsv(folha)) {
       const d = dataPt(r[0] ?? '');
       if (!d || r.length < 5 || !/\d/.test(r[4] ?? '')) continue;
-      tx.push({ data: d, descricao: r[3], valor: -cent(r[4]) });
+      tx.push({ data: d, descricao: r[3], valor: -cent(r[4]), data_processamento: dataPt(r[1] ?? '') ?? d });
       soma += cent(r[4]);
     }
     if (totais.length) { total += totais.reduce((a, b) => a + b, 0); controlada += soma; }

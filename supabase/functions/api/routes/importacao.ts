@@ -8,7 +8,7 @@ import { emit } from '../../_shared/event_store.ts';
 import { categorizarTransacoesPendentes, aprenderRegra } from '../../_shared/categorizador.ts';
 import { guardarFicheiro } from '../../_shared/storage.ts';
 import { lerExtractoConhecido, validarLeitura, type Controlo } from './extratos_conhecidos.ts';
-import { cartaoDoPagamento, processarPagamentosCartoes } from './pairing.ts';
+import { cartaoDoPagamento, garantirDataProcessamento, processarPagamentosCartoes } from './pairing.ts';
 import { CONTAS_PROPRIAS as CONTAS_PROPRIAS_TRANSFERENCIA, pairingAutomatico as pairingAutomaticoTransferencias } from './transferencias.ts';
 
 function contentTypeDe(mt: string): string {
@@ -505,7 +505,7 @@ export async function importarIA(req: Request): Promise<Response> {
   const validas = (resultado.transacoes ?? []).filter((t: any) =>
     t.data && t.valor !== null && t.valor !== undefined && t.descricao && /^\d{4}-\d{2}-\d{2}$/.test(t.data))
     // deno-lint-ignore no-explicit-any
-    .map((t: any) => ({ data: t.data as string, descricao: String(t.descricao).trim(), valor: Number(t.valor) }));
+    .map((t: any) => ({ data: t.data as string, descricao: String(t.descricao).trim(), valor: Number(t.valor), ...(t.data_processamento ? { data_processamento: t.data_processamento } : {}) }));
   const dupIds = await detectarDuplicados(conta, validas);
   const transacoes = validas.map((t: { data: string; descricao: string; valor: number }, i: number) =>
     ({ ...t, conta, duplicado: dupIds[i] !== null, duplicado_id: dupIds[i] }));
@@ -584,6 +584,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     INSERT INTO importacoes (nome_ficheiro, tipo, banco, num_transacoes, hash_ficheiro, ficheiro_path, importada_em, periodo_inicio, periodo_fim)
     VALUES (${nome}, 'ia', ${conta}, 0, ${hash}, ${hash}, NOW(), ${periodo?.inicio ?? null}, ${periodo?.fim ?? null}) RETURNING id`;
 
+  await garantirDataProcessamento();
   const [cc] = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = 'Créditos' LIMIT 1`;
   const catCreditos = cc?.id ?? null;
   let importadas = 0;
@@ -593,9 +594,10 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
     const dataT = String(linha.data);
     const descricao = String(linha.descricao);
     const catId = (linha.categoria_id as number) || (eMovimentoDeCartao(conta, descricao) ? catCreditos : null);
+    const dp = iso(linha.data_processamento);
     const [t] = await sql<{ id: number }[]>`
-      INSERT INTO transacoes (data, descricao, valor, categoria_id, conta, importada, importacao_id, tipo)
-      VALUES (${dataT}, ${descricao}, ${valorCent}, ${catId}, ${conta}, true, ${imp.id}, 'normal') RETURNING id`;
+      INSERT INTO transacoes (data, descricao, valor, categoria_id, conta, importada, importacao_id, tipo, data_processamento)
+      VALUES (${dataT}, ${descricao}, ${valorCent}, ${catId}, ${conta}, true, ${imp.id}, 'normal', ${dp}) RETURNING id`;
     if (catId) await aprenderRegra(descricao, catId, 'manual', 100);
     importadas += 1;
     novas.push({ id: t.id, data: dataT, valor: valorCent, descricao, cat: catId });

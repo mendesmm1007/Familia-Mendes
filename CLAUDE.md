@@ -119,7 +119,11 @@ data/financas.db                 SQLite local (NÃO no git)
 - **Valores monetários**: Integer cêntimos na BD; Float EUR na UI/JSON; sempre via helpers `money.py`
 - **Datas**: `date` Python (não strings); `func.to_char(col, 'YYYY-MM')` em Postgres ou `func.strftime(...)` em SQLite via helper
 - **Categorização**: 3 camadas em ordem (cache → keyword → Claude); cada novo descritivo cria `RegraCategoria`
-- **Cartões CC**: pairing FIFO conta-corrente; nunca match exacto valor; `valor_pago_centimos` permite parciais
+- **Cartões CC** (`routes/pairing.ts`, corre em cada importação das contas envolvidas):
+  - Cartão Santander: pago do Santander à ordem (`PAG.CTA.CART.3100…`) ↔ `PAGAMENTO CTA_CARTÃO` no extracto do cartão.
+  - Cetelem: o débito directo da mensalidade é apresentado e devolvido (o utilizador paga por transferência manual); o pagamento é `PAG SERVICOS … 20839-961591846` no Santander ↔ `PAGAMENTO POR ENT E REF` na Cetelem.
+  - Cartão Bankinter: débito a 20 do mês seguinte = total exacto das compras **processadas** no mês anterior (`CARTOES BKCF - DEB. MENSAL`), ou pagamento antecipado do que já está processado (`PAG. ANTECIPADO`). Facturas construídas por mês de processamento (`transacoes.data_processamento`), cada pagamento verificado ao cêntimo.
+  - Os dois lados de cada pagamento ficam emparelhados (`transferencia_par_id`), ambos em `Créditos`. A factura N é paga pelos pagamentos entre o fecho N e o seguinte; depois do último extracto do cartão contam os pagamentos "em trânsito"; o que fica por pagar e transita para a factura seguinte segue o estado dela.
 - **Reconciliação**: 3 invariantes contabilísticas como guard rails (Σ pagamentos ≤ Σ utilizações; saldo+movimentos==saldo_actual; pagamentos==facturas_pagas)
 - **Categorias sistema** (`sistema=True`): não apagar/renomear. São: `Transferências Internas`, `Créditos`, `Reembolsos`, `Comissões Bancárias`, `Imposto Selo Cartão`, `Ajuste de Reconciliação`, `Empréstimos`, `Transferências para Terceiros`
 - **Salário**: SÓ entra na conta `santander`. Entradas noutras contas com nome próprio (ALEXANDRE/REFOCO/REFIRVO) = TI; com outros nomes = `Transferências` (entradas) ou `Transferências para Terceiros` (saídas)

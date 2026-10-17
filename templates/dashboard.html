@@ -390,7 +390,7 @@ fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
         ' (' + (up.conta === 'bankinter' ? 'Bankinter' : 'Santander') + ')</div>';
     }
     if (c.debito_directo_devolvido_em) {
-      html += '<div style="font-size:10px;color:#f59e0b;margin-top:4px;">Débito directo devolvido a ' + fmtData(c.debito_directo_devolvido_em) + ' — paga por referência MB</div>';
+      html += '<div style="font-size:10px;color:var(--text-4);margin-top:4px;">Paga por transferência manual (débito directo de ' + fmtData(c.debito_directo_devolvido_em) + ' devolvido)</div>';
     }
     html += '</div>';
     return html;

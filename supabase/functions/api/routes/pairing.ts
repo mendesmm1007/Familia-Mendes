@@ -30,6 +30,78 @@ export function cartaoDoPagamento(descricao: string): string | null {
   return REGRAS_PAGAMENTO.find((r) => r.banco.test(descricao ?? ''))?.cartao ?? null;
 }
 
+let _dpPronto: Promise<void> | null = null;
+export function garantirDataProcessamento(): Promise<void> {
+  return (_dpPronto ??= (async () => {
+    await sql`ALTER TABLE transacoes ADD COLUMN IF NOT EXISTS data_processamento date`;
+  })().catch((e) => { _dpPronto = null; throw e; }));
+}
+
+const fimDoMes = (ym: string) => { const [a, m] = ym.split('-').map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
+const mesSeguinte = (ym: string) => { const [a, m] = ym.split('-').map(Number); return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`; };
+
+// Cartao Bankinter: sem extracto mensal, as facturas constroem-se pelo mes de
+// processamento das compras (o banco debita a 20 do mes seguinte exactamente esse
+// total). Cada debito mensal paga a factura do mes anterior e e verificado ao centimo;
+// um pagamento antecipado paga o que estiver em aberto ate a sua data.
+async function facturasBankinter(pagamentos: Mov[]): Promise<Record<string, unknown>> {
+  await garantirDataProcessamento();
+  const meses = await sql<{ ym: string; total: number; ids: number[] }[]>`
+    SELECT to_char(COALESCE(data_processamento, data), 'YYYY-MM') AS ym, -SUM(valor)::int AS total, array_agg(id) AS ids
+    FROM transacoes WHERE conta = 'bankinter_cc' GROUP BY 1 ORDER BY 1`;
+  for (const m of meses) {
+    const fecho = fimDoMes(m.ym), venc = `${mesSeguinte(m.ym)}-20`;
+    const [ex] = await sql<{ id: number }[]>`SELECT id FROM facturas_cartao WHERE cartao = 'bankinter_cc' AND data_fecho = ${fecho}`;
+    if (ex) await sql`UPDATE facturas_cartao SET valor_centimos = ${m.total}, data_debito = ${venc} WHERE id = ${ex.id}`;
+    else await sql`INSERT INTO facturas_cartao (cartao, data_fecho, data_debito, valor_centimos, valor_pago_centimos, estado, criada_em)
+                   VALUES ('bankinter_cc', ${fecho}, ${venc}, ${m.total}, 0, 'fechada', NOW())`;
+    await sql`UPDATE transacoes SET factura_cartao_id = (SELECT id FROM facturas_cartao WHERE cartao = 'bankinter_cc' AND data_fecho = ${fecho})
+              WHERE id = ANY(${m.ids})`;
+  }
+  await sql`DELETE FROM facturas_cartao WHERE cartao = 'bankinter_cc' AND NOT (to_char(data_fecho, 'YYYY-MM') = ANY(${meses.map((m) => m.ym)}))`;
+  const fs = await sql<{ id: number; ym: string; valor: number }[]>`
+    SELECT id, to_char(data_fecho, 'YYYY-MM') AS ym, valor_centimos AS valor FROM facturas_cartao WHERE cartao = 'bankinter_cc' ORDER BY data_fecho`;
+  // compras de cada ciclo com a data de processamento: um pagamento antecipado so paga
+  // o que ja estava processado na sua data
+  const compras = await sql<{ fid: number; dp: string; valor: number }[]>`
+    SELECT factura_cartao_id AS fid, to_char(COALESCE(data_processamento, data), 'YYYY-MM-DD') AS dp, -valor::int AS valor
+    FROM transacoes WHERE conta = 'bankinter_cc'`;
+  const usadoAte = (fid: number, d: string) => compras.filter((c) => c.fid === fid && c.dp <= d).reduce((s, c) => s + c.valor, 0);
+  const inicioDados = fs.length ? `${fs[0].ym}-01` : '9999-12-31';
+  const pago = new Map<number, number>(fs.map((f) => [f.id, 0]));
+  const primeiro = new Map<number, number>();
+  const verificacao: { pagamento: string; valor: number; ciclo: string | null; total_ciclo: number | null; bate: boolean; nota?: string }[] = [];
+  const ymDe = (d: string) => d.slice(0, 7);
+  const anterior = (ym: string) => { const [a, m] = ym.split('-').map(Number); return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, '0')}`; };
+  for (const p of [...pagamentos].sort((a, b) => a.data.localeCompare(b.data))) {
+    let resto = -p.valor;
+    if (/DEB\. MENSAL/i.test(p.descricao)) {
+      const f = fs.find((x) => x.ym === anterior(ymDe(p.data)));
+      verificacao.push({ pagamento: p.data, valor: -p.valor / 100, ciclo: f?.ym ?? null, total_ciclo: f ? f.valor / 100 : null, bate: !!f && f.valor === -p.valor,
+        ...(!f && p.data < `${mesSeguinte(fs[0]?.ym ?? '9999-12')}-01` ? { nota: 'paga um ciclo anterior aos dados importados' } : {}) });
+      if (f) { const a = Math.min(resto, f.valor - pago.get(f.id)!); pago.set(f.id, pago.get(f.id)! + a); resto -= a; if (!primeiro.has(f.id)) primeiro.set(f.id, p.id); }
+    } else {
+      for (const f of fs.filter((x) => x.ym <= ymDe(p.data))) {
+        const a = Math.min(resto, usadoAte(f.id, p.data) - pago.get(f.id)!);
+        if (a > 0) { pago.set(f.id, pago.get(f.id)! + a); resto -= a; if (!primeiro.has(f.id)) primeiro.set(f.id, p.id); }
+      }
+      const cobertos = fs.filter((x) => primeiro.get(x.id) === p.id);
+      verificacao.push({ pagamento: p.data, valor: -p.valor / 100, ciclo: cobertos.map((x) => x.ym).join('+') || null, total_ciclo: cobertos.length ? cobertos.reduce((s, x) => s + x.valor, 0) / 100 : null, bate: resto === 0,
+        ...(resto > 0 && p.data < inicioDados.replace(/-01$/, '-28') ? { nota: 'paga compras anteriores aos dados importados' } : {}) });
+    }
+  }
+  for (const f of fs) {
+    const pg = pago.get(f.id)!;
+    const estado = f.valor === 0 || pg >= f.valor ? 'paga' : pg > 0 ? 'parcialmente_paga' : 'fechada';
+    await sql`UPDATE facturas_cartao SET valor_pago_centimos = ${pg}, estado = ${estado}, transacao_pagamento_id = ${primeiro.get(f.id) ?? null} WHERE id = ${f.id}`;
+  }
+  for (const p of pagamentos) {
+    const f = fs.find((x) => primeiro.get(x.id) === p.id);
+    if (f) await sql`UPDATE transacoes SET factura_cartao_id = ${f.id} WHERE id = ${p.id}`;
+  }
+  return { facturas: fs.length, pagas: fs.filter((f) => pago.get(f.id)! >= f.valor).length, verificacao };
+}
+
 interface Mov { id: number; conta: string; data: string; valor: number; descricao: string; transferencia_par_id: number | null }
 interface Fact { id: number; cartao: string; data_fecho: string; valor_centimos: number }
 
@@ -76,23 +148,19 @@ export async function processarPagamentosCartoes(): Promise<Record<string, unkno
 
   // 3. Imputar pagamentos as facturas. Fonte: o extracto do cartao (entradas) e, depois do
   //    ultimo extracto do cartao, as saidas da conta a ordem ainda sem par ("em transito").
-  //    No cartao Bankinter o extracto nao mostra pagamentos: usam-se sempre as saidas.
   const fact = await sql<Fact[]>`
     SELECT id, cartao, to_char(data_fecho, 'YYYY-MM-DD') AS data_fecho, valor_centimos FROM facturas_cartao ORDER BY data_fecho`;
   const resumo: Record<string, unknown> = {};
   for (const r of REGRAS_PAGAMENTO) {
+    if (!r.noCartao) { resumo[r.cartao] = await facturasBankinter(banco.get(r.cartao)!); continue; }
     const fs = fact.filter((f) => f.cartao === r.cartao);
     const [ult] = await sql<{ fim: string | null }[]>`
       SELECT to_char(MAX(periodo_fim), 'YYYY-MM-DD') AS fim FROM importacoes WHERE banco = ${r.cartao}`;
     const fimCartao = ult?.fim ?? '1900-01-01';
     const pagos: { id: number; data: string; valor: number; transito: boolean }[] = [];
-    if (r.noCartao) {
-      for (const c of noCartao.get(r.cartao)!) pagos.push({ id: c.id, data: c.data, valor: c.valor, transito: false });
-      const comPar = new Set(noCartao.get(r.cartao)!.map((c) => c.transferencia_par_id));
-      for (const b of banco.get(r.cartao)!) if (b.data > fimCartao && !comPar.has(b.id)) pagos.push({ id: b.id, data: b.data, valor: -b.valor, transito: true });
-    } else {
-      for (const b of banco.get(r.cartao)!) pagos.push({ id: b.id, data: b.data, valor: -b.valor, transito: false });
-    }
+    for (const c of noCartao.get(r.cartao)!) pagos.push({ id: c.id, data: c.data, valor: c.valor, transito: false });
+    const comPar = new Set(noCartao.get(r.cartao)!.map((c) => c.transferencia_par_id));
+    for (const b of banco.get(r.cartao)!) if (b.data > fimCartao && !comPar.has(b.id)) pagos.push({ id: b.id, data: b.data, valor: -b.valor, transito: true });
     pagos.sort((a, b) => a.data.localeCompare(b.data));
     let pagas = 0, emTransito = 0;
     const estados: { f: Fact; pago: number; estado: string; primeiro: number | null }[] = [];
