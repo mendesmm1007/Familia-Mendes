@@ -524,7 +524,6 @@ fetch('/api/categorias').then(r=>r.json()).then(cats => { categorias = cats; });
 
 // ═══ Normalização de ficheiros no browser (para o backend receber sempre CSV/PDF/JPEG legível) ═══
 // XLSX/XLS -> CSV · HEIC -> JPEG · PDF protegido -> PDF desbloqueado (ou imagem).
-const PDF_PASSWORDS_CONHECIDAS = ['19966960'];
 
 function carregarScript(src, jaCarregado) {
   return new Promise((resolve, reject) => {
@@ -586,33 +585,26 @@ async function carregarPdfjs() {
   return window.pdfjsLib;
 }
 
-// Se o PDF estiver protegido: descobre a password (conhecidas, depois pergunta) e
-// guarda-a para seguir com o upload. O PDF vai sempre original: e o backend que o
-// desencripta, porque rasterizar para imagem faz a IA errar datas e descritivos.
+// PDF protegido: vai sempre o original; o servidor desencripta com as passwords que
+// tem nos secrets. Se nao conseguir, responde pdf_protegido e o upload e repetido com a
+// password escrita pelo utilizador (guardada so neste dispositivo, nunca no codigo).
 let pdfPasswordPendente = null;
+const CHAVE_PDF_PW = 'fm_pdf_password';
+
+function lerPasswordGuardada() {
+  try { return localStorage.getItem(CHAVE_PDF_PW); } catch (_) { return null; }
+}
+
+function pedirPasswordPdf() {
+  const p = prompt('Este extracto está protegido por password. Escreve a password:');
+  if (p === null) return null;
+  try { localStorage.setItem(CHAVE_PDF_PW, p); } catch (_) { /* sem armazenamento: pede da proxima vez */ }
+  return p;
+}
 
 async function desbloquearPdf(file) {
-  const pdfjsLib = await carregarPdfjs();
-  const data = new Uint8Array(await file.arrayBuffer());
-  const copia = () => new Uint8Array(data); // getDocument consome o buffer
-  const abre = (password) => pdfjsLib.getDocument({ data: copia(), password }).promise.then(d => { d.destroy(); return true; });
-
-  try {
-    await abre(undefined);
-    return file; // não encriptado
-  } catch (e) {
-    if (!e || e.name !== 'PasswordException') return file; // outro erro: deixa o backend tentar
-  }
-
-  for (const p of PDF_PASSWORDS_CONHECIDAS) {
-    try { await abre(p); pdfPasswordPendente = p; return file; } catch (_) { /* proxima */ }
-  }
-  while (true) {
-    const entrada = prompt('Este extracto está protegido por password. Escreve a password:');
-    if (entrada === null) throw new Error('Importação cancelada (PDF protegido).');
-    try { await abre(entrada); pdfPasswordPendente = entrada; return file; }
-    catch (_) { alert('Password incorrecta. Tenta novamente.'); }
-  }
+  pdfPasswordPendente = lerPasswordGuardada();
+  return file;
 }
 
 // Ponto único: recebe o File escolhido e devolve um File que o backend lê sem erros.
@@ -677,6 +669,7 @@ async function processFile(fileOriginal, tipo) {
     fetch('/api/importar/extrato', {method:'POST', body:formData})
       .then(r => r.json())
       .then(data => {
+        if (data.pdf_protegido) { if (pedirPasswordPdf() !== null) processFile(fileOriginal, tipo); return; }
         if (data.erro) { showToast(data.erro, 'error'); return; }
         linhasBanco = data.linhas;
         bancoHash = data.hash;
@@ -694,6 +687,7 @@ async function processFile(fileOriginal, tipo) {
     fetch('/api/importar/xtb', {method:'POST', body:formData})
       .then(r => r.json())
       .then(data => {
+        if (data.pdf_protegido) { if (pedirPasswordPdf() !== null) processFile(fileOriginal, tipo); return; }
         if (data.erro) { showToast(data.erro, 'error'); return; }
         linhasXTB = data.linhas;
         xtbSaldo = data.saldo;

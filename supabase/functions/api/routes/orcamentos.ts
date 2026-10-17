@@ -83,20 +83,24 @@ export async function sugerir(url: URL): Promise<Response> {
   const anoMes = url.searchParams.get('ano_mes') ?? mesFinanceiroRotulo(hojeISO());
   const meses = parseInt(url.searchParams.get('meses') ?? '3');
   const [ano, mes] = anoMes.split('-').map(Number);
-  const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
+  // Os meses financeiros sao contiguos: a media e a soma do intervalo inteiro a dividir
+  // pelo numero de meses. Uma consulta agregada em vez de categorias x meses consultas.
+  let m0 = mes - meses, a0 = ano;
+  while (m0 <= 0) { m0 += 12; a0 -= 1; }
+  let m1 = mes - 1, a1 = ano;
+  while (m1 <= 0) { m1 += 12; a1 -= 1; }
+  const [desde] = mesFinanceiroBounds(`${a0}-${String(m0).padStart(2, '0')}`);
+  const [, ate] = mesFinanceiroBounds(`${a1}-${String(m1).padStart(2, '0')}`);
+  const linhas = await sql<(CatRow & { soma: number })[]>`
+    SELECT c.id, c.nome, c.cor, c.icone, c.fixa, -COALESCE(SUM(t.valor), 0)::int AS soma
+    FROM categorias c JOIN transacoes t ON t.categoria_id = c.id
+    WHERE c.tipo = 'saida' AND c.nome NOT IN ('Transferências Internas', 'Créditos')
+      AND t.data >= ${desde} AND t.data < ${ate} AND t.valor < 0
+      AND t.estado_transferencia IS DISTINCT FROM 'pendente'
+    GROUP BY c.id`;
   const sugestoes = [];
-  for (const c of cats) {
-    let soma = 0, n = 0;
-    for (let i = 1; i <= meses; i++) {
-      let m = mes - i, a = ano;
-      while (m <= 0) { m += 12; a -= 1; }
-      const [ini, fim] = mesFinanceiroBounds(`${a}-${String(m).padStart(2, '0')}`);
-      const [{ v }] = await sql<{ v: number }[]>`
-        SELECT COALESCE(SUM(valor), 0)::int AS v FROM transacoes
-        WHERE categoria_id = ${c.id} AND data >= ${ini} AND data < ${fim} AND valor < 0`;
-      soma += -v; n += 1;
-    }
-    const mediaCent = n > 0 ? Math.trunc(soma / n) : 0;
+  for (const c of linhas) {
+    const mediaCent = Math.trunc(c.soma / meses);
     if (mediaCent <= 0) continue;
     const sugerido = Math.trunc((mediaCent + 500) / 1000) * 1000;
     sugestoes.push({

@@ -31,7 +31,8 @@ export async function facturas(): Promise<Response> {
 export async function cartoesEmUso(): Promise<Response> {
   // deno-lint-ignore no-explicit-any
   const resultado: Record<string, any> = {};
-  for (const cartao of CONTAS_CARTAO) {
+  // cartoes independentes: em paralelo
+  await Promise.all(CONTAS_CARTAO.map(async (cartao) => {
     const [sc] = await sql<ContaRow[]>`SELECT * FROM saldos_conta WHERE conta = ${cartao} LIMIT 1`;
     const fs = await sql<FactRow[]>`SELECT * FROM facturas_cartao WHERE cartao = ${cartao} ORDER BY data_fecho DESC`;
     const pendentes = fs.filter((f) => f.estado === 'fechada').map(factDict);
@@ -79,8 +80,9 @@ export async function cartoesEmUso(): Promise<Response> {
       snapshot_saldo: sc ? centimosToEur(sc.saldo_centimos) : null,
       snapshot_data: sc?.data_extrato ? new Date(sc.data_extrato).toISOString().slice(0, 10) : null,
     };
-  }
-  return json(resultado);
+  }));
+  // ordem fixa dos cartoes no painel
+  return json(Object.fromEntries(CONTAS_CARTAO.filter((c) => resultado[c]).map((c) => [c, resultado[c]])));
 }
 
 export async function liquidezReal(): Promise<Response> {

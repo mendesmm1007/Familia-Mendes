@@ -343,11 +343,11 @@ fetch('/api/dashboard/liquidez').then(r=>r.json()).then(d => {
 // ── Saúde da Reconciliação (Fase 2) ──
 fetch('/api/reconciliacao/saude').then(r=>r.json()).then(d => {
   const cores = {verde: '#10b981', amarelo: '#f59e0b', vermelho: '#f43f5e'};
-  const labels = {verde: 'Tudo bate', amarelo: 'Pequenos gaps', vermelho: 'Drift detectado'};
+  const labels = {verde: 'Tudo em dia', amarelo: 'Extractos em falta', vermelho: 'Requer atenção'};
   document.getElementById('saudeBadge').style.background = cores[d.estado] || '#94a3b8';
   document.getElementById('saudeTexto').textContent = labels[d.estado] || d.estado;
   const sub = d.problemas.length === 0
-    ? 'Saldos coerentes em todos os eixos'
+    ? 'Saldos iguais aos extractos, sem lacunas'
     : d.problemas.length + ' ponto(s) a verificar — clica para detalhe';
   document.getElementById('saudeSub').textContent = sub;
 }).catch(()=>{});
@@ -422,36 +422,19 @@ function abrirReconciliacaoModal() {
     html += '<div style="width:10px;height:10px;border-radius:50%;background:'+(cores[d.estado]||'#94a3b8')+';"></div>';
     html += '<span style="font-weight:700;">'+d.estado.toUpperCase()+'</span></div></div>';
 
-    // Eixo cruzado
-    if (d.cruzado) {
-      const c = d.cruzado;
-      html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:10px;">';
-      html += '<div style="font-weight:700;color:var(--text-1);">Eixo Cruzado (pagamentos CC ↔ facturas)</div>';
-      html += '<div style="margin-top:6px;color:var(--text-3);">Σ pagamentos: '+fmtEurVal(c.soma_pagamentos)+' · Σ facturas pagas: '+fmtEurVal(c.soma_facturas_pagas)+'</div>';
-      html += '<div style="margin-top:4px;color:'+(c.estado==='ok'?'var(--success)':'var(--danger)')+';">Δ: '+fmtEurVal(c.delta)+'</div>';
-      if (c.num_pagamentos_por_emparelhar > 0) {
-        html += '<div style="font-size:11px;color:var(--text-4);margin-top:4px;">'+c.num_pagamentos_por_emparelhar+' pagamento(s) sem factura emparelhada</div>';
-      }
-      html += '</div>';
+    if (d.problemas.length) {
+      html += '<div style="margin-bottom:12px;">' + d.problemas.map(p =>
+        '<div style="font-size:12px;margin-top:4px;color:' + (p.estado === 'vermelho' ? 'var(--danger)' : '#f59e0b') + ';">• ' + esc(p.mensagem) + '</div>').join('') + '</div>';
     }
-
-    // Eixos por conta
-    Object.entries(d.detalhes).forEach(([conta, det]) => {
+    Object.values(d.detalhes).forEach(det => {
       html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:8px;">';
-      html += '<div style="font-weight:700;color:var(--text-1);margin-bottom:6px;">'+conta+'</div>';
-      ['temporal','historico'].forEach(eixo => {
-        const e = det[eixo];
-        if (!e) return;
-        const cor = (e.estado === 'ok' || e.estado === 'unico_snapshot' || e.estado === 'sem_snapshots') ? 'var(--text-3)' : 'var(--danger)';
-        html += '<div style="margin-top:4px;font-size:11px;color:'+cor+';">'+eixo+': '+e.estado+(e.delta!=null?' · Δ '+fmtEurVal(e.delta):'')+'</div>';
-      });
-      // botão criar ajuste
-      const tempDelta = det.temporal && det.temporal.delta_centimos;
-      const histDelta = det.historico && det.historico.delta_centimos;
-      const deltaUtil = (tempDelta && Math.abs(tempDelta) > 1) ? tempDelta : (histDelta && Math.abs(histDelta) > 1 ? histDelta : 0);
-      if (deltaUtil) {
-        html += '<button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="criarAjuste(\''+conta+'\','+(-deltaUtil)+')">Criar ajuste de '+fmtEurVal(-deltaUtil/100)+'</button>';
+      html += '<div style="font-weight:700;color:var(--text-1);">' + esc(det.nome) + '</div>';
+      html += '<div style="font-size:11px;color:var(--text-3);margin-top:4px;">Último extracto: ' + fmtData(det.ultimo_extracto) + ' (' + det.dias_sem_extracto + ' dias)</div>';
+      if (det.saldo_extracto != null) {
+        html += '<div style="font-size:11px;margin-top:2px;color:' + (det.saldo_bate ? 'var(--text-3)' : 'var(--danger)') + ';">Saldo: ' + fmtEurVal(det.saldo_app) +
+          (det.saldo_bate ? ' — igual ao extracto' : ' — extracto diz ' + fmtEurVal(det.saldo_extracto)) + '</div>';
       }
+      if (det.lacunas.length) html += '<div style="font-size:11px;color:#f59e0b;margin-top:2px;">Extractos em falta: ' + det.lacunas.map(l => fmtData(l.de) + ' a ' + fmtData(l.ate)).join(', ') + '</div>';
       html += '</div>';
     });
 

@@ -47,17 +47,18 @@ export async function savingsRate(url: URL): Promise<Response> {
   const [ini, fim] = mesFinanceiroBounds(anoMes);
   const actual = await calcularPeriodo(ini, fim, catTi, catCred);
 
-  async function mediaNMeses(n: number) {
-    const taxas: number[] = [];
-    let totE = 0, totS = 0;
-    for (let i = 1; i <= n; i++) {
-      let m = mes - i, a = ano;
-      while (m <= 0) { m += 12; a -= 1; }
-      const [ii, ff] = mesFinanceiroBounds(`${a}-${String(m).padStart(2, '0')}`);
-      const res = await calcularPeriodo(ii, ff, catTi, catCred);
-      if (res.taxa !== null) taxas.push(res.taxa);
-      totE += res.entradas_centimos; totS += res.saidas_centimos;
-    }
+  // Os 12 meses anteriores calculam-se uma vez, em paralelo; a media de 3 meses usa os
+  // primeiros 3 (antes: 15 calculos sequenciais).
+  const anteriores = await Promise.all(Array.from({ length: 12 }, (_, k) => {
+    let m = mes - (k + 1), a = ano;
+    while (m <= 0) { m += 12; a -= 1; }
+    const [ii, ff] = mesFinanceiroBounds(`${a}-${String(m).padStart(2, '0')}`);
+    return calcularPeriodo(ii, ff, catTi, catCred);
+  }));
+  function mediaNMeses(n: number) {
+    const rs = anteriores.slice(0, n);
+    const taxas = rs.map((r) => r.taxa).filter((t): t is number => t !== null);
+    const totE = rs.reduce((s, r) => s + r.entradas_centimos, 0), totS = rs.reduce((s, r) => s + r.saidas_centimos, 0);
     return {
       taxa_media: taxas.length ? Math.round(taxas.reduce((a, b) => a + b, 0) / taxas.length * 10) / 10 : null,
       meses_com_dados: taxas.length,
@@ -66,19 +67,14 @@ export async function savingsRate(url: URL): Promise<Response> {
   }
 
   // deno-lint-ignore no-explicit-any
-  const res: any = { ano_mes: anoMes, ...actual, media_3m: await mediaNMeses(3), media_12m: await mediaNMeses(12) };
+  const res: any = { ano_mes: anoMes, ...actual, media_3m: mediaNMeses(3), media_12m: mediaNMeses(12) };
   if (incluirSerie) {
-    const serie = [];
+    const serie: string[] = [];
     let cursor = mesFinanceiroRotulo(hojeISO());
     for (let i = 0; i < 12; i++) { serie.push(cursor); cursor = mesFinanceiroAnterior(cursor); }
     serie.reverse();
-    const serieOut = [];
-    for (const k of serie) {
-      const [ii, ff] = mesFinanceiroBounds(k);
-      const r = await calcularPeriodo(ii, ff, catTi, catCred);
-      serieOut.push({ ano_mes: k, taxa: r.taxa, entradas: r.entradas, poupanca: r.poupanca });
-    }
-    res.serie_12m = serieOut;
+    const calc = await Promise.all(serie.map((k) => { const [ii, ff] = mesFinanceiroBounds(k); return calcularPeriodo(ii, ff, catTi, catCred); }));
+    res.serie_12m = serie.map((k, i) => ({ ano_mes: k, taxa: calc[i].taxa, entradas: calc[i].entradas, poupanca: calc[i].poupanca }));
   }
   return json(res);
 }

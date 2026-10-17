@@ -92,7 +92,7 @@ function extrairLinhas(doc: any): string | null {
 // Cetelem — a API da Anthropic rejeita PDFs encriptados) e extrai o texto
 // linearizado. Devolve o buffer (desencriptado) para fallback OCR e o texto.
 // mupdf so e carregado para PDFs (custo de cold start fica no import de PDF).
-export async function prepararPdf(buf: Uint8Array, pwExtra?: string): Promise<{ buf: Uint8Array; texto: string | null }> {
+export async function prepararPdf(buf: Uint8Array, pwExtra?: string): Promise<{ buf: Uint8Array; texto: string | null; protegido?: boolean }> {
   if (!(buf.length >= 4 && buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return { buf, texto: null };
   try {
     const mupdf = await import('npm:mupdf@1.26.4');
@@ -103,7 +103,7 @@ export async function prepararPdf(buf: Uint8Array, pwExtra?: string): Promise<{ 
       const pwds = [pwExtra ?? '', ...(Deno.env.get('PDF_PASSWORDS') || '').split(',')].map((p) => p.trim()).filter(Boolean);
       let ok = false;
       for (const pw of pwds) { if (doc.authenticatePassword(pw)) { ok = true; break; } }
-      if (!ok) return { buf, texto: null }; // sem password certa: Claude devolve erro claro
+      if (!ok) return { buf, texto: null, protegido: true }; // o frontend pede a password e reenvia
       saida = doc.saveToBuffer('encrypt=none').asUint8Array();
     }
     return { buf: saida, texto: extrairLinhas(doc) };
@@ -467,6 +467,7 @@ export async function importarIA(req: Request): Promise<Response> {
   if (!conta) return erro('Campo "conta" obrigatório.');
 
   const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())), String(form.get('pdf_password') ?? ''));
+  if (prep.protegido) return json({ erro: 'O PDF está protegido por password.', pdf_protegido: true }, 422);
   const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');
@@ -834,6 +835,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
   const file = form.get('ficheiro');
   if (!(file instanceof File)) return erro('Nenhum ficheiro enviado (campo "ficheiro").');
   const prep = await prepararPdf(sanitizarPdf(new Uint8Array(await file.arrayBuffer())), String(form.get('pdf_password') ?? ''));
+  if (prep.protegido) return json({ erro: 'O PDF está protegido por password.', pdf_protegido: true }, 422);
   const buf = prep.buf;
   if (buf.length === 0) return erro('Ficheiro vazio.');
   if (buf.length > 12 * 1024 * 1024) return erro('Ficheiro demasiado grande (>12 MB).');

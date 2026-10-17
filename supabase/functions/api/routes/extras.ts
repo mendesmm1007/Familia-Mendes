@@ -94,36 +94,72 @@ export async function reconciliarConta(conta: string): Promise<Response> {
   return json({ temporal: await reconciliarTemporal(conta), historico: await reconciliarHistorico(conta) });
 }
 
+// Saude dos dados, a partir dos extractos importados (a validacao linha a linha e feita
+// na importacao e por scripts/auditoria_transacoes.py). Mostra o que e accionavel:
+// extractos em falta entre periodos, contas sem extracto recente, saldo da app diferente
+// do ultimo extracto e facturas de cartao vencidas por pagar.
+const NOMES_CONTA_SAUDE: Record<string, string> = {
+  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic',
+  credito_santander: 'Cartão Santander', cetelem: 'Cartão Cetelem', bankinter_cc: 'Cartão Bankinter',
+};
 export async function saudeGlobal(): Promise<Response> {
-  const contas = (await sql<{ conta: string }[]>`SELECT conta FROM saldos_conta`).map((r) => r.conta);
+  const fmt = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const hoje = hojeISO();
+  const [imps, saldos, snaps, vencidas] = await Promise.all([
+    sql<{ banco: string; ini: string; fim: string }[]>`
+      SELECT banco, to_char(periodo_inicio, 'YYYY-MM-DD') AS ini, to_char(periodo_fim, 'YYYY-MM-DD') AS fim
+      FROM importacoes WHERE periodo_inicio IS NOT NULL AND COALESCE(tipo, '') <> 'xtb' ORDER BY banco, periodo_inicio`,
+    sql<{ conta: string; saldo_centimos: number }[]>`SELECT conta, saldo_centimos FROM saldos_conta`,
+    sql<{ conta: string; data: string; saldo_centimos: number }[]>`
+      SELECT DISTINCT ON (conta) conta, to_char(data, 'YYYY-MM-DD') AS data, saldo_centimos
+      FROM snapshots_saldo WHERE origem = 'extracto' ORDER BY conta, data DESC`,
+    sql<{ cartao: string; fecho: string; venc: string; valor: number; pago: number }[]>`
+      SELECT cartao, to_char(data_fecho, 'YYYY-MM-DD') AS fecho, to_char(data_debito, 'YYYY-MM-DD') AS venc,
+             valor_centimos AS valor, valor_pago_centimos AS pago
+      FROM facturas_cartao WHERE estado <> 'paga' AND data_debito < ${hoje}`,
+  ]);
   // deno-lint-ignore no-explicit-any
   const problemas: any[] = [];
-  let pior = 'verde';
   // deno-lint-ignore no-explicit-any
   const detalhes: Record<string, any> = {};
-  for (const conta of contas) {
-    const det = { temporal: await reconciliarTemporal(conta), historico: await reconciliarHistorico(conta) };
-    detalhes[conta] = det;
-    for (const [eixoNome, eixo] of Object.entries(det)) {
-      if (eixo.estado === 'gap' || eixo.estado === 'drift') {
-        const d = eixo.delta_centimos ?? 0;
-        if (Math.abs(d) > 100) { problemas.push({ conta, eixo: eixoNome, delta: eixo.delta ?? 0, estado: eixo.estado }); pior = 'vermelho'; }
-        else { problemas.push({ conta, eixo: eixoNome, delta: eixo.delta ?? 0, estado: 'menor' }); if (pior === 'verde') pior = 'amarelo'; }
-      }
+  let pior = 'verde';
+  const subir = (n: string) => { if (n === 'vermelho' || (n === 'amarelo' && pior === 'verde')) pior = n; };
+  for (const conta of Object.keys(NOMES_CONTA_SAUDE)) {
+    const ps = imps.filter((i) => i.banco === conta);
+    if (!ps.length) continue;
+    const lacunas: { de: string; ate: string }[] = [];
+    let cobertoAte = ps[0].fim;
+    for (const p of ps.slice(1)) {
+      if ((Date.parse(p.ini) - Date.parse(cobertoAte)) / 86400000 > 3) lacunas.push({ de: cobertoAte, ate: p.ini });
+      if (p.fim > cobertoAte) cobertoAte = p.fim;
+    }
+    const diasSem = Math.round((Date.parse(hoje) - Date.parse(cobertoAte)) / 86400000);
+    const snap = snaps.find((x) => x.conta === conta);
+    const sc = saldos.find((x) => x.conta === conta);
+    const saldoBate = !snap || !sc || conta === 'bankinter_cc' || snap.saldo_centimos === sc.saldo_centimos;
+    detalhes[conta] = {
+      nome: NOMES_CONTA_SAUDE[conta], ultimo_extracto: cobertoAte, dias_sem_extracto: diasSem, lacunas,
+      saldo_app: sc ? centimosToEur(sc.saldo_centimos) : null, saldo_extracto: snap ? centimosToEur(snap.saldo_centimos) : null, saldo_bate: saldoBate,
+    };
+    for (const l of lacunas) {
+      problemas.push({ conta, tipo: 'lacuna', estado: 'amarelo', mensagem: `${NOMES_CONTA_SAUDE[conta]}: falta o extracto de ${fmt(l.de)} a ${fmt(l.ate)}` });
+      subir('amarelo');
+    }
+    if (diasSem > 40) {
+      problemas.push({ conta, tipo: 'desactualizado', estado: 'amarelo', mensagem: `${NOMES_CONTA_SAUDE[conta]}: sem extracto desde ${fmt(cobertoAte)} (${diasSem} dias)` });
+      subir('amarelo');
+    }
+    if (!saldoBate) {
+      problemas.push({ conta, tipo: 'saldo', estado: 'vermelho', mensagem: `${NOMES_CONTA_SAUDE[conta]}: saldo na app difere do último extracto` });
+      subir('vermelho');
     }
   }
-  const cruzado = await reconciliarCruzado();
-  if (cruzado && !Array.isArray(cruzado)) {
-    if (cruzado.estado === 'gap') {
-      problemas.push({ conta: '(cruzado)', eixo: 'cruzado', delta: cruzado.delta, estado: 'gap' });
-      if (Math.abs(cruzado.delta_centimos) > 100 && pior !== 'vermelho') pior = 'vermelho';
-      else if (pior === 'verde') pior = 'amarelo';
-    } else if (cruzado.estado === 'credito_adiantado') {
-      problemas.push({ conta: '(cruzado)', eixo: 'cruzado', delta: cruzado.delta, estado: 'credito_adiantado', mensagem: `Crédito adiantado: pagaste €${cruzado.credito_adiantado} além das facturas existentes (será absorvido por factura futura).` });
-      if (pior === 'verde') pior = 'amarelo';
-    }
+  for (const f of vencidas) {
+    problemas.push({ conta: f.cartao, tipo: 'factura_vencida', estado: 'vermelho',
+      mensagem: `${NOMES_CONTA_SAUDE[f.cartao] ?? f.cartao}: factura de ${fmt(f.fecho)} vencida a ${fmt(f.venc)} por pagar (${centimosToEur(f.valor - f.pago).toFixed(2)} €)` });
+    subir('vermelho');
   }
-  return json({ estado: pior, problemas, detalhes, cruzado });
+  return json({ estado: pior, problemas, detalhes });
 }
 
 // ── Checklist de importações ──
