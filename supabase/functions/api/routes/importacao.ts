@@ -411,6 +411,19 @@ export async function recalcularSaldoBankinterCC(): Promise<void> {
             WHERE conta = 'bankinter_cc'`;
 }
 
+// Interpretacao de um extracto: o mesmo caminho usado na importacao e nos testes
+// de regressao (scripts/validar_importacao.ts).
+// Cetelem: tabela densa onde qualquer modelo (Haiku/Sonnet) desalinha as datas.
+// Parse deterministico do texto extraido (datas nunca vem do LLM). Restantes
+// bancos: leitura IA do PDF/imagem/CSV. O drop directo envia 'santander' como
+// dica por omissao, por isso o Cetelem e reconhecido pelo conteudo.
+// deno-lint-ignore no-explicit-any
+export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: string | null, conta: string): Promise<{ conta: string; resultado: any }> {
+  if (texto && ehExtratoCetelem(texto)) conta = 'cetelem';
+  const resultado = (conta === 'cetelem' && texto) ? parseCetelem(texto) : await chamarClaude(buf, mt, conta);
+  return { conta, resultado };
+}
+
 export async function importarIA(req: Request): Promise<Response> {
   let form: FormData;
   try { form = await req.formData(); } catch { return erro('Esperado multipart/form-data com "ficheiro".'); }
@@ -433,15 +446,9 @@ export async function importarIA(req: Request): Promise<Response> {
 
   const mt = mediaType(buf);
   if (mt === 'application/vnd.spreadsheet') return erro('Formato XLSX/XLS nao suportado pela leitura IA. Exporta o extracto em PDF ou CSV.', 400);
-  // Cetelem: tabela densa onde qualquer modelo (Haiku/Sonnet) desalinha as
-  // datas. Parse deterministico do texto extraido (datas nunca vem do LLM).
-  // Restantes bancos: leitura IA do PDF/imagem como antes.
-  // O drop directo envia 'santander' como dica por omissao, por isso o Cetelem
-  // e reconhecido pelo conteudo e nao pela conta recebida.
-  if (prep.texto && ehExtratoCetelem(prep.texto)) conta = 'cetelem';
-  const resultado = (conta === 'cetelem' && prep.texto)
-    ? parseCetelem(prep.texto)
-    : await chamarClaude(buf, mt, conta);
+  const interp = await interpretarExtracto(buf, mt, prep.texto, conta);
+  conta = interp.conta;
+  const resultado = interp.resultado;
   if (resultado.erro) return erro(resultado.erro, 400);
 
   // Periodo: o do texto do PDF; senao o que a IA leu do documento (so se for valido).

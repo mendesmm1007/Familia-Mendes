@@ -108,14 +108,15 @@ def p_santander_debito(L):
     per = next(re.search(r"PER[IÍ]ODO DE (\d{4}-\d{2}-\d{2}) A (\d{4}-\d{2}-\d{2})", l) for l in L if re.search(r"PER[IÍ]ODO DE \d{4}", l))
     ini_p, fim_p = dt.date.fromisoformat(per.group(1)), dt.date.fromisoformat(per.group(2))
     s_ini = next(cent(re.search(r"Saldo Inicial EUR (-?[\d.]+,\d{2})", l).group(1)) for l in L if "Saldo Inicial EUR" in l)
-    movs, s = [], s_ini
+    movs, saldos, s = [], [], s_ini
     for l in L:
         m = re.match(r"^(\d{2})-(\d{2}) (\d{2})-(\d{2}) (.+?) (-?[\d.]+,\d{2}) (-?[\d.]+,\d{2})$", l.strip())
         if m:
             movs.append((ano_para(int(m.group(1)), int(m.group(2)), ini_p, fim_p), cent(m.group(6)), m.group(5)))
             s = cent(m.group(7))
+            saldos.append(s)
     f = next((cent(re.search(r"Saldo Contabil[ií]stico Final EUR (-?[\d.]+,\d{2})", l).group(1)) for l in L if re.search(r"Saldo Contabil[ií]stico Final EUR", l)), s)
-    return dict(conta="santander", periodo=(ini_p, fim_p), ini=s_ini, fim=f, movs=movs)
+    return dict(conta="santander", periodo=(ini_p, fim_p), ini=s_ini, fim=f, movs=movs, saldos=saldos)
 
 
 def p_santander_credito(L):
@@ -145,6 +146,7 @@ def p_santander_credito(L):
     a_pagar = next((cent(re.search(r"Montante a Pagar (-?[\d.]+,\d{2})", l).group(1)) for l in L if "Montante a Pagar" in l), None)
     lim = next((re.search(r"Data Limite Pag\. (\d{2})/(\d{2})/(\d{4})", l) for l in L if "Data Limite Pag" in l), None)
     return dict(conta="credito_santander", periodo=(ini_p, fim_p), ini=-cent(r.group(1)), fim=-cent(r.group(4)), movs=movs,
+                debitos=cent(r.group(2)), creditos=cent(r.group(3)),
                 a_pagar=a_pagar, vencimento=dt.date(int(lim.group(3)), int(lim.group(2)), int(lim.group(1))) if lim else None)
 
 
@@ -204,7 +206,8 @@ def p_trade_republic(L):
             saldo = c(val[-1])
             movs.append((data, saldo - prev, (desc_ant + " " + l.split("€")[0]).strip()))
             prev = saldo
-    return dict(conta="trade_republic", periodo=(ini_p, fim_p), ini=c(m.group(1)), fim=c(m.group(4)), movs=movs)
+    return dict(conta="trade_republic", periodo=(ini_p, fim_p), ini=c(m.group(1)), fim=c(m.group(4)), movs=movs,
+                entradas=c(m.group(2)), saidas=c(m.group(3)))
 
 
 def p_bankinter(R):
@@ -217,15 +220,16 @@ def p_bankinter(R):
         movs.reverse(); saldos.reverse()
     per = next(re.search(r"(\d{2}-\d{2}-\d{4}) a (\d{2}-\d{2}-\d{4})", str(r[0])) for r in R if r and re.search(r"per.odo: \d{2}-\d{2}-\d{4} a", str(r[0])))
     pd_ = lambda s: dt.datetime.strptime(s, "%d-%m-%Y").date()
-    return dict(conta="bankinter", periodo=(pd_(per.group(1)), pd_(per.group(2))), ini=saldos[0] - movs[0][1], fim=saldos[-1], movs=movs)
+    return dict(conta="bankinter", periodo=(pd_(per.group(1)), pd_(per.group(2))), ini=saldos[0] - movs[0][1], fim=saldos[-1], movs=movs, saldos=saldos)
 
 
 def p_bankinter_cc(R):
     movs, total, per = [], None, None
     for r in R:
         c0 = r[0] if r else None
-        if isinstance(c0, str) and c0.startswith("Montante Total"):
-            total = cent(c0.split(":")[1])
+        if isinstance(c0, str) and c0.strip().startswith("Montante Total"):
+            # ha um total para os movimentos processados e outro para os pendentes
+            total = (total or 0) + cent(c0.split(":")[1])
         if isinstance(c0, str) and re.search(r"\d{2}-\d{2}-\d{4} a \d{2}-\d{2}-\d{4}", c0):
             x = re.search(r"(\d{2}-\d{2}-\d{4}) a (\d{2}-\d{2}-\d{4})", c0)
             per = tuple(dt.datetime.strptime(g, "%d-%m-%Y").date() for g in x.groups())
@@ -546,6 +550,114 @@ def cmd_extractos():
     return ex
 
 
+# ── Validacao em 3 metodos ──
+#  A: leitura deterministica deste ficheiro (parsers acima);
+#  B: o motor de importacao da app (scripts/validar_importacao.ts -> interpretarExtracto);
+#  C: contas do proprio extracto (fecho, saldo linha a linha, totais do resumo, continuidade).
+def verificar_c(e, anterior):
+    """Lista de falhas contabilisticas do extracto (vazia = tudo bate)."""
+    falhas = []
+    soma = sum(m[1] for m in e["movs"])
+    if e.get("ini") is not None and e.get("fim") is not None and e["ini"] + soma != e["fim"]:
+        falhas.append(f"saldo inicial + movimentos != saldo final (dif {eur(e['ini'] + soma - e['fim'])})")
+    if e.get("saldos"):
+        s = e["ini"]
+        for (d, v, desc), sl in zip(e["movs"], e["saldos"]):
+            s += v
+            if s != sl:
+                falhas.append(f"saldo corrente quebra em {d} {desc[:30]} ({eur(s)} vs {eur(sl)})")
+                break
+    if e.get("debitos") is not None:
+        deb = -sum(m[1] for m in e["movs"] if m[1] < 0); cre = sum(m[1] for m in e["movs"] if m[1] > 0)
+        if deb != e["debitos"] or cre != e["creditos"]:
+            falhas.append(f"resumo: debitos {eur(deb)} vs {eur(e['debitos'])}, creditos {eur(cre)} vs {eur(e['creditos'])}")
+    if e.get("entradas") is not None:
+        ent = sum(m[1] for m in e["movs"] if m[1] > 0); sai = -sum(m[1] for m in e["movs"] if m[1] < 0)
+        if ent != e["entradas"] or sai != e["saidas"]:
+            falhas.append(f"resumo: entradas {eur(ent)} vs {eur(e['entradas'])}, saidas {eur(sai)} vs {eur(e['saidas'])}")
+    if e.get("total") is not None and -soma != e["total"]:
+        falhas.append(f"montante total {eur(-soma)} vs {eur(e['total'])}")
+    if anterior and anterior.get("fim") is not None and e.get("ini") is not None and anterior["periodo"][1] <= e["periodo"][0] \
+            and (e["periodo"][0] - anterior["periodo"][1]).days <= 3 and anterior["fim"] != e["ini"]:
+        falhas.append(f"continuidade: o extracto anterior fecha em {eur(anterior['fim'])}, este abre em {eur(e['ini'])}")
+    return falhas
+
+
+def comparar_b(a_movs, b):
+    """Diferencas entre o que a app leu (B) e a leitura deterministica (A)."""
+    bm = []
+    for t in b.get("transacoes", []):
+        try:
+            bm.append({"data": dt.date.fromisoformat(t["data"]), "valor": round(float(t["valor"]) * 100), "descricao": t["descricao"]})
+        except Exception:
+            bm.append({"data": None, "valor": None, "descricao": str(t)})
+    ext = [(d, v, desc, "") + ((m[3],) if len(m) > 3 and m[3] else ()) for m in a_movs for d, v, desc in [m[:3]]]
+    bd = [x for x in bm if x["data"]]
+    usados, faltam = emparelhar(ext, bd, tol=3)
+    sobram = [bd[i] for i in range(len(bd)) if i not in usados]
+    problemas = []
+    for d, v, desc, _ in list(faltam):
+        oposto = next((x for x in sobram if x["valor"] == -v and abs((x["data"] - d).days) <= 3), None)
+        if oposto:
+            problemas.append(f"sinal trocado: {d} {eur(v)} {desc[:35]} (app leu {eur(oposto['valor'])})")
+            sobram.remove(oposto); continue
+        data_errada = next((x for x in sobram if x["valor"] == v and semelhanca(x["descricao"], desc) >= 0.4), None)
+        if data_errada:
+            problemas.append(f"data errada: {d} {eur(v)} {desc[:35]} (app leu {data_errada['data']})")
+            sobram.remove(data_errada); continue
+        valor_errado = next((x for x in sobram if abs((x["data"] - d).days) <= 1 and semelhanca(x["descricao"], desc) >= 0.6), None)
+        if valor_errado:
+            problemas.append(f"valor errado: {d} {desc[:35]} extracto {eur(v)}, app leu {eur(valor_errado['valor'])}")
+            sobram.remove(valor_errado); continue
+        problemas.append(f"em falta na app: {d} {eur(v)} {desc[:40]}")
+    for x in sobram:
+        problemas.append(f"inventada pela app: {x['data']} {eur(x['valor'])} {x['descricao'][:40]}")
+    return problemas
+
+
+def cmd_validar(ex, cur, ficheiro_b):
+    b_res = {r["ficheiro"]: r for r in json.load(open(ficheiro_b))}
+    rec = reconciliar(cur, ex)
+    ex = relevantes(cur, ex)
+    print("\n" + "═" * 100)
+    print("VALIDACAO EM 3 METODOS  (A = leitura deterministica | B = motor de importacao da app | C = contas do extracto)")
+    print("═" * 100)
+    resumo = Counter()
+    ant = {}
+    for e in ex:
+        c_falhas = verificar_c(e, ant.get(e["conta"]))
+        ant[e["conta"]] = e
+        b = b_res.get(e["ficheiro"])
+        if b is None:
+            b_txt, b_prob = "nao corrido", []
+        elif b.get("erro"):
+            b_txt, b_prob = "ERRO", [b["erro"]]
+        else:
+            b_prob = comparar_b(e["movs"], b)
+            if b.get("saldo_inicial") is not None and b.get("saldo_final") is not None:
+                sb = sum(round(float(t["valor"]) * 100) for t in b["transacoes"])
+                si, sf = round(b["saldo_inicial"] * 100), round(b["saldo_final"] * 100)
+                if si + sb != sf:
+                    b_prob.append(f"a reconciliacao da app falharia: {eur(si)} + {eur(sb)} != {eur(sf)}")
+                if e.get("fim") is not None and sf != e["fim"]:
+                    b_prob.append(f"saldo final lido pela app {eur(sf)} vs extracto {eur(e['fim'])}")
+            b_txt = "OK" if not b_prob else f"{len(b_prob)} problema(s)"
+        bd_ok = not rec.get(e["conta"], {}).get("faltam") and not rec.get(e["conta"], {}).get("sobram")
+        resumo["A"] += 1; resumo["C ok"] += not c_falhas; resumo["B ok"] += b_txt == "OK"; resumo["B corrido"] += b is not None
+        print(f"\n{e['conta']:18} {e['periodo'][0]} a {e['periodo'][1]}  {os.path.basename(e['ficheiro'])}")
+        print(f"   A: {len(e['movs'])} movimentos, {eur(sum(m[1] for m in e['movs']))}"
+              f" | C: {'OK' if not c_falhas else 'FALHA'} | B (app): {b_txt}" + (f", {len(b['transacoes'])} mov" if b and not b.get('erro') else "")
+              + f" | BD: {'bate' if bd_ok else 've reconciliar'}")
+        for f in c_falhas:
+            print(f"      C ✗ {f}")
+        for f in b_prob[:25]:
+            print(f"      B ✗ {f}")
+        if len(b_prob) > 25:
+            print(f"      B ✗ ... mais {len(b_prob) - 25}")
+    print(f"\nResumo: {resumo['A']} extractos | C (contas do extracto) OK em {resumo['C ok']} | "
+          f"B (app) OK em {resumo['B ok']} de {resumo['B corrido']} corridos")
+
+
 if __name__ == "__main__":
     modo = sys.argv[1] if len(sys.argv) > 1 else "extractos"
     ex = cmd_extractos()
@@ -559,6 +671,12 @@ if __name__ == "__main__":
                 print(f"   falta  {d} {eur(v):>10}  {desc[:55]}")
             for t in r["sobram"]:
                 print(f"   a mais {t['data']} {eur(t['valor']):>10}  {t['descricao'][:55]} (id {t['id']})")
+    elif modo == "lista":
+        destino = sys.argv[2]
+        json.dump([{"ficheiro": e["ficheiro"], "conta": e["conta"]} for e in relevantes(cur, ex)], open(destino, "w"), ensure_ascii=False, indent=1)
+        print(f"{len(relevantes(cur, ex))} extractos -> {destino}")
+    elif modo == "validar":
+        cmd_validar(ex, cur, sys.argv[2])
     elif modo == "duplicados":
         a = auditoria_duplicados(cur, ex)
         print(f"\nTotal de achados: {len(a)}")
