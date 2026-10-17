@@ -2,6 +2,7 @@
 from datetime import date
 from ..models import Transacao, Categoria
 from .money import centimos_to_eur
+from .cartoes import CONTAS_CARTAO
 from .periodo import ano_mes_to_dates as _ano_mes_to_dates, mes_financeiro_rotulo
 
 
@@ -13,12 +14,14 @@ def _id_cat(nome):
 def _calcular_para_periodo(inicio, fim):
     cat_ti = _id_cat('Transferências Internas')
     cat_creditos = _id_cat('Créditos')
+    cat_reemb = _id_cat('Reembolsos')
     trans = Transacao.query.filter(
         Transacao.data >= inicio, Transacao.data < fim,
     ).all()
     entradas = sum(
         t.valor for t in trans
         if t.valor > 0 and t.categoria_id != cat_ti and t.estado_transferencia != 'pendente'
+        and (t.conta not in CONTAS_CARTAO or t.categoria_id == cat_reemb)
     )
     saidas = -sum(
         t.valor for t in trans

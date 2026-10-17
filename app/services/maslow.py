@@ -3,6 +3,7 @@ from datetime import date
 from collections import defaultdict
 from ..models import db, Categoria, Transacao
 from .money import centimos_to_eur
+from .cartoes import CONTAS_CARTAO
 from .periodo import ano_mes_to_dates as _ano_mes_to_dates, mes_financeiro_rotulo
 
 
@@ -35,6 +36,8 @@ def piramide_maslow(ano_mes: str = None):
 
     cats = {c.id: c for c in Categoria.query.all()}
     cat_ti = _id_cat('Transferências Internas')
+    cat_cred = _id_cat('Créditos')
+    cat_reemb = _id_cat('Reembolsos')
 
     # Investimento futuro = transferências internas para corretora (Trade Republic, XTB)
     # Saídas = Σ valor < 0 ; entradas = Σ valor > 0
@@ -45,6 +48,7 @@ def piramide_maslow(ano_mes: str = None):
     entradas_total_cent = sum(
         t.valor for t in trans
         if t.valor > 0 and t.categoria_id != cat_ti and t.estado_transferencia != 'pendente'
+        and (t.conta not in CONTAS_CARTAO or t.categoria_id == cat_reemb)
     )
 
     # Distribuição por camada (em valor absoluto de gastos)
@@ -58,8 +62,8 @@ def piramide_maslow(ano_mes: str = None):
         cat = cats.get(t.categoria_id)
         if not cat:
             continue
-        if cat.id == cat_ti:
-            continue  # tratado separado
+        if cat.id in (cat_ti, cat_cred):
+            continue  # TI tratado separado; pagamento de cartao: as compras ja contam
         camada = cat.camada_maslow or 3
         valor_abs = -t.valor
         por_camada[camada]['centimos'] += valor_abs

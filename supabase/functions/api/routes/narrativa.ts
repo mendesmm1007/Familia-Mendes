@@ -4,6 +4,7 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { dadosAnomalias } from './financas.ts';
 import { calcRecorrencias } from './forecast.ts';
+import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
@@ -16,12 +17,13 @@ async function construirContexto(anoMes: string) {
   const [ini, fim] = mesFinanceiroBounds(anoMes);
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
-  const trans = await sql<{ valor: number; categoria_id: number | null; cat_nome: string | null }[]>`
-    SELECT t.valor, t.categoria_id, c.nome AS cat_nome
+  const ids = await carregarCatIds();
+  const trans = await sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null; cat_nome: string | null }[]>`
+    SELECT t.valor, t.categoria_id, t.conta, t.estado_transferencia, c.nome AS cat_nome
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${ini} AND t.data < ${fim}`;
-  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi).reduce((s, t) => s + t.valor, 0);
-  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred).reduce((s, t) => s + t.valor, 0);
+  const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
+  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
   const taxa = entradas > 0 ? Math.round((entradas - saidas) / entradas * 1000) / 10 : null;
 
   const porCat = new Map<string, number>();

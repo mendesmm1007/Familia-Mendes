@@ -9,6 +9,7 @@
   <button class="tab-btn active" onclick="switchTab('carteira',this)">Carteira</button>
   <button class="tab-btn" onclick="switchTab('evolucao',this)">Evolução</button>
   <button class="tab-btn" onclick="switchTab('projecoes',this)">Projeções</button>
+  <button class="tab-btn" onclick="switchTab('analise',this)">Análise</button>
 </div>
 
 <div id="tabCarteira">
@@ -403,6 +404,26 @@
 
 </div>
 
+<!-- Tab Análise: curto / médio / longo prazo (perfil moderado) -->
+<style>
+  .an-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .an-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  @media (max-width:900px){.an-grid{grid-template-columns:1fr;} .an-kpis{grid-template-columns:repeat(2,1fr);}}
+  .an-kpi{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+  .an-kpi .l{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
+  .an-kpi .v{font-family:var(--font-display);font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;}
+  .an-kpi .s{font-size:10.5px;color:var(--text-4);margin-top:2px;}
+  .an-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:14px 0 6px;}
+  .an-alloc{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:8px 0 4px;}
+  .an-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;}
+  .an-row:first-child{border-top:none;}
+  .an-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .an-list li{margin:3px 0;}
+</style>
+<div id="tabAnalise" style="display:none;">
+  <div id="anConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A analisar…</div></div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
@@ -638,12 +659,75 @@ function switchTab(tab, btn) {
   document.getElementById('tabCarteira').style.display = tab === 'carteira' ? '' : 'none';
   document.getElementById('tabEvolucao').style.display = tab === 'evolucao' ? '' : 'none';
   document.getElementById('tabProjecoes').style.display = tab === 'projecoes' ? '' : 'none';
+  document.getElementById('tabAnalise').style.display = tab === 'analise' ? '' : 'none';
+  if (tab === 'analise' && !analiseCarregada) carregarAnalise();
   if (tab === 'projecoes' && !projCalculado) {
     calcularProjecoes();
   }
   if (tab === 'evolucao' && !evoCarregada) {
     carregarEvolucao();
   }
+}
+
+// ── Análise por horizonte ──
+let analiseCarregada = false;
+function carregarAnalise() {
+  analiseCarregada = true;
+  fetch('/api/investimentos/analise').then(r => r.json()).then(renderAnalise)
+    .catch(() => { analiseCarregada = false; document.getElementById('anConteudo').innerHTML = '<div class="card" style="padding:18px 20px;color:var(--danger);">Não foi possível carregar a análise.</div>'; });
+}
+function renderAnalise(d) {
+  const e = v => fmtEurVal(v);
+  const s = d.situacao, c = d.carteira;
+  const kpi = (l, v, sub, cor) => '<div class="an-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;border-left:3px solid #6366f1;">' +
+    '<div class="card-title" style="margin-bottom:12px;">Situação de partida <span style="font-size:11px;color:var(--text-4);font-weight:500;">· perfil moderado · média de ' + s.base_meses.length + ' meses completos</span></div><div class="an-kpis">' +
+    kpi('Rendimento médio', e(s.media_entradas), 'por mês') +
+    kpi('Despesa média', e(s.media_saidas), 'por mês') +
+    kpi('Poupança média', e(s.poupanca_mensal), s.taxa_poupanca != null ? s.taxa_poupanca.toFixed(1) + '% do rendimento' : '', s.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
+    kpi('Liquidez', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
+    '</div></div>';
+
+  if (d.alertas.length) h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--warning);"><div class="card-title" style="margin-bottom:8px;">Pontos de atenção</div><ul class="an-list">' +
+    d.alertas.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>';
+
+  const coresCl = {liquidez: '#22d3ee', obrigacoes: '#6366f1', accoes: '#10b981'};
+  const proj = p => '<div class="an-row"><span>' + p.anos + (p.anos === 1 ? ' ano' : ' anos') + ' <span style="color:var(--text-4);">· aportado ' + e(p.aportado) + '</span></span><span><b>' + e(p.p50) + '</b></span></div>' +
+    (p.p10 !== p.p90 ? '<div style="font-size:10.5px;color:var(--text-4);margin:-2px 0 4px;">pessimista ' + e(p.p10) + ' · optimista ' + e(p.p90) + ' · real ' + e(p.p50_real) + ' · prob. perda ' + p.prob_perda + '%</div>' : '');
+  h += '<div class="an-grid" style="margin-bottom:14px;">' + d.horizontes.map(hz => {
+    let b = '<div class="card" style="padding:16px 18px;"><div class="card-title">' + esc(hz.nome) + '</div>' +
+      '<div style="font-size:11px;color:var(--text-4);margin-top:2px;">retorno esperado ' + hz.retorno_esperado + '%/ano' + (hz.volatilidade ? ' · volatilidade ' + hz.volatilidade + '%' : '') + '</div>' +
+      '<div class="an-alloc">' + ['liquidez', 'obrigacoes', 'accoes'].filter(k => hz[k] > 0).map(k => '<span style="width:' + hz[k] * 100 + '%;background:' + coresCl[k] + ';"></span>').join('') + '</div>' +
+      '<div style="font-size:10.5px;color:var(--text-3);">' + ['liquidez', 'obrigacoes', 'accoes'].filter(k => hz[k] > 0).map(k => '<span style="color:' + coresCl[k] + ';">■</span> ' + {liquidez: 'Liquidez', obrigacoes: 'Obrigações', accoes: 'Acções'}[k] + ' ' + Math.round(hz[k] * 100) + '%').join(' · ') + '</div>' +
+      '<div class="an-h">Montante e entradas</div>' +
+      '<div class="an-row"><span>Hoje</span><b>' + e(hz.montante_actual) + '</b></div>' +
+      (hz.alvo != null ? '<div class="an-row"><span>Objectivo <span style="color:var(--text-4);font-size:10.5px;">(' + esc(hz.origem_alvo) + ')</span></span><b>' + e(hz.alvo) + '</b></div>' +
+        '<div class="an-row"><span>Falta</span><b style="color:' + (hz.falta > 0 ? 'var(--warning)' : 'var(--success)') + ';">' + e(hz.falta) + '</b></div>' : '') +
+      '<div class="an-row"><span>Entrada mensal sugerida</span><b>' + e(hz.contribuicao_mensal) + '</b></div>' +
+      (hz.projeccao.some(p => p.aportado > 0) ? '<div class="an-h">Projecção (mediana)</div>' + hz.projeccao.map(proj).join('') : '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Sem capital nem entradas para projectar.</div>');
+    if (hz.cenario) b += '<div class="an-h">Cenário: ' + e(hz.cenario.mensal) + '/mês</div>' + hz.cenario.projeccao.map(proj).join('');
+    b += '<div class="an-h">Onde</div><div style="font-size:12px;color:var(--text-2);line-height:1.55;">' + esc(hz.onde) + '</div></div>';
+    return b;
+  }).join('') + '</div>';
+
+  if (c.disponivel && c.posicoes.length) {
+    const corG = {nucleo: '#10b981', tematico: '#f59e0b', individual: '#f43f5e'};
+    const nomeG = {nucleo: 'Núcleo diversificado', tematico: 'Temático tech/semis', individual: 'Acção individual'};
+    h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:10px;">Carteira XTB: diversificação</div><div class="an-kpis" style="margin-bottom:12px;">' +
+      kpi('Núcleo', c.nucleo_pct + '%', 'alvo ≥ 80%', c.nucleo_pct >= 80 ? 'var(--success)' : 'var(--warning)') +
+      kpi('Temáticos', c.tematico_pct + '%', 'máx. 10%', c.tematico_pct <= 10 ? 'var(--success)' : 'var(--warning)') +
+      kpi('Individuais', c.individual_pct + '%', 'máx. 10%', c.individual_pct <= 10 ? 'var(--success)' : 'var(--warning)') +
+      kpi('Tecnologia (est.)', c.tech_estimado_pct + '%', 'MSCI World ~27% · ' + c.posicoes_efectivas + ' posições efectivas') + '</div>' +
+      c.posicoes.map(p => '<div class="an-row"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="color:' + corG[p.grupo] + ';">■</span> ' + esc(p.nome) + ' <span style="color:var(--text-4);font-size:10.5px;">' + nomeG[p.grupo] + '</span></span><span style="white-space:nowrap;">' + e(p.valor) + ' <b style="display:inline-block;min-width:44px;text-align:right;">' + p.peso.toFixed(1) + '%</b></span></div>').join('') + '</div>';
+  }
+
+  h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--success);"><div class="card-title" style="margin-bottom:8px;">Sugestões</div><ul class="an-list">' +
+    d.sugestoes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  const cl = d.pressupostos.classes;
+  const pc = x => +(x * 100).toFixed(1);
+  h += '<div style="font-size:11px;color:var(--text-4);line-height:1.6;padding:0 4px 8px;">Pressupostos: liquidez ' + pc(cl.liquidez.retorno) + '%, obrigações ' + pc(cl.obrigacoes.retorno) + '% (vol. ' + pc(cl.obrigacoes.vol) + '%), acções ' + pc(cl.accoes.retorno) + '% (vol. ' + pc(cl.accoes.vol) + '%), inflação ' + pc(d.pressupostos.inflacao) + '%, ' + d.pressupostos.simulacoes + ' simulações Monte Carlo. ' +
+    esc(d.pressupostos.divisao_poupanca) + ' ' + esc(d.pressupostos.nota) + '<br><b>' + esc(d.aviso) + '</b></div>';
+  document.getElementById('anConteudo').innerHTML = h;
 }
 
 // ── Evolução ──

@@ -5,6 +5,7 @@ import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from 
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
+import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
 
 interface TRow { valor: number; categoria_id: number | null; descricao: string; estado_transferencia: string | null }
 interface CatFull {
@@ -24,10 +25,11 @@ function anoMesParts(anoMes: string): [number, number] {
 
 // ── Savings rate (porto de savings_rate.py) ──
 async function calcularPeriodo(inicio: string, fim: string, catTi: number | null, catCred: number | null) {
-  const trans = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
-  `;
-  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const [trans, ids] = await Promise.all([sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+  `, carregarCatIds()]);
+  // Pagamentos recebidos nas contas de cartao nao sao rendimento (regra partilhada).
+  const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
   const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
   const poupanca = entradas - saidas;
   const taxa = entradas > 0 ? poupanca / entradas * 100 : null;
@@ -99,10 +101,10 @@ export async function maslow(url: URL): Promise<Response> {
   const catsByNome = new Map(cats.map((c) => [c.nome, c]));
   const catTi = (await catId('Transferências Internas'));
 
-  const trans = await sql<TRow[]>`
-    SELECT valor, categoria_id, descricao, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
-  `;
-  const entradasTotal = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const [trans, ids] = await Promise.all([sql<(TRow & { conta: string })[]>`
+    SELECT valor, categoria_id, descricao, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+  `, carregarCatIds()]);
+  const entradasTotal = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
 
   type Camada = { centimos: number; transacoes: number; categorias: Map<string, number> };
   const porCamada = new Map<number, Camada>();
@@ -117,7 +119,8 @@ export async function maslow(url: URL): Promise<Response> {
     if (t.estado_transferencia === 'pendente') continue;
     const cat = catsById.get(t.categoria_id as number);
     if (!cat) continue;
-    if (cat.id === catTi) continue;
+    // Pagamentos de cartao: as compras ja contam quando sao feitas no cartao.
+    if (cat.id === catTi || cat.id === ids.creditos) continue;
     const camada = cat.camada_maslow || 3;
     const valorAbs = -t.valor;
     const c = getC(camada);

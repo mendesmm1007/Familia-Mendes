@@ -1,0 +1,362 @@
+// Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
+// investimentos por horizonte (perfil moderado). Gastos/rendimentos pela regra partilhada.
+import { sql } from '../../_shared/db.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroRotulo, mesFinanceiroBounds, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
+import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
+import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { subscricoes as subscricoesResp } from './forecast.ts';
+import { precos as precosXtb } from './investimentos.ts';
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const TAXAS = /^(Comissões Bancárias|Imposto Selo Cartão)$/;
+
+interface T {
+  id: number; data: Date; valor: number; conta: string; descricao: string;
+  categoria_id: number | null; estado_transferencia: string | null;
+  cat_nome: string | null; camada: number | null;
+}
+
+interface Mes {
+  ano_mes: string; incompleto: boolean; entradas: number; saidas: number; taxas: number; n: number;
+  camadas: Record<number, number>; categorias: Map<string, number>;
+}
+
+async function porMes() {
+  const [trans, ids] = await Promise.all([sql<T[]>`
+    SELECT t.id, t.data, t.valor, t.conta, t.descricao, t.categoria_id, t.estado_transferencia,
+           c.nome AS cat_nome, c.camada_maslow AS camada
+    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id ORDER BY t.data`, carregarCatIds()]);
+  // Meses que comecam antes do primeiro extracto das contas a ordem ficam sem o salario: incompletos.
+  const inicioContas = trans.filter((t) => t.conta === 'santander' || t.conta === 'bankinter')
+    .map((t) => new Date(t.data).toISOString().slice(0, 10)).sort()[0] ?? '0000';
+  const meses = new Map<string, Mes>();
+  for (const t of trans) {
+    const am = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));
+    let m = meses.get(am);
+    if (!m) { m = { ano_mes: am, incompleto: mesFinanceiroBounds(am)[0] < inicioContas, entradas: 0, saidas: 0, taxas: 0, n: 0, camadas: {}, categorias: new Map() }; meses.set(am, m); }
+    m.n += 1;
+    if (isEntradaReal(t, ids)) m.entradas += t.valor;
+    if (isSaidaReal(t, ids)) {
+      const v = -t.valor, nome = t.cat_nome ?? 'Sem categoria';
+      m.saidas += v;
+      m.categorias.set(nome, (m.categorias.get(nome) ?? 0) + v);
+      const cam = t.camada ?? 3;
+      m.camadas[cam] = (m.camadas[cam] ?? 0) + v;
+      if (TAXAS.test(nome) || /\bJUROS\b/i.test(t.descricao)) m.taxas += v;
+    }
+  }
+  return { trans, meses: [...meses.values()].sort((a, b) => a.ano_mes.localeCompare(b.ano_mes)) };
+}
+
+const mesActual = () => mesFinanceiroRotulo(hojeISO());
+
+// ── Resumo de todos os meses ──
+export async function resumoMeses(): Promise<Response> {
+  const { meses } = await porMes();
+  const actual = mesActual();
+  const linhas = meses.map((m) => {
+    const top = [...m.categorias.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([nome, v]) => ({ nome, valor: r2(v / 100) }));
+    return {
+      ano_mes: m.ano_mes, label: labelMesFinanceiroPt(m.ano_mes), parcial: m.ano_mes === actual, incompleto: m.incompleto,
+      entradas: r2(m.entradas / 100), saidas: r2(m.saidas / 100), poupanca: r2((m.entradas - m.saidas) / 100),
+      taxa: m.entradas > 0 ? r1((m.entradas - m.saidas) / m.entradas * 100) : null,
+      necessidades: r2(((m.camadas[1] ?? 0) + (m.camadas[2] ?? 0)) / 100),
+      discricionario: r2((m.camadas[3] ?? 0) / 100),
+      taxas_bancarias: r2(m.taxas / 100), transaccoes: m.n, top_categorias: top,
+    };
+  });
+  const completos = linhas.filter((l) => !l.parcial && !l.incompleto);
+  const soma = (k: 'entradas' | 'saidas' | 'poupanca' | 'taxas_bancarias') => completos.reduce((s, l) => s + l[k], 0);
+  const n = completos.length || 1;
+  return json({
+    meses: linhas.reverse(),
+    totais: {
+      meses_completos: completos.length, entradas: r2(soma('entradas')), saidas: r2(soma('saidas')),
+      poupanca: r2(soma('poupanca')), taxas_bancarias: r2(soma('taxas_bancarias')),
+      media_entradas: r2(soma('entradas') / n), media_saidas: r2(soma('saidas') / n), media_poupanca: r2(soma('poupanca') / n),
+      taxa_media: soma('entradas') > 0 ? r1(soma('poupanca') / soma('entradas') * 100) : null,
+    },
+  });
+}
+
+// Base comum: ultimos 6 meses completos com movimentos.
+async function base() {
+  const { trans, meses } = await porMes();
+  const actual = mesActual();
+  const completos = meses.filter((m) => m.ano_mes < actual && m.n > 0 && !m.incompleto).slice(-6);
+  const n = completos.length || 1;
+  const mediaSaidas = completos.reduce((s, m) => s + m.saidas, 0) / n / 100;
+  const mediaEntradas = completos.reduce((s, m) => s + m.entradas, 0) / n / 100;
+  const contas = await sql<{ conta: string; tipo: string; descritivo: string | null; saldo_centimos: number }[]>`
+    SELECT conta, tipo, descritivo, saldo_centimos FROM saldos_conta`;
+  const [xtbCash] = await sql<{ eur: number }[]>`
+    SELECT coalesce(sum(saldo) FILTER (WHERE moeda = 'EUR'), 0) AS eur FROM saldos_corretora WHERE corretora = 'xtb'`;
+  const banco = contas.filter((c) => c.tipo === 'asset').reduce((s, c) => s + c.saldo_centimos, 0) / 100;
+  const dividaCartoes = -contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
+  // Fundo de emergencia: objectivo definido na app (Objetivos); sem ele, 6 meses de despesa essencial.
+  const essencial = completos.reduce((s, m) => s + (m.camadas[1] ?? 0) + (m.camadas[2] ?? 0) + (m.camadas[5] ?? 0), 0) / n / 100;
+  const [fe] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fundo_emergencia'`;
+  let alvoFe = essencial * 6, origemFe = '6 meses de despesa essencial (camadas 1, 2 e 5)';
+  try {
+    const o = JSON.parse(fe?.payload_json ?? '{}');
+    if (Number(o.meses) > 0 && Number(o.despesa_mensal) > 0) {
+      alvoFe = Number(o.meses) * Number(o.despesa_mensal);
+      origemFe = `objectivo definido: ${o.meses} meses × ${o.despesa_mensal} €`;
+    }
+  } catch { /* objectivo invalido: usa a despesa essencial */ }
+  return {
+    alvoFe, origemFe, essencial,
+    trans, meses, completos, mediaSaidas, mediaEntradas, mediaPoupanca: mediaEntradas - mediaSaidas,
+    contas, banco, xtbCash: Number(xtbCash?.eur ?? 0), dividaCartoes,
+  };
+}
+
+// ── Dados de optimizacao ──
+export async function otimizacao(): Promise<Response> {
+  const b = await base();
+  const { completos, trans } = b;
+  const n = completos.length || 1;
+  const desde12 = new Date(Date.now() - 365 * 86400000);
+
+  // Taxas, comissoes e juros dos ultimos 12 meses, por descritivo.
+  const ids = await carregarCatIds();
+  const taxas = new Map<string, { descricao: string; total: number; ocorrencias: number }>();
+  for (const t of trans) {
+    if (new Date(t.data) < desde12 || !isSaidaReal(t, ids)) continue;
+    if (!(TAXAS.test(t.cat_nome ?? '') || /\bJUROS\b/i.test(t.descricao))) continue;
+    const k = normalizarDescritivo(t.descricao) || t.descricao;
+    const g = taxas.get(k) ?? { descricao: t.descricao, total: 0, ocorrencias: 0 };
+    g.total += -t.valor; g.ocorrencias += 1; taxas.set(k, g);
+  }
+  const taxasLista = [...taxas.values()].sort((a, c) => c.total - a.total).map((g) => ({ ...g, total: r2(g.total / 100) }));
+  const taxasTotal = r2(taxasLista.reduce((s, g) => s + g.total, 0));
+
+  const subs = await (await subscricoesResp()).json();
+
+  // Discricionario (camada 3): media mensal por categoria.
+  const camadaDe = new Map(trans.map((t) => [t.cat_nome ?? 'Sem categoria', t.camada ?? 3]));
+  const disc = new Map<string, number>();
+  for (const m of completos) {
+    for (const [nome, v] of m.categorias) {
+      if (nome === 'Transferências para Terceiros') continue;
+      if ((camadaDe.get(nome) ?? 3) === 3) disc.set(nome, (disc.get(nome) ?? 0) + v);
+    }
+  }
+  const discLista = [...disc.entries()].map(([nome, v]) => ({ nome, media_mensal: r2(v / n / 100) }))
+    .sort((a, c) => c.media_mensal - a.media_mensal);
+  const discTotal = discLista.reduce((s, d) => s + d.media_mensal, 0);
+  const corte = 0.15;
+  const poupancaCorte = discTotal * corte * 12;
+  const fv = (mensal: number, anos: number, r: number) => mensal * ((Math.pow(1 + r / 12, anos * 12) - 1) / (r / 12));
+
+  // Categorias que subiram: ultimo mes completo vs media dos anteriores.
+  const ult = completos.at(-1), ant = completos.slice(0, -1);
+  const subidas: { nome: string; ultimo: number; media: number; diferenca: number }[] = [];
+  if (ult && ant.length) {
+    for (const [nome, v] of ult.categorias) {
+      const media = ant.reduce((s, m) => s + (m.categorias.get(nome) ?? 0), 0) / ant.length;
+      if (v > media * 1.3 && v - media > 5000) subidas.push({ nome, ultimo: r2(v / 100), media: r2(media / 100), diferenca: r2((v - media) / 100) });
+    }
+    subidas.sort((a, c) => c.diferenca - a.diferenca);
+  }
+
+  // Liquidez acima do fundo de emergencia (6 meses de despesa) a render ~0%.
+  const liquidez = b.banco + b.xtbCash;
+  const alvoFe = b.alvoFe;
+  const excesso = Math.max(0, liquidez - alvoFe);
+  const taxaDeposito = 0.02;
+
+  const medidas: { titulo: string; poupanca_anual: number; detalhe: string }[] = [];
+  if (b.mediaPoupanca < 0) medidas.push({ titulo: 'Repor a poupança positiva', poupanca_anual: r2(-b.mediaPoupanca * 12),
+    detalhe: `Nos últimos ${n} meses saíram em média ${r2(-b.mediaPoupanca)} €/mês acima do que entrou. Começar pelas categorias que subiram e pelo discricionário.` });
+  if (excesso > 500) medidas.push({ titulo: 'Investir a liquidez acima do fundo de emergência', poupanca_anual: r2(excesso * taxaDeposito),
+    detalhe: `${r2(excesso)} € acima de 6 meses de despesa. A ${taxaDeposito * 100}% (depósito/fundo monetário) rende ${r2(excesso * taxaDeposito)} €/ano; no longo prazo ver Investimentos > Análise.` });
+  if (subs.activas?.custo_anual_estimado > 0) medidas.push({ titulo: 'Rever subscrições activas', poupanca_anual: r2(subs.activas.custo_anual_estimado * 0.25),
+    detalhe: `${subs.activas.total_subscricoes} recorrentes, ${subs.activas.custo_anual_estimado} €/ano. Cancelar 1 em cada 4 poupa cerca de ${r2(subs.activas.custo_anual_estimado * 0.25)} €/ano.` });
+  if (discTotal > 0) medidas.push({ titulo: `Reduzir ${corte * 100}% no discricionário`, poupanca_anual: r2(poupancaCorte),
+    detalhe: `Média ${r2(discTotal)} €/mês em ${discLista.slice(0, 3).map((d) => d.nome).join(', ')}... Investido a 6%/ano durante 15 anos: ${Math.round(fv(poupancaCorte / 12, 15, 0.06))} €.` });
+  if (taxasTotal > 0) medidas.push({ titulo: 'Eliminar comissões, juros e imposto do selo', poupanca_anual: taxasTotal,
+    detalhe: `${taxasTotal} € nos últimos 12 meses. Ver contas sem comissão de manutenção e pagar os cartões na totalidade.` });
+  if (b.dividaCartoes > 0) medidas.push({ titulo: 'Pagar o saldo dos cartões na totalidade', poupanca_anual: 0,
+    detalhe: `Dívida actual nos cartões: ${r2(b.dividaCartoes)} €. Pagamentos parciais em cartões revolving custam juros acima de 15%/ano.` });
+  medidas.sort((a, c) => c.poupanca_anual - a.poupanca_anual);
+
+  return json({
+    base_meses: completos.map((m) => m.ano_mes),
+    media_entradas: r2(b.mediaEntradas), media_saidas: r2(b.mediaSaidas), media_poupanca: r2(b.mediaPoupanca),
+    taxa_poupanca: b.mediaEntradas > 0 ? r1(b.mediaPoupanca / b.mediaEntradas * 100) : null,
+    medidas,
+    potencial_anual: r2(medidas.reduce((s, m) => s + m.poupanca_anual, 0)),
+    taxas: { total_12m: taxasTotal, lista: taxasLista.slice(0, 10) },
+    subscricoes: { custo_mensal: subs.activas?.custo_mensal_estimado ?? 0, custo_anual: subs.activas?.custo_anual_estimado ?? 0,
+      lista: (subs.activas?.lista ?? []).slice(0, 12).map((s: { descritivo: string; valor_medio: number; categoria_nome: string | null; ultimo_movimento: string }) =>
+        ({ descritivo: s.descritivo, valor_medio: s.valor_medio, categoria: s.categoria_nome, ultimo: s.ultimo_movimento })),
+      esquecidas: (subs.esquecidas ?? []).length },
+    discricionario: { media_mensal: r2(discTotal), lista: discLista.slice(0, 8), corte_pct: corte * 100,
+      poupanca_anual: r2(poupancaCorte), valor_15_anos: Math.round(fv(poupancaCorte / 12, 15, 0.06)) },
+    subidas: subidas.slice(0, 6),
+    liquidez: { total: r2(liquidez), alvo_fundo_emergencia: r2(alvoFe), origem_alvo: b.origemFe, excesso: r2(excesso) },
+  });
+}
+
+// ── Analise de investimentos por horizonte (perfil moderado) ──
+// Pressupostos nominais anuais (medias historicas de longo prazo, nao garantidas).
+const CLASSES = {
+  liquidez: { retorno: 0.02, vol: 0.0 },
+  obrigacoes: { retorno: 0.03, vol: 0.05 },
+  accoes: { retorno: 0.07, vol: 0.16 },
+};
+const CARTEIRAS = {
+  curto: { nome: 'Curto prazo (até 1 ano)', liquidez: 1, obrigacoes: 0, accoes: 0 },
+  medio: { nome: 'Médio prazo (1 a 5 anos)', liquidez: 0.1, obrigacoes: 0.5, accoes: 0.4 },
+  longo: { nome: 'Longo prazo (15+ anos)', liquidez: 0, obrigacoes: 0.2, accoes: 0.8 },
+};
+const INFLACAO = 0.02;
+
+// Exposicao aproximada a tecnologia por activo (look-through dos indices).
+const PERFIL_ATIVO: Record<string, { grupo: 'nucleo' | 'tematico' | 'individual'; tech: number }> = {
+  'EUNL.DE': { grupo: 'nucleo', tech: 0.27 }, 'SXR8.DE': { grupo: 'nucleo', tech: 0.33 },
+  'EXUS.DE': { grupo: 'nucleo', tech: 0.10 }, 'IMAE.NL': { grupo: 'nucleo', tech: 0.08 },
+  'VVSM.DE': { grupo: 'tematico', tech: 1 }, 'SEC0.DE': { grupo: 'tematico', tech: 1 },
+  'GOAI.DE': { grupo: 'tematico', tech: 0.9 }, 'XAIX.DE': { grupo: 'tematico', tech: 0.9 },
+  'NVDA.US': { grupo: 'individual', tech: 1 }, 'GOOGL.US': { grupo: 'individual', tech: 1 },
+  'NFC.DE': { grupo: 'individual', tech: 1 }, 'GALP.PT': { grupo: 'individual', tech: 0 },
+};
+
+function carteiraParams(c: { liquidez: number; obrigacoes: number; accoes: number }) {
+  const retorno = c.liquidez * CLASSES.liquidez.retorno + c.obrigacoes * CLASSES.obrigacoes.retorno + c.accoes * CLASSES.accoes.retorno;
+  // correlacao accoes/obrigacoes ~0.2
+  const vo = c.obrigacoes * CLASSES.obrigacoes.vol, va = c.accoes * CLASSES.accoes.vol;
+  const vol = Math.sqrt(vo * vo + va * va + 2 * 0.2 * vo * va);
+  return { retorno, vol };
+}
+
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function simular(inicial: number, mensal: number, anos: number, retorno: number, vol: number, caminhos = 2000) {
+  const rnd = mulberry32(42);
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  const mu = Math.log(1 + retorno) / 12 - (vol * vol) / 24, sig = vol / Math.sqrt(12);
+  const finais: number[] = [];
+  for (let p = 0; p < caminhos; p++) {
+    let v = inicial;
+    for (let m = 0; m < anos * 12; m++) v = v * Math.exp(mu + sig * gauss()) + mensal;
+    finais.push(v);
+  }
+  finais.sort((a, c) => a - c);
+  const q = (x: number) => finais[Math.floor(x * (finais.length - 1))];
+  const aportado = inicial + mensal * anos * 12;
+  const deflator = Math.pow(1 + INFLACAO, anos);
+  return {
+    anos, aportado: Math.round(aportado), p10: Math.round(q(0.1)), p50: Math.round(q(0.5)), p90: Math.round(q(0.9)),
+    p50_real: Math.round(q(0.5) / deflator), prob_perda: r1(finais.filter((v) => v < aportado).length / finais.length * 100),
+  };
+}
+
+export async function analiseInvestimentos(): Promise<Response> {
+  const b = await base();
+
+  // deno-lint-ignore no-explicit-any
+  let px: any = null;
+  try { px = await (await precosXtb()).json(); } catch { /* cotacoes indisponiveis */ }
+  const posicoes: { ticker: string; nome: string; valor: number; grupo: string; tech: number }[] = (px?.ativos ?? []).map(
+    (a: { ticker: string; nome: string; valor_atual_eur: number }) => ({
+      ticker: a.ticker, nome: a.nome, valor: a.valor_atual_eur,
+      grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: PERFIL_ATIVO[a.ticker]?.tech ?? 0.3,
+    }));
+  const carteiraValor = posicoes.reduce((s, p) => s + p.valor, 0);
+  const pesos = posicoes.map((p) => ({ ...p, valor: r2(p.valor), peso: carteiraValor > 0 ? r1(p.valor / carteiraValor * 100) : 0 }))
+    .sort((a, c) => c.valor - a.valor);
+  const pesoGrupo = (g: string) => r1(pesos.filter((p) => p.grupo === g).reduce((s, p) => s + p.peso, 0));
+  const techPct = carteiraValor > 0 ? r1(posicoes.reduce((s, p) => s + p.valor * p.tech, 0) / carteiraValor * 100) : 0;
+  const hhi = pesos.reduce((s, p) => s + (p.peso / 100) ** 2, 0);
+
+  const liquidez = b.banco + b.xtbCash;
+  const alvoFe = b.alvoFe;
+  const faltaFe = Math.max(0, alvoFe - liquidez);
+  const excesso = Math.max(0, liquidez - alvoFe);
+  const poupMensal = Math.max(0, b.mediaPoupanca);
+  // Pressuposto: com o fundo completo, 1/3 da poupanca mensal para o medio prazo e 2/3 para o longo.
+  const mensalFe = faltaFe > 0 ? poupMensal : 0;
+  const mesesParaFe = faltaFe > 0 && poupMensal > 0 ? Math.ceil(faltaFe / poupMensal) : 0;
+  const mensalMedio = faltaFe > 0 ? 0 : poupMensal / 3;
+  const mensalLongo = faltaFe > 0 ? 0 : poupMensal * 2 / 3;
+
+  const pm = carteiraParams(CARTEIRAS.medio), pl = carteiraParams(CARTEIRAS.longo);
+  const horizontes = [
+    {
+      chave: 'curto', ...CARTEIRAS.curto, retorno_esperado: r1(CLASSES.liquidez.retorno * 100), volatilidade: 0,
+      montante_actual: r2(Math.min(liquidez, alvoFe)), alvo: r2(alvoFe), origem_alvo: b.origemFe, despesa_essencial: r2(b.essencial), falta: r2(faltaFe), meses_para_completar: mesesParaFe,
+      contribuicao_mensal: r2(mensalFe),
+      onde: 'Depósito a prazo com mobilização antecipada, conta remunerada (Trade Republic) ou fundo monetário em euros. Nada em acções.',
+      projeccao: [simular(Math.min(liquidez, alvoFe), mensalFe, 1, CLASSES.liquidez.retorno, 0, 1)],
+    },
+    {
+      chave: 'medio', ...CARTEIRAS.medio, retorno_esperado: r1(pm.retorno * 100), volatilidade: r1(pm.vol * 100),
+      montante_actual: r2(excesso * 0.4), contribuicao_mensal: r2(mensalMedio),
+      onde: '50% obrigações de curta/média duração em euros (ETF de dívida pública zona euro ou certificados do Tesouro), 40% ETF de acções global, 10% liquidez.',
+      projeccao: [3, 5].map((a) => simular(excesso * 0.4, mensalMedio, a, pm.retorno, pm.vol)),
+      cenario: mensalMedio > 0 ? null : { mensal: 200, projeccao: [3, 5].map((a) => simular(excesso * 0.4, 200, a, pm.retorno, pm.vol)) },
+    },
+    {
+      chave: 'longo', ...CARTEIRAS.longo, retorno_esperado: r1(pl.retorno * 100), volatilidade: r1(pl.vol * 100),
+      montante_actual: r2(carteiraValor + excesso * 0.6), contribuicao_mensal: r2(mensalLongo),
+      onde: '80% acções globais diversificadas (MSCI World/ACWI, acumulação), 20% obrigações globais com cobertura cambial. Temáticos e acções individuais até 10% cada.',
+      projeccao: [15, 25].map((a) => simular(carteiraValor + excesso * 0.6, mensalLongo, a, pl.retorno, pl.vol)),
+      cenario: mensalLongo > 0 ? null : { mensal: 400, projeccao: [15, 25].map((a) => simular(carteiraValor + excesso * 0.6, 400, a, pl.retorno, pl.vol)) },
+    },
+  ];
+
+  const alertas: string[] = [];
+  if (faltaFe > 0) alertas.push(`Fundo de emergência incompleto: faltam ${r2(faltaFe)} € para 6 meses de despesa (${r2(alvoFe)} €). Prioridade antes de investir mais.`);
+  if (b.mediaPoupanca <= 0) alertas.push(`Poupança média negativa nos últimos ${b.completos.length} meses (${r2(b.mediaPoupanca)} €/mês): as despesas superaram os rendimentos e não há margem para novas entradas. As projecções usam só o capital actual.`);
+  if (pesoGrupo('tematico') > 10) alertas.push(`Temáticos (semicondutores/IA) pesam ${pesoGrupo('tematico')}% da carteira, acima do máximo de 10% para perfil moderado.`);
+  if (pesoGrupo('individual') > 10) alertas.push(`Acções individuais pesam ${pesoGrupo('individual')}%, acima de 10%.`);
+  if (techPct > 40) alertas.push(`Exposição estimada a tecnologia de ${techPct}% (o MSCI World tem cerca de 27%). Uma queda do sector afecta a carteira inteira.`);
+  if (pesos.some((p) => p.peso > 30 && p.grupo !== 'nucleo')) alertas.push('Uma posição não diversificada pesa mais de 30%.');
+  const fire = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fire'`;
+  try {
+    const f = JSON.parse(fire[0]?.payload_json ?? '{}');
+    if (Number(f.retorno) > 0.09) alertas.push(`O objectivo FIRE usa retorno de ${r1(Number(f.retorno) * 100)}%/ano. Para perfil moderado é mais prudente usar 5 a 6%.`);
+  } catch { /* sem objectivo fire */ }
+
+  const sugestoes: string[] = [];
+  if (pesoGrupo('tematico') + pesoGrupo('individual') > 20) {
+    sugestoes.push('Rebalancear sem vender: as novas entradas vão só para o núcleo (MSCI World/ACWI) até temáticos e individuais descerem para 10% cada. Evita mais-valias tributadas a 28%.');
+  }
+  if (excesso > 0) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
+  if (b.xtbCash > 1000) sugestoes.push(`O saldo de ${r2(b.xtbCash)} € parado na XTB conta como liquidez. Se não for para usar em 12 meses, investir no núcleo ou passar para conta remunerada.`);
+  sugestoes.push('Manter custos baixos (TER < 0,25%) e ETFs de acumulação domiciliados na Irlanda.');
+
+  return json({
+    perfil: 'moderado',
+    pressupostos: {
+      classes: CLASSES, inflacao: INFLACAO, simulacoes: 2000,
+      nota: 'Retornos nominais anuais esperados com base em médias históricas de longo prazo. Não são garantidos.',
+      divisao_poupanca: 'Com o fundo de emergência completo: 1/3 da poupança mensal para o médio prazo, 2/3 para o longo prazo. Liquidez em excesso: 40% médio, 60% longo.',
+    },
+    situacao: {
+      media_entradas: r2(b.mediaEntradas), media_saidas: r2(b.mediaSaidas), poupanca_mensal: r2(b.mediaPoupanca),
+      taxa_poupanca: b.mediaEntradas > 0 ? r1(b.mediaPoupanca / b.mediaEntradas * 100) : null,
+      liquidez: r2(liquidez), contas_banco: r2(b.banco), xtb_cash: r2(b.xtbCash), carteira_xtb: r2(carteiraValor),
+      meses_cobertos: b.mediaSaidas > 0 ? r1(liquidez / b.mediaSaidas) : null, base_meses: b.completos.map((m) => m.ano_mes),
+    },
+    carteira: {
+      disponivel: !!px, posicoes: pesos, nucleo_pct: pesoGrupo('nucleo'), tematico_pct: pesoGrupo('tematico'),
+      individual_pct: pesoGrupo('individual'), tech_estimado_pct: techPct,
+      posicoes_efectivas: hhi > 0 ? r1(1 / hhi) : 0,
+    },
+    horizontes, alertas, sugestoes,
+    aviso: 'Análise automática com base nos dados da app e em pressupostos genéricos. Não constitui aconselhamento financeiro personalizado nem recomendação de produtos.',
+  });
+}

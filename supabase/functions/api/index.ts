@@ -27,6 +27,7 @@ import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
 import { relatorioMensal } from './routes/relatorio.ts';
+import * as analise from './routes/analise.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -125,6 +126,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'transacoes' && m === 'GET') return await inv.transacoesInvestimento(url);
       if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
       if (seg[1] === 'evolucao' && m === 'GET') return await inv.evolucao();
+      if (seg[1] === 'analise' && m === 'GET') return await analise.analiseInvestimentos();
       if (seg[1] === 'saldo' && m === 'POST') return await acoes.saldoCorretora(await body(req));
     }
 
@@ -158,6 +160,8 @@ Deno.serve(async (req) => {
     // ── Pesquisa semântica / narrativa ──
     if (seg[0] === 'pesquisa' && seg[1] === 'semantica' && m === 'POST') return await pesquisaSemantica(await body(req));
     if (seg[0] === 'narrativa-mes' && m === 'GET') return await narrativaMes(url);
+    if (seg[0] === 'relatorio-mensal' && seg[1] === 'resumo' && m === 'GET') return await analise.resumoMeses();
+    if (seg[0] === 'otimizacao' && seg.length === 1 && m === 'GET') return await analise.otimizacao();
     if (seg[0] === 'relatorio-mensal' && seg.length === 2 && m === 'GET') return await relatorioMensal(seg[1]);
 
     // ── Notícias (não migrado — stubs para as páginas não falharem) ──

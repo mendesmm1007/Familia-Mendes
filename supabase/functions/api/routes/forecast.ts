@@ -4,6 +4,7 @@ import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
 export { normalizarDescritivo };
 
 // ── helpers de data (UTC, strings YYYY-MM-DD) ──
@@ -119,11 +120,12 @@ export async function forecastMes(): Promise<Response> {
   const isSaida = (t: { valor: number; categoria_id: number | null; estado_transferencia?: string | null }) =>
     t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente';
 
-  const trans = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data <= ${hoje}
+  const ids = await carregarCatIds();
+  const trans = await sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null }[]>`
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data <= ${hoje}
   `;
   const gasto = -trans.filter(isSaida).reduce((s, t) => s + t.valor, 0);
-  const entradas = trans.filter((t) => t.valor > 0 && t.categoria_id !== catTi && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
   const ritmoDiario = diasDecorridos > 0 ? gasto / diasDecorridos : 0;
   const projeccao = Math.trunc(ritmoDiario * diasTotal);
 
