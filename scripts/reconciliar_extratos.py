@@ -77,12 +77,16 @@ def linhas_excel(path):
     """Linhas de um Excel Bankinter: .xls antigo (OLE) ou .xls que e na verdade HTML."""
     cab = open(path, "rb").read(8)
     if cab.startswith(b"\xd0\xcf\x11\xe0"):
-        import xlrd
+        import xlrd, xlrd.book, xlrd.sheet
+        # os Excel do cartao Bankinter trazem texto UTF-16 invalido: substitui em vez de falhar
+        for mod in (xlrd.book, xlrd.sheet):
+            mod.unicode = lambda b, enc: b.decode(enc, "replace")
         sh = xlrd.open_workbook(path).sheet_by_index(0)
         return [[sh.cell_value(r, c) for c in range(sh.ncols)] for r in range(sh.nrows)]
     import pandas as pd
     out = []
-    for df in pd.read_html(path, encoding="latin-1"):
+    html = open(path, "rb").read().decode("latin-1")
+    for df in pd.read_html(io.StringIO(html), thousands=".", decimal=","):
         for row in df.itertuples(index=False):
             out.append([None if (isinstance(x, float) and x != x) else x for x in row])
     return out
@@ -269,7 +273,7 @@ def ler_extracto(path):
         t = " ".join(str(r[0]) for r in R[:12] if r)
         if "Conta à Ordem" in t or "Conta a Ordem" in t:
             return p_bankinter(R)
-        if "Cr" in t and "dito" in t and "Bankinter" in t:
+        if "Bankinter" in t and re.search(r"Cart.{0,3}Cr", t):  # o .xls HTML vem com acentos estragados
             return p_bankinter_cc(R)
     return None
 
@@ -394,9 +398,14 @@ def reconciliar(cur, extractos):
     res = {}
     for conta, movs in por_conta.items():
         cur.execute("select id, data, valor::int as valor, descricao, importacao_id, categoria_id from transacoes where conta = %s order by data, id", (conta,))
-        bd = [r for r in cur.fetchall() if any(a <= r["data"] <= b for a, b in cobertura[conta])]
+        # alguns movimentos tem data uns dias fora do periodo impresso (ex.: cashback no dia
+        # seguinte ao fecho): entram no emparelhamento, mas so se reportam como "a mais" os
+        # que estao dentro de um periodo com extracto
+        folga = dt.timedelta(days=5)
+        bd = [r for r in cur.fetchall() if any(a - folga <= r["data"] <= b + folga for a, b in cobertura[conta])]
         usados, faltam = emparelhar(movs, bd)
-        res[conta] = dict(faltam=faltam, sobram=[bd[i] for i in range(len(bd)) if i not in usados], bd=bd, usados=usados, cobertura=cobertura[conta])
+        dentro = lambda r: any(a <= r["data"] <= b for a, b in cobertura[conta])
+        res[conta] = dict(faltam=faltam, sobram=[bd[i] for i in range(len(bd)) if i not in usados and dentro(bd[i])], bd=bd, usados=usados, cobertura=cobertura[conta])
     return res
 
 

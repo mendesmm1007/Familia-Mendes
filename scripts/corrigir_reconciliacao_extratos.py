@@ -58,6 +58,29 @@ def e_mov_cartao(conta, desc):
     return bool(re.search(r"PAG\.CTA\.CART|CARTOES BK|PAG SERVICOS.*\b20839-", d))
 
 
+def normalizar(s):
+    """Porto de normalizarDescritivo (supabase/functions/_shared/texto.ts)."""
+    r = (s or "").lower().strip()
+    r = re.sub(r"[/\\.\-_,;:]+", " ", r)
+    r = re.sub(r"\b\d{1,2}\s+\d{1,2}(\s+\d{2,4})?\b", "", r)
+    r = re.sub(r"\b\d{1,3}\b", "", r)
+    return re.sub(r"\s+", " ", r).strip()
+
+
+REGRAS = None
+
+
+def categoria_por_regra(desc):
+    global REGRAS
+    if REGRAS is None:
+        REGRAS = rows("select padrao_norm, categoria_id from regras_categoria where categoria_id is not null order by length(padrao_norm) desc")
+    n = normalizar(desc)
+    for r in REGRAS:
+        if r["padrao_norm"] and (r["padrao_norm"] == n or (len(r["padrao_norm"]) >= 8 and r["padrao_norm"] in n)):
+            return r["categoria_id"]
+    return None
+
+
 def categoria_semelhante(desc):
     toks = [t for t in re.split(r"[^A-Z0-9]+", desc.upper()) if len(t) >= 3 and re.search(r"[A-Z]", t)
             and t not in ("COMPRA", "ESTRANG", "TPA", "ESP", "IRL", "NLD", "LUX", "USA", "VILA", "NOVA")]
@@ -87,7 +110,7 @@ def categoria_para(conta, d, v, desc):
         return REEMB if d.isoformat() in ("2026-05-05", "2026-05-06", "2026-05-20", "2026-05-21", "2026-05-27") else TRANSF_IN
     if conta == "santander" and v < 0 and du.startswith("TRF.IMED. P/"):
         return TRANSF_OUT
-    return categoria_semelhante(desc)
+    return categoria_por_regra(desc) or categoria_semelhante(desc)
 
 
 def emitir(tid, d, desc, v, cat, conta, imp):
@@ -138,18 +161,24 @@ if run("update transacoes set categoria_id = %s where id = 846 and valor = -1100
 
 # ── 2. Linhas dos extractos em falta na BD ──
 print("\n2. Linhas dos extractos em falta na BD")
-extractos = rx.todos_os_extractos()
+extractos = rx.relevantes(cur, rx.todos_os_extractos())
 imps = rows("select id, banco, nome_ficheiro, hash_ficheiro from importacoes where coalesce(tipo,'') <> 'xtb'")
+
+
+def nfc(x):
+    import unicodedata
+    return unicodedata.normalize("NFC", x or "")
 
 
 def importacao_de(conta, ficheiro):
     """Importacao a que pertence o ficheiro; um extracto nunca importado ganha uma importacao propria."""
     base = os.path.basename(ficheiro)
-    candidatos = {base, re.sub(r"\.xls$", ".csv", base)}
+    nomes = [base]
     for e in extractos:
         if e["ficheiro"] == ficheiro:
-            candidatos |= {os.path.basename(c) for c in e["copias"]} | {re.sub(r"\.xls$", ".csv", os.path.basename(c)) for c in e["copias"]}
-    m = next((i for i in imps if i["banco"] == conta and i["nome_ficheiro"] in candidatos), None)
+            nomes += [os.path.basename(c) for c in e["copias"]]
+    candidatos = {nfc(n) for n in nomes} | {nfc(re.sub(r"\.xls$", ".csv", n)) for n in nomes}
+    m = next((i for i in imps if i["banco"] == conta and nfc(i["nome_ficheiro"]) in candidatos), None)
     if m:
         return m["id"]
     h = "reconciliacao:" + base
@@ -167,7 +196,7 @@ def importacao_de(conta, ficheiro):
 run("alter table importacoes add column if not exists periodo_inicio date, add column if not exists periodo_fim date")
 sem_categoria = []
 rec = rx.reconciliar(cur, extractos)
-for conta in ("santander", "bankinter", "trade_republic", "credito_santander", "cetelem"):
+for conta in ("santander", "bankinter", "trade_republic", "credito_santander", "cetelem", "bankinter_cc"):
     if conta not in rec:
         continue
     novas = 0
