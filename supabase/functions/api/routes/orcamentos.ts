@@ -29,8 +29,12 @@ export async function dadosConsumoMes(anoMes: string): Promise<any> {
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     GROUP BY t.categoria_id`;
   const gastos = new Map(gastosRows.map((g) => [g.categoria_id, g.soma]));
+  // Mes sem orcamentos definidos herda os do ultimo mes definido (antes ficava sem semaforo).
+  const [ref] = await sql<{ ano_mes: string }[]>`
+    SELECT MAX(ano_mes) AS ano_mes FROM orcamentos_categoria WHERE ano_mes <= ${anoMes}`;
+  const mesOrc = ref?.ano_mes ?? anoMes;
   const orcRows = await sql<{ categoria_id: number; limite_centimos: number }[]>`
-    SELECT categoria_id, limite_centimos FROM orcamentos_categoria WHERE ano_mes = ${anoMes}`;
+    SELECT categoria_id, limite_centimos FROM orcamentos_categoria WHERE ano_mes = ${mesOrc}`;
   const orcs = new Map(orcRows.map((o) => [o.categoria_id, o.limite_centimos]));
 
   const resultado = [];
@@ -56,7 +60,7 @@ export async function dadosConsumoMes(anoMes: string): Promise<any> {
   const totalOrc = resultado.reduce((s, r) => s + r.limite_centimos, 0);
   const totalGasto = resultado.reduce((s, r) => s + r.gasto_centimos, 0);
   return {
-    ano_mes: anoMes, categorias: resultado,
+    ano_mes: anoMes, categorias: resultado, orcamento_herdado_de: mesOrc !== anoMes ? mesOrc : null,
     total_orcado: centimosToEur(totalOrc), total_gasto: centimosToEur(totalGasto),
     pct_total: totalOrc > 0 ? Math.round(totalGasto / totalOrc * 1000) / 10 : null,
   };

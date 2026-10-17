@@ -80,7 +80,8 @@ function corEstado(estado) {
 function loadOrcamentos() {
   const ym = document.getElementById('mesSelect').value;
   fetch('/api/orcamento/'+ym).then(r=>r.json()).then(d => {
-    document.getElementById('totaisHeader').textContent = fmtEurVal(d.total_gasto)+' / '+fmtEurVal(d.total_orcado);
+    document.getElementById('totaisHeader').textContent = fmtEurVal(d.total_gasto)+' / '+fmtEurVal(d.total_orcado) +
+      (d.orcamento_herdado_de ? ' (limites de ' + d.orcamento_herdado_de + ')' : '');
     const pct = d.pct_total;
     document.getElementById('totaisPct').textContent = pct != null ? pct.toFixed(0)+'%' : '—';
     document.getElementById('totaisPct').style.color = pct == null ? 'var(--text-1)' : (pct>100?'#f43f5e':pct>70?'#f59e0b':'#10b981');

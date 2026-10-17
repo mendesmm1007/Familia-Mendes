@@ -1217,3 +1217,34 @@ html, body {
 [data-theme="light"] .toast { background: #ffffff; }
 
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+
+/* ── iPhone (app instalada, ecra inteiro) ─────────────────────────────
+   Com viewport-fit=cover e a barra de estado translucida, o conteudo vai ate
+   ao notch e a barra inferior: as margens seguras afastam-no. */
+.top-bar {
+  padding-top: env(safe-area-inset-top);
+  height: calc(var(--topbar-height) + env(safe-area-inset-top));
+}
+.sidebar {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.page-body {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+@media (max-width: 768px) {
+  .top-bar {
+    height: calc(50px + env(safe-area-inset-top));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  /* abaixo de 16px o Safari faz zoom ao escrever num campo */
+  .form-control, input, select, textarea {
+    font-size: 16px;
+  }
+  /* alvos de toque com pelo menos 40px */
+  .btn-sm, .topbar-btn {
+    min-height: 40px;
+  }
+}

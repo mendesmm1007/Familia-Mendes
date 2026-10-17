@@ -154,8 +154,11 @@ def pairing_automatico():
             'conta_entrada': e.conta, 'conta_saida': melhor.conta,
         })
         eventos_a_emitir.append({
-            'entrada_id': e.id, 'saida_id': melhor.id,
-            'valor_centimos': e.valor, 'data': e.data.isoformat(),
+            'payload': {
+                'entrada_id': e.id, 'saida_id': melhor.id,
+                'valor_centimos': e.valor, 'data': e.data.isoformat(),
+            },
+            'data_evento': e.data,
         })
 
     # Saídas nunca escolhidas como par de nenhuma entrada
@@ -175,7 +178,7 @@ def pairing_automatico():
     # obrigando a um SELECT individual por cada acesso seguinte (N+1 severo
     # em produção, invisível em SQLite local por não ter latência de rede).
     for ev in eventos_a_emitir:
-        emit('transferencia_par_estabelecida', ev, source='sistema', data_evento=ev['data'])
+        emit('transferencia_par_estabelecida', ev['payload'], source='sistema', data_evento=ev['data_evento'])
 
     return {
         'pareados': pareados, 'pendentes': pendentes, 'ambiguos': ambiguos,

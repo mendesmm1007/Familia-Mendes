@@ -9,6 +9,8 @@ As páginas ficam estáticas; toda a lógica corre no browser contra a Supabase.
 Uso: python scripts/build_frontend.py
 """
 import re
+import shutil
+import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -81,3 +83,54 @@ for p in paginas:
 for origem, nome, active in sorted(gerados, key=lambda x: x[1]):
     print(f'  {origem:24s} -> web/{nome:22s} (active={active})')
 print(f'\n{len(gerados)} páginas geradas em {OUT}')
+
+# Ficheiros estaticos: o web/static tem de ser sempre igual ao app/static (as correccoes
+# de CSS para telemovel de Setembro nunca chegaram a producao por falta deste passo).
+shutil.copytree(BASE_DIR / 'app' / 'static', OUT / 'static', dirs_exist_ok=True)
+
+# App instalavel (PWA): manifesto e service worker.
+(OUT / 'manifest.webmanifest').write_text("""{
+  "name": "Família Mendes · Gestão Financeira",
+  "short_name": "Família Mendes",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1117",
+  "theme_color": "#6366f1",
+  "lang": "pt-PT",
+  "icons": [
+    {"src": "/static/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/img/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
+""", encoding='utf-8')
+
+# Rede primeiro para as paginas (dados sempre frescos; sem rede mostra a ultima versao) e
+# cache primeiro para o CSS/imagens (versionado a cada build). A API (Supabase) e as CDN
+# nunca passam pela cache.
+versao = time.strftime('%Y%m%d%H%M%S')
+(OUT / 'sw.js').write_text(f"""const CACHE = 'fm-{versao}';
+const PRECACHE = ['/static/css/main.css', '/static/img/icons/icon-192.png'];
+self.addEventListener('install', (e) => {{
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+}});
+self.addEventListener('activate', (e) => {{
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+}});
+self.addEventListener('fetch', (e) => {{
+  const r = e.request;
+  const url = new URL(r.url);
+  if (r.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (r.mode === 'navigate') {{
+    e.respondWith(fetch(r).then((resp) => {{ const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; }})
+      .catch(() => caches.match(r).then((m) => m || caches.match('/'))));
+    return;
+  }}
+  if (url.pathname.startsWith('/static/')) {{
+    e.respondWith(caches.match(r).then((m) => m || fetch(r).then((resp) => {{ const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; }})));
+  }}
+}});
+""", encoding='utf-8')
+print('  static/, manifest.webmanifest e sw.js actualizados')
