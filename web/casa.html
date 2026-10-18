@@ -1667,8 +1667,8 @@ async function executarGeracao() {
   try {
     const d = await apiFetch('/api/casa/refeicoes/gerar-ia?mes=' + chaveMes(mesActual), {method: 'POST'});
     clearInterval(rodar);
-    if (d.preenchidos === 0) { fecharModal('modalGerando'); showToast(d.mensagem || 'Não havia vagas por preencher.'); return; }
-    carregarReceitas();
+    if (d.preenchidos) carregarReceitas();
+    else estado.textContent = 'O mês já está planeado';
     if (prefsCache.supermercado) {
       await resolverPrecos((feitos, total) => {
         estado.textContent = 'A procurar preços no ' + nomeSupermercado(prefsCache.supermercado) + ' (' + feitos + ' de ' + total + ')';
@@ -1677,7 +1677,7 @@ async function executarGeracao() {
     }
     barra.style.width = '100%';
     fecharModal('modalGerando');
-    showToast(d.preenchidos + ' refeições planeadas.');
+    showToast(d.preenchidos ? d.preenchidos + ' refeições planeadas.' : 'O mês já estava planeado: custos actualizados.');
     carregarCalendario();
   } catch (e) {
     clearInterval(rodar);
@@ -1951,7 +1951,12 @@ async function wzGuardar(gerar) {
   } catch (e) { showToast(esc(friendlyError(e)), 'error'); return; }
   fecharModal('modalWizard');
   showToast('Preferências guardadas.');
-  if (gerar) executarGeracao(); else carregarCalendario();
+  if (gerar) { executarGeracao(); return; }
+  carregarCalendario();
+  if (prefsCache && prefsCache.supermercado) {
+    resolverPrecos().then(() => { carregarCalendario(); if (comprasCache.length) carregarCompras(); })
+      .catch(e => showToast(esc(friendlyError(e)), 'error'));
+  }
 }
 
 /* Cozinha interactiva: toca nos equipamentos (ilustração ou etiquetas) */
