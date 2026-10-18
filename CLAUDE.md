@@ -43,6 +43,10 @@ AUTH_DISABLED=1 python run.py    # http://127.0.0.1:5050
 # Dev local apontado a Postgres remoto
 DATABASE_URL='postgresql://...' AUTH_DISABLED=1 python run.py
 
+# Dev seguro contra o Postgres de producao: sem scheduler nem seeds de arranque,
+# BD so de leitura (DevReadOnlyError) e so em 127.0.0.1 (app/dev_safety.py)
+DATABASE_URL='postgresql://...' AUTH_DISABLED=1 DISABLE_BACKGROUND_JOBS=1 DEV_DB_READ_ONLY=1 HOST=127.0.0.1 python run.py
+
 # Auditorias
 python scripts/auditoria_mensal.py           # cruza KPIs/Maslow/Savings/BD direto
 python scripts/categorizar_backfill.py       # IA classifica pendentes

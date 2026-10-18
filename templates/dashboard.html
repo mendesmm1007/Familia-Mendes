@@ -64,7 +64,7 @@
 <!-- ───── Fase 5: Orientação do mês ───── -->
 
 <!-- Mês actual: burn rate + projecção + categorias -->
-<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;" id="mesActualCard">
+<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.04));border-left:3px solid var(--accent);" id="mesActualCard">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-bottom:14px;">
     <div>
       <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Mês actual · burn rate</div>
@@ -117,11 +117,11 @@
 </div>
 
 <!-- Modal Reconciliação -->
-<div id="reconciliacaoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharReconciliacaoModal()">
-  <div class="card modal-box" style="max-width:720px;width:100%;padding:22px;">
+<div id="reconciliacaoModal" class="modal-overlay modal-top">
+  <div class="modal-box" style="max-width:720px;padding:22px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;">Reconciliação Tridimensional</span>
-      <button class="btn btn-ghost btn-sm" onclick="fecharReconciliacaoModal()" style="padding:4px 10px;">x</button>
+      <span class="modal-title" style="font-size:16px;">Reconciliação Tridimensional</span>
+      <button class="btn btn-ghost btn-icon" onclick="fecharReconciliacaoModal()" aria-label="Fechar"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
     </div>
     <div id="reconciliacaoConteudo" style="font-size:12px;">A carregar...</div>
   </div>
@@ -190,10 +190,10 @@
 </div>
 
 <!-- Coach Financeiro IA -->
-<div class="card" style="margin-bottom:20px;border-left:3px solid #6366f1;background:linear-gradient(135deg,var(--bg-card),rgba(99,102,241,0.04));" id="coachCard">
+<div class="card" style="margin-bottom:20px;border-left:3px solid var(--accent);background:linear-gradient(135deg,var(--bg-card),rgba(201,168,76,0.04));" id="coachCard">
   <div class="card-header">
     <span class="card-title" style="display:flex;align-items:center;gap:8px;">
-      <i data-lucide="sparkles" style="width:15px;height:15px;color:#6366f1;"></i>
+      <i data-lucide="sparkles" style="width:15px;height:15px;color:var(--accent-ink);"></i>
       Coach Financeiro IA
       <span id="coachFonte" style="font-size:10px;font-weight:400;color:var(--text-4);"></span>
     </span>
@@ -359,7 +359,7 @@ fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
   const cards = Object.values(d).map(c => {
     totalPend += c.facturas_pendentes.reduce((s,f) => s + f.valor, 0);
     const corCartao = c.utilizacao_aberta > 0 || c.facturas_pendentes.length > 0 ? '#f43f5e' : '#475569';
-    let html = '<div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid '+corCartao+';border-radius:6px;">';
+    let html = '<div style="padding:10px 12px;background:var(--bg-glass);border:1px solid var(--line-soft);border-left:3px solid '+corCartao+';border-radius:6px;">';
     html += '<div style="font-size:11.5px;font-weight:700;color:var(--text-1);">'+c.descritivo+'</div>';
     if (c.utilizacao_aberta > 0) {
       html += '<div style="font-size:10px;color:var(--text-4);margin-top:4px;">Ciclo aberto</div>';
@@ -413,7 +413,7 @@ fetch('/api/transferencias/pendentes').then(r=>r.json()).then(d => {
 // Modal reconciliação
 function abrirReconciliacaoModal() {
   const modal = document.getElementById('reconciliacaoModal');
-  modal.style.display = 'flex';
+  modal.classList.add('show');
   fetch('/api/reconciliacao/saude').then(r=>r.json()).then(d => {
     let html = '<div style="margin-bottom:14px;">';
     html += '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;">Estado global</div>';
@@ -427,7 +427,7 @@ function abrirReconciliacaoModal() {
         '<div style="font-size:12px;margin-top:4px;color:' + (p.estado === 'vermelho' ? 'var(--danger)' : '#f59e0b') + ';">• ' + esc(p.mensagem) + '</div>').join('') + '</div>';
     }
     Object.values(d.detalhes).forEach(det => {
-      html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:8px;">';
+      html += '<div style="padding:10px;background:var(--bg-glass);border-radius:6px;margin-bottom:8px;">';
       html += '<div style="font-weight:700;color:var(--text-1);">' + esc(det.nome) + '</div>';
       html += '<div style="font-size:11px;color:var(--text-3);margin-top:4px;">Último extracto: ' + fmtData(det.ultimo_extracto) + ' (' + det.dias_sem_extracto + ' dias)</div>';
       if (det.saldo_extracto != null) {
@@ -441,9 +441,9 @@ function abrirReconciliacaoModal() {
     document.getElementById('reconciliacaoConteudo').innerHTML = html;
   });
 }
-function fecharReconciliacaoModal() { document.getElementById('reconciliacaoModal').style.display = 'none'; }
-function criarAjuste(conta, deltaCentimos) {
-  if (!confirm('Criar ajuste de ' + (deltaCentimos/100).toFixed(2) + '€ em ' + conta + '?')) return;
+function fecharReconciliacaoModal() { fecharModal('reconciliacaoModal'); }
+async function criarAjuste(conta, deltaCentimos) {
+  if (!await confirmar('Criar ajuste de ' + (deltaCentimos/100).toFixed(2) + '€ em ' + conta + '?')) return;
   fetch('/api/reconciliacao/ajuste', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({conta, valor: deltaCentimos/100, descricao:'Ajuste manual via dashboard'})
@@ -475,12 +475,12 @@ fetch('/api/orcamento/'+ymActual).then(r=>r.json()).then(d => {
     const pctTxt = c.pct != null ? c.pct.toFixed(0) + '%' : '—';
     const limTxt = c.limite > 0 ? '/ '+fmtEurVal(c.limite) : '<span style="color:var(--text-4);">sem orçamento</span>';
     const barW = Math.min(c.pct || 0, 100);
-    return '<div style="padding:8px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-left:3px solid '+cor+';border-radius:5px;">' +
+    return '<div style="padding:8px 10px;background:var(--bg-glass);border:1px solid var(--line-soft);border-left:3px solid '+cor+';border-radius:5px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--text-1);">' +
         '<span>'+c.categoria_nome+'</span><span style="color:'+cor+';">'+pctTxt+'</span>' +
       '</div>' +
       '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">'+fmtEurVal(c.gasto)+' '+limTxt+'</div>' +
-      '<div style="height:4px;background:rgba(255,255,255,0.05);border-radius:2px;margin-top:5px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div>' +
+      '<div style="height:4px;background:var(--bg-glass);border-radius:2px;margin-top:5px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div>' +
     '</div>';
   }).join('');
 });
@@ -493,7 +493,7 @@ fetch('/api/calendario-debitos?dias=30').then(r=>r.json()).then(d => {
   el.innerHTML = d.eventos.slice(0, 12).map(ev => {
     const cor = ev.tipo === 'factura_cartao' ? '#f43f5e' : (ev.fixa ? '#6366f1' : '#22d3ee');
     const dia = new Date(ev.data).toLocaleDateString('pt-PT', {day:'2-digit', month:'short'});
-    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(255,255,255,0.02);border-radius:5px;border-left:3px solid '+cor+';">' +
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--bg-glass);border-radius:5px;border-left:3px solid '+cor+';">' +
       '<div style="min-width:44px;flex-shrink:0;font-family:var(--font-display);font-weight:700;color:var(--text-2);font-size:11px;">'+dia+'</div>' +
       '<div style="flex:1;min-width:0;font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+ev.descricao.substring(0, 50)+'</div>' +
       '<div style="font-family:var(--font-display);font-weight:700;color:var(--danger);font-size:13px;flex-shrink:0;">'+fmtEurVal(ev.valor)+'</div>' +
@@ -523,7 +523,7 @@ fetch('/api/anomalias').then(r=>r.json()).then(arr => {
   if (!arr.length) { el.innerHTML = '<span style="color:var(--success);">Sem anomalias detectadas</span>'; return; }
   el.innerHTML = arr.slice(0, 5).map(a => {
     const cor = a.severidade === 'alta' ? '#f43f5e' : '#f59e0b';
-    return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">' +
+    return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line-soft);">' +
       '<span style="color:var(--text-2);">'+a.categoria_nome+'</span>' +
       '<span style="color:'+cor+';font-weight:700;">+'+fmtEurVal(a.delta_eur)+' (z='+a.z_score+')</span>' +
     '</div>';
@@ -542,7 +542,7 @@ fetch('/api/subscricoes').then(r=>r.json()).then(d => {
     ).join('');
   }
   if (d.esquecidas && d.esquecidas.length) {
-    lista.innerHTML += '<div style="margin-top:6px;color:#f59e0b;font-weight:600;">⚠ '+d.esquecidas.length+' possivelmente esquecidas</div>';
+    lista.innerHTML += '<div style="margin-top:6px;color:var(--warning);font-weight:600;display:flex;align-items:center;gap:5px;"><i data-lucide="alert-triangle" style="width:13px;height:13px;"></i>'+d.esquecidas.length+' possivelmente esquecidas</div>';
   }
 });
 
@@ -643,13 +643,13 @@ function loadPatrimonioChart(meses, btn) {
         plugins:{
           legend:{labels:{color:'#94a3b8',font:{size:11},usePointStyle:true,pointStyle:'line'}},
           tooltip:{
-            backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10,
+            backgroundColor:'#171715',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10,
             callbacks:{label:ctx=>' '+ctx.dataset.label+': €'+ctx.raw.toLocaleString('pt-PT',{minimumFractionDigits:2})}
           }
         },
         scales:{
-          x:{grid:{color:'rgba(255,255,255,0.04)'}},
-          y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'€'+v.toLocaleString('pt-PT')}}
+          x:{grid:{}},
+          y:{grid:{},ticks:{callback:v=>'€'+v.toLocaleString('pt-PT')}}
         }
       }
     });
@@ -690,7 +690,7 @@ function loadDonut() {
       options:{
         cutout:'68%',
         plugins:{legend:{display:false},tooltip:{
-          backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+          backgroundColor:'#171715',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
           callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw+'%'}
         }}
       }
@@ -739,7 +739,8 @@ function loadCoach() {
     .then(r => r.json())
     .then(data => {
       if (data.erro) {
-        el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">' + (data.erro || 'Erro') + '</p>';
+        errorState(el, data.erro, null, 'Não foi possível gerar a análise');
+        if (btn) btn.disabled = false;
         return;
       }
       el.innerHTML = '<p style="font-size:13px;line-height:1.75;color:var(--text-2);">'
@@ -748,8 +749,8 @@ function loadCoach() {
       if (btn) btn.disabled = false;
       lucide.createIcons();
     })
-    .catch(() => {
-      el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">Não foi possível gerar análise.</p>';
+    .catch(e => {
+      errorState(el, e, loadCoach, 'Não foi possível gerar a análise');
       if (btn) btn.disabled = false;
     });
 }
@@ -828,7 +829,7 @@ fetch('/api/dashboard/insights').then(r=>r.json()).then(data => {
       alerta: {bg:'rgba(244,63,94,0.08)', border:'#f43f5e', icon:'alert-triangle'},
       aviso: {bg:'rgba(245,158,11,0.08)', border:'#f59e0b', icon:'alert-circle'},
       positivo: {bg:'rgba(16,185,129,0.08)', border:'#10b981', icon:'check-circle'},
-      info: {bg:'rgba(99,102,241,0.08)', border:'#6366f1', icon:'info'},
+      info: {bg:'rgba(201,168,76,0.08)', border:'#C9A84C', icon:'info'},
     };
     data.sugestoes.forEach(s => {
       const cfg = tipoConfig[s.tipo] || tipoConfig.info;

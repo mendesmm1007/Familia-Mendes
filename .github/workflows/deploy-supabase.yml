@@ -6,10 +6,27 @@ on:
     paths:
       - 'supabase/functions/**'
       - '.github/workflows/deploy-supabase.yml'
+  pull_request:
+    paths:
+      - 'supabase/functions/**'
   workflow_dispatch:
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # Um erro de tipos falha o CI e bloqueia o deploy
+      - name: deno check
+        working-directory: supabase/functions
+        run: deno check api/index.ts
+
   deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

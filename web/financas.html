@@ -10,10 +10,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Família Mendes">
-  <meta name="theme-color" content="#6366f1">
+  <meta name="theme-color" content="#171715">
   <title>Finanças · Família Mendes</title>
+  <script>(function(){var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/css/main.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%236366f1'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%23C9A84C'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/app-config.js"></script>
@@ -171,12 +174,12 @@
     <div>
       <ul class="legend-list" id="pizzaLegend" style="margin-bottom:12px;"></ul>
       <div style="display:flex;gap:10px;">
-        <div style="flex:1;padding:8px 10px;background:rgba(99,102,241,0.06);border-radius:6px;">
-          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">🔒 Fixas</div>
+        <div style="flex:1;padding:8px 10px;background:rgba(201,168,76,0.06);border-radius:6px;">
+          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:4px;"><i data-lucide="lock" style="width:10px;height:10px;"></i> Fixas</div>
           <div id="resFixas" style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-top:2px;">--</div>
         </div>
         <div style="flex:1;padding:8px 10px;background:rgba(244,63,94,0.06);border-radius:6px;">
-          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">✂ Variáveis</div>
+          <div style="font-size:9.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;display:flex;align-items:center;gap:4px;"><i data-lucide="scissors" style="width:10px;height:10px;"></i> Variáveis</div>
           <div id="resVariaveis" style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-top:2px;">--</div>
         </div>
       </div>
@@ -194,7 +197,7 @@
   <div style="position:relative;margin-bottom:8px;">
     <input type="text" class="form-control" id="pesquisaSemantica" placeholder='Pesquisa em linguagem natural: "alimentação > 30€ em Abril" ou texto livre...' style="width:100%;padding:6px 40px 6px 32px;font-size:12px;" onkeydown="if(event.key==='Enter')executarPesquisa()">
     <i data-lucide="search" style="width:13px;height:13px;position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-4);pointer-events:none;"></i>
-    <button id="pesquisaBtnSemantica" onclick="executarPesquisa(true)" title="Pesquisa semântica via Claude (~0.5 cêntimo)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:#6366f1;color:white;border:none;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;">IA</button>
+    <button id="pesquisaBtnSemantica" onclick="executarPesquisa(true)" title="Pesquisa semântica via Claude (~0.5 cêntimo)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:var(--accent);color:var(--accent-fg);border:none;padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;">IA</button>
   </div>
 
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -203,7 +206,7 @@
     <div style="position:relative;">
       <button class="btn btn-secondary btn-sm" id="btnFiltros" onclick="toggleFiltrosPopover(event)" style="padding:5px 10px;font-size:12px;display:flex;align-items:center;gap:5px;">
         <i data-lucide="sliders-horizontal" style="width:13px;height:13px;"></i> Filtros
-        <span id="filtrosBadge" style="display:none;background:#6366f1;color:white;border-radius:9px;min-width:15px;text-align:center;padding:0 4px;font-size:10px;font-weight:700;line-height:15px;"></span>
+        <span id="filtrosBadge" style="display:none;background:var(--accent);color:var(--accent-fg);border-radius:9px;min-width:15px;text-align:center;padding:0 4px;font-size:10px;font-weight:700;line-height:15px;"></span>
       </button>
       <div id="filtrosPopover" class="filtros-popover">
         <select class="form-control" id="filterCat" style="width:100%;padding:5px 26px 5px 8px;font-size:12px;margin-bottom:6px;" onchange="onFiltroChange()">
@@ -226,7 +229,7 @@
         </select>
         <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Atalhos</div>
         <div style="display:flex;flex-direction:column;gap:2px;">
-          <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('sem_categoria')" style="text-align:left;padding:4px 8px;font-size:11.5px;color:#f59e0b;">⚠ Sem categoria</button>
+          <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('sem_categoria')" style="text-align:left;padding:4px 8px;font-size:11.5px;color:var(--warning);"><i data-lucide="alert-triangle" style="width:12px;height:12px;"></i> Sem categoria</button>
           <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('saidas_variaveis')" style="text-align:left;padding:4px 8px;font-size:11.5px;">Saídas variáveis</button>
           <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('recorrentes')" style="text-align:left;padding:4px 8px;font-size:11.5px;">Recorrentes</button>
           <button class="btn btn-ghost btn-sm" onclick="aplicarPreset('acima50')" style="text-align:left;padding:4px 8px;font-size:11.5px;">≥ €50</button>
@@ -263,7 +266,7 @@
 </div>
 
 <!-- Bulk action bar (aparece quando há selecção) -->
-<div id="bulkBar" style="display:none;background:linear-gradient(90deg,rgba(99,102,241,0.12),rgba(99,102,241,0.04));border:1px solid rgba(99,102,241,0.3);padding:10px 16px;border-radius:8px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:14px;">
+<div id="bulkBar" style="display:none;background:linear-gradient(90deg,rgba(201,168,76,0.12),rgba(201,168,76,0.04));border:1px solid rgba(201,168,76,0.3);padding:10px 16px;border-radius:8px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:14px;">
   <span style="font-size:12px;font-weight:600;color:var(--text-1);"><span id="bulkCount">0</span> seleccionadas</span>
   <div style="display:flex;gap:8px;align-items:center;">
     <select id="bulkCategoria" class="form-control" style="width:auto;padding:5px 26px 5px 8px;font-size:12px;"></select>
@@ -285,10 +288,10 @@
   <summary><i data-lucide="brain" style="width:14px;height:14px;"></i> Insights &amp; Coaching <span style="color:var(--text-4);font-weight:400;font-size:11px;">— narrativa, Maslow, hedónico/utilitário, latte factor</span></summary>
   <div class="coach-body">
     <!-- Narrativa Claude -->
-    <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.05));border-left:3px solid #6366f1;" id="narrativaCard">
+    <div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.05));border-left:3px solid var(--accent);" id="narrativaCard">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
         <div style="display:flex;align-items:flex-start;gap:10px;flex:1;">
-          <div style="font-size:18px;line-height:1;margin-top:2px;color:#6366f1;"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></div>
+          <div style="font-size:18px;line-height:1;margin-top:2px;color:var(--accent-ink);"><i data-lucide="sparkles" style="width:18px;height:18px;"></i></div>
           <div style="flex:1;">
             <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:4px;">Narrativa do mês <span id="narrMes" style="color:var(--accent);text-transform:none;font-weight:400;"></span></div>
             <div id="narrTexto" style="font-size:13px;color:var(--text-1);line-height:1.55;">A gerar análise...</div>
@@ -317,7 +320,7 @@
         <div style="font-size:10.5px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Rácio Hedónico/Utilitário</div>
         <div style="font-family:var(--font-display);font-size:30px;font-weight:800;line-height:1.1;margin-top:6px;" id="huValor">--</div>
         <div style="font-size:11px;color:var(--text-3);margin-top:2px;" id="huEstado"></div>
-        <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;margin-top:10px;overflow:hidden;position:relative;">
+        <div style="height:6px;background:var(--bg-glass);border-radius:3px;margin-top:10px;overflow:hidden;position:relative;">
           <div id="huBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#f43f5e);transition:width 0.4s;"></div>
           <div style="position:absolute;top:0;left:15%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
           <div style="position:absolute;top:0;left:25%;height:100%;width:1px;background:rgba(255,255,255,0.3);"></div>
@@ -339,11 +342,11 @@
 </details>
 
 <!-- Modal Drill-down de categoria -->
-<div id="drillModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharDrill()">
-  <div class="card modal-box" style="max-width:760px;width:100%;padding:0;overflow:hidden;">
-    <div style="padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;">
-      <span id="drillTitulo" style="font-family:var(--font-display);font-size:16px;font-weight:700;">—</span>
-      <button class="btn btn-ghost btn-sm" onclick="fecharDrill()" style="padding:4px 10px;">x</button>
+<div id="drillModal" class="modal-overlay modal-top">
+  <div class="modal-box" style="max-width:760px;padding:0;">
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <span id="drillTitulo" class="modal-title" style="font-size:16px;">—</span>
+      <button class="btn btn-ghost btn-icon" onclick="fecharDrill()" aria-label="Fechar"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
     </div>
     <div id="drillConteudo" style="padding:18px 20px;font-size:12px;">A carregar...</div>
   </div>
@@ -395,7 +398,8 @@
 
 </div>
 
-<div class="toast-container" id="toastContainer"></div>
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+<div class="fetch-bar" id="fetchBar" aria-hidden="true"></div>
 
 <script>
 lucide.createIcons();
@@ -456,32 +460,255 @@ function updateThemeIcon(theme) {
   lucide.createIcons();
 }
 function updateChartDefaults(theme) {
-  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
-  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+  Chart.defaults.color = theme === 'dark' ? '#A3A199' : '#6B6962';
+  Chart.defaults.borderColor = theme === 'dark' ? 'rgba(237,236,231,0.07)' : 'rgba(23,23,21,0.07)';
 }
-// Carregar tema guardado (default: claro)
 (function() {
-  const saved = localStorage.getItem('theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  updateThemeIcon(saved);
+  updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
 })();
 
-// Chart.js defaults (respeitam o tema actual)
-Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
 updateChartDefaults(document.documentElement.getAttribute('data-theme') || 'light');
 
-// Toast system
+// ── Toasts: saída animada, sem duplicados; erros ficam mais tempo
 function showToast(msg, type='success') {
   const c = document.getElementById('toastContainer');
+  const chave = type + '|' + msg;
+  const igual = [...c.children].find(t => t.dataset.chave === chave && !t.classList.contains('saindo'));
+  if (igual) { clearTimeout(igual._timer); igual._timer = setTimeout(() => fecharToast(igual), type === 'error' ? 6000 : 3500); return; }
   const t = document.createElement('div');
   t.className = 'toast ' + type;
-  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
-  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
-    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  t.dataset.chave = chave;
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.innerHTML = '<span class="toast-dot"></span><span class="toast-msg">' + msg + '</span>' +
+    '<button class="toast-close" aria-label="Fechar"><i data-lucide="x" style="width:14px;height:14px;"></i></button>';
+  t.querySelector('.toast-close').onclick = () => fecharToast(t);
   c.appendChild(t);
+  while (c.children.length > 4) c.firstElementChild.remove();
   lucide.createIcons();
-  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+  t._timer = setTimeout(() => fecharToast(t), type === 'error' ? 6000 : 3500);
 }
+function fecharToast(t) {
+  if (!t || t.classList.contains('saindo')) return;
+  clearTimeout(t._timer);
+  t.classList.add('saindo');
+  t.addEventListener('animationend', () => t.remove(), { once: true });
+  setTimeout(() => t.remove(), 400);
+}
+const toast = showToast;
+
+// ── Modais: foco entra no diálogo, fica preso (Tab) e volta à origem;
+//    Esc e clique fora fecham só o de cima, sem chegar a atalhos da página.
+const _modais = [];
+const _FOCAVEIS = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function _focaveis(el) { return [...el.querySelectorAll(_FOCAVEIS)].filter(e => e.offsetParent !== null); }
+function _modalAbriu(ov) {
+  if (_modais.includes(ov)) return;
+  ov._origem = document.activeElement;
+  _modais.push(ov);
+  const box = ov.querySelector('.modal-box') || ov;
+  box.setAttribute('role', ov.dataset.role || 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  const titulo = box.querySelector('.modal-title, .dlg-title');
+  if (titulo) { titulo.id = titulo.id || ('t' + Math.random().toString(36).slice(2)); box.setAttribute('aria-labelledby', titulo.id); }
+  if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+  requestAnimationFrame(() => {
+    const f = _focaveis(box);
+    const alvo = box.querySelector('[autofocus]') || f.find(e => e.matches('input,select,textarea')) || f.find(e => !e.matches('.modal-header button')) || box;
+    alvo.focus({ preventScroll: true });
+  });
+}
+function _modalFechou(ov) {
+  const i = _modais.indexOf(ov);
+  if (i === -1) return;
+  _modais.splice(i, 1);
+  if (typeof ov._aoFechar === 'function') ov._aoFechar();
+  const o = ov._origem;
+  if (o && document.contains(o) && typeof o.focus === 'function') o.focus({ preventScroll: true });
+}
+function _vigiarModal(ov) {
+  if (ov._vigiado) return;
+  ov._vigiado = true;
+  new MutationObserver(() => ov.classList.contains('show') ? _modalAbriu(ov) : _modalFechou(ov))
+    .observe(ov, { attributes: true, attributeFilter: ['class'] });
+  let inicio = null;
+  ov.addEventListener('mousedown', e => { inicio = e.target; });
+  ov.addEventListener('click', e => {
+    if (e.target === ov && inicio === ov && _modais[_modais.length - 1] === ov) ov.classList.remove('show');
+  });
+  if (ov.classList.contains('show')) _modalAbriu(ov);
+}
+document.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  if (n.matches('.modal-overlay')) _vigiarModal(n);
+  n.querySelectorAll && n.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+}))).observe(document.body, { childList: true, subtree: true });
+function abrirModal(id) { document.getElementById(id).classList.add('show'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.addEventListener('keydown', function(e) {
+  const topo = _modais[_modais.length - 1];
+  if (topo) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); topo.classList.remove('show'); return; }
+    if (e.key === 'Tab') {
+      const f = _focaveis(topo.querySelector('.modal-box') || topo);
+      if (!f.length) { e.preventDefault(); return; }
+      const primeiro = f[0], ultimo = f[f.length - 1];
+      if (!topo.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+      else if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    }
+    return;
+  }
+  if (e.key === 'Escape' && typeof closeSidebar === 'function') closeSidebar();
+}, true);
+
+// ── Diálogos da plataforma em vez de confirm()/prompt() do navegador
+function _dialogo({ titulo, mensagem, confirmarTexto, cancelarTexto, perigo, campo }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.dataset.role = 'alertdialog';
+    ov.innerHTML =
+      '<div class="modal-box dlg-box">' +
+        (titulo ? '<div class="dlg-title"></div>' : '') +
+        '<div class="dlg-msg"></div>' +
+        (campo ? '<input class="form-control dlg-input" autocomplete="off">' : '') +
+        '<div class="dlg-footer">' +
+          '<button type="button" class="btn btn-secondary" data-r="0"></button>' +
+          '<button type="button" class="btn ' + (perigo ? 'btn-danger-solid' : 'btn-primary') + '" data-r="1"></button>' +
+        '</div>' +
+      '</div>';
+    if (titulo) ov.querySelector('.dlg-title').textContent = titulo;
+    ov.querySelector('.dlg-msg').textContent = mensagem || '';
+    ov.querySelector('[data-r="0"]').textContent = cancelarTexto || 'Cancelar';
+    ov.querySelector('[data-r="1"]').textContent = confirmarTexto || (perigo ? 'Apagar' : 'Confirmar');
+    const input = ov.querySelector('.dlg-input');
+    if (input) {
+      input.type = campo.tipo || 'text';
+      if (campo.tipo === 'number') input.step = 'any';
+      input.value = campo.valor == null ? '' : campo.valor;
+      input.setAttribute('autofocus', '');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fechar(true); } });
+    } else {
+      ov.querySelector(perigo ? '[data-r="0"]' : '[data-r="1"]').setAttribute('autofocus', '');
+    }
+    let resultado = null;
+    function fechar(ok) {
+      resultado = ok ? (input ? input.value : true) : (input ? null : false);
+      ov.classList.remove('show');
+    }
+    ov._aoFechar = () => {
+      resolve(resultado === null && !input ? false : resultado);
+      setTimeout(() => ov.remove(), 300);
+    };
+    ov.querySelector('[data-r="0"]').onclick = () => fechar(false);
+    ov.querySelector('[data-r="1"]').onclick = () => fechar(true);
+    document.body.appendChild(ov);
+    _vigiarModal(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+  });
+}
+const _PERIGO = /\b(apagar|eliminar|remover|limpar)\b/i;
+// confirmar('Apagar este bem?') -> Promise<boolean>. Botão de perigo para apagar/eliminar/remover.
+function confirmar(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto,
+    perigo: opts.perigo != null ? opts.perigo : _PERIGO.test(mensagem) });
+}
+// pedirValor('Novo valor (€):', {valor, tipo}) -> Promise<string|null> (null = cancelado)
+function pedirValor(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto || 'Guardar',
+    campo: { tipo: opts.tipo, valor: opts.valor } });
+}
+
+// ── Erros em linguagem simples (nunca mensagens técnicas)
+function friendlyError(err) {
+  const m = String((err && err.message) || err || '');
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
+  if (/\b401\b|sess[aã]o/i.test(m)) return 'A sessão expirou. Entra de novo.';
+  if (/\b403\b/.test(m)) return 'Sem permissão para esta operação.';
+  if (/\b404\b/.test(m)) return 'Não encontrado. Pode já ter sido apagado.';
+  if (/\b(429)\b/.test(m)) return 'Demasiados pedidos seguidos. Espera um pouco e tenta de novo.';
+  if (/\b5\d\d\b|timeout|timed out/i.test(m)) return 'O servidor não respondeu como devia. Tenta de novo daqui a pouco.';
+  const tecnico = /TypeError|ReferenceError|SyntaxError|undefined|null|JSON|Unexpected token|is not a function|Cannot read|NaN|\bat\s+\w+\s*\(/i;
+  if (m && !tecnico.test(m) && m.length < 220) return m;
+  return 'Algo correu mal. Tenta de novo.';
+}
+// errorState(el, err, () => carregar()) mostra o erro no sítio do conteúdo, com Tentar de novo
+function errorState(el, err, retry, titulo) {
+  if (typeof el === 'string') el = document.getElementById(el);
+  if (!el) return;
+  el.innerHTML = '<div class="error-state" role="alert">' +
+    '<div class="error-state-icon"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></div>' +
+    '<div class="error-state-title">' + esc(titulo || 'Não foi possível carregar') + '</div>' +
+    '<div class="error-state-sub">' + esc(friendlyError(err)) + '</div>' +
+    (retry ? '<button class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Tentar de novo</button>' : '') +
+    '</div>';
+  if (retry) el.querySelector('button').onclick = retry;
+  lucide.createIcons();
+}
+
+// Rede de segurança: falhas não tratadas aparecem como aviso em linguagem simples
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason;
+  if (r && r.name === 'AbortError') return;
+  showToast(esc(friendlyError(r)), 'error');
+});
+
+// ── Linha dourada de progresso enquanto há pedidos à API (só se passar de 250 ms)
+(function() {
+  const orig = window.fetch.bind(window);
+  const barra = document.getElementById('fetchBar');
+  let activos = 0, timer = null;
+  function fim() {
+    if (--activos > 0) return;
+    clearTimeout(timer); timer = null;
+    if (barra.classList.contains('on')) {
+      barra.classList.replace('on', 'fim');
+      setTimeout(() => { if (!activos) barra.classList.remove('fim'); }, 500);
+    }
+  }
+  window.fetch = function(url, opts) {
+    const api = typeof url === 'string' && (url.indexOf('/api/') === 0 || url.indexOf('/functions/v1/') !== -1);
+    if (!api) return orig(url, opts);
+    if (activos++ === 0) timer = setTimeout(() => { barra.classList.remove('fim'); barra.classList.add('on'); }, 250);
+    return orig(url, opts).finally(fim);
+  };
+})();
+
+// ── KPIs contam até ao valor (uma vez por cartão; respeita reduzir movimento)
+(function() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const RE_EUR = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?€$/;
+  const RE_PCT = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?%$/;
+  function animar(el) {
+    if (el.dataset.cu || el.children.length) return;
+    const txt = el.textContent.trim();
+    const eur = RE_EUR.test(txt), pct = !eur && RE_PCT.test(txt);
+    if (!eur && !pct) return;
+    const dec = ((eur ? RE_EUR : RE_PCT).exec(txt)[2] || '').length;
+    const alvo = parseFloat(txt.replace(/[^\d,-]/g, '').replace(',', '.'));
+    if (!isFinite(alvo) || alvo === 0) return;
+    el.dataset.cu = '1';
+    const fmt = new Intl.NumberFormat('pt-PT', eur
+      ? { style: 'currency', currency: 'EUR', minimumFractionDigits: dec, maximumFractionDigits: dec }
+      : { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const t0 = performance.now(), dur = 700;
+    function passo(t) {
+      if (el.textContent !== el._cuUltimo && el._cuUltimo !== undefined) return;  // a página mudou o valor
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el._cuUltimo = k < 1 ? fmt.format(alvo * e) + (pct ? '%' : '') : txt;
+      el.textContent = el._cuUltimo;
+      if (k < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+  }
+  new MutationObserver(ms => ms.forEach(m => {
+    const el = m.target.nodeType === 1 ? m.target.closest('.kpi-value') : m.target.parentElement && m.target.parentElement.closest('.kpi-value');
+    if (el && el._cuUltimo === undefined) animar(el);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
 
 // Format EUR
 function fmtEur(centimos) {
@@ -506,26 +733,20 @@ function esc(str) {
   return d.innerHTML;
 }
 
-// Fetch com error handling — mostra toast em caso de falha
+// Fetch com error handling: a mensagem do servidor chega ao chamador
 function apiFetch(url, opts) {
-  return fetch(url, opts).then(r => {
-    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
-    return r.json();
-  });
+  return fetch(url, opts).then(r => r.text().then(txt => {
+    let d = null;
+    try { d = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) throw new Error((d && (d.erro || d.error)) || ('Erro ' + r.status));
+    return d;
+  }));
 }
-
-// Fechar modais com Escape
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
-    if (typeof closeSidebar === 'function') closeSidebar();
-  }
-});
 </script>
 
 
 <style>
-.tx-row { display:grid; grid-template-columns:30px 38px 1fr auto auto auto; align-items:center; padding:8px 14px; border-bottom:1px solid rgba(255,255,255,0.04); gap:10px; transition:background 0.1s; position:relative; }
+.tx-row { display:grid; grid-template-columns:30px 38px 1fr auto auto auto; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line-soft); gap:10px; transition:background 0.1s; position:relative; }
 @media (max-width: 768px) {
   .tx-row { grid-template-columns: 24px 32px 1fr auto; gap:8px; padding:8px 10px; }
   .tx-row .tx-actions { display:none; }
@@ -546,23 +767,23 @@ document.addEventListener('keydown', function(e) {
   }
 }
 .tx-row:hover { background:var(--bg-glass); }
-.tx-row.selected { background:rgba(99,102,241,0.08); }
+.tx-row.selected { background:rgba(201,168,76,0.08); }
 .tx-checkbox { width:14px; height:14px; cursor:pointer; }
 .tx-icon { width:34px; height:34px; border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
 .tx-main { min-width:0; position:relative; }
 .tx-desc { font-size:12.5px; font-weight:600; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tx-meta { font-size:10.5px; color:var(--text-4); display:flex; align-items:center; gap:6px; margin-top:1px; }
 .tx-cat-badge { display:inline-flex; align-items:center; gap:4px; padding:1px 6px; border-radius:3px; cursor:pointer; transition:background 0.1s; }
-.tx-cat-badge:hover { background:rgba(255,255,255,0.05); }
+.tx-cat-badge:hover { background:var(--bg-glass); }
 .tx-cat-dot { width:6px; height:6px; border-radius:50%; }
 .tx-valor { font-family:var(--font-display); font-size:13px; font-weight:700; text-align:right; white-space:nowrap; }
-.tx-mag-bar { position:absolute; bottom:0; left:14px; right:14px; height:1.5px; background:rgba(255,255,255,0.04); }
-.tx-mag-bar > div { height:100%; background:rgba(99,102,241,0.3); }
+.tx-mag-bar { position:absolute; bottom:0; left:14px; right:14px; height:1.5px; background:var(--bg-glass); }
+.tx-mag-bar > div { height:100%; background:rgba(201,168,76,0.3); }
 .tx-actions { display:flex; gap:2px; opacity:0; transition:opacity 0.15s; }
 .tx-row:hover .tx-actions { opacity:1; }
-.tx-date-group { padding:6px 14px; font-size:10.5px; font-weight:700; color:var(--text-4); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid rgba(255,255,255,0.04); background:var(--bg-tertiary); display:flex; justify-content:space-between; }
+.tx-date-group { padding:6px 14px; font-size:10.5px; font-weight:700; color:var(--text-4); text-transform:uppercase; letter-spacing:0.8px; border-bottom:1px solid var(--line-soft); background:var(--bg-tertiary); display:flex; justify-content:space-between; }
 
-.chip-filtro { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.3); border-radius:12px; font-size:10.5px; color:var(--text-1); }
+.chip-filtro { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:rgba(201,168,76,0.15); border:1px solid rgba(201,168,76,0.3); border-radius:12px; font-size:10.5px; color:var(--text-1); }
 .chip-filtro button { background:none; border:none; color:var(--text-3); cursor:pointer; padding:0; font-size:11px; line-height:1; }
 .chip-filtro button:hover { color:var(--danger); }
 
@@ -575,7 +796,7 @@ document.addEventListener('keydown', function(e) {
 
 #bulkBar.show { display:flex !important; }
 
-.coach-details { margin-top:16px; border:1px solid rgba(255,255,255,0.06); border-radius:var(--radius-md); background:var(--bg-card); overflow:hidden; }
+.coach-details { margin-top:16px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-card); overflow:hidden; }
 .coach-details > summary { list-style:none; cursor:pointer; padding:12px 16px; font-size:12px; font-weight:600; color:var(--text-2); display:flex; align-items:center; gap:8px; user-select:none; }
 .coach-details > summary::-webkit-details-marker { display:none; }
 .coach-details > summary::after { content:'▸'; margin-left:auto; color:var(--text-4); transition:transform 0.2s; }
@@ -642,7 +863,7 @@ function loadCategorias() {
     categorias = cats;
     const fCat = document.getElementById('filterCat');
     const cur = fCat.value;
-    fCat.innerHTML = '<option value="">Categorias</option><option value="sem">🚫 Sem categoria</option>';
+    fCat.innerHTML = '<option value="">Categorias</option><option value="sem">Sem categoria</option>';
     cats.forEach(c => fCat.innerHTML += '<option value="'+c.id+'">'+c.icone+' '+c.nome+'</option>');
     fCat.value = cur;
     const bCat = document.getElementById('bulkCategoria');
@@ -706,7 +927,7 @@ function loadMaslow() {
           '<span style="color:var(--text-1);font-weight:600;">[' + c.camada + '] ' + c.nome + '</span>' +
           '<span style="color:var(--text-3);">€' + c.valor.toFixed(2) + ' · ' + c.pct_saidas + '%</span>' +
         '</div>' +
-        '<div style="height:7px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;">' +
+        '<div style="height:7px;background:var(--bg-glass);border-radius:3px;overflow:hidden;">' +
           '<div style="height:100%;width:' + w + '%;background:' + c.cor + ';transition:width 0.4s;"></div>' +
         '</div></div>';
     }).join('');
@@ -738,7 +959,7 @@ function loadLatte() {
       return;
     }
     document.getElementById('latteLista').innerHTML = d.lista.slice(0, 4).map(f =>
-      '<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.03);">' +
+      '<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid var(--line-soft);">' +
         '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;">'+cleanDesc(f.descritivo)+'</span>' +
         '<span style="color:var(--text-2);">'+f.ocorrencias+'× → €'+Math.round(f.projeccao_30y).toLocaleString('pt-PT')+'</span>' +
       '</div>'
@@ -993,7 +1214,7 @@ function loadPorCategoria() {
       const corBar = {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e'}[c.estado] || c.categoria_cor;
       const wOrc = c.limite > 0 ? Math.min(100, (c.pct||0)) : 0;
       const orcBar = c.limite > 0
-        ? '<div style="flex:1;height:4px;background:rgba(255,255,255,0.04);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+wOrc+'%;background:'+corBar+';"></div></div>'
+        ? '<div style="flex:1;height:4px;background:var(--bg-glass);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+wOrc+'%;background:'+corBar+';"></div></div>'
         : '<div style="flex:1;height:4px;"></div>';
       const limTxt = c.limite > 0 ? '€'+c.gasto.toFixed(0)+' / €'+c.limite.toFixed(0) : 'sem orçamento';
       let deltaPill = '';
@@ -1003,7 +1224,7 @@ function loadPorCategoria() {
         else if (c.delta_pct < -10) deltaPill = '<span style="font-size:10px;color:#10b981;font-weight:600;">▼'+Math.abs(c.delta_pct)+'%</span>';
       }
       const topMerch = (c.top_comerciantes||[]).slice(0,3).map(m=>'<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--text-3);"><span>↳ '+esc(m.comerciante)+'</span><span style="font-weight:600;">€'+m.valor.toFixed(2)+'</span></div>').join('');
-      return '<div class="cat-card" data-cat-id="'+c.categoria_id+'" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
+      return '<div class="cat-card" data-cat-id="'+c.categoria_id+'" style="padding:12px 14px;border-bottom:1px solid var(--line-soft);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
             '<div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;flex:1;min-width:0;">'+
               '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c.categoria_cor+';flex-shrink:0;"></span>'+
@@ -1017,15 +1238,15 @@ function loadPorCategoria() {
             orcBar +
             '<span style="font-size:10px;color:var(--text-4);min-width:120px;text-align:right;">'+limTxt+'</span>' +
           '</div>' +
-          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.05);">'+topMerch+'<div style="margin-top:6px;text-align:center;"><a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:#6366f1;">Ver tudo →</a></div></div>' : '') +
+          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-soft);">'+topMerch+'<div style="margin-top:6px;text-align:center;"><a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:var(--accent-ink);">Ver tudo →</a></div></div>' : '') +
         '</div>';
     };
 
-    const sectionFixas = d.fixas.length > 0 ? '<div style="padding:10px 14px;background:rgba(99,102,241,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;"><span>🔒 Fixas (não-discricionárias)</span><span>€'+d.total_fixas.toFixed(2)+'</span></div>' + d.fixas.map(renderRow).join('') : '';
-    const sectionVar = d.variaveis.length > 0 ? '<div style="padding:10px 14px;background:rgba(244,63,94,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;margin-top:6px;"><span>✂ Variáveis (onde podes cortar)</span><span>€'+d.total_variaveis.toFixed(2)+'</span></div>' + d.variaveis.map(renderRow).join('') : '';
+    const sectionFixas = d.fixas.length > 0 ? '<div style="padding:10px 14px;background:rgba(201,168,76,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;"><span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="lock" style="width:11px;height:11px;"></i> Fixas (não-discricionárias)</span><span>€'+d.total_fixas.toFixed(2)+'</span></div>' + d.fixas.map(renderRow).join('') : '';
+    const sectionVar = d.variaveis.length > 0 ? '<div style="padding:10px 14px;background:rgba(244,63,94,0.06);font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:flex;justify-content:space-between;margin-top:6px;"><span style="display:inline-flex;align-items:center;gap:5px;"><i data-lucide="scissors" style="width:11px;height:11px;"></i> Variáveis (onde podes cortar)</span><span>€'+d.total_variaveis.toFixed(2)+'</span></div>' + d.variaveis.map(renderRow).join('') : '';
 
     document.getElementById('vistaContent').innerHTML =
-      '<div style="padding:14px 14px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:flex-end;">' +
+      '<div style="padding:14px 14px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:flex-end;">' +
         '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Gastou em '+ym+'</div>' +
         '<div style="text-align:right;"><div style="font-family:var(--font-display);font-size:22px;font-weight:800;">€'+total.toFixed(2)+'</div>' +
         '<div style="font-size:11px;color:var(--text-3);margin-top:1px;">'+deltaTxt+'</div></div>' +
@@ -1046,9 +1267,9 @@ function loadPorCategoriaEntradas(ym) {
       const pctTotal = total ? (c.total/total*100).toFixed(0) : 0;
       const topMerch = (c.top_comerciantes||[]).slice(0,3).map(m=>'<div style="display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--text-3);"><span>↳ '+esc(m.comerciante)+'</span><span style="font-weight:600;">€'+m.valor.toFixed(2)+'</span></div>').join('');
       const verTudo = c.categoria_id != null
-        ? '<a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:#6366f1;">Ver tudo / reclassificar →</a>'
+        ? '<a href="javascript:abrirDrillDown('+c.categoria_id+')" style="font-size:10.5px;color:var(--accent-ink);">Ver tudo / reclassificar →</a>'
         : '<a href="javascript:irParaSemCategoria(\'entrada\')" style="font-size:10.5px;color:#f59e0b;">Reclassificar →</a>';
-      return '<div class="cat-card" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
+      return '<div class="cat-card" style="padding:12px 14px;border-bottom:1px solid var(--line-soft);cursor:pointer;" onclick="this.querySelector(\'.cat-detail\').style.display=this.querySelector(\'.cat-detail\').style.display===\'block\'?\'none\':\'block\'">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
             '<div style="display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;flex:1;min-width:0;">'+
               '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+c.categoria_cor+';flex-shrink:0;"></span>'+
@@ -1057,11 +1278,11 @@ function loadPorCategoriaEntradas(ym) {
             '</div>' +
             '<div style="text-align:right;flex-shrink:0;"><div style="font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--success);">€'+c.total.toFixed(2)+'</div><div style="font-size:10px;color:var(--text-4);">'+pctTotal+'% · '+c.ocorrencias+'×</div></div>' +
           '</div>' +
-          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.05);">'+topMerch+'<div style="margin-top:6px;text-align:center;">'+verTudo+'</div></div>' : '') +
+          (topMerch ? '<div class="cat-detail" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-soft);">'+topMerch+'<div style="margin-top:6px;text-align:center;">'+verTudo+'</div></div>' : '') +
         '</div>';
     };
     document.getElementById('vistaContent').innerHTML =
-      '<div style="padding:14px 14px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:flex-end;">' +
+      '<div style="padding:14px 14px;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:flex-end;">' +
         '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Entrou em '+ym+'</div>' +
         '<div style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--success);">€'+total.toFixed(2)+'</div>' +
       '</div>' +
@@ -1079,12 +1300,12 @@ function loadPorComerciante() {
     const max = arr[0].valor_total;
     document.getElementById('vistaContent').innerHTML = arr.map(c => {
       const w = (c.valor_total/max*100);
-      return '<div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.04);">' +
+      return '<div style="padding:10px 14px;border-bottom:1px solid var(--line-soft);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
           '<div style="font-size:12px;font-weight:600;color:var(--text-1);">'+esc(cleanDesc(c.comerciante))+' <span style="font-size:10px;color:var(--text-4);font-weight:400;">'+c.ocorrencias+'× · €'+c.valor_medio.toFixed(2)+' média</span></div>' +
           '<div style="font-family:var(--font-display);font-weight:700;color:var(--text-1);">€'+c.valor_total.toFixed(2)+'</div>' +
         '</div>' +
-        '<div style="height:4px;background:rgba(255,255,255,0.03);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:#22d3ee;"></div></div>' +
+        '<div style="height:4px;background:var(--bg-glass);border-radius:2px;overflow:hidden;"><div style="height:100%;width:'+w+'%;background:#22d3ee;"></div></div>' +
       '</div>';
     }).join('');
   });
@@ -1094,7 +1315,7 @@ function loadPorComerciante() {
 function abrirDrillDown(catId) {
   window._drillCatId = catId;
   const ym = document.getElementById('filterMes').value || (new Date()).toISOString().slice(0,7);
-  document.getElementById('drillModal').style.display = 'flex';
+  abrirModal('drillModal');
   document.getElementById('drillConteudo').innerHTML = 'A carregar...';
   fetch('/api/categoria/'+catId+'/drilldown?periodo='+ym).then(r=>r.json()).then(d => {
     if (d.erro) { document.getElementById('drillConteudo').textContent = d.erro; return; }
@@ -1107,11 +1328,11 @@ function abrirDrillDown(catId) {
     html += '<div><div style="font-size:10px;color:var(--text-4);text-transform:uppercase;margin-bottom:6px;">Evolução 12 meses</div>';
     html += '<canvas id="drillChart" height="100"></canvas></div>';
     html += '<div><div style="font-size:10px;color:var(--text-4);text-transform:uppercase;margin-bottom:6px;">Top comerciantes</div>';
-    html += d.top_comerciantes.slice(0,8).map(co => '<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);"><span>'+esc(cleanDesc(co.comerciante))+'</span><span style="font-weight:700;">€'+co.valor.toFixed(2)+'</span></div>').join('');
+    html += d.top_comerciantes.slice(0,8).map(co => '<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11.5px;border-bottom:1px solid var(--line-soft);"><span>'+esc(cleanDesc(co.comerciante))+'</span><span style="font-weight:700;">€'+co.valor.toFixed(2)+'</span></div>').join('');
     html += '</div></div>';
     html += '<div style="margin-top:14px;font-size:10px;color:var(--text-4);text-transform:uppercase;">Transacções <span style="text-transform:none;">— muda a categoria directamente para reclassificar</span></div>';
     html += '<div style="max-height:320px;overflow-y:auto;">' + d.transacoes.slice(0,80).map(t =>
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:11.5px;border-bottom:1px solid rgba(255,255,255,0.03);">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:11.5px;border-bottom:1px solid var(--line-soft);">' +
         '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+t.data+' · '+esc(cleanDesc(t.descricao))+'</span>' +
         '<select class="form-control" style="width:auto;max-width:150px;flex-shrink:0;font-size:10px;padding:2px 18px 2px 5px;" onchange="aplicarCategoria('+t.id+',parseInt(this.value))">'+catOptions+'</select>' +
         '<span style="font-weight:700;min-width:65px;text-align:right;flex-shrink:0;color:'+(t.valor<0?'var(--danger)':'var(--success)')+';">'+(t.valor>=0?'+':'')+fmtEur(t.valor)+'</span>' +
@@ -1128,7 +1349,7 @@ function abrirDrillDown(catId) {
     });
   });
 }
-function fecharDrill() { document.getElementById('drillModal').style.display='none'; window._drillCatId = null; }
+function fecharDrill() { fecharModal('drillModal'); window._drillCatId = null; }
 
 // ── Edição inline categoria ──
 function abrirDropdownCat(ev, transId) {
@@ -1173,10 +1394,10 @@ function updateBulkBar() {
   bar.style.display = seleccionadas.size > 0 ? 'flex' : 'none';
 }
 function limparSelecao() { seleccionadas.clear(); document.querySelectorAll('.tx-row.selected').forEach(r=>r.classList.remove('selected')); document.querySelectorAll('.tx-checkbox').forEach(c=>c.checked=false); updateBulkBar(); }
-function bulkRecategorizar() {
+async function bulkRecategorizar() {
   const cat = document.getElementById('bulkCategoria').value;
   if (!cat) { showToast('Escolhe uma categoria','error'); return; }
-  if (!confirm('Re-categorizar '+seleccionadas.size+' transac. e aprender regra para futuras?')) return;
+  if (!await confirmar('Re-categorizar '+seleccionadas.size+' transac. e aprender regra para futuras?', {confirmarTexto: 'Re-categorizar'})) return;
   fetch('/api/transacoes/recategorizar-bulk', {method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({transacao_ids: [...seleccionadas], categoria_id: parseInt(cat)})})
     .then(r=>r.json()).then(d => {
@@ -1243,16 +1464,16 @@ function editarTransacao(id) {
     document.getElementById('modalOverlay').classList.add('show');
   });
 }
-function apagarTransacao(id) {
-  if (!confirm('Apagar?')) return;
+async function apagarTransacao(id) {
+  if (!await confirmar('Apagar esta transacção?')) return;
   fetch('/api/transacoes/'+id, {method:'DELETE'}).then(()=>{ showToast('Apagada'); carregarVista(); loadResumo(); refreshCoaching(); });
 }
 function exportarCSV() {
   const m = document.getElementById('filterMes').value;
   window.location.href = '/api/transacoes/exportar' + (m ? '?mes='+m : '');
 }
-function categorizarPendentes() {
-  if (!confirm('Categorizar pendentes via Claude IA? Custo previsto: <€0.10')) return;
+async function categorizarPendentes() {
+  if (!await confirmar('Categorizar pendentes via Claude IA? Custo previsto: <€0.10', {confirmarTexto: 'Categorizar'})) return;
   showToast('A categorizar...');
   fetch('/api/categorizar/auto', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
     .then(r=>r.json()).then(d => {

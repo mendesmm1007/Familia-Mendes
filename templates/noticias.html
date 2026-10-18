@@ -49,7 +49,7 @@
 <style>
 .news-item {
   display: flex; gap: 14px; padding: 14px 20px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
+  border-bottom: 1px solid var(--line-soft);
   transition: background 0.1s;
 }
 .news-item:hover { background: var(--bg-glass); }
@@ -105,9 +105,8 @@ function loadNoticias(filtro, btn) {
       '</a>';
     }).join('');
     lucide.createIcons();
-  }).catch(()=>{
-    document.getElementById('newsList').innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="wifi-off" style="width:32px;height:32px;"></i></div><div class="empty-title">Erro ao carregar</div><div class="empty-sub">Verifica a ligação à internet.</div></div>';
-    lucide.createIcons();
+  }).catch(e => {
+    errorState('newsList', e, () => loadNoticias(filtro, btn), 'Não foi possível carregar as notícias');
   });
 }
 

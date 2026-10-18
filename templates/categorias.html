@@ -158,8 +158,8 @@ function guardarCategoria() {
     .catch(() => showToast('Erro ao guardar.', 'error'));
 }
 
-function apagarCategoria(id) {
-  if (!confirm('Tens a certeza?')) return;
+async function apagarCategoria(id) {
+  if (!await confirmar('Apagar esta categoria?')) return;
   fetch('/api/categorias/'+id, {method:'DELETE'})
     .then(r => {
       if (!r.ok) return r.json().then(d => { throw new Error(d.erro); });

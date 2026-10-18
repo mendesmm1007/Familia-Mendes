@@ -10,10 +10,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Família Mendes">
-  <meta name="theme-color" content="#6366f1">
+  <meta name="theme-color" content="#171715">
   <title>Dashboard · Família Mendes</title>
+  <script>(function(){var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/css/main.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%236366f1'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%23C9A84C'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/app-config.js"></script>
@@ -188,7 +191,7 @@
 <!-- ───── Fase 5: Orientação do mês ───── -->
 
 <!-- Mês actual: burn rate + projecção + categorias -->
-<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;" id="mesActualCard">
+<div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.04));border-left:3px solid var(--accent);" id="mesActualCard">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-bottom:14px;">
     <div>
       <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Mês actual · burn rate</div>
@@ -241,11 +244,11 @@
 </div>
 
 <!-- Modal Reconciliação -->
-<div id="reconciliacaoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;" onclick="if(event.target===this)fecharReconciliacaoModal()">
-  <div class="card modal-box" style="max-width:720px;width:100%;padding:22px;">
+<div id="reconciliacaoModal" class="modal-overlay modal-top">
+  <div class="modal-box" style="max-width:720px;padding:22px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <span style="font-family:var(--font-display);font-size:16px;font-weight:700;">Reconciliação Tridimensional</span>
-      <button class="btn btn-ghost btn-sm" onclick="fecharReconciliacaoModal()" style="padding:4px 10px;">x</button>
+      <span class="modal-title" style="font-size:16px;">Reconciliação Tridimensional</span>
+      <button class="btn btn-ghost btn-icon" onclick="fecharReconciliacaoModal()" aria-label="Fechar"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
     </div>
     <div id="reconciliacaoConteudo" style="font-size:12px;">A carregar...</div>
   </div>
@@ -314,10 +317,10 @@
 </div>
 
 <!-- Coach Financeiro IA -->
-<div class="card" style="margin-bottom:20px;border-left:3px solid #6366f1;background:linear-gradient(135deg,var(--bg-card),rgba(99,102,241,0.04));" id="coachCard">
+<div class="card" style="margin-bottom:20px;border-left:3px solid var(--accent);background:linear-gradient(135deg,var(--bg-card),rgba(201,168,76,0.04));" id="coachCard">
   <div class="card-header">
     <span class="card-title" style="display:flex;align-items:center;gap:8px;">
-      <i data-lucide="sparkles" style="width:15px;height:15px;color:#6366f1;"></i>
+      <i data-lucide="sparkles" style="width:15px;height:15px;color:var(--accent-ink);"></i>
       Coach Financeiro IA
       <span id="coachFonte" style="font-size:10px;font-weight:400;color:var(--text-4);"></span>
     </span>
@@ -394,7 +397,8 @@
 
 </div>
 
-<div class="toast-container" id="toastContainer"></div>
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+<div class="fetch-bar" id="fetchBar" aria-hidden="true"></div>
 
 <script>
 lucide.createIcons();
@@ -455,32 +459,255 @@ function updateThemeIcon(theme) {
   lucide.createIcons();
 }
 function updateChartDefaults(theme) {
-  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
-  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+  Chart.defaults.color = theme === 'dark' ? '#A3A199' : '#6B6962';
+  Chart.defaults.borderColor = theme === 'dark' ? 'rgba(237,236,231,0.07)' : 'rgba(23,23,21,0.07)';
 }
-// Carregar tema guardado (default: claro)
 (function() {
-  const saved = localStorage.getItem('theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  updateThemeIcon(saved);
+  updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
 })();
 
-// Chart.js defaults (respeitam o tema actual)
-Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
 updateChartDefaults(document.documentElement.getAttribute('data-theme') || 'light');
 
-// Toast system
+// ── Toasts: saída animada, sem duplicados; erros ficam mais tempo
 function showToast(msg, type='success') {
   const c = document.getElementById('toastContainer');
+  const chave = type + '|' + msg;
+  const igual = [...c.children].find(t => t.dataset.chave === chave && !t.classList.contains('saindo'));
+  if (igual) { clearTimeout(igual._timer); igual._timer = setTimeout(() => fecharToast(igual), type === 'error' ? 6000 : 3500); return; }
   const t = document.createElement('div');
   t.className = 'toast ' + type;
-  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
-  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
-    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  t.dataset.chave = chave;
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.innerHTML = '<span class="toast-dot"></span><span class="toast-msg">' + msg + '</span>' +
+    '<button class="toast-close" aria-label="Fechar"><i data-lucide="x" style="width:14px;height:14px;"></i></button>';
+  t.querySelector('.toast-close').onclick = () => fecharToast(t);
   c.appendChild(t);
+  while (c.children.length > 4) c.firstElementChild.remove();
   lucide.createIcons();
-  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+  t._timer = setTimeout(() => fecharToast(t), type === 'error' ? 6000 : 3500);
 }
+function fecharToast(t) {
+  if (!t || t.classList.contains('saindo')) return;
+  clearTimeout(t._timer);
+  t.classList.add('saindo');
+  t.addEventListener('animationend', () => t.remove(), { once: true });
+  setTimeout(() => t.remove(), 400);
+}
+const toast = showToast;
+
+// ── Modais: foco entra no diálogo, fica preso (Tab) e volta à origem;
+//    Esc e clique fora fecham só o de cima, sem chegar a atalhos da página.
+const _modais = [];
+const _FOCAVEIS = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function _focaveis(el) { return [...el.querySelectorAll(_FOCAVEIS)].filter(e => e.offsetParent !== null); }
+function _modalAbriu(ov) {
+  if (_modais.includes(ov)) return;
+  ov._origem = document.activeElement;
+  _modais.push(ov);
+  const box = ov.querySelector('.modal-box') || ov;
+  box.setAttribute('role', ov.dataset.role || 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  const titulo = box.querySelector('.modal-title, .dlg-title');
+  if (titulo) { titulo.id = titulo.id || ('t' + Math.random().toString(36).slice(2)); box.setAttribute('aria-labelledby', titulo.id); }
+  if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+  requestAnimationFrame(() => {
+    const f = _focaveis(box);
+    const alvo = box.querySelector('[autofocus]') || f.find(e => e.matches('input,select,textarea')) || f.find(e => !e.matches('.modal-header button')) || box;
+    alvo.focus({ preventScroll: true });
+  });
+}
+function _modalFechou(ov) {
+  const i = _modais.indexOf(ov);
+  if (i === -1) return;
+  _modais.splice(i, 1);
+  if (typeof ov._aoFechar === 'function') ov._aoFechar();
+  const o = ov._origem;
+  if (o && document.contains(o) && typeof o.focus === 'function') o.focus({ preventScroll: true });
+}
+function _vigiarModal(ov) {
+  if (ov._vigiado) return;
+  ov._vigiado = true;
+  new MutationObserver(() => ov.classList.contains('show') ? _modalAbriu(ov) : _modalFechou(ov))
+    .observe(ov, { attributes: true, attributeFilter: ['class'] });
+  let inicio = null;
+  ov.addEventListener('mousedown', e => { inicio = e.target; });
+  ov.addEventListener('click', e => {
+    if (e.target === ov && inicio === ov && _modais[_modais.length - 1] === ov) ov.classList.remove('show');
+  });
+  if (ov.classList.contains('show')) _modalAbriu(ov);
+}
+document.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  if (n.matches('.modal-overlay')) _vigiarModal(n);
+  n.querySelectorAll && n.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+}))).observe(document.body, { childList: true, subtree: true });
+function abrirModal(id) { document.getElementById(id).classList.add('show'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.addEventListener('keydown', function(e) {
+  const topo = _modais[_modais.length - 1];
+  if (topo) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); topo.classList.remove('show'); return; }
+    if (e.key === 'Tab') {
+      const f = _focaveis(topo.querySelector('.modal-box') || topo);
+      if (!f.length) { e.preventDefault(); return; }
+      const primeiro = f[0], ultimo = f[f.length - 1];
+      if (!topo.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+      else if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    }
+    return;
+  }
+  if (e.key === 'Escape' && typeof closeSidebar === 'function') closeSidebar();
+}, true);
+
+// ── Diálogos da plataforma em vez de confirm()/prompt() do navegador
+function _dialogo({ titulo, mensagem, confirmarTexto, cancelarTexto, perigo, campo }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.dataset.role = 'alertdialog';
+    ov.innerHTML =
+      '<div class="modal-box dlg-box">' +
+        (titulo ? '<div class="dlg-title"></div>' : '') +
+        '<div class="dlg-msg"></div>' +
+        (campo ? '<input class="form-control dlg-input" autocomplete="off">' : '') +
+        '<div class="dlg-footer">' +
+          '<button type="button" class="btn btn-secondary" data-r="0"></button>' +
+          '<button type="button" class="btn ' + (perigo ? 'btn-danger-solid' : 'btn-primary') + '" data-r="1"></button>' +
+        '</div>' +
+      '</div>';
+    if (titulo) ov.querySelector('.dlg-title').textContent = titulo;
+    ov.querySelector('.dlg-msg').textContent = mensagem || '';
+    ov.querySelector('[data-r="0"]').textContent = cancelarTexto || 'Cancelar';
+    ov.querySelector('[data-r="1"]').textContent = confirmarTexto || (perigo ? 'Apagar' : 'Confirmar');
+    const input = ov.querySelector('.dlg-input');
+    if (input) {
+      input.type = campo.tipo || 'text';
+      if (campo.tipo === 'number') input.step = 'any';
+      input.value = campo.valor == null ? '' : campo.valor;
+      input.setAttribute('autofocus', '');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fechar(true); } });
+    } else {
+      ov.querySelector(perigo ? '[data-r="0"]' : '[data-r="1"]').setAttribute('autofocus', '');
+    }
+    let resultado = null;
+    function fechar(ok) {
+      resultado = ok ? (input ? input.value : true) : (input ? null : false);
+      ov.classList.remove('show');
+    }
+    ov._aoFechar = () => {
+      resolve(resultado === null && !input ? false : resultado);
+      setTimeout(() => ov.remove(), 300);
+    };
+    ov.querySelector('[data-r="0"]').onclick = () => fechar(false);
+    ov.querySelector('[data-r="1"]').onclick = () => fechar(true);
+    document.body.appendChild(ov);
+    _vigiarModal(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+  });
+}
+const _PERIGO = /\b(apagar|eliminar|remover|limpar)\b/i;
+// confirmar('Apagar este bem?') -> Promise<boolean>. Botão de perigo para apagar/eliminar/remover.
+function confirmar(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto,
+    perigo: opts.perigo != null ? opts.perigo : _PERIGO.test(mensagem) });
+}
+// pedirValor('Novo valor (€):', {valor, tipo}) -> Promise<string|null> (null = cancelado)
+function pedirValor(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto || 'Guardar',
+    campo: { tipo: opts.tipo, valor: opts.valor } });
+}
+
+// ── Erros em linguagem simples (nunca mensagens técnicas)
+function friendlyError(err) {
+  const m = String((err && err.message) || err || '');
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
+  if (/\b401\b|sess[aã]o/i.test(m)) return 'A sessão expirou. Entra de novo.';
+  if (/\b403\b/.test(m)) return 'Sem permissão para esta operação.';
+  if (/\b404\b/.test(m)) return 'Não encontrado. Pode já ter sido apagado.';
+  if (/\b(429)\b/.test(m)) return 'Demasiados pedidos seguidos. Espera um pouco e tenta de novo.';
+  if (/\b5\d\d\b|timeout|timed out/i.test(m)) return 'O servidor não respondeu como devia. Tenta de novo daqui a pouco.';
+  const tecnico = /TypeError|ReferenceError|SyntaxError|undefined|null|JSON|Unexpected token|is not a function|Cannot read|NaN|\bat\s+\w+\s*\(/i;
+  if (m && !tecnico.test(m) && m.length < 220) return m;
+  return 'Algo correu mal. Tenta de novo.';
+}
+// errorState(el, err, () => carregar()) mostra o erro no sítio do conteúdo, com Tentar de novo
+function errorState(el, err, retry, titulo) {
+  if (typeof el === 'string') el = document.getElementById(el);
+  if (!el) return;
+  el.innerHTML = '<div class="error-state" role="alert">' +
+    '<div class="error-state-icon"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></div>' +
+    '<div class="error-state-title">' + esc(titulo || 'Não foi possível carregar') + '</div>' +
+    '<div class="error-state-sub">' + esc(friendlyError(err)) + '</div>' +
+    (retry ? '<button class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Tentar de novo</button>' : '') +
+    '</div>';
+  if (retry) el.querySelector('button').onclick = retry;
+  lucide.createIcons();
+}
+
+// Rede de segurança: falhas não tratadas aparecem como aviso em linguagem simples
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason;
+  if (r && r.name === 'AbortError') return;
+  showToast(esc(friendlyError(r)), 'error');
+});
+
+// ── Linha dourada de progresso enquanto há pedidos à API (só se passar de 250 ms)
+(function() {
+  const orig = window.fetch.bind(window);
+  const barra = document.getElementById('fetchBar');
+  let activos = 0, timer = null;
+  function fim() {
+    if (--activos > 0) return;
+    clearTimeout(timer); timer = null;
+    if (barra.classList.contains('on')) {
+      barra.classList.replace('on', 'fim');
+      setTimeout(() => { if (!activos) barra.classList.remove('fim'); }, 500);
+    }
+  }
+  window.fetch = function(url, opts) {
+    const api = typeof url === 'string' && (url.indexOf('/api/') === 0 || url.indexOf('/functions/v1/') !== -1);
+    if (!api) return orig(url, opts);
+    if (activos++ === 0) timer = setTimeout(() => { barra.classList.remove('fim'); barra.classList.add('on'); }, 250);
+    return orig(url, opts).finally(fim);
+  };
+})();
+
+// ── KPIs contam até ao valor (uma vez por cartão; respeita reduzir movimento)
+(function() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const RE_EUR = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?€$/;
+  const RE_PCT = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?%$/;
+  function animar(el) {
+    if (el.dataset.cu || el.children.length) return;
+    const txt = el.textContent.trim();
+    const eur = RE_EUR.test(txt), pct = !eur && RE_PCT.test(txt);
+    if (!eur && !pct) return;
+    const dec = ((eur ? RE_EUR : RE_PCT).exec(txt)[2] || '').length;
+    const alvo = parseFloat(txt.replace(/[^\d,-]/g, '').replace(',', '.'));
+    if (!isFinite(alvo) || alvo === 0) return;
+    el.dataset.cu = '1';
+    const fmt = new Intl.NumberFormat('pt-PT', eur
+      ? { style: 'currency', currency: 'EUR', minimumFractionDigits: dec, maximumFractionDigits: dec }
+      : { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const t0 = performance.now(), dur = 700;
+    function passo(t) {
+      if (el.textContent !== el._cuUltimo && el._cuUltimo !== undefined) return;  // a página mudou o valor
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el._cuUltimo = k < 1 ? fmt.format(alvo * e) + (pct ? '%' : '') : txt;
+      el.textContent = el._cuUltimo;
+      if (k < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+  }
+  new MutationObserver(ms => ms.forEach(m => {
+    const el = m.target.nodeType === 1 ? m.target.closest('.kpi-value') : m.target.parentElement && m.target.parentElement.closest('.kpi-value');
+    if (el && el._cuUltimo === undefined) animar(el);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
 
 // Format EUR
 function fmtEur(centimos) {
@@ -505,21 +732,15 @@ function esc(str) {
   return d.innerHTML;
 }
 
-// Fetch com error handling — mostra toast em caso de falha
+// Fetch com error handling: a mensagem do servidor chega ao chamador
 function apiFetch(url, opts) {
-  return fetch(url, opts).then(r => {
-    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
-    return r.json();
-  });
+  return fetch(url, opts).then(r => r.text().then(txt => {
+    let d = null;
+    try { d = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) throw new Error((d && (d.erro || d.error)) || ('Erro ' + r.status));
+    return d;
+  }));
 }
-
-// Fechar modais com Escape
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
-    if (typeof closeSidebar === 'function') closeSidebar();
-  }
-});
 </script>
 
 
@@ -615,7 +836,7 @@ fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {
   const cards = Object.values(d).map(c => {
     totalPend += c.facturas_pendentes.reduce((s,f) => s + f.valor, 0);
     const corCartao = c.utilizacao_aberta > 0 || c.facturas_pendentes.length > 0 ? '#f43f5e' : '#475569';
-    let html = '<div style="padding:10px 12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid '+corCartao+';border-radius:6px;">';
+    let html = '<div style="padding:10px 12px;background:var(--bg-glass);border:1px solid var(--line-soft);border-left:3px solid '+corCartao+';border-radius:6px;">';
     html += '<div style="font-size:11.5px;font-weight:700;color:var(--text-1);">'+c.descritivo+'</div>';
     if (c.utilizacao_aberta > 0) {
       html += '<div style="font-size:10px;color:var(--text-4);margin-top:4px;">Ciclo aberto</div>';
@@ -669,7 +890,7 @@ fetch('/api/transferencias/pendentes').then(r=>r.json()).then(d => {
 // Modal reconciliação
 function abrirReconciliacaoModal() {
   const modal = document.getElementById('reconciliacaoModal');
-  modal.style.display = 'flex';
+  modal.classList.add('show');
   fetch('/api/reconciliacao/saude').then(r=>r.json()).then(d => {
     let html = '<div style="margin-bottom:14px;">';
     html += '<div style="font-size:11px;color:var(--text-4);text-transform:uppercase;">Estado global</div>';
@@ -683,7 +904,7 @@ function abrirReconciliacaoModal() {
         '<div style="font-size:12px;margin-top:4px;color:' + (p.estado === 'vermelho' ? 'var(--danger)' : '#f59e0b') + ';">• ' + esc(p.mensagem) + '</div>').join('') + '</div>';
     }
     Object.values(d.detalhes).forEach(det => {
-      html += '<div style="padding:10px;background:rgba(255,255,255,0.02);border-radius:6px;margin-bottom:8px;">';
+      html += '<div style="padding:10px;background:var(--bg-glass);border-radius:6px;margin-bottom:8px;">';
       html += '<div style="font-weight:700;color:var(--text-1);">' + esc(det.nome) + '</div>';
       html += '<div style="font-size:11px;color:var(--text-3);margin-top:4px;">Último extracto: ' + fmtData(det.ultimo_extracto) + ' (' + det.dias_sem_extracto + ' dias)</div>';
       if (det.saldo_extracto != null) {
@@ -697,9 +918,9 @@ function abrirReconciliacaoModal() {
     document.getElementById('reconciliacaoConteudo').innerHTML = html;
   });
 }
-function fecharReconciliacaoModal() { document.getElementById('reconciliacaoModal').style.display = 'none'; }
-function criarAjuste(conta, deltaCentimos) {
-  if (!confirm('Criar ajuste de ' + (deltaCentimos/100).toFixed(2) + '€ em ' + conta + '?')) return;
+function fecharReconciliacaoModal() { fecharModal('reconciliacaoModal'); }
+async function criarAjuste(conta, deltaCentimos) {
+  if (!await confirmar('Criar ajuste de ' + (deltaCentimos/100).toFixed(2) + '€ em ' + conta + '?')) return;
   fetch('/api/reconciliacao/ajuste', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({conta, valor: deltaCentimos/100, descricao:'Ajuste manual via dashboard'})
@@ -731,12 +952,12 @@ fetch('/api/orcamento/'+ymActual).then(r=>r.json()).then(d => {
     const pctTxt = c.pct != null ? c.pct.toFixed(0) + '%' : '—';
     const limTxt = c.limite > 0 ? '/ '+fmtEurVal(c.limite) : '<span style="color:var(--text-4);">sem orçamento</span>';
     const barW = Math.min(c.pct || 0, 100);
-    return '<div style="padding:8px 10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);border-left:3px solid '+cor+';border-radius:5px;">' +
+    return '<div style="padding:8px 10px;background:var(--bg-glass);border:1px solid var(--line-soft);border-left:3px solid '+cor+';border-radius:5px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--text-1);">' +
         '<span>'+c.categoria_nome+'</span><span style="color:'+cor+';">'+pctTxt+'</span>' +
       '</div>' +
       '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">'+fmtEurVal(c.gasto)+' '+limTxt+'</div>' +
-      '<div style="height:4px;background:rgba(255,255,255,0.05);border-radius:2px;margin-top:5px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div>' +
+      '<div style="height:4px;background:var(--bg-glass);border-radius:2px;margin-top:5px;overflow:hidden;"><div style="height:100%;width:'+barW+'%;background:'+cor+';"></div></div>' +
     '</div>';
   }).join('');
 });
@@ -749,7 +970,7 @@ fetch('/api/calendario-debitos?dias=30').then(r=>r.json()).then(d => {
   el.innerHTML = d.eventos.slice(0, 12).map(ev => {
     const cor = ev.tipo === 'factura_cartao' ? '#f43f5e' : (ev.fixa ? '#6366f1' : '#22d3ee');
     const dia = new Date(ev.data).toLocaleDateString('pt-PT', {day:'2-digit', month:'short'});
-    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(255,255,255,0.02);border-radius:5px;border-left:3px solid '+cor+';">' +
+    return '<div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--bg-glass);border-radius:5px;border-left:3px solid '+cor+';">' +
       '<div style="min-width:44px;flex-shrink:0;font-family:var(--font-display);font-weight:700;color:var(--text-2);font-size:11px;">'+dia+'</div>' +
       '<div style="flex:1;min-width:0;font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+ev.descricao.substring(0, 50)+'</div>' +
       '<div style="font-family:var(--font-display);font-weight:700;color:var(--danger);font-size:13px;flex-shrink:0;">'+fmtEurVal(ev.valor)+'</div>' +
@@ -779,7 +1000,7 @@ fetch('/api/anomalias').then(r=>r.json()).then(arr => {
   if (!arr.length) { el.innerHTML = '<span style="color:var(--success);">Sem anomalias detectadas</span>'; return; }
   el.innerHTML = arr.slice(0, 5).map(a => {
     const cor = a.severidade === 'alta' ? '#f43f5e' : '#f59e0b';
-    return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);">' +
+    return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line-soft);">' +
       '<span style="color:var(--text-2);">'+a.categoria_nome+'</span>' +
       '<span style="color:'+cor+';font-weight:700;">+'+fmtEurVal(a.delta_eur)+' (z='+a.z_score+')</span>' +
     '</div>';
@@ -798,7 +1019,7 @@ fetch('/api/subscricoes').then(r=>r.json()).then(d => {
     ).join('');
   }
   if (d.esquecidas && d.esquecidas.length) {
-    lista.innerHTML += '<div style="margin-top:6px;color:#f59e0b;font-weight:600;">⚠ '+d.esquecidas.length+' possivelmente esquecidas</div>';
+    lista.innerHTML += '<div style="margin-top:6px;color:var(--warning);font-weight:600;display:flex;align-items:center;gap:5px;"><i data-lucide="alert-triangle" style="width:13px;height:13px;"></i>'+d.esquecidas.length+' possivelmente esquecidas</div>';
   }
 });
 
@@ -899,13 +1120,13 @@ function loadPatrimonioChart(meses, btn) {
         plugins:{
           legend:{labels:{color:'#94a3b8',font:{size:11},usePointStyle:true,pointStyle:'line'}},
           tooltip:{
-            backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10,
+            backgroundColor:'#171715',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,padding:10,
             callbacks:{label:ctx=>' '+ctx.dataset.label+': €'+ctx.raw.toLocaleString('pt-PT',{minimumFractionDigits:2})}
           }
         },
         scales:{
-          x:{grid:{color:'rgba(255,255,255,0.04)'}},
-          y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'€'+v.toLocaleString('pt-PT')}}
+          x:{grid:{}},
+          y:{grid:{},ticks:{callback:v=>'€'+v.toLocaleString('pt-PT')}}
         }
       }
     });
@@ -946,7 +1167,7 @@ function loadDonut() {
       options:{
         cutout:'68%',
         plugins:{legend:{display:false},tooltip:{
-          backgroundColor:'#111120',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+          backgroundColor:'#171715',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
           callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw+'%'}
         }}
       }
@@ -995,7 +1216,8 @@ function loadCoach() {
     .then(r => r.json())
     .then(data => {
       if (data.erro) {
-        el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">' + (data.erro || 'Erro') + '</p>';
+        errorState(el, data.erro, null, 'Não foi possível gerar a análise');
+        if (btn) btn.disabled = false;
         return;
       }
       el.innerHTML = '<p style="font-size:13px;line-height:1.75;color:var(--text-2);">'
@@ -1004,8 +1226,8 @@ function loadCoach() {
       if (btn) btn.disabled = false;
       lucide.createIcons();
     })
-    .catch(() => {
-      el.innerHTML = '<p style="color:var(--text-4);font-size:12px;">Não foi possível gerar análise.</p>';
+    .catch(e => {
+      errorState(el, e, loadCoach, 'Não foi possível gerar a análise');
       if (btn) btn.disabled = false;
     });
 }
@@ -1084,7 +1306,7 @@ fetch('/api/dashboard/insights').then(r=>r.json()).then(data => {
       alerta: {bg:'rgba(244,63,94,0.08)', border:'#f43f5e', icon:'alert-triangle'},
       aviso: {bg:'rgba(245,158,11,0.08)', border:'#f59e0b', icon:'alert-circle'},
       positivo: {bg:'rgba(16,185,129,0.08)', border:'#10b981', icon:'check-circle'},
-      info: {bg:'rgba(99,102,241,0.08)', border:'#6366f1', icon:'info'},
+      info: {bg:'rgba(201,168,76,0.08)', border:'#C9A84C', icon:'info'},
     };
     data.sugestoes.forEach(s => {
       const cfg = tipoConfig[s.tipo] || tipoConfig.info;

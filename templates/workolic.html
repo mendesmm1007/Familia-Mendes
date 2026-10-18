@@ -23,7 +23,7 @@
 
 {% block scripts %}
 <style>
-.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
 .imp-row:last-child { border-bottom: none; }
 .imp-row:hover { background: var(--bg-glass); }
 .imp-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -101,8 +101,8 @@ function loadWorkolic() {
 
     el.innerHTML = data.map(doc => {
       return '<div class="imp-row">' +
-        '<div class="imp-icon" style="background:#6366f115;">' +
-          '<i data-lucide="lightbulb" style="width:18px;height:18px;color:#6366f1;"></i>' +
+        '<div class="imp-icon" style="background:var(--accent-dim);">' +
+          '<i data-lucide="lightbulb" style="width:18px;height:18px;color:var(--accent-ink);"></i>' +
         '</div>' +
         '<div class="imp-main">' +
           '<div class="imp-name">' + escapeHtml(doc.nome_ficheiro) + '</div>' +
@@ -124,8 +124,8 @@ function loadWorkolic() {
   });
 }
 
-function renomearWorkolic(id, nomeActual) {
-  const novo = prompt('Novo nome do documento:', nomeActual);
+async function renomearWorkolic(id, nomeActual) {
+  const novo = await pedirValor('Novo nome do documento:', {valor: nomeActual});
   if (!novo || novo.trim() === '' || novo === nomeActual) return;
   fetch('/api/workolic/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome_ficheiro: novo.trim()})})
     .then(r => r.json())
@@ -144,8 +144,8 @@ function verFicheiroWorkolic(id) {
   });
 }
 
-function eliminarWorkolic(id, nome) {
-  if (!confirm('Eliminar o documento "' + nome + '"?')) return;
+async function eliminarWorkolic(id, nome) {
+  if (!await confirmar('Eliminar o documento "' + nome + '"?')) return;
   fetch('/api/workolic/' + id, {method:'DELETE'})
     .then(r => r.json())
     .then(data => {

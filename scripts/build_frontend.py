@@ -96,8 +96,8 @@ shutil.copytree(BASE_DIR / 'app' / 'static', OUT / 'static', dirs_exist_ok=True)
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f1117",
-  "theme_color": "#6366f1",
+  "background_color": "#F5F5F0",
+  "theme_color": "#171715",
   "lang": "pt-PT",
   "icons": [
     {"src": "/static/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},

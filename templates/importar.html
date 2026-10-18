@@ -80,8 +80,8 @@
 
     <div style="margin-bottom:12px;">
       <label style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;display:block;margin-bottom:5px;">2. Tira foto ou escolhe da galeria</label>
-      <label for="fotoInput" id="fotoDropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;border:2px dashed rgba(99,102,241,0.3);border-radius:10px;cursor:pointer;background:rgba(99,102,241,0.03);transition:all 0.15s;">
-        <i data-lucide="image-plus" style="width:36px;height:36px;color:#6366f1;margin-bottom:8px;"></i>
+      <label for="fotoInput" id="fotoDropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;border:2px dashed rgba(201,168,76,0.3);border-radius:10px;cursor:pointer;background:rgba(201,168,76,0.03);transition:all 0.15s;">
+        <i data-lucide="image-plus" style="width:36px;height:36px;color:var(--accent-ink);margin-bottom:8px;"></i>
         <div style="font-size:13px;font-weight:600;color:var(--text-1);">Toca para tirar foto / escolher imagem</div>
         <div style="font-size:11px;color:var(--text-4);margin-top:3px;">JPEG, PNG, HEIC, WebP — até 5 MB</div>
       </label>
@@ -100,7 +100,7 @@
     </div>
 
     <div id="fotoResultado" style="display:none;margin-top:12px;"></div>
-    <div id="fotoStatus" style="display:none;margin-top:10px;padding:10px 14px;background:rgba(99,102,241,0.08);border-radius:6px;font-size:12px;color:var(--text-2);"></div>
+    <div id="fotoStatus" style="display:none;margin-top:10px;padding:10px 14px;background:rgba(201,168,76,0.08);border-radius:6px;font-size:12px;color:var(--text-2);"></div>
   </div>
 </details>
 
@@ -348,8 +348,8 @@ function lerPasswordGuardada() {
   try { return localStorage.getItem(CHAVE_PDF_PW); } catch (_) { return null; }
 }
 
-function pedirPasswordPdf() {
-  const p = prompt('Este extracto está protegido por password. Escreve a password:');
+async function pedirPasswordPdf() {
+  const p = await pedirValor('Este extracto está protegido por password. Escreve a password:', {tipo: 'password', confirmarTexto: 'Desbloquear'});
   if (p === null) return null;
   try { localStorage.setItem(CHAVE_PDF_PW, p); } catch (_) { /* sem armazenamento: pede da proxima vez */ }
   return p;
@@ -422,7 +422,7 @@ async function processFile(fileOriginal, tipo) {
     fetch('/api/importar/extrato', {method:'POST', body:formData})
       .then(r => r.json())
       .then(data => {
-        if (data.pdf_protegido) { if (pedirPasswordPdf() !== null) processFile(fileOriginal, tipo); return; }
+        if (data.pdf_protegido) { pedirPasswordPdf().then(p => { if (p !== null) processFile(fileOriginal, tipo); }); return; }
         if (data.erro) { showToast(data.erro, 'error'); return; }
         linhasBanco = data.linhas;
         bancoHash = data.hash;
@@ -440,7 +440,7 @@ async function processFile(fileOriginal, tipo) {
     fetch('/api/importar/xtb', {method:'POST', body:formData})
       .then(r => r.json())
       .then(data => {
-        if (data.pdf_protegido) { if (pedirPasswordPdf() !== null) processFile(fileOriginal, tipo); return; }
+        if (data.pdf_protegido) { pedirPasswordPdf().then(p => { if (p !== null) processFile(fileOriginal, tipo); }); return; }
         if (data.erro) { showToast(data.erro, 'error'); return; }
         linhasXTB = data.linhas;
         xtbSaldo = data.saldo;
@@ -520,12 +520,12 @@ function renderPreviewBanco() {
     if (Math.abs(diferenca) > 0.02) {
       recDiv.style.background = 'var(--danger-dim, rgba(220,38,38,.12))';
       recDiv.style.color = 'var(--danger)';
-      recDiv.textContent = '⚠ A soma das transações (' + fmtEurVal(soma) + ') não bate com a variação de saldo do extrato (' +
+      recDiv.textContent = 'A soma das transações (' + fmtEurVal(soma) + ') não bate com a variação de saldo do extrato (' +
         fmtEurVal(bancoSaldoInicial) + ' → ' + fmtEurVal(bancoSaldoFinal) + ' = ' + fmtEurVal(esperado) + '). Diferença: ' + fmtEurVal(diferenca) + '.';
     } else {
       recDiv.style.background = 'var(--success-dim, rgba(22,163,74,.12))';
       recDiv.style.color = 'var(--success)';
-      recDiv.textContent = '✓ Reconciliação confirmada: ' + fmtEurVal(bancoSaldoInicial) + ' → ' + fmtEurVal(bancoSaldoFinal) + ' bate com a soma das transações.';
+      recDiv.textContent = 'Reconciliação confirmada: ' + fmtEurVal(bancoSaldoInicial) + ' → ' + fmtEurVal(bancoSaldoFinal) + ' bate com a soma das transações.';
     }
   } else {
     recDiv.style.display = 'none';
@@ -565,7 +565,7 @@ function renderPreviewXTB() {
     auto.textContent = '(soma dos movimentos de caixa desde ' + (xtbSaldoDesde ? fmtData(xtbSaldoDesde) : '?') + ' — só é o saldo real se a conta não tinha dinheiro antes dessa data; corrige se for preciso)';
     auto.style.color = 'var(--text-4)';
   } else if (xtbSaldoSuspeito) {
-    auto.textContent = '⚠ este valor não foi encontrado no texto do extrato — confirma manualmente antes de importar';
+    auto.textContent = 'Este valor não foi encontrado no texto do extrato — confirma manualmente antes de importar';
     auto.style.color = 'var(--danger)';
   } else {
     auto.textContent = '(detetado no extrato)';
@@ -687,8 +687,8 @@ function loadExtratosEmFalta() {
 }
 
 // Marca (ou repõe) um mês de uma conta como "sem movimentos": sai da lista de extratos em falta.
-function marcarSemMovimentos(conta, mes, marcar) {
-  if (!marcar && !confirm('Voltar a avisar que falta este extrato?')) return;
+async function marcarSemMovimentos(conta, mes, marcar) {
+  if (!marcar && !await confirmar('Voltar a avisar que falta este extrato?', {confirmarTexto: 'Voltar a avisar'})) return;
   fetch('/api/checklist/sem-movimentos/' + conta + '/' + mes, {method: marcar ? 'POST' : 'DELETE'})
     .then(r => r.json())
     .then(d => {
@@ -768,7 +768,7 @@ let fotoCategorias = [];
 function _showStatus(msg, tipo) {
   const el = document.getElementById('fotoStatus');
   el.style.display = 'block';
-  const cores = {info:'rgba(99,102,241,0.08)', erro:'rgba(244,63,94,0.1)', ok:'rgba(16,185,129,0.1)'};
+  const cores = {info:'rgba(201,168,76,0.08)', erro:'rgba(244,63,94,0.1)', ok:'rgba(16,185,129,0.1)'};
   el.style.background = cores[tipo] || cores.info;
   el.innerHTML = msg;
 }
@@ -917,7 +917,7 @@ function confirmarImportacaoFoto() {
     .then(r => r.json())
     .then(d => {
       if (d.erro) { _showStatus('<strong>Erro:</strong> ' + d.erro, 'erro'); return; }
-      _showStatus('<strong>✓ ' + d.importadas + ' transac. importadas com sucesso!</strong> A actualizar...', 'ok');
+      _showStatus('<strong>' + d.importadas + ' transac. importadas com sucesso!</strong> A actualizar...', 'ok');
       setTimeout(() => { resetFoto(); loadExtratosEmFalta(); loadHistorico(); }, 1500);
     })
     .catch(e => _showStatus('<strong>Erro:</strong> ' + e.message, 'erro'));
@@ -927,10 +927,10 @@ function confirmarImportacaoFoto() {
   const dz = document.getElementById('fotoDropzone');
   if (!dz) return;
   ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
-    e.preventDefault(); dz.style.background='rgba(99,102,241,0.12)'; dz.style.borderColor='#6366f1';
+    e.preventDefault(); dz.style.background='rgba(201,168,76,0.12)'; dz.style.borderColor='#C9A84C';
   }));
   ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
-    e.preventDefault(); dz.style.background='rgba(99,102,241,0.03)'; dz.style.borderColor='rgba(99,102,241,0.3)';
+    e.preventDefault(); dz.style.background='rgba(201,168,76,0.03)'; dz.style.borderColor='rgba(201,168,76,0.3)';
   }));
   dz.addEventListener('drop', e => {
     const f = e.dataTransfer.files && e.dataTransfer.files[0];

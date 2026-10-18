@@ -73,7 +73,7 @@
 .pt-row {
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 20px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
+  border-bottom: 1px solid var(--line-soft);
 }
 .pt-row:last-child { border-bottom: none; }
 .pt-row:hover { background: var(--bg-glass); }
@@ -155,7 +155,7 @@ function render() {
   distChartInst = new Chart(ctx, {
     type:'doughnut',
     data:{labels:segs.map(s=>s.label),datasets:[{data:segs.map(s=>s.valor),backgroundColor:segs.map(s=>s.cor),borderColor:'#0f0f1a',borderWidth:2,hoverOffset:5}]},
-    options:{cutout:'60%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#111120',bodyFont:{size:11},callbacks:{label:c=>' '+c.label+': '+fmtEurVal(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):0)+'%)'}}}}
+    options:{cutout:'60%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#171715',bodyFont:{size:11},callbacks:{label:c=>' '+c.label+': '+fmtEurVal(c.raw)+' ('+(total>0?(c.raw/total*100).toFixed(1):0)+'%)'}}}}
   });
 
   document.getElementById('distLegend').innerHTML = segs.map(s => {
@@ -270,7 +270,7 @@ function renderRebal() {
     const jaDisp = saldoCorr;
     const transf = Math.max(0, aInvestir - jaDisp);
 
-    h += '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">' +
+    h += '<div style="border-top:1px solid var(--border);padding-top:14px;">' +
       '<div style="font-size:12px;font-weight:700;color:var(--text-1);margin-bottom:10px;">Plano de reforço</div>';
 
     if (jaDisp > 10) {
@@ -279,8 +279,8 @@ function renderRebal() {
         '<span style="font-size:12px;color:var(--text-2);">Disponível na corretora: <strong>'+fmtEurVal(jaDisp)+'</strong></span></div>';
     }
     if (transf > 0) {
-      h += '<div class="rebal-step" style="background:rgba(99,102,241,0.06);border-left:3px solid #6366f1;">' +
-        '<i data-lucide="arrow-right" style="width:14px;height:14px;color:#6366f1;flex-shrink:0;"></i>' +
+      h += '<div class="rebal-step" style="background:rgba(201,168,76,0.06);border-left:3px solid var(--accent);">' +
+        '<i data-lucide="arrow-right" style="width:14px;height:14px;color:var(--accent-ink);flex-shrink:0;"></i>' +
         '<span style="font-size:12px;color:var(--text-2);">Transferir <strong>'+fmtEurVal(transf)+'</strong> do banco para a XTB</span></div>';
     }
 
@@ -297,7 +297,7 @@ function renderRebal() {
       const peso = tCart > 0 ? a.valor_atual_eur / tCart : 0;
       const ref = aInvestir * peso;
       if (ref < 1) return;
-      h += '<tr style="border-top:1px solid rgba(255,255,255,0.03);">' +
+      h += '<tr style="border-top:1px solid var(--line-soft);">' +
         '<td style="padding:7px 12px;font-weight:600;color:var(--text-1);">'+a.ticker+'</td>' +
         '<td style="padding:7px 12px;text-align:right;color:var(--text-4);">'+(peso*100).toFixed(1)+'%</td>' +
         '<td style="padding:7px 12px;text-align:right;color:var(--text-2);">'+fmtEurVal(a.valor_atual_eur)+'</td>' +

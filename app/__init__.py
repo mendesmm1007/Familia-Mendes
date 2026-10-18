@@ -91,12 +91,19 @@ def create_app():
         # utilizador autenticado, dai o fallback.
         return {'app_user': app.config.get('AUTH_USER') or 'Alexandre'}
 
+    from . import dev_safety
     with app.app_context():
-        db.create_all()
-        seed_categorias()
-        from .services.seed import seed_categorias_sistema, seed_contas_conhecidas
-        seed_categorias_sistema()
-        seed_contas_conhecidas()
+        if dev_safety.dev_db_read_only:
+            dev_safety.instalar_read_only(db.engine)
+            print('[dev-safe] DEV_DB_READ_ONLY ativo: escritas na BD recusadas')
+        if dev_safety.background_jobs_disabled:
+            dev_safety.skip_job('create_all e seeds de arranque')
+        else:
+            db.create_all()
+            seed_categorias()
+            from .services.seed import seed_categorias_sistema, seed_contas_conhecidas
+            seed_categorias_sistema()
+            seed_contas_conhecidas()
 
     # Registar blueprints
     from .routes.dashboard import bp as dashboard_bp
@@ -143,7 +150,7 @@ def create_app():
         return render_template_string('''{% extends "base.html" %}{% set active_page = '' %}
 {% block title %}404{% endblock %}{% block page_title %}Página não encontrada{% endblock %}
 {% block content %}<div class="card" style="padding:60px;text-align:center;">
-<div style="font-size:48px;margin-bottom:16px;">🔍</div>
+<div class="error-state-icon" style="margin:0 auto 16px;background:var(--bg-tertiary);color:var(--text-3);"><i data-lucide="search-x" style="width:20px;height:20px;"></i></div>
 <div style="font-size:18px;font-weight:700;color:var(--text-1);margin-bottom:8px;">Página não encontrada</div>
 <div style="font-size:13px;color:var(--text-3);margin-bottom:20px;">O endereço que procuras não existe.</div>
 <a href="/" class="btn btn-primary">Voltar ao Dashboard</a>
@@ -157,7 +164,7 @@ def create_app():
         return render_template_string('''{% extends "base.html" %}{% set active_page = '' %}
 {% block title %}Erro{% endblock %}{% block page_title %}Erro interno{% endblock %}
 {% block content %}<div class="card" style="padding:60px;text-align:center;">
-<div style="font-size:48px;margin-bottom:16px;">⚠️</div>
+<div class="error-state-icon" style="margin:0 auto 16px;"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></div>
 <div style="font-size:18px;font-weight:700;color:var(--text-1);margin-bottom:8px;">Algo correu mal</div>
 <div style="font-size:13px;color:var(--text-3);margin-bottom:20px;">Tenta recarregar a página.</div>
 <a href="/" class="btn btn-primary">Voltar ao Dashboard</a>
@@ -171,7 +178,9 @@ def create_app():
 
     # Iniciar scheduler (apenas no processo principal, não no reloader)
     import os
-    if not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
+    if dev_safety.background_jobs_disabled:
+        dev_safety.skip_job('scheduler (APScheduler)')
+    elif not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
         try:
             from .services.scheduler import init_scheduler
             init_scheduler(app)

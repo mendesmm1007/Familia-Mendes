@@ -20,7 +20,7 @@
 .imp-row {
   display: flex; align-items: center; gap: 14px;
   padding: 14px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.04);
+  border-bottom: 1px solid var(--line-soft);
   transition: background 0.1s;
 }
 .imp-row:hover { background: var(--bg-glass); }
@@ -100,8 +100,8 @@ function loadHistorico() {
   });
 }
 
-function eliminarImportacao(id, nome) {
-  if (!confirm('Eliminar a importação "' + nome + '"?\n\nTodas as transações associadas serão apagadas permanentemente.')) return;
+async function eliminarImportacao(id, nome) {
+  if (!await confirmar('Eliminar a importação "' + nome + '"?\n\nTodas as transações associadas serão apagadas permanentemente.')) return;
   fetch('/api/importacoes/' + id, {method:'DELETE'})
     .then(r => r.json())
     .then(data => {

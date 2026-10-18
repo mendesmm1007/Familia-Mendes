@@ -10,10 +10,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Família Mendes">
-  <meta name="theme-color" content="#6366f1">
+  <meta name="theme-color" content="#171715">
   <title>Workolic Recomendações · Família Mendes</title>
+  <script>(function(){var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/css/main.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%236366f1'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='white' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%23C9A84C'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/app-config.js"></script>
@@ -149,7 +152,8 @@
 
 </div>
 
-<div class="toast-container" id="toastContainer"></div>
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+<div class="fetch-bar" id="fetchBar" aria-hidden="true"></div>
 
 <script>
 lucide.createIcons();
@@ -210,32 +214,255 @@ function updateThemeIcon(theme) {
   lucide.createIcons();
 }
 function updateChartDefaults(theme) {
-  Chart.defaults.color = theme === 'light' ? '#64748b' : '#94a3b8';
-  Chart.defaults.borderColor = theme === 'light' ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)';
+  Chart.defaults.color = theme === 'dark' ? '#A3A199' : '#6B6962';
+  Chart.defaults.borderColor = theme === 'dark' ? 'rgba(237,236,231,0.07)' : 'rgba(23,23,21,0.07)';
 }
-// Carregar tema guardado (default: claro)
 (function() {
-  const saved = localStorage.getItem('theme') || 'light';
-  document.documentElement.setAttribute('data-theme', saved);
-  updateThemeIcon(saved);
+  updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
 })();
 
-// Chart.js defaults (respeitam o tema actual)
-Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
 updateChartDefaults(document.documentElement.getAttribute('data-theme') || 'light');
 
-// Toast system
+// ── Toasts: saída animada, sem duplicados; erros ficam mais tempo
 function showToast(msg, type='success') {
   const c = document.getElementById('toastContainer');
+  const chave = type + '|' + msg;
+  const igual = [...c.children].find(t => t.dataset.chave === chave && !t.classList.contains('saindo'));
+  if (igual) { clearTimeout(igual._timer); igual._timer = setTimeout(() => fecharToast(igual), type === 'error' ? 6000 : 3500); return; }
   const t = document.createElement('div');
   t.className = 'toast ' + type;
-  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-triangle';
-  t.innerHTML = '<i data-lucide="'+icon+'" style="width:16px;height:16px;flex-shrink:0;color:var(--'+
-    (type==='success'?'success':type==='error'?'danger':'warning')+');"></i><span>'+msg+'</span>';
+  t.dataset.chave = chave;
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.innerHTML = '<span class="toast-dot"></span><span class="toast-msg">' + msg + '</span>' +
+    '<button class="toast-close" aria-label="Fechar"><i data-lucide="x" style="width:14px;height:14px;"></i></button>';
+  t.querySelector('.toast-close').onclick = () => fecharToast(t);
   c.appendChild(t);
+  while (c.children.length > 4) c.firstElementChild.remove();
   lucide.createIcons();
-  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(100%)'; setTimeout(()=>t.remove(),300); }, 3500);
+  t._timer = setTimeout(() => fecharToast(t), type === 'error' ? 6000 : 3500);
 }
+function fecharToast(t) {
+  if (!t || t.classList.contains('saindo')) return;
+  clearTimeout(t._timer);
+  t.classList.add('saindo');
+  t.addEventListener('animationend', () => t.remove(), { once: true });
+  setTimeout(() => t.remove(), 400);
+}
+const toast = showToast;
+
+// ── Modais: foco entra no diálogo, fica preso (Tab) e volta à origem;
+//    Esc e clique fora fecham só o de cima, sem chegar a atalhos da página.
+const _modais = [];
+const _FOCAVEIS = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function _focaveis(el) { return [...el.querySelectorAll(_FOCAVEIS)].filter(e => e.offsetParent !== null); }
+function _modalAbriu(ov) {
+  if (_modais.includes(ov)) return;
+  ov._origem = document.activeElement;
+  _modais.push(ov);
+  const box = ov.querySelector('.modal-box') || ov;
+  box.setAttribute('role', ov.dataset.role || 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  const titulo = box.querySelector('.modal-title, .dlg-title');
+  if (titulo) { titulo.id = titulo.id || ('t' + Math.random().toString(36).slice(2)); box.setAttribute('aria-labelledby', titulo.id); }
+  if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+  requestAnimationFrame(() => {
+    const f = _focaveis(box);
+    const alvo = box.querySelector('[autofocus]') || f.find(e => e.matches('input,select,textarea')) || f.find(e => !e.matches('.modal-header button')) || box;
+    alvo.focus({ preventScroll: true });
+  });
+}
+function _modalFechou(ov) {
+  const i = _modais.indexOf(ov);
+  if (i === -1) return;
+  _modais.splice(i, 1);
+  if (typeof ov._aoFechar === 'function') ov._aoFechar();
+  const o = ov._origem;
+  if (o && document.contains(o) && typeof o.focus === 'function') o.focus({ preventScroll: true });
+}
+function _vigiarModal(ov) {
+  if (ov._vigiado) return;
+  ov._vigiado = true;
+  new MutationObserver(() => ov.classList.contains('show') ? _modalAbriu(ov) : _modalFechou(ov))
+    .observe(ov, { attributes: true, attributeFilter: ['class'] });
+  let inicio = null;
+  ov.addEventListener('mousedown', e => { inicio = e.target; });
+  ov.addEventListener('click', e => {
+    if (e.target === ov && inicio === ov && _modais[_modais.length - 1] === ov) ov.classList.remove('show');
+  });
+  if (ov.classList.contains('show')) _modalAbriu(ov);
+}
+document.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  if (n.matches('.modal-overlay')) _vigiarModal(n);
+  n.querySelectorAll && n.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+}))).observe(document.body, { childList: true, subtree: true });
+function abrirModal(id) { document.getElementById(id).classList.add('show'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.addEventListener('keydown', function(e) {
+  const topo = _modais[_modais.length - 1];
+  if (topo) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); topo.classList.remove('show'); return; }
+    if (e.key === 'Tab') {
+      const f = _focaveis(topo.querySelector('.modal-box') || topo);
+      if (!f.length) { e.preventDefault(); return; }
+      const primeiro = f[0], ultimo = f[f.length - 1];
+      if (!topo.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+      else if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    }
+    return;
+  }
+  if (e.key === 'Escape' && typeof closeSidebar === 'function') closeSidebar();
+}, true);
+
+// ── Diálogos da plataforma em vez de confirm()/prompt() do navegador
+function _dialogo({ titulo, mensagem, confirmarTexto, cancelarTexto, perigo, campo }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.dataset.role = 'alertdialog';
+    ov.innerHTML =
+      '<div class="modal-box dlg-box">' +
+        (titulo ? '<div class="dlg-title"></div>' : '') +
+        '<div class="dlg-msg"></div>' +
+        (campo ? '<input class="form-control dlg-input" autocomplete="off">' : '') +
+        '<div class="dlg-footer">' +
+          '<button type="button" class="btn btn-secondary" data-r="0"></button>' +
+          '<button type="button" class="btn ' + (perigo ? 'btn-danger-solid' : 'btn-primary') + '" data-r="1"></button>' +
+        '</div>' +
+      '</div>';
+    if (titulo) ov.querySelector('.dlg-title').textContent = titulo;
+    ov.querySelector('.dlg-msg').textContent = mensagem || '';
+    ov.querySelector('[data-r="0"]').textContent = cancelarTexto || 'Cancelar';
+    ov.querySelector('[data-r="1"]').textContent = confirmarTexto || (perigo ? 'Apagar' : 'Confirmar');
+    const input = ov.querySelector('.dlg-input');
+    if (input) {
+      input.type = campo.tipo || 'text';
+      if (campo.tipo === 'number') input.step = 'any';
+      input.value = campo.valor == null ? '' : campo.valor;
+      input.setAttribute('autofocus', '');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fechar(true); } });
+    } else {
+      ov.querySelector(perigo ? '[data-r="0"]' : '[data-r="1"]').setAttribute('autofocus', '');
+    }
+    let resultado = null;
+    function fechar(ok) {
+      resultado = ok ? (input ? input.value : true) : (input ? null : false);
+      ov.classList.remove('show');
+    }
+    ov._aoFechar = () => {
+      resolve(resultado === null && !input ? false : resultado);
+      setTimeout(() => ov.remove(), 300);
+    };
+    ov.querySelector('[data-r="0"]').onclick = () => fechar(false);
+    ov.querySelector('[data-r="1"]').onclick = () => fechar(true);
+    document.body.appendChild(ov);
+    _vigiarModal(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+  });
+}
+const _PERIGO = /\b(apagar|eliminar|remover|limpar)\b/i;
+// confirmar('Apagar este bem?') -> Promise<boolean>. Botão de perigo para apagar/eliminar/remover.
+function confirmar(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto,
+    perigo: opts.perigo != null ? opts.perigo : _PERIGO.test(mensagem) });
+}
+// pedirValor('Novo valor (€):', {valor, tipo}) -> Promise<string|null> (null = cancelado)
+function pedirValor(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto || 'Guardar',
+    campo: { tipo: opts.tipo, valor: opts.valor } });
+}
+
+// ── Erros em linguagem simples (nunca mensagens técnicas)
+function friendlyError(err) {
+  const m = String((err && err.message) || err || '');
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
+  if (/\b401\b|sess[aã]o/i.test(m)) return 'A sessão expirou. Entra de novo.';
+  if (/\b403\b/.test(m)) return 'Sem permissão para esta operação.';
+  if (/\b404\b/.test(m)) return 'Não encontrado. Pode já ter sido apagado.';
+  if (/\b(429)\b/.test(m)) return 'Demasiados pedidos seguidos. Espera um pouco e tenta de novo.';
+  if (/\b5\d\d\b|timeout|timed out/i.test(m)) return 'O servidor não respondeu como devia. Tenta de novo daqui a pouco.';
+  const tecnico = /TypeError|ReferenceError|SyntaxError|undefined|null|JSON|Unexpected token|is not a function|Cannot read|NaN|\bat\s+\w+\s*\(/i;
+  if (m && !tecnico.test(m) && m.length < 220) return m;
+  return 'Algo correu mal. Tenta de novo.';
+}
+// errorState(el, err, () => carregar()) mostra o erro no sítio do conteúdo, com Tentar de novo
+function errorState(el, err, retry, titulo) {
+  if (typeof el === 'string') el = document.getElementById(el);
+  if (!el) return;
+  el.innerHTML = '<div class="error-state" role="alert">' +
+    '<div class="error-state-icon"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></div>' +
+    '<div class="error-state-title">' + esc(titulo || 'Não foi possível carregar') + '</div>' +
+    '<div class="error-state-sub">' + esc(friendlyError(err)) + '</div>' +
+    (retry ? '<button class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Tentar de novo</button>' : '') +
+    '</div>';
+  if (retry) el.querySelector('button').onclick = retry;
+  lucide.createIcons();
+}
+
+// Rede de segurança: falhas não tratadas aparecem como aviso em linguagem simples
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason;
+  if (r && r.name === 'AbortError') return;
+  showToast(esc(friendlyError(r)), 'error');
+});
+
+// ── Linha dourada de progresso enquanto há pedidos à API (só se passar de 250 ms)
+(function() {
+  const orig = window.fetch.bind(window);
+  const barra = document.getElementById('fetchBar');
+  let activos = 0, timer = null;
+  function fim() {
+    if (--activos > 0) return;
+    clearTimeout(timer); timer = null;
+    if (barra.classList.contains('on')) {
+      barra.classList.replace('on', 'fim');
+      setTimeout(() => { if (!activos) barra.classList.remove('fim'); }, 500);
+    }
+  }
+  window.fetch = function(url, opts) {
+    const api = typeof url === 'string' && (url.indexOf('/api/') === 0 || url.indexOf('/functions/v1/') !== -1);
+    if (!api) return orig(url, opts);
+    if (activos++ === 0) timer = setTimeout(() => { barra.classList.remove('fim'); barra.classList.add('on'); }, 250);
+    return orig(url, opts).finally(fim);
+  };
+})();
+
+// ── KPIs contam até ao valor (uma vez por cartão; respeita reduzir movimento)
+(function() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const RE_EUR = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?€$/;
+  const RE_PCT = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?%$/;
+  function animar(el) {
+    if (el.dataset.cu || el.children.length) return;
+    const txt = el.textContent.trim();
+    const eur = RE_EUR.test(txt), pct = !eur && RE_PCT.test(txt);
+    if (!eur && !pct) return;
+    const dec = ((eur ? RE_EUR : RE_PCT).exec(txt)[2] || '').length;
+    const alvo = parseFloat(txt.replace(/[^\d,-]/g, '').replace(',', '.'));
+    if (!isFinite(alvo) || alvo === 0) return;
+    el.dataset.cu = '1';
+    const fmt = new Intl.NumberFormat('pt-PT', eur
+      ? { style: 'currency', currency: 'EUR', minimumFractionDigits: dec, maximumFractionDigits: dec }
+      : { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const t0 = performance.now(), dur = 700;
+    function passo(t) {
+      if (el.textContent !== el._cuUltimo && el._cuUltimo !== undefined) return;  // a página mudou o valor
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el._cuUltimo = k < 1 ? fmt.format(alvo * e) + (pct ? '%' : '') : txt;
+      el.textContent = el._cuUltimo;
+      if (k < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+  }
+  new MutationObserver(ms => ms.forEach(m => {
+    const el = m.target.nodeType === 1 ? m.target.closest('.kpi-value') : m.target.parentElement && m.target.parentElement.closest('.kpi-value');
+    if (el && el._cuUltimo === undefined) animar(el);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
 
 // Format EUR
 function fmtEur(centimos) {
@@ -260,26 +487,20 @@ function esc(str) {
   return d.innerHTML;
 }
 
-// Fetch com error handling — mostra toast em caso de falha
+// Fetch com error handling: a mensagem do servidor chega ao chamador
 function apiFetch(url, opts) {
-  return fetch(url, opts).then(r => {
-    if (!r.ok) return r.json().then(d => { throw new Error(d.erro || 'Erro ' + r.status); }).catch(() => { throw new Error('Erro ' + r.status); });
-    return r.json();
-  });
+  return fetch(url, opts).then(r => r.text().then(txt => {
+    let d = null;
+    try { d = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) throw new Error((d && (d.erro || d.error)) || ('Erro ' + r.status));
+    return d;
+  }));
 }
-
-// Fechar modais com Escape
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
-    if (typeof closeSidebar === 'function') closeSidebar();
-  }
-});
 </script>
 
 
 <style>
-.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
 .imp-row:last-child { border-bottom: none; }
 .imp-row:hover { background: var(--bg-glass); }
 .imp-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -357,8 +578,8 @@ function loadWorkolic() {
 
     el.innerHTML = data.map(doc => {
       return '<div class="imp-row">' +
-        '<div class="imp-icon" style="background:#6366f115;">' +
-          '<i data-lucide="lightbulb" style="width:18px;height:18px;color:#6366f1;"></i>' +
+        '<div class="imp-icon" style="background:var(--accent-dim);">' +
+          '<i data-lucide="lightbulb" style="width:18px;height:18px;color:var(--accent-ink);"></i>' +
         '</div>' +
         '<div class="imp-main">' +
           '<div class="imp-name">' + escapeHtml(doc.nome_ficheiro) + '</div>' +
@@ -380,8 +601,8 @@ function loadWorkolic() {
   });
 }
 
-function renomearWorkolic(id, nomeActual) {
-  const novo = prompt('Novo nome do documento:', nomeActual);
+async function renomearWorkolic(id, nomeActual) {
+  const novo = await pedirValor('Novo nome do documento:', {valor: nomeActual});
   if (!novo || novo.trim() === '' || novo === nomeActual) return;
   fetch('/api/workolic/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome_ficheiro: novo.trim()})})
     .then(r => r.json())
@@ -400,8 +621,8 @@ function verFicheiroWorkolic(id) {
   });
 }
 
-function eliminarWorkolic(id, nome) {
-  if (!confirm('Eliminar o documento "' + nome + '"?')) return;
+async function eliminarWorkolic(id, nome) {
+  if (!await confirmar('Eliminar o documento "' + nome + '"?')) return;
   fetch('/api/workolic/' + id, {method:'DELETE'})
     .then(r => r.json())
     .then(data => {

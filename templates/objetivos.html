@@ -9,7 +9,7 @@
 <div class="card" style="padding:18px 22px;margin-bottom:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
     <div style="display:flex;align-items:center;gap:10px;">
-      <i data-lucide="scale" style="width:18px;height:18px;color:#6366f1;"></i>
+      <i data-lucide="scale" style="width:18px;height:18px;color:var(--accent-ink);"></i>
       <span style="font-weight:700;font-size:15px;">Património Líquido</span>
     </div>
     <div style="display:flex;gap:22px;flex-wrap:wrap;">
@@ -39,7 +39,7 @@
   <div class="card" style="padding:18px 20px;">
     <!-- Da app (automático) -->
     <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-4);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
-      <i data-lucide="zap" style="width:12px;height:12px;color:#6366f1;"></i> Da app (automático)
+      <i data-lucide="zap" style="width:12px;height:12px;color:var(--accent-ink);"></i> Da app (automático)
     </div>
     <div id="listaAuto" style="margin-bottom:16px;"></div>
 
@@ -52,15 +52,15 @@
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
       <select class="form-control" id="bemCategoria" style="width:auto;padding:6px 24px 6px 8px;">
         <optgroup label="Ativos">
-          <option value="imovel">🏠 Imóvel</option>
-          <option value="veiculo">🚗 Veículo</option>
-          <option value="poupanca">🏦 Poupança</option>
-          <option value="outro">📦 Outro</option>
+          <option value="imovel">Imóvel</option>
+          <option value="veiculo">Veículo</option>
+          <option value="poupanca">Poupança</option>
+          <option value="outro">Outro</option>
         </optgroup>
         <optgroup label="Passivos (descontam)">
-          <option value="credito_habitacao">🏚️ Crédito habitação</option>
-          <option value="emprestimo">💶 Empréstimo</option>
-          <option value="divida">💳 Outra dívida</option>
+          <option value="credito_habitacao">Crédito habitação</option>
+          <option value="emprestimo">Empréstimo</option>
+          <option value="divida">Outra dívida</option>
         </optgroup>
       </select>
       <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
@@ -91,7 +91,7 @@
     <span id="feResumo">—</span>
     <span id="fePct" style="font-weight:700;">—</span>
   </div>
-  <div style="height:10px;background:rgba(255,255,255,0.05);border-radius:5px;overflow:hidden;">
+  <div style="height:10px;background:var(--bg-glass);border-radius:5px;overflow:hidden;">
     <div id="feBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 0.4s;"></div>
   </div>
 </div>
@@ -151,7 +151,7 @@
 let networthChart = null;
 let fireChart = null;
 let BENS_NET = 0;        // Σ bens (ativo − passivo) em EUR
-const ICONES_BEM = { imovel:'🏠', veiculo:'🚗', poupanca:'🏦', outro:'📦', credito_habitacao:'🏚️', emprestimo:'💶', divida:'💳' };
+const ICONES_BEM = { imovel:'house', veiculo:'car', poupanca:'piggy-bank', outro:'package', credito_habitacao:'landmark', emprestimo:'hand-coins', divida:'credit-card' };
 
 // ── Património: combina automático (app) + bens ──
 function loadPatrimonio() {
@@ -191,9 +191,9 @@ function loadPatrimonio() {
   });
 }
 
-function linhaItem(nome, valor, cor, extraHtml) {
+function linhaItem(nome, valor, cor, extraHtml, icone) {
   return `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px;">
-    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%;">${esc(nome)}</span>
+    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%;">${icone ? '<i data-lucide="'+icone+'" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--text-3);"></i>' : ''}${esc(nome)}</span>
     <span style="display:flex;align-items:center;gap:8px;"><strong style="color:${cor};">${fmtEurVal(valor)}</strong>${extraHtml||''}</span>
   </div>`;
 }
@@ -215,7 +215,7 @@ function renderBens(bens) {
     const val = b.grupo === 'passivo' ? -b.valor : b.valor;
     const acoes = `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="editarBem(${b.id}, ${b.valor})" title="Editar valor"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>`
       + `<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="apagarBem(${b.id})" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>`;
-    return linhaItem((ICONES_BEM[b.categoria]||'📦') + ' ' + b.nome, val, cor, acoes);
+    return linhaItem(b.nome, val, cor, acoes, ICONES_BEM[b.categoria] || 'package');
   }).join('');
   lucide.createIcons();
 }
@@ -235,8 +235,8 @@ function addBem() {
   });
 }
 
-function editarBem(id, valorActual) {
-  const novo = prompt('Novo valor (€):', valorActual);
+async function editarBem(id, valorActual) {
+  const novo = await pedirValor('Novo valor (€):', {valor: valorActual, tipo: 'number'});
   if (novo === null) return;
   const v = parseFloat(novo);
   if (isNaN(v)) { showToast('Valor inválido.', 'warning'); return; }
@@ -244,8 +244,8 @@ function editarBem(id, valorActual) {
     body: JSON.stringify({valor:v})}).then(r=>r.json()).then(()=>{ showToast('Valor actualizado.'); loadPatrimonio(); });
 }
 
-function apagarBem(id) {
-  if (!confirm('Apagar este bem?')) return;
+async function apagarBem(id) {
+  if (!await confirmar('Apagar este bem?')) return;
   fetch('/api/patrimonio/bens/' + id, {method:'DELETE'}).then(r=>r.json()).then(()=>{ showToast('Bem apagado.'); loadPatrimonio(); });
 }
 
@@ -260,7 +260,7 @@ function loadEvolucao() {
     networthChart = new Chart(ctx, {
       type:'line',
       data:{ labels, datasets:[
-        {label:'Património Líquido', data:total, borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.12)', borderWidth:2, tension:0.3, fill:true, pointRadius:2},
+        {label:'Património Líquido', data:total, borderColor:'#C9A84C', backgroundColor:'rgba(201,168,76,0.12)', borderWidth:2, tension:0.3, fill:true, pointRadius:2},
       ]},
       options:{ responsive:true, maintainAspectRatio:false,
         plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
@@ -350,7 +350,7 @@ function desenharFireChart(d) {
   fireChart = new Chart(ctx, {
     type:'line',
     data:{ labels, datasets:[
-      {label:'Património projectado', data:d.rows.map(r=>r.fim), borderColor:'#6366f1', backgroundColor:'rgba(99,102,241,0.12)', tension:0.25, fill:true, pointRadius:0},
+      {label:'Património projectado', data:d.rows.map(r=>r.fim), borderColor:'#C9A84C', backgroundColor:'rgba(201,168,76,0.12)', tension:0.25, fill:true, pointRadius:0},
       {label:'FIRE Number', data:labels.map(()=>d.fire_number), borderColor:'#f59e0b', borderDash:[6,4], borderWidth:1.5, pointRadius:0},
     ]},
     options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }

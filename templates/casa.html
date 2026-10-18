@@ -334,7 +334,7 @@
 .cz-group-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #7C8B6F; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1.5px solid #EADFCE; }
 .cz-list { display: flex; flex-direction: column; gap: 8px; }
 .cz-item { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #EFE7D9; border-radius: 14px; padding: 11px 14px; }
-.cz-ic { width: 34px; height: 34px; border-radius: 10px; background: #F2ECDF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+.cz-ic { width: 34px; height: 34px; border-radius: 10px; background: #F2ECDF; color: #6B5540; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
 .cz-main { flex: 1; min-width: 0; }
 .cz-name { font-weight: 700; font-size: 13.5px; color: #3D3229; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cz-meta { font-size: 11.5px; color: #a8988c; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -453,8 +453,6 @@ function setAba(aba, btn) {
   if (aba === 'compras') carregarCompras();
 }
 
-function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
-function abrirModal(id) { document.getElementById(id).classList.add('show'); }
 
 function escapeHtml(s) {
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;');
@@ -468,13 +466,15 @@ function pillEstado(estado) {
 }
 
 const ICONES_CATEGORIA = {
-  'Carne': '🥩', 'Cereais, massas e farinhas': '🌾', 'Fruta e legumes': '🍎',
-  'Higiene e bebé': '🍼', 'Lacticínios e ovos': '🥛', 'Legumes': '🥕',
-  'Leguminosas e conservas': '🥫', 'Limpeza e casa': '🧴', 'Líquidos': '🧃',
-  'Mercearia comprada': '🛒', 'Mercearia doce e barrar': '🍯', 'Peixe': '🐟',
-  'Peixe salgado': '🐟', 'Pão': '🍞', 'Refeições cozinhadas': '🍲',
+  'Carne': 'beef', 'Cereais, massas e farinhas': 'wheat', 'Fruta e legumes': 'apple',
+  'Higiene e bebé': 'baby', 'Lacticínios e ovos': 'milk', 'Legumes': 'carrot',
+  'Leguminosas e conservas': 'bean', 'Limpeza e casa': 'spray-can', 'Líquidos': 'cup-soda',
+  'Mercearia comprada': 'shopping-cart', 'Mercearia doce e barrar': 'cookie', 'Peixe': 'fish',
+  'Peixe salgado': 'fish', 'Pão': 'croissant', 'Refeições cozinhadas': 'cooking-pot',
 };
-function iconeCategoria(categoria) { return ICONES_CATEGORIA[categoria] || '📦'; }
+function iconeCategoria(categoria) {
+  return '<i data-lucide="' + (ICONES_CATEGORIA[categoria] || 'package') + '" style="width:17px;height:17px;"></i>';
+}
 
 let inventarioCache = [];
 let salaActual = null;
@@ -646,8 +646,8 @@ function guardarInventario() {
     }).catch(() => showToast('Erro ao guardar.', 'error'));
 }
 
-function apagarInventario(id) {
-  if (!confirm('Apagar este artigo do inventário?')) return;
+async function apagarInventario(id) {
+  if (!await confirmar('Apagar este artigo do inventário?')) return;
   fetch('/api/casa/inventario/' + id, {method:'DELETE'}).then(r=>r.json()).then(data => {
     if (data.ok) { showToast('Artigo apagado.'); carregarInventario(); }
   });
@@ -760,8 +760,8 @@ function guardarReceita() {
     });
 }
 
-function apagarReceita(id) {
-  if (!confirm('Apagar esta receita?')) return;
+async function apagarReceita(id) {
+  if (!await confirmar('Apagar esta receita?')) return;
   fetch('/api/casa/receitas/' + id, {method:'DELETE'}).then(r=>r.json()).then(data => {
     if (data.ok) { showToast('Receita apagada.'); carregarReceitas(); carregarCalendario(); }
   });
@@ -960,16 +960,16 @@ function guardarRefeicao() {
     });
 }
 
-function apagarRefeicaoActual() {
+async function apagarRefeicaoActual() {
   const id = document.getElementById('refeicaoId').value;
-  if (!id || !confirm('Apagar esta refeição do plano?')) return;
+  if (!id || !await confirmar('Apagar esta refeição do plano?')) return;
   fetch('/api/casa/refeicoes/' + id, {method:'DELETE'}).then(r=>r.json()).then(data => {
     if (data.ok) { fecharModal('modalRefeicao'); carregarCalendario(); }
   });
 }
 
-function gerarPlanoIA() {
-  if (!confirm('Preencher automaticamente as refeições vazias deste mês (a partir de hoje), com base no inventário actual?')) return;
+async function gerarPlanoIA() {
+  if (!await confirmar('Preencher automaticamente as refeições vazias deste mês (a partir de hoje), com base no inventário actual?', {confirmarTexto: 'Preencher'})) return;
   const btn = document.getElementById('btnGerarPlanoIA');
   const textoOriginal = btn.innerHTML;
   btn.disabled = true;
@@ -1097,8 +1097,8 @@ function recalcularCompras() {
   });
 }
 
-function limparComprados() {
-  if (!confirm('Remover da lista todos os itens já comprados?')) return;
+async function limparComprados() {
+  if (!await confirmar('Remover da lista todos os itens já comprados?')) return;
   fetch('/api/casa/compras/limpar-comprados', {method:'POST'}).then(r=>r.json()).then(() => carregarCompras());
 }
 

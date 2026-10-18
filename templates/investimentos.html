@@ -30,7 +30,7 @@
     <div class="kpi-value" id="kpiUltimoDia">—</div>
     <div class="kpi-sub" id="kpiUltimoDiaSub"></div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#6366f1;--kpi-bg:rgba(99,102,241,0.12);">
+  <div class="kpi-card" style="--kpi-color:var(--accent);--kpi-bg:rgba(201,168,76,0.12);">
     <div class="kpi-header"><span class="kpi-label">Posições</span><div class="kpi-icon"><i data-lucide="layers" style="width:16px;height:16px;"></i></div></div>
     <div class="kpi-value" id="kpiAtivos">—</div>
     <div class="kpi-sub" id="kpiAtivosSub"></div>
@@ -53,7 +53,7 @@
 
 <!-- Resumo por moeda -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px;">
-  <div class="card" style="border-left:3px solid #6366f1;">
+  <div class="card" style="border-left:3px solid var(--accent);">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
       <span style="font-size:16px;">🇪🇺</span>
       <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Posições EUR</span>
@@ -81,7 +81,7 @@
   <div class="card" style="border-left:3px solid #10b981;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
       <div style="display:flex;align-items:center;gap:8px;">
-        <span style="font-size:16px;">💵</span>
+        <i data-lucide="banknote" style="width:16px;height:16px;color:var(--success);"></i>
         <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Saldo Disponível</span>
       </div>
       <button class="btn btn-ghost btn-sm" onclick="editarSaldo()" title="Editar saldo" style="padding:2px 6px;">
@@ -98,7 +98,7 @@
   </div>
   <div class="card" style="border-left:3px solid #fbbf24;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-      <span style="font-size:16px;">💰</span>
+      <i data-lucide="wallet" style="width:16px;height:16px;color:var(--accent-ink);"></i>
       <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Patrimônio Total</span>
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;">
@@ -154,7 +154,7 @@
 <!-- Tab Evolução -->
 <div id="tabEvolucao" style="display:none;">
   <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:24px;">
-    <div class="kpi-card" style="--kpi-color:#6366f1;--kpi-bg:rgba(99,102,241,0.12);">
+    <div class="kpi-card" style="--kpi-color:var(--accent);--kpi-bg:rgba(201,168,76,0.12);">
       <div class="kpi-header"><span class="kpi-label">Valor Atual</span><div class="kpi-icon"><i data-lucide="briefcase" style="width:16px;height:16px;"></i></div></div>
       <div class="kpi-value" id="evoValorAtual">—</div>
       <div class="kpi-sub" id="evoValorSub">Valor de mercado da carteira</div>
@@ -201,7 +201,7 @@
           <div id="rentMediaArit" style="font-size:24px;font-weight:800;font-family:var(--font-display);margin-top:2px;">—</div>
           <span id="rentMediaAritSub" style="font-size:10.5px;color:var(--text-4);">média simples de cada ano</span>
         </div>
-        <div style="padding:14px 16px;background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.25);border-radius:10px;">
+        <div style="padding:14px 16px;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);border-radius:10px;">
           <span style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;">Anualizado composto (CAGR)</span>
           <div id="rentMediaAnual" style="font-size:24px;font-weight:800;font-family:var(--font-display);margin-top:2px;">—</div>
           <span id="rentMediaAnualSub" style="font-size:10.5px;color:var(--text-4);"></span>
@@ -280,7 +280,7 @@
       </div>
     </div>
     <!-- Renda 4% + objectivo -->
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;">
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;">
       <div style="min-width:200px;">
         <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Renda mensal sustentável (regra dos 4%)</div>
         <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:#10b981;margin-top:2px;" id="projRenda">--</div>
@@ -289,7 +289,7 @@
       <div id="projObjetivoBox" style="display:none;flex:1;min-width:240px;">
         <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Progresso vs objectivo</div>
         <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-          <div style="flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;">
+          <div style="flex:1;height:8px;background:var(--bg-glass);border-radius:4px;overflow:hidden;">
             <div id="projObjetivoBar" style="height:100%;background:linear-gradient(90deg,#fbbf24,#10b981);width:0%;transition:width 0.4s;"></div>
           </div>
           <span style="font-size:13px;font-weight:700;color:var(--text-1);" id="projObjetivoPct">0%</span>
@@ -615,7 +615,7 @@ function updateCharts(data) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#111120', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+          backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
           callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmtEurVal(ctx.raw) }
         }
       }
@@ -674,13 +674,13 @@ let analiseCarregada = false;
 function carregarAnalise() {
   analiseCarregada = true;
   fetch('/api/investimentos/analise').then(r => r.json()).then(renderAnalise)
-    .catch(() => { analiseCarregada = false; document.getElementById('anConteudo').innerHTML = '<div class="card" style="padding:18px 20px;color:var(--danger);">Não foi possível carregar a análise.</div>'; });
+    .catch(e => { analiseCarregada = false; errorState('anConteudo', e, carregarAnalise, 'Não foi possível carregar a análise'); });
 }
 function renderAnalise(d) {
   const e = v => fmtEurVal(v);
   const s = d.situacao, c = d.carteira;
   const kpi = (l, v, sub, cor) => '<div class="an-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
-  let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;border-left:3px solid #6366f1;">' +
+  let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;border-left:3px solid var(--accent);">' +
     '<div class="card-title" style="margin-bottom:12px;">Situação de partida <span style="font-size:11px;color:var(--text-4);font-weight:500;">· perfil moderado · média de ' + s.base_meses.length + ' meses completos</span></div><div class="an-kpis">' +
     kpi('Rendimento médio', e(s.media_entradas), 'por mês') +
     kpi('Despesa média', e(s.media_saidas), 'por mês') +
@@ -800,8 +800,8 @@ function carregarEvolucao() {
       const ctx = document.getElementById('evoChart').getContext('2d');
       if (evoChartInstance) evoChartInstance.destroy();
       const grad = ctx.createLinearGradient(0, 0, 0, 360);
-      grad.addColorStop(0, 'rgba(99,102,241,0.30)');
-      grad.addColorStop(1, 'rgba(99,102,241,0.00)');
+      grad.addColorStop(0, 'rgba(201,168,76,0.30)');
+      grad.addColorStop(1, 'rgba(201,168,76,0.00)');
       evoChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
@@ -809,9 +809,9 @@ function carregarEvolucao() {
           datasets: [
             {
               label: 'Valor de mercado', data: valores,
-              borderColor: '#6366f1', backgroundColor: grad,
+              borderColor: '#C9A84C', backgroundColor: grad,
               borderWidth: 2.5, fill: true, tension: 0.25,
-              pointRadius: 3, pointBackgroundColor: '#6366f1', pointHoverRadius: 5,
+              pointRadius: 3, pointBackgroundColor: '#C9A84C', pointHoverRadius: 5,
             },
             {
               label: 'Capital investido', data: investidos,
@@ -825,15 +825,15 @@ function carregarEvolucao() {
           responsive: true, maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: 'var(--text-3)', usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+            legend: { labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
             tooltip: {
-              backgroundColor: '#111120', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+              backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
               callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw) }
             }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { color: 'var(--text-4)', font: { size: 10 }, maxRotation: 0, autoSkipPadding: 12 } },
-            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'var(--text-4)', font: { size: 10 }, callback: v => fmtEurVal(v) } }
+            x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkipPadding: 12 } },
+            y: { grid:{}, ticks: { font: { size: 10 }, callback: v => fmtEurVal(v) } }
           }
         }
       });
@@ -870,9 +870,9 @@ function carregarEvolucao() {
 
       lucide.createIcons();
     })
-    .catch(() => {
+    .catch(e => {
       document.getElementById('evoEmpty').style.display = '';
-      document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-title">Erro ao carregar evolução</div></div>';
+      errorState('evoEmpty', e, carregarEvolucao, 'Não foi possível carregar a evolução');
       document.getElementById('evoChart').style.display = 'none';
     });
 }
@@ -1172,14 +1172,14 @@ function renderProjChart(r) {
       plugins: {
         legend: { labels: { color: '#94a3b8', font: { size: 10 }, usePointStyle: true, pointStyle: 'line', padding: 10 } },
         tooltip: {
-          backgroundColor: '#111120', borderColor: 'rgba(255,255,255,0.08)', borderWidth: 1,
+          backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
           titleFont: { size: 11 }, bodyFont: { size: 11 }, padding: 10,
           callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw) }
         }
       },
       scales: {
         x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 10 } },
-        y: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { font: { size: 9 }, callback: v => fmtCompacto(v) + ' EUR' } }
+        y: { grid:{}, ticks: { font: { size: 9 }, callback: v => fmtCompacto(v) + ' EUR' } }
       }
     }
   });
@@ -1197,7 +1197,7 @@ function renderProjTable(r) {
     const posIRS = inv.investido + Math.max(0, ganho) * (1 - r.irs);
     const isH = h === projHorizonte;
     const rowStyle = isH ? 'background:rgba(251,191,36,0.06);' : '';
-    return '<tr style="border-bottom:1px solid rgba(255,255,255,0.04);' + rowStyle + '">' +
+    return '<tr style="border-bottom:1px solid var(--line-soft);' + rowStyle + '">' +
       '<td style="padding:5px 8px;font-weight:700;color:' + (isH ? 'var(--gold)' : 'var(--text-1)') + ';">' + h + 'a</td>' +
       '<td style="text-align:right;padding:5px 8px;color:var(--text-4);font-size:10.5px;">' + fmtEurVal(Math.round(inv.investido)) + '</td>' +
       '<td style="text-align:right;padding:5px 8px;font-weight:700;color:var(--gold);">' + fmtEurVal(Math.round(valor)) + '</td>' +
@@ -1213,7 +1213,7 @@ function renderBenchmarks(benchmarks, valBase) {
     const delta = b.valor - valBase;
     const deltaStr = (delta >= 0 ? '+' : '') + fmtEurVal(Math.round(delta));
     const deltaCor = delta >= 0 ? '#10b981' : '#f43f5e';
-    return '<div title="' + b.desc + '" style="padding:6px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:6px;display:flex;align-items:center;gap:10px;cursor:help;">' +
+    return '<div title="' + b.desc + '" style="padding:6px 12px;background:var(--bg-glass);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;gap:10px;cursor:help;">' +
       '<div style="width:6px;height:6px;border-radius:50%;background:' + b.cor + ';"></div>' +
       '<div>' +
         '<div style="font-size:10px;color:var(--text-4);">' + b.nome + ' · ' + b.taxa + '%</div>' +
@@ -1271,10 +1271,10 @@ function correrMonteCarlo() {
     '<div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text-1);margin-top:2px;">' + fmtEurVal(Math.round(val)) + '</div>' +
     '<div style="font-size:10px;color:var(--text-4);">Real: ' + fmtEurVal(Math.round(val/realFactor)) + ' · Pos-IRS: ' + fmtEurVal(Math.round(posIRS(val))) + '</div></div>';
 
-  const html = '<div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(99,102,241,0.04));border-left:3px solid #6366f1;">' +
+  const html = '<div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.04));border-left:3px solid var(--accent);">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<i data-lucide="dice-5" style="width:14px;height:14px;color:#6366f1;"></i>' +
+        '<i data-lucide="dice-5" style="width:14px;height:14px;color:var(--accent-ink);"></i>' +
         '<span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--text-1);">Monte Carlo · 1000 simulacoes · sigma=16% (equity tipico)</span>' +
       '</div>' +
       '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'projMonteCarloBox\').style.display=\'none\';" style="padding:2px 8px;font-size:11px;">x fechar</button>' +
@@ -1296,10 +1296,10 @@ function correrMonteCarlo() {
 }
 
 // Editar saldo disponível na corretora
-function editarSaldo() {
-  const eurStr = prompt('Saldo EUR disponível na XTB:');
+async function editarSaldo() {
+  const eurStr = await pedirValor('Saldo EUR disponível na XTB:', {tipo: 'number'});
   if (eurStr === null) return;
-  const usdStr = prompt('Saldo USD disponível na XTB (0 se não tiveres):');
+  const usdStr = await pedirValor('Saldo USD disponível na XTB (0 se não tiveres):', {tipo: 'number', valor: '0'});
 
   const eurVal = parseFloat(eurStr);
   if (isNaN(eurVal)) { showToast('Valor EUR inválido', 'error'); return; }
