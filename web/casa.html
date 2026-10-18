@@ -167,6 +167,9 @@
         <div class="ed-nav-label">Família Mendes</div>
       </div>
       <div class="ed-actions">
+        <button class="ed-btn" onclick="abrirWizard()">
+          <i data-lucide="sliders-horizontal" style="width:12px;height:12px;"></i> Preferências
+        </button>
         <button class="ed-btn" id="btnGerarPlanoIA" onclick="gerarPlanoIA()">
           <i data-lucide="sparkles" style="width:12px;height:12px;"></i> Gerar plano com IA
         </button>
@@ -177,6 +180,7 @@
         </div>
       </div>
     </div>
+    <div id="planoResumo"></div>
     <div id="calendarioRefeicoes"></div>
 
     <div class="ed-recipes">
@@ -215,6 +219,9 @@
     <div class="card-header">
       <span class="card-title" id="comprasTitle">Lista de compras</span>
       <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="actualizarPrecosCompras(this)">
+          <i data-lucide="tag" style="width:13px;height:13px;"></i> Actualizar preços
+        </button>
         <button class="btn btn-secondary btn-sm" onclick="recalcularCompras()">
           <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Recalcular lista
         </button>
@@ -229,6 +236,7 @@
         </button>
       </div>
     </div>
+    <div id="comprasResumo"></div>
     <div id="comprasLista"></div>
   </div>
 </div>
@@ -361,7 +369,10 @@
         <select class="form-control" id="refeicaoReceitaId" onchange="onReceitaSelecionada()">
           <option value="">— Texto livre —</option>
         </select>
-        <a href="#" target="_blank" rel="noopener" id="refeicaoLinkCookidoo" style="display:none;font-size:12px;font-weight:600;color:var(--accent-light);">Ver receita no Cookidoo ↗</a>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <a href="#" id="refeicaoVerFicha" style="display:none;font-size:12px;font-weight:600;color:var(--accent-ink);" onclick="event.preventDefault();fecharModal('modalRefeicao');abrirFicha(parseInt(document.getElementById('refeicaoReceitaId').value))">Ver ficha e cozinhar</a>
+          <a href="#" target="_blank" rel="noopener" id="refeicaoLinkCookidoo" style="display:none;font-size:12px;font-weight:600;color:var(--accent-light);">Ver receita no Cookidoo ↗</a>
+        </div>
       </div>
       <div class="form-group" id="grupoNomeLivre">
         <label class="form-label">Descrição livre</label>
@@ -412,6 +423,68 @@
         <button class="btn btn-secondary" onclick="fecharModal('modalCompra')">Cancelar</button>
         <button class="btn btn-primary" onclick="guardarCompra()"><i data-lucide="check" style="width:15px;height:15px;"></i> Adicionar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Preferências do plano (questionário passo a passo) -->
+<div class="modal-overlay" id="modalWizard">
+  <div class="modal-box wz-box">
+    <div class="wz-top">
+      <button class="btn btn-ghost btn-icon" id="wzVoltar" onclick="wzMover(-1)" aria-label="Voltar"><i data-lucide="chevron-left" style="width:18px;height:18px;"></i></button>
+      <div class="wz-prog" aria-hidden="true"><div id="wzProgresso"></div></div>
+      <button class="btn btn-ghost btn-icon" onclick="fecharModal('modalWizard')" aria-label="Fechar"><i data-lucide="x" style="width:18px;height:18px;"></i></button>
+    </div>
+    <div class="wz-passo-n" id="wzPassoN"></div>
+    <h2 class="modal-title wz-titulo" id="wzTitulo"></h2>
+    <div class="wz-sub" id="wzSub"></div>
+    <div id="wzCorpo" class="wz-corpo"></div>
+    <div class="wz-footer">
+      <button class="btn btn-secondary" id="wzSoGuardar" onclick="wzGuardar(false)" style="display:none;">Só guardar</button>
+      <button class="btn btn-primary" id="wzSeguinte" onclick="wzMover(1)">Seguinte</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: a gerar o plano -->
+<div class="modal-overlay" id="modalGerando">
+  <div class="modal-box gr-box">
+    <div class="gr-pratos" aria-hidden="true">
+      <i data-lucide="soup"></i><i data-lucide="salad"></i><i data-lucide="fish"></i><i data-lucide="drumstick"></i>
+      <i data-lucide="croissant"></i><i data-lucide="cooking-pot"></i><i data-lucide="carrot"></i><i data-lucide="egg"></i>
+    </div>
+    <div class="modal-title gr-titulo">A procurar receitas de que vão gostar…</div>
+    <div class="gr-estado" id="grEstado" aria-live="polite">A ler a despensa e as preferências</div>
+    <div class="wz-prog gr-prog"><div id="grProgresso"></div></div>
+  </div>
+</div>
+
+<!-- Modal: Ficha da receita -->
+<div class="modal-overlay modal-top" id="modalFicha">
+  <div class="modal-box fc-box" style="max-width:660px;">
+    <div class="modal-header" style="margin-bottom:6px;">
+      <h2 class="modal-title" id="fichaTitulo">Receita</h2>
+      <button class="btn btn-ghost btn-icon" onclick="fecharModal('modalFicha')" aria-label="Fechar"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+    </div>
+    <div id="fichaCorpo"></div>
+  </div>
+</div>
+
+<!-- Modo cozinhar (ecrã inteiro) -->
+<div class="modal-overlay ck-overlay" id="modalCozinhar">
+  <div class="modal-box ck-box">
+    <div class="ck-top">
+      <div style="min-width:0;">
+        <div class="ck-nome" id="ckNome"></div>
+        <div class="ck-n" id="ckN"></div>
+      </div>
+      <button class="btn btn-ghost btn-icon" onclick="fecharModal('modalCozinhar')" aria-label="Sair do modo cozinhar"><i data-lucide="x" style="width:20px;height:20px;"></i></button>
+    </div>
+    <div class="wz-prog"><div id="ckProgresso"></div></div>
+    <div class="ck-corpo" id="ckCorpo"></div>
+    <div class="ck-nav">
+      <button class="btn btn-secondary" id="ckAnterior" onclick="ckMover(-1)"><i data-lucide="arrow-left" style="width:16px;height:16px;"></i> Anterior</button>
+      <button class="btn btn-primary" id="ckSeguinte" onclick="ckMover(1)">Seguinte <i data-lucide="arrow-right" style="width:16px;height:16px;"></i></button>
     </div>
   </div>
 </div>
@@ -771,11 +844,15 @@ function apiFetch(url, opts) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:wght@500;600&family=Fraunces:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 .casa-group-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); padding: 14px 16px 6px; }
-.casa-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.casa-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line-soft); }
 .casa-row:hover { background: var(--bg-glass); }
 .casa-row-main { flex: 1; min-width: 0; }
 .casa-row-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); }
 .casa-row-sub { font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+.casa-row-preco { font-size: 13px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.casa-row-preco small { display: block; font-size: 9.5px; font-weight: 500; color: var(--text-4); text-transform: uppercase; letter-spacing: 0.04em; }
+.compras-resumo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin: 0 0 6px; background: var(--bg-tertiary); border-radius: 10px; font-size: 12.5px; color: var(--text-3); }
+.compras-resumo b { font-size: 18px; color: var(--text-1); font-variant-numeric: tabular-nums; }
 .casa-badge { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; flex-shrink: 0; }
 .casa-badge-ok { background: var(--success-dim); color: var(--success); }
 .casa-badge-repor { background: var(--warning-dim); color: var(--warning); }
@@ -908,6 +985,120 @@ function apiFetch(url, opts) {
   .mm-frame, .mm-day { page-break-inside: avoid; }
   .mm-head, .mm-divider { page-break-after: avoid; }
 }
+/* ── Plano: resumo de custos e custo por semana (linguagem editorial) ── */
+.ed-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 16px 0 6px; border-top: 1px solid rgba(107,31,43,0.25); border-bottom: 1px solid rgba(107,31,43,0.25); }
+.ed-resumo > div { padding: 12px 14px; }
+.ed-resumo > div + div { border-left: 1px solid rgba(107,31,43,0.15); }
+.ed-rs-l { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #6B1F2B; font-weight: 600; }
+.ed-rs-v { font-family: "Cormorant Garamond", serif; font-size: 24px; font-weight: 600; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ed-rs-s { font-size: 12px; color: #6b5540; font-style: italic; }
+.ed-rs-bar { height: 3px; background: rgba(107,31,43,0.12); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.ed-rs-bar > div { height: 100%; background: #7C8B6F; }
+.ed-rs-bar.alerta > div { background: #B8862B; }
+.ed-rs-bar.acima > div { background: #B34B3C; }
+.ed-callout { margin: 16px 0 4px; padding: 14px 16px; border: 1px dashed rgba(107,31,43,0.4); border-radius: 10px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px; }
+.ed-week-cost { font-size: 11px; letter-spacing: 0.04em; text-transform: none; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: #EAF0E5; color: #4F6142; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ed-week-cost.alerta { background: #FBEFD9; color: #8A6516; }
+.ed-week-cost.acima { background: #F8E4E0; color: #9C3B2E; }
+.ed-week-cost.neutro { background: rgba(107,31,43,0.07); color: #6b5540; }
+.ed-ficha-btn { appearance: none; border: none; background: transparent; color: #a8988c; cursor: pointer; padding: 2px 4px; display: inline-flex; vertical-align: middle; border-radius: 4px; }
+.ed-ficha-btn:hover { color: #6B1F2B; background: rgba(107,31,43,0.08); }
+@media (max-width: 640px) {
+  .ed-resumo { grid-template-columns: 1fr; }
+  .ed-resumo > div + div { border-left: none; border-top: 1px solid rgba(107,31,43,0.15); }
+}
+
+/* ── Questionário ── */
+.wz-box { max-width: 560px; padding: 18px 22px 20px; display: flex; flex-direction: column; min-height: min(640px, 88vh); }
+.wz-top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.wz-prog { flex: 1; height: 4px; background: var(--bg-tertiary); border-radius: 2px; overflow: hidden; }
+.wz-prog > div { height: 100%; width: 0; background: var(--accent); transition: width var(--dur-slow) var(--ease-out); }
+.wz-passo-n { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-4); font-weight: 600; }
+.wz-titulo { font-size: 22px; margin: 4px 0 4px; }
+.wz-sub { font-size: 13px; color: var(--text-3); margin-bottom: 18px; }
+.wz-corpo { flex: 1; animation: entrar var(--dur-slow) var(--ease-out); }
+.wz-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.wz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.wz-op { appearance: none; position: relative; text-align: left; border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 12px; padding: 14px 12px 12px; cursor: pointer; color: var(--text-1); font-family: inherit; font-size: 13px; font-weight: 600; display: flex; flex-direction: column; gap: 8px; transition: border-color var(--dur-fast), background var(--dur-fast); }
+.wz-op:hover { border-color: var(--border-hover); }
+.wz-op[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
+.wz-op[aria-pressed="true"]::after { content: ""; position: absolute; top: 8px; right: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171715' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat; }
+.wz-op svg { width: 22px; height: 22px; color: var(--accent-ink); }
+.wz-op small { font-weight: 400; color: var(--text-4); font-size: 11px; }
+.wz-sm { font-size: 17px; letter-spacing: -0.01em; }
+.wz-num { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 30px 0; }
+.wz-num-v { font-size: 56px; font-weight: 600; min-width: 90px; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.wz-num .btn { width: 48px; height: 48px; border-radius: 50%; justify-content: center; padding: 0; }
+.wz-orc { text-align: center; padding: 26px 0 10px; }
+.wz-orc input[type=range] { width: 100%; accent-color: #C9A84C; height: 28px; }
+.wz-orc-esc { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-4); }
+.wz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wz-chip { appearance: none; border: 1.5px solid var(--border); background: var(--bg-card); color: var(--text-2); border-radius: 999px; padding: 7px 13px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wz-chip[aria-pressed="true"] { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+.wz-chip svg { width: 13px; height: 13px; }
+
+/* Cozinha interactiva */
+.kz { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: #F3EADB; }
+.kz svg { display: block; width: 100%; height: auto; }
+.kz svg [data-eq] { cursor: pointer; transition: filter var(--dur-fast); }
+.kz svg [data-eq]:hover { filter: brightness(1.06); }
+.kz svg [data-eq].on { filter: drop-shadow(0 0 0.5px #C9A84C) drop-shadow(0 0 3px rgba(201,168,76,0.9)); }
+.kz-tag { position: absolute; transform: translate(-50%, -50%); appearance: none; border: 1px solid rgba(23,23,21,0.18); background: rgba(252,252,249,0.94); color: #171715; font-family: inherit; font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 4px 9px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.12); display: inline-flex; align-items: center; gap: 4px; }
+.kz-tag[aria-pressed="true"] { background: #C9A84C; border-color: #C9A84C; color: #171715; }
+.kz-tag[aria-pressed="true"]::before { content: ""; width: 9px; height: 9px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171715' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat; }
+.kz-extra { margin-top: 12px; }
+@media (max-width: 480px) {
+  .wz-box { min-height: calc(100vh - 32px); }
+  .kz-tag { font-size: 9.5px; padding: 3px 7px; }
+}
+
+/* ── A gerar o plano ── */
+.gr-box { max-width: 420px; text-align: center; padding: 30px 26px 26px; }
+.gr-pratos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+.gr-pratos svg { width: 100%; height: 46px; padding: 11px; border-radius: 12px; background: var(--bg-tertiary); color: var(--accent-ink); animation: grPulso 1.6s var(--ease-out) infinite both; }
+.gr-pratos svg:nth-child(2) { animation-delay: .1s } .gr-pratos svg:nth-child(3) { animation-delay: .2s } .gr-pratos svg:nth-child(4) { animation-delay: .3s }
+.gr-pratos svg:nth-child(5) { animation-delay: .4s } .gr-pratos svg:nth-child(6) { animation-delay: .5s } .gr-pratos svg:nth-child(7) { animation-delay: .6s } .gr-pratos svg:nth-child(8) { animation-delay: .7s }
+@keyframes grPulso { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: none; } }
+.gr-titulo { font-size: 17px; }
+.gr-estado { font-size: 13px; color: var(--text-3); margin: 6px 0 16px; min-height: 20px; }
+.gr-prog { flex: none; }
+
+/* ── Ficha da receita ── */
+.fc-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text-3); margin-bottom: 16px; }
+.fc-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.fc-meta svg { width: 14px; height: 14px; }
+.fc-macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.fc-macro { background: var(--bg-tertiary); border-radius: 10px; padding: 10px; text-align: center; }
+.fc-macro b { display: block; font-size: 17px; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.fc-macro span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-4); }
+.fc-h { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-4); margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.fc-ing { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.fc-ing a { color: var(--text-4); font-size: 11.5px; }
+.fc-ing .q { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fc-passo { display: flex; gap: 12px; padding: 8px 0; font-size: 13.5px; line-height: 1.55; color: var(--text-2); }
+.fc-passo .n { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-dim); color: var(--accent-ink); font-weight: 600; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+.fc-acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; }
+.fc-tag { font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: var(--bg-tertiary); color: var(--text-3); }
+@media (max-width: 480px) { .fc-macros { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── Modo cozinhar ── */
+.ck-overlay { padding: 0; }
+.ck-box { max-width: none; width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; border: none; display: flex; flex-direction: column; padding: calc(16px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.ck-box > .wz-prog { flex: none; }
+.ck-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ck-nome { font-size: 15px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-n { font-size: 12px; color: var(--text-4); margin-top: 2px; }
+.ck-corpo { flex: 1; overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto; padding: 28px 0 16px; }
+.ck-texto { font-size: clamp(20px, 3.4vw, 30px); line-height: 1.45; color: var(--text-1); font-weight: 500; letter-spacing: -0.01em; animation: entrar var(--dur-slow) var(--ease-out); }
+.ck-texto mark { background: var(--accent-dim); color: var(--text-1); border-radius: 6px; padding: 0 4px; box-shadow: inset 0 -2px 0 var(--accent); }
+.ck-ings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.ck-ing { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--bg-tertiary); color: var(--text-2); }
+.ck-ing b { color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ck-timer { margin-top: 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ck-timer-v { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.ck-timer.fim .ck-timer-v { color: var(--danger); animation: grPulso 1s infinite; }
+.ck-nav { display: flex; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
+.ck-nav .btn { min-height: 52px; padding: 0 22px; font-size: 15px; flex: 1; justify-content: center; max-width: 260px; }
 .ing-row { display: flex; gap: 8px; align-items: center; }
 .ing-row .form-control { padding: 6px 10px; font-size: 12.5px; }
 </style>
@@ -1162,6 +1353,7 @@ function renderReceitas(receitas, aFiltrar) {
       </div>
       <div class="ed-rright">
         ${r.link_cookidoo ? '<a href="' + escapeHtml(r.link_cookidoo) + '" target="_blank" rel="noopener" class="ed-rlink" onclick="event.stopPropagation()" title="Ver no Cookidoo">Cookidoo ↗</a>' : ''}
+        <i data-lucide="book-open" class="ed-ricon" style="width:12px;height:12px;opacity:1;" onclick="event.stopPropagation();abrirFicha(${r.id})" title="Ficha e modo cozinhar"></i>
         <i data-lucide="pencil" class="ed-ricon" style="width:12px;height:12px;"></i>
         <i data-lucide="trash-2" class="ed-ricon" style="width:12px;height:12px;" onclick="event.stopPropagation();apagarReceita(${r.id})" title="Apagar"></i>
       </div>
@@ -1256,10 +1448,16 @@ function chaveMes(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).pad
 function carregarCalendario() {
   const mes = chaveMes(mesActual);
   document.getElementById('mesLabel').textContent = mesActual.toLocaleDateString('pt-PT', {month:'long', year:'numeric'});
-  fetch('/api/casa/refeicoes?mes=' + mes).then(r=>r.json()).then(refeicoes => {
+  Promise.all([
+    fetch('/api/casa/refeicoes?mes=' + mes).then(r=>r.json()),
+    fetch('/api/casa/custos?mes=' + mes).then(r => r.ok ? r.json() : null).catch(() => null),
+    carregarPreferencias(),
+  ]).then(([refeicoes, custos]) => {
     refeicoesDoMesActual = refeicoes;
+    custosCache = custos;
+    renderResumoPlano();
     renderCalendario(mesActual, refeicoes);
-  });
+  }).catch(e => errorState('calendarioRefeicoes', e, carregarCalendario, 'Não foi possível carregar o plano'));
 }
 
 function renderCalendario(mesRef, refeicoes) {
@@ -1284,6 +1482,7 @@ function renderCalendario(mesRef, refeicoes) {
     const mesNome = new Date(ano, mm, semana[semana.length-1]).toLocaleDateString('pt-PT', {month:'long'});
     html += '<div class="ed-week">' +
       '<div class="ed-week-h">Semana de ' + semana[0] + ' a ' + semana[semana.length-1] + ' de ' + mesNome +
+        custoSemanaHtml(primeiraData) +
         '<div class="rule"></div>' +
         '<button title="Imprimir ementa desta semana" onclick=\'imprimirEmenta("' + primeiraData + '","' + ultimaData + '")\'><i data-lucide="printer" style="width:13px;height:13px;"></i></button>' +
       '</div>';
@@ -1316,6 +1515,7 @@ function diaRowHtml(dataStr, nomeDia, refsDoDia) {
     '<div class="ed-meal-main" onclick=\'abrirModalRefeicao("' + dataStr + '","' + tipoPrincipal + '",' + (principal ? JSON.stringify(principal) : 'null') + ')\'>' +
       '<span class="ed-dish' + (nomePrincipal ? '' : ' placeholder') + '">' + escapeHtml(nomePrincipal || 'Por planear') + '</span>' +
       (acompanhamento ? '<span class="ed-side">' + escapeHtml(acompanhamento) + '</span>' : '') +
+      (principal && principal.receita_id ? '<button class="ed-ficha-btn" title="Ficha e modo cozinhar" aria-label="Abrir ficha da receita" onclick="event.stopPropagation();abrirFicha(' + principal.receita_id + ')"><i data-lucide="book-open" style="width:13px;height:13px;"></i></button>' : '') +
     '</div>' +
     '<div class="ed-meal-sub" onclick=\'abrirModalRefeicao("' + dataStr + '","' + tipoSecundario + '",' + (outro ? JSON.stringify(outro) : 'null') + ')\'>' +
       tipoSecundario + (nomeSecundario ? ': ' + escapeHtml(nomeSecundario) : ' — adicionar') +
@@ -1385,6 +1585,7 @@ function onReceitaSelecionada() {
   const receitaId = document.getElementById('refeicaoReceitaId').value;
   document.getElementById('grupoNomeLivre').style.display = receitaId ? 'none' : '';
   const receita = receitasCache.find(r => String(r.id) === receitaId);
+  document.getElementById('refeicaoVerFicha').style.display = receita ? '' : 'none';
   const link = document.getElementById('refeicaoLinkCookidoo');
   if (receita && receita.link_cookidoo) {
     link.href = receita.link_cookidoo;
@@ -1446,27 +1647,43 @@ async function apagarRefeicaoActual() {
 }
 
 async function gerarPlanoIA() {
-  if (!await confirmar('Preencher automaticamente as refeições vazias deste mês (a partir de hoje), com base no inventário actual?', {confirmarTexto: 'Preencher'})) return;
-  const btn = document.getElementById('btnGerarPlanoIA');
-  const textoOriginal = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader" style="width:13px;height:13px;animation:spin 1s linear infinite;"></i> A gerar plano...';
-  lucide.createIcons();
-  fetch('/api/casa/refeicoes/gerar-ia?mes=' + chaveMes(mesActual), {method:'POST'})
-    .then(r => r.json().then(data => ({ ok: r.ok, data })))
-    .then(({ ok, data }) => {
-      if (!ok || data.erro) { showToast(data.erro || 'Erro ao gerar plano.', 'error'); return; }
-      if (data.preenchidos === 0) { showToast(data.mensagem || 'Não havia vagas por preencher.'); return; }
-      showToast(data.preenchidos + ' refeições planeadas com IA.');
-      carregarReceitas();
-      carregarCalendario();
-    })
-    .catch(() => showToast('Erro ao gerar plano.', 'error'))
-    .finally(() => {
-      btn.disabled = false;
-      btn.innerHTML = textoOriginal;
-      lucide.createIcons();
-    });
+  await carregarPreferencias();
+  if (!prefsCache || !prefsCache.definidas) { abrirWizard(true); return; }
+  if (!await confirmar('Preencher as refeições vazias deste mês (a partir de hoje) com base nas preferências e no inventário actual?', {confirmarTexto: 'Preencher'})) return;
+  executarGeracao();
+}
+
+async function executarGeracao() {
+  const estado = document.getElementById('grEstado');
+  const barra = document.getElementById('grProgresso');
+  barra.style.width = '8%';
+  estado.textContent = 'A ler a despensa e as preferências';
+  abrirModal('modalGerando');
+  const frases = ['A escolher receitas para ' + (prefsCache.pessoas || 2) + ' pessoas',
+    'A respeitar restrições e ingredientes bloqueados', 'A equilibrar proteínas ao longo da semana',
+    'A aproveitar o que já está na despensa'];
+  let i = 0;
+  const rodar = setInterval(() => { estado.textContent = frases[i++ % frases.length]; barra.style.width = Math.min(55, 8 + i * 9) + '%'; }, 2200);
+  try {
+    const d = await apiFetch('/api/casa/refeicoes/gerar-ia?mes=' + chaveMes(mesActual), {method: 'POST'});
+    clearInterval(rodar);
+    if (d.preenchidos === 0) { fecharModal('modalGerando'); showToast(d.mensagem || 'Não havia vagas por preencher.'); return; }
+    carregarReceitas();
+    if (prefsCache.supermercado) {
+      await resolverPrecos((feitos, total) => {
+        estado.textContent = 'A procurar preços no ' + nomeSupermercado(prefsCache.supermercado) + ' (' + feitos + ' de ' + total + ')';
+        barra.style.width = (55 + Math.round(45 * feitos / Math.max(1, total))) + '%';
+      });
+    }
+    barra.style.width = '100%';
+    fecharModal('modalGerando');
+    showToast(d.preenchidos + ' refeições planeadas.');
+    carregarCalendario();
+  } catch (e) {
+    clearInterval(rodar);
+    fecharModal('modalGerando');
+    showToast(esc(friendlyError(e)), 'error');
+  }
 }
 
 /* ── Lista de compras ── */
@@ -1480,15 +1697,14 @@ function carregarCompras() {
   }).then(itens => {
     comprasCache = itens;
     renderCompras();
-  }).catch(() => {
-    document.getElementById('comprasLista').innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:32px;height:32px;"></i></div><div class="empty-title">Não foi possível carregar a lista</div></div>';
-    lucide.createIcons();
-  });
+  }).catch(e => errorState('comprasLista', e, carregarCompras, 'Não foi possível carregar a lista'));
+  carregarPreferencias().then(renderCompras);
 }
 
 function renderCompras() {
   const itens = comprasCache;
   document.getElementById('comprasTitle').textContent = 'Lista de compras (' + itens.filter(i=>!i.comprado).length + ')';
+  renderResumoCompras();
   const el = document.getElementById('comprasLista');
   if (!itens.length) {
     el.innerHTML = '<div class="empty-state" style="padding:48px;"><div class="empty-icon"><i data-lucide="shopping-cart" style="width:32px;height:32px;"></i></div><div class="empty-title">Lista vazia</div><div class="empty-sub">Recalcula a partir do plano de refeições ou adiciona um item.</div></div>';
@@ -1510,8 +1726,11 @@ function renderCompras() {
         '<input type="checkbox" ' + (i.comprado ? 'checked' : '') + ' onchange="toggleComprado(' + i.id + ', this.checked)" style="width:16px;height:16px;flex-shrink:0;">' +
         '<div class="casa-row-main">' +
           '<div class="casa-row-name" style="' + (i.comprado ? 'text-decoration:line-through;' : '') + '">' + escapeHtml(i.nome) + '</div>' +
-          '<div class="casa-row-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade || '') + ' · ' + (i.origem === 'auto' ? 'automático' : 'manual') + '</div>' +
+          '<div class="casa-row-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade || '') + ' · ' + (i.origem === 'auto' ? 'automático' : 'manual') +
+            (i.produto ? ' · ' + (i.url ? '<a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener" style="color:var(--text-3);">' + escapeHtml(i.produto) + '</a>' : escapeHtml(i.produto)) + (i.preco_embalagem != null ? ' (' + fmtEurVal(i.preco_embalagem) + ')' : '') : '') +
+          '</div>' +
         '</div>' +
+        (i.custo != null ? '<div class="casa-row-preco" title="' + (i.fonte_preco === 'site' ? 'Preço do site' : 'Preço estimado') + '">' + fmtEurVal(i.custo) + (i.fonte_preco === 'ia' ? '<small>est.</small>' : '') + '</div>' : '') +
         (i.comprado ? '' :
           '<div style="display:flex;gap:2px;flex-shrink:0;">' +
             '<button class="btn btn-ghost btn-icon btn-sm" onclick="ajustarQuantidadeCompra(' + i.id + ',' + (-passo) + ')" title="Diminuir"><i data-lucide="minus" style="width:12px;height:12px;"></i></button>' +
@@ -1598,6 +1817,464 @@ function guardarCompra() {
   fetch('/api/casa/compras', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
     .then(r=>r.json()).then(() => { fecharModal('modalCompra'); carregarCompras(); });
 }
+
+/* ── Preferências do plano ── */
+
+let prefsCache = null;
+let custosCache = null;
+
+const SUPERMERCADOS = [
+  {id: 'auchan', nome: 'Auchan', site: true}, {id: 'continente', nome: 'Continente', site: true},
+  {id: 'pingo doce', nome: 'Pingo Doce'}, {id: 'lidl', nome: 'Lidl'}, {id: 'mercadona', nome: 'Mercadona'},
+  {id: 'intermarché', nome: 'Intermarché'}, {id: 'aldi', nome: 'Aldi'}, {id: 'minipreço', nome: 'Minipreço'},
+];
+function nomeSupermercado(id) { const s = SUPERMERCADOS.find(x => x.id === id); return s ? s.nome : (id || ''); }
+
+function carregarPreferencias() {
+  return fetch('/api/casa/preferencias').then(r => r.ok ? r.json() : null).then(p => { prefsCache = p; return p; }).catch(() => null);
+}
+
+const WZ_PASSOS = [
+  {id: 'supermercado', titulo: 'Onde fazes as compras?', sub: 'Os preços deste supermercado entram no custo estimado do plano e da lista de compras.', tipo: 'supermercado'},
+  {id: 'pessoas', titulo: 'Para quantas pessoas cozinhas?', sub: 'As porções das receitas ajustam-se a este número.', tipo: 'pessoas'},
+  {id: 'orcamento_semanal', titulo: 'Qual o orçamento semanal?', sub: 'Para as refeições da semana. A IA escolhe pratos que caibam neste valor.', tipo: 'orcamento'},
+  {id: 'estilos', titulo: 'O que vos apetece?', sub: 'Escolhe os estilos que preferem. Podes marcar vários.', tipo: 'multi', opcoes: [
+    ['Fácil e rápido', 'timer'], ['Poucas calorias', 'salad'], ['Favoritos da família', 'heart'], ['Conforto saudável', 'soup'],
+    ['Take-away caseiro', 'package'], ['Amigo do intestino', 'leaf'], ['Rico em proteína', 'dumbbell'], ['Económico', 'piggy-bank']]},
+  {id: 'restricoes', titulo: 'Alguma restrição alimentar?', sub: 'Deixa em branco se não houver.', tipo: 'multi', opcoes: [
+    ['Vegetariano', 'carrot'], ['Vegano', 'sprout'], ['Pescetariano', 'fish'], ['Sem glúten', 'wheat-off'], ['Sem lactose', 'milk-off']]},
+  {id: 'alergias', titulo: 'Alguma alergia alimentar?', sub: 'Estes ingredientes nunca entram no plano.', tipo: 'multi', opcoes: [
+    ['Amendoins', 'nut'], ['Frutos de casca rija', 'nut'], ['Ovos', 'egg'], ['Crustáceos e moluscos', 'shell'],
+    ['Peixe', 'fish'], ['Soja', 'bean'], ['Sésamo', 'circle-dot'], ['Aipo', 'leaf']]},
+  {id: 'proteinas', titulo: 'Que proteínas preferem?', sub: 'O plano varia entre as escolhidas.', tipo: 'multi', opcoes: [
+    ['Frango', 'drumstick'], ['Carne de vaca', 'beef'], ['Carne de porco', 'ham'], ['Peru', 'drumstick'],
+    ['Peixe', 'fish'], ['Ovos', 'egg'], ['Leguminosas', 'bean'], ['Tofu', 'square']]},
+  {id: 'bloqueados', titulo: 'Ingredientes bloqueados', sub: 'O que não querem ver no prato. Toca para bloquear ou escreve outro.', tipo: 'bloqueados', opcoes: [
+    'Coentros', 'Cogumelos', 'Azeitonas', 'Pimento', 'Beringela', 'Courgette', 'Picante', 'Fígado', 'Bacalhau', 'Marisco', 'Natas', 'Maionese']},
+  {id: 'equipamentos', titulo: 'O que há na vossa cozinha?', sub: 'Toca nos equipamentos que têm. As receitas só usam estes.', tipo: 'cozinha'},
+];
+
+let wzPasso = 0, wzDados = null, wzGerarNoFim = false, wzUltimoPasso = -1;
+
+async function abrirWizard(gerarNoFim) {
+  await carregarPreferencias();
+  const p = prefsCache || {};
+  wzDados = {
+    supermercado: p.supermercado || null, pessoas: p.pessoas || 2, orcamento_semanal: p.orcamento_semanal || 60,
+    estilos: [...(p.estilos || [])], restricoes: [...(p.restricoes || [])], alergias: [...(p.alergias || [])],
+    proteinas: [...(p.proteinas || [])], bloqueados: [...(p.bloqueados || [])], equipamentos: [...(p.equipamentos || [])],
+  };
+  wzGerarNoFim = !!gerarNoFim;
+  wzPasso = 0;
+  wzUltimoPasso = -1;
+  wzRender();
+  abrirModal('modalWizard');
+}
+
+function wzToggle(lista, valor) {
+  const i = lista.indexOf(valor);
+  if (i === -1) lista.push(valor); else lista.splice(i, 1);
+}
+
+function wzRender() {
+  const passo = WZ_PASSOS[wzPasso];
+  const total = WZ_PASSOS.length;
+  document.getElementById('wzPassoN').textContent = 'Passo ' + (wzPasso + 1) + ' de ' + total;
+  document.getElementById('wzTitulo').textContent = passo.titulo;
+  document.getElementById('wzSub').textContent = passo.sub;
+  document.getElementById('wzProgresso').style.width = Math.round((wzPasso + 1) / total * 100) + '%';
+  document.getElementById('wzVoltar').style.visibility = wzPasso === 0 ? 'hidden' : '';
+  const ultimo = wzPasso === total - 1;
+  document.getElementById('wzSeguinte').textContent = ultimo ? (wzGerarNoFim ? 'Guardar e gerar plano' : 'Guardar') : 'Seguinte';
+  document.getElementById('wzSoGuardar').style.display = ultimo && wzGerarNoFim ? '' : 'none';
+
+  const corpo = document.getElementById('wzCorpo');
+  let h = '';
+  if (passo.tipo === 'supermercado') {
+    h = '<div class="wz-grid">' + SUPERMERCADOS.map(sm =>
+      '<button type="button" class="wz-op" aria-pressed="' + (wzDados.supermercado === sm.id) + '" onclick="wzDados.supermercado=\'' + sm.id + '\';wzRender()">' +
+        '<span class="wz-sm">' + sm.nome + '</span><small>' + (sm.site ? 'Preços lidos no site' : 'Preços estimados') + '</small></button>').join('') + '</div>';
+  } else if (passo.tipo === 'pessoas') {
+    h = '<div class="wz-num">' +
+      '<button type="button" class="btn btn-secondary" aria-label="Menos" onclick="wzDados.pessoas=Math.max(1,wzDados.pessoas-1);wzRender()"><i data-lucide="minus" style="width:18px;height:18px;"></i></button>' +
+      '<div class="wz-num-v" aria-live="polite">' + wzDados.pessoas + '</div>' +
+      '<button type="button" class="btn btn-secondary" aria-label="Mais" onclick="wzDados.pessoas=Math.min(12,wzDados.pessoas+1);wzRender()"><i data-lucide="plus" style="width:18px;height:18px;"></i></button></div>';
+  } else if (passo.tipo === 'orcamento') {
+    const v = Math.round(wzDados.orcamento_semanal);
+    const porRefeicao = v / 14;
+    h = '<div class="wz-orc"><div class="wz-num-v" id="wzOrcV">' + fmtEurVal(v).replace(/,00/, '') + '</div>' +
+      '<div class="wz-sub" id="wzOrcS">por semana · cerca de ' + fmtEurVal(porRefeicao) + ' por refeição</div>' +
+      '<input type="range" min="20" max="250" step="5" value="' + v + '" aria-label="Orçamento semanal" oninput="wzDados.orcamento_semanal=+this.value;document.getElementById(\'wzOrcV\').textContent=fmtEurVal(+this.value).replace(/,00/,\'\');document.getElementById(\'wzOrcS\').textContent=\'por semana · cerca de \'+fmtEurVal(this.value/14)+\' por refeição\'">' +
+      '<div class="wz-orc-esc"><span>20 €</span><span>250 €</span></div></div>';
+  } else if (passo.tipo === 'multi') {
+    const lista = wzDados[passo.id];
+    h = '<div class="wz-grid">' + passo.opcoes.map(([nome, icone]) =>
+      '<button type="button" class="wz-op" aria-pressed="' + lista.includes(nome) + '" data-v="' + escapeHtml(nome) + '" onclick="wzToggle(wzDados.' + passo.id + ', this.dataset.v);wzRender()">' +
+        '<i data-lucide="' + icone + '"></i>' + escapeHtml(nome) + '</button>').join('') + '</div>';
+  } else if (passo.tipo === 'bloqueados') {
+    const extra = wzDados.bloqueados.filter(b => !passo.opcoes.includes(b));
+    h = '<div class="wz-chips">' + passo.opcoes.concat(extra).map(nome =>
+      '<button type="button" class="wz-chip" aria-pressed="' + wzDados.bloqueados.includes(nome) + '" data-v="' + escapeHtml(nome) + '" onclick="wzToggle(wzDados.bloqueados, this.dataset.v);wzRender()">' +
+        (wzDados.bloqueados.includes(nome) ? '<i data-lucide="ban"></i>' : '') + escapeHtml(nome) + '</button>').join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:16px;"><input class="form-control" id="wzNovoBloq" placeholder="Outro ingrediente (ex: cebola)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();wzAddBloq()}">' +
+      '<button type="button" class="btn btn-secondary" onclick="wzAddBloq()">Bloquear</button></div>';
+  } else if (passo.tipo === 'cozinha') {
+    h = cozinhaHtml();
+  }
+  corpo.innerHTML = h;
+  if (wzUltimoPasso !== wzPasso) { corpo.style.animation = 'none'; corpo.offsetHeight; corpo.style.animation = ''; wzUltimoPasso = wzPasso; }
+  lucide.createIcons();
+}
+
+function wzAddBloq() {
+  const el = document.getElementById('wzNovoBloq');
+  const v = (el.value || '').trim();
+  if (!v) return;
+  const nome = v.charAt(0).toUpperCase() + v.slice(1);
+  if (!wzDados.bloqueados.includes(nome)) wzDados.bloqueados.push(nome);
+  wzRender();
+  document.getElementById('wzNovoBloq').focus();
+}
+
+function wzMover(d) {
+  if (d > 0 && WZ_PASSOS[wzPasso].tipo === 'supermercado' && !wzDados.supermercado) {
+    showToast('Escolhe um supermercado.', 'warning'); return;
+  }
+  if (d > 0 && wzPasso === WZ_PASSOS.length - 1) { wzGuardar(wzGerarNoFim); return; }
+  wzPasso = Math.max(0, Math.min(WZ_PASSOS.length - 1, wzPasso + d));
+  wzRender();
+}
+
+async function wzGuardar(gerar) {
+  try {
+    prefsCache = await apiFetch('/api/casa/preferencias', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(wzDados)});
+  } catch (e) { showToast(esc(friendlyError(e)), 'error'); return; }
+  fecharModal('modalWizard');
+  showToast('Preferências guardadas.');
+  if (gerar) executarGeracao(); else carregarCalendario();
+}
+
+/* Cozinha interactiva: toca nos equipamentos (ilustração ou etiquetas) */
+const EQUIPAMENTOS_DESENHO = [
+  {id: 'Bimby TM6', curto: 'Bimby', x: 11, y: 18},
+  {id: 'Air fryer', curto: 'Air fryer', x: 22, y: 51},
+  {id: 'Panela de pressão', curto: 'Pressão', x: 37, y: 35},
+  {id: 'Placa / fogão', curto: 'Placa', x: 41, y: 62},
+  {id: 'Forno', curto: 'Forno', x: 37.5, y: 80},
+  {id: 'Slow cooker', curto: 'Slow cooker', x: 60, y: 47},
+  {id: 'Micro-ondas', curto: 'Micro-ondas', x: 81, y: 9},
+  {id: 'Liquidificador', curto: 'Liquidificador', x: 73.5, y: 31},
+  {id: 'Grelhador / sanduicheira', curto: 'Grelhador', x: 88.5, y: 44},
+];
+const EQUIPAMENTOS_EXTRA = ['Varinha mágica', 'Robot de cozinha', 'Máquina de pão', 'Panela de arroz', 'Wok'];
+
+function cozinhaHtml() {
+  const on = id => wzDados.equipamentos.includes(id);
+  const cls = id => on(id) ? ' class="on"' : '';
+  const svg = '<svg viewBox="0 0 400 260" role="img" aria-label="Cozinha: toca nos equipamentos que têm">' +
+    '<rect width="400" height="260" fill="#F3EADB"/>' +
+    '<rect x="150" y="18" width="100" height="62" rx="4" fill="#DCE8EE" stroke="#C9B79C" stroke-width="3"/><path d="M200 18v62M150 49h100" stroke="#C9B79C" stroke-width="3"/>' +
+    '<rect x="268" y="70" width="120" height="6" rx="2" fill="#B89F7E"/>' +
+    '<g data-eq="Micro-ondas"' + cls('Micro-ondas') + '><rect x="282" y="34" width="86" height="36" rx="4" fill="#D9D6CF" stroke="#9A958B"/><rect x="288" y="40" width="54" height="24" rx="2" fill="#3D3D3A"/><circle cx="355" cy="46" r="3.5" fill="#9A958B"/><circle cx="355" cy="58" r="3.5" fill="#9A958B"/></g>' +
+    '<rect x="0" y="150" width="400" height="11" fill="#C9B79C"/>' +
+    '<rect x="0" y="161" width="400" height="99" fill="#8FA084"/><path d="M100 161v99M200 161v99M300 161v99" stroke="#7C8B6F" stroke-width="2"/>' +
+    '<circle cx="80" cy="210" r="3" fill="#E8DFC9"/><circle cx="220" cy="210" r="3" fill="#E8DFC9"/><circle cx="320" cy="210" r="3" fill="#E8DFC9"/>' +
+    '<g data-eq="Forno"' + cls('Forno') + '><rect x="108" y="168" width="84" height="74" rx="4" fill="#2F2F2C"/><rect x="118" y="176" width="64" height="5" rx="2" fill="#C9C6BA"/><rect x="118" y="188" width="64" height="44" rx="3" fill="#4A4A45"/></g>' +
+    '<g data-eq="Placa / fogão"' + cls('Placa / fogão') + '><rect x="104" y="144" width="92" height="7" rx="2" fill="#1E1E1C"/><ellipse cx="128" cy="144" rx="13" ry="2" fill="#555"/><ellipse cx="172" cy="144" rx="13" ry="2" fill="#555"/></g>' +
+    '<g data-eq="Panela de pressão"' + cls('Panela de pressão') + '><rect x="124" y="118" width="44" height="26" rx="5" fill="#B9BCC0"/><path d="M120 118h52" stroke="#8E9196" stroke-width="5" stroke-linecap="round"/><rect x="142" y="106" width="8" height="10" rx="2" fill="#2F2F2C"/><path d="M168 122h16" stroke="#2F2F2C" stroke-width="5" stroke-linecap="round"/></g>' +
+    '<g data-eq="Bimby TM6"' + cls('Bimby TM6') + '><path d="M28 72h32l-4 36H32z" fill="#DADAD5" stroke="#A9A69E"/><rect x="18" y="106" width="52" height="44" rx="7" fill="#EDEDEA" stroke="#B5B2AA"/><rect x="34" y="114" width="20" height="13" rx="2" fill="#3D3D3A"/><circle cx="44" cy="137" r="5" fill="#B5B2AA"/></g>' +
+    '<g data-eq="Air fryer"' + cls('Air fryer') + '><rect x="74" y="106" width="34" height="44" rx="9" fill="#2F2F2C"/><rect x="79" y="126" width="24" height="18" rx="4" fill="#45443F"/><rect x="85" y="132" width="12" height="3" rx="1.5" fill="#9A958B"/></g>' +
+    '<g data-eq="Slow cooker"' + cls('Slow cooker') + '><ellipse cx="236" cy="118" rx="27" ry="6" fill="#CFE0E6" stroke="#9AB3BC"/><rect x="209" y="118" width="54" height="32" rx="12" fill="#B04A3A"/><rect x="230" y="108" width="12" height="6" rx="3" fill="#2F2F2C"/></g>' +
+    '<g data-eq="Liquidificador"' + cls('Liquidificador') + '><path d="M282 86h30l-4 44h-22z" fill="#CFE0E6" fill-opacity=".85" stroke="#9AB3BC"/><rect x="280" y="128" width="34" height="22" rx="4" fill="#9A958B"/><rect x="292" y="80" width="10" height="7" rx="2" fill="#2F2F2C"/></g>' +
+    '<g data-eq="Grelhador / sanduicheira"' + cls('Grelhador / sanduicheira') + '><rect x="328" y="124" width="56" height="26" rx="7" fill="#C9C6BA" stroke="#9A958B"/><path d="M328 135h56" stroke="#9A958B"/><rect x="348" y="119" width="16" height="6" rx="3" fill="#2F2F2C"/></g>' +
+    '</svg>';
+  const tags = EQUIPAMENTOS_DESENHO.map(e =>
+    '<button type="button" class="kz-tag" style="left:' + e.x + '%;top:' + e.y + '%;" aria-pressed="' + on(e.id) + '" data-v="' + e.id + '" onclick="kzToggle(this.dataset.v)">' + e.curto + '</button>').join('');
+  const extra = '<div class="kz-extra"><div class="fc-h" style="margin-top:0;">Outros equipamentos</div><div class="wz-chips">' + EQUIPAMENTOS_EXTRA.map(n =>
+    '<button type="button" class="wz-chip kz-chip" aria-pressed="' + on(n) + '" data-v="' + n + '" onclick="kzToggle(this.dataset.v)">' + n + '</button>').join('') + '</div></div>';
+  return '<div class="kz" onclick="const g=event.target.closest(\'[data-eq]\');if(g)kzToggle(g.dataset.eq)">' + svg + tags + '</div>' + extra;
+}
+
+function kzToggle(id) {
+  wzToggle(wzDados.equipamentos, id);
+  wzRender();
+}
+
+/* ── Resumo do plano: custo estimado por semana vs orçamento e o gasto real ── */
+
+function classeCusto(custo, orc) {
+  if (!orc) return 'neutro';
+  const r = custo / orc;
+  return r > 1 ? 'acima' : r > 0.9 ? 'alerta' : '';
+}
+
+function custoSemanaHtml(primeiraData) {
+  if (!custosCache || !custosCache.semanas) return '';
+  const s = custosCache.semanas.find(x => x.inicio === primeiraData);
+  if (!s || !s.refeicoes) return '';
+  const txt = fmtEurVal(s.custo) + (s.orcamento ? ' de ' + fmtEurVal(s.orcamento) : '');
+  const tit = 'Custo estimado da semana' + (s.cobertura != null && s.cobertura < 100 ? ' (preço conhecido de ' + s.cobertura + '% dos ingredientes)' : '');
+  return '<span class="ed-week-cost ' + classeCusto(s.custo, s.orcamento) + '" title="' + tit + '">' + txt + '</span>';
+}
+
+function renderResumoPlano() {
+  const el = document.getElementById('planoResumo');
+  const p = prefsCache;
+  if (!p || !p.definidas) {
+    el.innerHTML = '<div class="ed-callout"><span>Define supermercado, orçamento e restrições para o plano ter custo estimado e respeitar as vossas preferências.</span>' +
+      '<button class="ed-btn" onclick="abrirWizard()"><i data-lucide="sliders-horizontal" style="width:12px;height:12px;"></i> Definir preferências</button></div>';
+    return;
+  }
+  const c = custosCache || {};
+  const semanas = (c.semanas || []).filter(s => s.refeicoes);
+  const orcMes = (c.semanas || []).reduce((t, s) => t + (s.orcamento || 0), 0);
+  const total = c.total || 0;
+  const pct = orcMes ? Math.min(100, Math.round(total / orcMes * 100)) : 0;
+  const real = c.supermercado_real;
+  const pctReal = real && real.limite ? Math.min(100, Math.round(real.gasto / real.limite * 100)) : null;
+  const barra = (v, cls) => '<div class="ed-rs-bar ' + cls + '"><div style="width:' + v + '%;"></div></div>';
+  el.innerHTML = '<div class="ed-resumo">' +
+    '<div><div class="ed-rs-l">Custo estimado do mês</div><div class="ed-rs-v">' + fmtEurVal(total) + '</div>' +
+      '<div class="ed-rs-s">' + (orcMes ? 'de ' + fmtEurVal(orcMes) + ' orçamentados' : 'sem orçamento definido') + ' · ' + semanas.length + ' semana(s) planeada(s)</div>' +
+      (orcMes ? barra(pct, classeCusto(total, orcMes)) : '') + '</div>' +
+    '<div><div class="ed-rs-l">Planeado para ' + escapeHtml(nomeSupermercado(p.supermercado)) + '</div><div class="ed-rs-v">' + fmtEurVal(p.orcamento_semanal || 0) + '<span class="ed-rs-s"> / semana</span></div>' +
+      '<div class="ed-rs-s">' + p.pessoas + ' pessoa(s) · ' + (c.preco_do_site ? 'preços do site' : 'preços estimados') +
+      ' · <a href="#" style="color:#6B1F2B;" onclick="event.preventDefault();actualizarPrecosPlano(this)">actualizar preços</a></div></div>' +
+    '<div><div class="ed-rs-l">Supermercado nas finanças</div>' +
+      (real ? '<div class="ed-rs-v">' + fmtEurVal(real.gasto) + '</div><div class="ed-rs-s">' + (real.limite ? 'gasto real de ' + fmtEurVal(real.limite) + ' orçamentados' : 'gasto real (sem orçamento na categoria)') + '</div>' +
+        (pctReal != null ? barra(pctReal, classeCusto(real.gasto, real.limite)) : '')
+        : '<div class="ed-rs-s" style="margin-top:6px;">Sem movimentos na categoria Supermercado neste mês.</div>') +
+    '</div></div>';
+}
+
+// Resolve preços em lotes até não faltar nenhum; onProgress(feitos, total).
+async function resolverPrecos(onProgress, forcar) {
+  let total = null, feitos = 0;
+  for (let i = 0; i < 20; i++) {
+    const d = await apiFetch('/api/casa/precos/resolver?mes=' + chaveMes(mesActual) + (forcar && i === 0 ? '&forcar=1' : ''), {method: 'POST'});
+    if (total === null) total = (d.pendentes || 0) + (d.resolvidos || 0) + 0;
+    feitos += d.resolvidos || 0;
+    if (onProgress) onProgress(Math.min(feitos, total), Math.max(total, feitos));
+    if (d.avisos && d.avisos.length && i === 0) console.warn('Preços:', d.avisos);
+    if (!d.pendentes) return d;
+  }
+}
+
+async function actualizarPrecosPlano(link) {
+  await carregarPreferencias();
+  if (!prefsCache || !prefsCache.supermercado) { abrirWizard(); return; }
+  const original = link.textContent;
+  try {
+    await resolverPrecos((f, t) => { link.textContent = 'a procurar preços ' + f + '/' + t + '…'; });
+    showToast('Preços actualizados.');
+    carregarCalendario();
+  } catch (e) { showToast(esc(friendlyError(e)), 'error'); link.textContent = original; }
+}
+
+/* ── Lista de compras: total estimado ── */
+
+function renderResumoCompras() {
+  const el = document.getElementById('comprasResumo');
+  const porComprar = comprasCache.filter(i => !i.comprado);
+  if (!porComprar.length) { el.innerHTML = ''; return; }
+  const comPreco = porComprar.filter(i => i.custo != null);
+  const total = comPreco.reduce((t, i) => t + i.custo, 0);
+  const sm = prefsCache && prefsCache.supermercado;
+  el.innerHTML = '<div class="compras-resumo"><div>Total estimado por comprar<br><b>' + fmtEurVal(total) + '</b></div>' +
+    '<div style="text-align:right;">' + (sm ? 'Preços ' + escapeHtml(nomeSupermercado(sm)) : 'Sem supermercado definido') + '<br>' +
+    comPreco.length + ' de ' + porComprar.length + ' artigos com preço</div></div>';
+}
+
+async function actualizarPrecosCompras(btn) {
+  await carregarPreferencias();
+  if (!prefsCache || !prefsCache.supermercado) { abrirWizard(); return; }
+  const original = btn.innerHTML;
+  btn.disabled = true;
+  try {
+    await resolverPrecos((f, t) => { btn.textContent = 'A procurar ' + f + '/' + t + '…'; });
+    showToast('Preços actualizados.');
+    carregarCompras();
+  } catch (e) { showToast(esc(friendlyError(e)), 'error'); }
+  btn.disabled = false; btn.innerHTML = original; lucide.createIcons();
+}
+
+/* ── Ficha da receita ── */
+
+let fichaActual = null;
+
+function fmtQtd(q, u) {
+  const n = Math.round(q * 100) / 100;
+  return String(n).replace('.', ',') + ' ' + (u || '');
+}
+
+async function abrirFicha(id) {
+  if (!id) return;
+  document.getElementById('fichaTitulo').textContent = 'A carregar…';
+  document.getElementById('fichaCorpo').innerHTML = '<div class="empty-state"><div class="empty-sub">A carregar a receita…</div></div>';
+  abrirModal('modalFicha');
+  try {
+    let f = await apiFetch('/api/casa/receitas/' + id + '/ficha');
+    fichaActual = f;
+    renderFicha();
+    if (!f.passos.length) {
+      document.getElementById('fichaPassos').innerHTML = '<div class="fc-passo" style="color:var(--text-3);"><i data-lucide="loader" style="width:16px;height:16px;animation:spin 1s linear infinite;"></i> A preparar os passos e os macros com IA…</div>';
+      lucide.createIcons();
+      f = await apiFetch('/api/casa/receitas/' + id + '/completar', {method: 'POST'});
+      if (fichaActual && fichaActual.id === id) { fichaActual = f; renderFicha(); }
+      carregarReceitas();
+    }
+  } catch (e) {
+    errorState('fichaCorpo', e, () => abrirFicha(id), 'Não foi possível abrir a receita');
+  }
+}
+
+function renderFicha() {
+  const f = fichaActual;
+  document.getElementById('fichaTitulo').textContent = f.nome;
+  const meta = [];
+  if (f.tempo_min) meta.push('<span><i data-lucide="clock"></i>' + f.tempo_min + ' min</span>');
+  meta.push('<span><i data-lucide="users"></i>' + f.porcoes_base + ' porções</span>');
+  if (f.custo_total != null) meta.push('<span><i data-lucide="tag"></i>' + fmtEurVal(f.custo_total) + ' · ' + fmtEurVal(f.custo_porcao) + '/porção' + (f.cobertura_precos < 100 ? ' <span class="fc-tag">preço de ' + f.cobertura_precos + '% dos ingredientes</span>' : '') + '</span>');
+  if (f.equipamentos && f.equipamentos.length) meta.push('<span><i data-lucide="cooking-pot"></i>' + f.equipamentos.map(escapeHtml).join(', ') + '</span>');
+  if (f.acompanhamento) meta.push('<span><i data-lucide="utensils"></i>' + escapeHtml(f.acompanhamento) + '</span>');
+
+  const macros = f.macros ? '<div class="fc-macros">' +
+    [['kcal', f.macros.kcal, ''], ['proteína', f.macros.proteina_g, 'g'], ['hidratos', f.macros.hidratos_g, 'g'], ['gordura', f.macros.gordura_g, 'g']]
+      .map(([n, v, u]) => '<div class="fc-macro"><b>' + (v != null ? Math.round(v) + u : '—') + '</b><span>' + n + ' / porção</span></div>').join('') + '</div>' : '';
+
+  const ings = f.ingredientes.map(i => '<div class="fc-ing"><div>' + escapeHtml(i.nome) +
+      (i.produto ? '<br>' + (i.url ? '<a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">' + escapeHtml(i.produto) + '</a>' : '<a>' + escapeHtml(i.produto) + '</a>') : '') + '</div>' +
+    '<div class="q">' + fmtQtd(i.quantidade, i.unidade) + (i.custo != null ? '<br><span style="color:var(--text-4);">' + fmtEurVal(i.custo) + (i.fonte === 'ia' ? ' est.' : '') + '</span>' : '') + '</div></div>').join('');
+
+  const passos = f.passos.map((p, n) => '<div class="fc-passo"><span class="n">' + (n + 1) + '</span><div>' + escapeHtml(p.texto) +
+    (p.minutos ? ' <span class="fc-tag">' + p.minutos + ' min</span>' : '') + '</div></div>').join('');
+
+  document.getElementById('fichaCorpo').innerHTML =
+    '<div class="fc-meta">' + meta.join('') + '</div>' + macros +
+    '<div class="fc-h"><span>Ingredientes</span>' + (f.supermercado ? '<span>' + escapeHtml(nomeSupermercado(f.supermercado)) + '</span>' : '') + '</div>' + (ings || '<div class="fc-passo">Sem ingredientes.</div>') +
+    '<div class="fc-h"><span>Preparação</span></div><div id="fichaPassos">' + passos + '</div>' +
+    '<div class="fc-acoes">' +
+      (f.link_cookidoo ? '<a class="btn btn-ghost" href="' + escapeHtml(f.link_cookidoo) + '" target="_blank" rel="noopener">Cookidoo ↗</a>' : '') +
+      '<button class="btn btn-secondary" onclick="editarReceitaPorId(' + f.id + ')"><i data-lucide="pencil" style="width:14px;height:14px;"></i> Editar</button>' +
+      '<button class="btn btn-primary" ' + (f.passos.length ? '' : 'disabled') + ' onclick="abrirCozinhar()"><i data-lucide="chef-hat" style="width:15px;height:15px;"></i> Cozinhar</button>' +
+    '</div>';
+  lucide.createIcons();
+}
+
+function editarReceitaPorId(id) {
+  const r = receitasCache.find(x => x.id === id);
+  fecharModal('modalFicha');
+  if (r) editarReceita(r);
+  else fetch('/api/casa/receitas').then(x => x.json()).then(lista => { receitasCache = lista; const y = lista.find(x => x.id === id); if (y) editarReceita(y); });
+}
+
+/* ── Modo cozinhar: um passo de cada vez, ingredientes destacados, temporizador, ecrã ligado ── */
+
+let ckPasso = 0, ckTimer = null, ckRestante = 0, ckWake = null;
+
+async function abrirCozinhar() {
+  if (!fichaActual || !fichaActual.passos.length) return;
+  ckPasso = 0;
+  fecharModal('modalFicha');
+  document.getElementById('ckNome').textContent = fichaActual.nome;
+  ckRender();
+  const ov = document.getElementById('modalCozinhar');
+  ov._aoFechar = ckSair;
+  abrirModal('modalCozinhar');
+  try { if ('wakeLock' in navigator) ckWake = await navigator.wakeLock.request('screen'); } catch (e) { ckWake = null; }
+}
+
+function ckSair() {
+  ckPararTimer();
+  if (ckWake) { ckWake.release().catch(() => {}); ckWake = null; }
+}
+
+function regexSeguro(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+function ckRender() {
+  const f = fichaActual, p = f.passos[ckPasso], total = f.passos.length;
+  document.getElementById('ckN').textContent = 'Passo ' + (ckPasso + 1) + ' de ' + total;
+  document.getElementById('ckProgresso').style.width = Math.round((ckPasso + 1) / total * 100) + '%';
+  let texto = escapeHtml(p.texto);
+  const nomes = (p.ingredientes || []).filter(Boolean).sort((a, b) => b.length - a.length);
+  nomes.forEach(n => {
+    texto = texto.replace(new RegExp('(^|[^\\p{L}])(' + regexSeguro(escapeHtml(n)) + ')(?![\\p{L}])', 'giu'), '$1<mark>$2</mark>');
+  });
+  const doPasso = f.ingredientes.filter(i => nomes.some(n => n.toLowerCase() === i.nome.toLowerCase()));
+  const chips = doPasso.length ? '<div class="ck-ings">' + doPasso.map(i => '<span class="ck-ing"><b>' + fmtQtd(i.quantidade, i.unidade) + '</b> ' + escapeHtml(i.nome) + '</span>').join('') + '</div>' : '';
+  const timer = p.minutos ? '<div class="ck-timer" id="ckTimerBox"><span class="ck-timer-v" id="ckTimerV">' + fmtTempo(p.minutos * 60) + '</span>' +
+    '<button class="btn btn-secondary" id="ckTimerBtn" onclick="ckAlternarTimer(' + p.minutos + ')"><i data-lucide="timer" style="width:16px;height:16px;"></i> Iniciar temporizador</button></div>' : '';
+  document.getElementById('ckCorpo').innerHTML = '<div class="ck-texto">' + texto + '</div>' + chips + timer;
+  document.getElementById('ckAnterior').disabled = ckPasso === 0;
+  document.getElementById('ckSeguinte').innerHTML = ckPasso === total - 1 ? 'Concluir <i data-lucide="check" style="width:16px;height:16px;"></i>' : 'Seguinte <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>';
+  lucide.createIcons();
+}
+
+function ckMover(d) {
+  const total = fichaActual.passos.length;
+  if (d > 0 && ckPasso === total - 1) { fecharModal('modalCozinhar'); showToast('Bom apetite!'); return; }
+  ckPararTimer();
+  ckPasso = Math.max(0, Math.min(total - 1, ckPasso + d));
+  ckRender();
+}
+
+function fmtTempo(seg) { return Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'); }
+
+function ckPararTimer() { if (ckTimer) { clearInterval(ckTimer); ckTimer = null; } }
+
+function ckAlternarTimer(minutos) {
+  const btn = document.getElementById('ckTimerBtn');
+  if (ckTimer) { ckPararTimer(); btn.innerHTML = '<i data-lucide="play" style="width:16px;height:16px;"></i> Retomar'; lucide.createIcons(); return; }
+  if (!ckRestante || btn.dataset.passo !== String(ckPasso)) { ckRestante = minutos * 60; btn.dataset.passo = ckPasso; }
+  btn.innerHTML = '<i data-lucide="pause" style="width:16px;height:16px;"></i> Pausar';
+  lucide.createIcons();
+  ckTimer = setInterval(() => {
+    ckRestante--;
+    const v = document.getElementById('ckTimerV');
+    if (v) v.textContent = fmtTempo(Math.max(0, ckRestante));
+    if (ckRestante <= 0) {
+      ckPararTimer();
+      ckRestante = 0;
+      const box = document.getElementById('ckTimerBox');
+      if (box) box.classList.add('fim');
+      if (btn) btn.style.display = 'none';
+      ckAlarme();
+      showToast('Tempo do passo ' + (ckPasso + 1) + ' terminado.', 'warning');
+    }
+  }, 1000);
+}
+
+function ckAlarme() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.25);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.3);
+    });
+  } catch (e) { /* sem áudio */ }
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('modalCozinhar').classList.contains('show')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); ckMover(1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); ckMover(-1); }
+});
+(function() {
+  let x0 = null;
+  const el = document.getElementById('ckCorpo');
+  el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 60) ckMover(dx < 0 ? 1 : -1);
+    x0 = null;
+  });
+})();
 
 carregarInventario();
 lucide.createIcons();

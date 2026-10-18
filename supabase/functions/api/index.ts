@@ -23,6 +23,7 @@ import * as pair from './routes/pairing.ts';
 import * as trf from './routes/transferencias.ts';
 import * as wk from './routes/workolic.ts';
 import * as casa from './routes/casa.ts';
+import * as casaPlano from './routes/casa_plano.ts';
 import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
@@ -211,6 +212,14 @@ Deno.serve(async (req) => {
         if (seg.length === 3 && m === 'PUT') return await casa.inventarioEditar(Number(seg[2]), await body(req));
         if (seg.length === 3 && m === 'DELETE') return await casa.inventarioApagar(Number(seg[2]));
       }
+      if (seg[1] === 'preferencias') {
+        if (seg.length === 2 && m === 'GET') return await casaPlano.preferenciasLer();
+        if (seg.length === 2 && m === 'PUT') return await casaPlano.preferenciasGravar(await body(req));
+      }
+      if (seg[1] === 'precos' && seg[2] === 'resolver' && m === 'POST') return await casaPlano.precosResolver(url);
+      if (seg[1] === 'custos' && m === 'GET') return await casaPlano.custosMes(url);
+      if (seg[1] === 'receitas' && seg.length === 4 && seg[3] === 'ficha' && m === 'GET') return await casaPlano.receitaFicha(Number(seg[2]));
+      if (seg[1] === 'receitas' && seg.length === 4 && seg[3] === 'completar' && m === 'POST') return await casaPlano.receitaCompletar(Number(seg[2]));
       if (seg[1] === 'receitas') {
         if (seg.length === 2 && m === 'GET') return await casa.receitasListar();
         if (seg.length === 2 && m === 'POST') return await casa.receitasCriar(await body(req));

@@ -2,6 +2,7 @@
 // Porto de app/routes/api.py (endpoints /casa/*) + app/services/casa.py.
 import { sql } from '../../_shared/db.ts';
 import { json, erro, boundsMes } from '../../_shared/http.ts';
+import { lerPreferencias, precosEmCache, chavePreco, custoCentimos, type Preferencias } from './casa_plano.ts';
 
 interface ItemInventarioRow {
   id: number; local: string; categoria: string; artigo: string;
@@ -85,7 +86,7 @@ export async function inventarioApagar(id: number): Promise<Response> {
 
 interface ReceitaRow {
   id: number; nome: string; acompanhamento: string | null; porcoes_base: number; notas: string | null;
-  link_cookidoo: string | null;
+  link_cookidoo: string | null; passos?: string | null;
 }
 interface IngredienteRow { id: number; receita_id: number; nome: string; quantidade: number; unidade: string }
 
@@ -94,7 +95,7 @@ async function dictReceita(r: ReceitaRow) {
     SELECT * FROM receita_ingredientes WHERE receita_id = ${r.id} ORDER BY id`;
   return {
     id: r.id, nome: r.nome, acompanhamento: r.acompanhamento, porcoes_base: r.porcoes_base, notas: r.notas,
-    link_cookidoo: r.link_cookidoo,
+    link_cookidoo: r.link_cookidoo, tem_passos: Boolean(r.passos),
     ingredientes: ingredientes.map((i) => ({ id: i.id, nome: i.nome, quantidade: i.quantidade, unidade: i.unidade })),
   };
 }
@@ -254,11 +255,22 @@ interface ItemCompraRow {
   unidade: string | null; origem: string; comprado: boolean; comprado_em: string | null;
 }
 
-function dictCompra(i: ItemCompraRow) {
+type CachePrecos = Awaited<ReturnType<typeof precosEmCache>>;
+
+function dictCompra(i: ItemCompraRow, precos?: CachePrecos) {
+  const p = precos?.get(chavePreco(i.nome, i.unidade ?? 'un.'));
+  const c = custoCentimos(p, Number(i.quantidade));
   return {
     id: i.id, nome: i.nome, categoria: i.categoria, quantidade: i.quantidade,
     unidade: i.unidade, origem: i.origem, comprado: Boolean(i.comprado), comprado_em: i.comprado_em,
+    custo: c != null ? c / 100 : null, produto: p?.produto ?? null, url: p?.url ?? null,
+    preco_embalagem: p?.preco_centimos != null ? p.preco_centimos / 100 : null, fonte_preco: p?.fonte ?? null,
   };
+}
+
+async function precosActuais(): Promise<CachePrecos | undefined> {
+  const prefs = await lerPreferencias();
+  return prefs.supermercado ? await precosEmCache(prefs.supermercado) : undefined;
 }
 
 function chave(nome: string, unidade: string | null): string {
@@ -268,7 +280,8 @@ function chave(nome: string, unidade: string | null): string {
 export async function comprasListar(): Promise<Response> {
   const itens = await sql<ItemCompraRow[]>`
     SELECT * FROM itens_lista_compras ORDER BY comprado ASC, categoria ASC NULLS LAST, nome ASC`;
-  return json(itens.map(dictCompra));
+  const precos = await precosActuais();
+  return json(itens.map((i) => dictCompra(i, precos)));
 }
 
 // ── Plano de refeições com IA (Bimby TM6) ────────────
@@ -277,19 +290,28 @@ const MODEL_PLANO = 'claude-haiku-4-5-20251001';
 const PRECO_HAIKU_INPUT_PER_MTOK = 1.0;
 const PRECO_HAIKU_OUTPUT_PER_MTOK = 5.0;
 
-const SYSTEM_PLANO = `És um assistente de planeamento de refeições para uma família de 2 adultos em Portugal, que cozinha
-com Bimby TM6 (Thermomix). Sugere refeições realistas e confeccionáveis na Bimby TM6 (varoma, cesto de vapor,
-guisados, sopas, risotos, massas, arroz de forno, etc.).
+function systemPlano(p: Preferencias): string {
+  const lista = (v: string[], vazio: string) => (v.length ? v.join(', ') : vazio);
+  const refeicoesSemana = 14;
+  const alvo = p.orcamento_semanal > 0 ? (p.orcamento_semanal / refeicoesSemana).toFixed(2) : null;
+  return `És um assistente de planeamento de refeições para uma família de ${p.pessoas} pessoa(s) em Portugal.
+Equipamentos disponíveis na cozinha: ${lista(p.equipamentos, 'fogão e forno')}. Sugere só pratos confeccionáveis com eles.
+Supermercado habitual: ${p.supermercado ?? 'não indicado'}.
+Estilo pretendido: ${lista(p.estilos, 'variado')}.
+Restrições alimentares: ${lista(p.restricoes, 'nenhuma')}. Alergias (NUNCA usar): ${lista(p.alergias, 'nenhuma')}.
+Proteínas preferidas: ${lista(p.proteinas, 'qualquer')}. Ingredientes bloqueados (NUNCA usar): ${lista(p.bloqueados, 'nenhum')}.
+${alvo ? `Orçamento: ${p.orcamento_semanal.toFixed(2)} € por semana, cerca de ${alvo} € por refeição para toda a família. Prefere ingredientes da época e baratos, e reaproveita ingredientes entre dias seguidos para não sobrar.` : ''}
 
 REGRAS:
 - Prioriza receitas que aproveitem o que já existe no inventário fornecido, sobretudo em maior quantidade e o
   que já está pronto a comer (categoria "Refeições cozinhadas"). Artigos com estado "Repor" ou "Em falta" estão
-  a acabar — evita depender deles.
+  a acabar: evita depender deles.
 - Varia proteínas e tipos de prato ao longo da semana (não repetir o mesmo prato mais que 1x em 7 dias).
-- Porções base = 2 (agregado familiar).
-- Ingredientes com nomes simples e quantidades realistas; usa as mesmas unidades do inventário quando o
-  ingrediente lá existir (ex: "kg", "g", "lata", "un.").
+- Porções base = ${p.pessoas}.
+- Ingredientes com nomes simples de supermercado (ex: "cebola", "peito de frango", "arroz agulha") e quantidades
+  realistas; usa g, kg, ml, l ou un. (usa as unidades do inventário quando o ingrediente lá existir).
 - SEM emojis, sem texto fora do JSON pedido.`;
+}
 
 function diasDoMes(ano: number, mes: number): number {
   return new Date(ano, mes, 0).getDate();
@@ -345,7 +367,7 @@ type ResultadoLote =
   | { erro: string };
 
 async function pedirLoteClaude(
-  apiKey: string, loteSlots: SlotVazio[], inventario: ItemInventarioRow[], ano: number, mes: number,
+  apiKey: string, loteSlots: SlotVazio[], inventario: ItemInventarioRow[], ano: number, mes: number, prefs: Preferencias,
 ): Promise<ResultadoLote> {
   const user = `Vagas do plano de refeições a preencher (mês ${ano}-${String(mes).padStart(2, '0')}):
 \`\`\`json
@@ -362,9 +384,9 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
   "refeicoes": [
     {
       "data": "YYYY-MM-DD", "tipo": "Almoço"|"Jantar",
-      "receita_nome": "<nome do prato>", "acompanhamento": "<acompanhamento, ex: Arroz branco e salada>", "porcoes_base": 2,
+      "receita_nome": "<nome do prato>", "acompanhamento": "<acompanhamento, ex: Arroz branco e salada>", "porcoes_base": ${prefs.pessoas},
       "ingredientes": [{"nome": "<ingrediente>", "quantidade": <numero>, "unidade": "<un.>"}],
-      "notas": "<passo-chave na Bimby TM6, 1 frase>"
+      "notas": "<passo-chave com o equipamento usado, 1 frase>"
     }
   ]
 }`;
@@ -375,7 +397,7 @@ Para CADA vaga da lista, devolve uma sugestão de refeição. Devolve EXCLUSIVAM
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODEL_PLANO, max_tokens: 6000,
-        system: [{ type: 'text', text: SYSTEM_PLANO, cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: systemPlano(prefs), cache_control: { type: 'ephemeral' } }],
         messages: [{ role: 'user', content: user }],
       }),
     });
@@ -407,9 +429,10 @@ export async function refeicoesGerarIA(url: URL): Promise<Response> {
   if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
 
   const inventario = await sql<ItemInventarioRow[]>`SELECT artigo, categoria, quantidade, unidade, local, estado FROM itens_inventario`;
+  const prefs = await lerPreferencias();
 
   const lotes = agruparEmLotes(slots, LOTE_SLOTS);
-  const resultados = await Promise.all(lotes.map((lote) => pedirLoteClaude(apiKey, lote, inventario, ano, mes)));
+  const resultados = await Promise.all(lotes.map((lote) => pedirLoteClaude(apiKey, lote, inventario, ano, mes, prefs)));
 
   let custo = 0;
   const errosLotes: string[] = [];
@@ -437,7 +460,7 @@ export async function refeicoesGerarIA(url: URL): Promise<Response> {
         } else {
           const [nova] = await sql<{ id: number }[]>`
             INSERT INTO receitas (nome, acompanhamento, porcoes_base, notas, criado_em)
-            VALUES (${s.receita_nome.trim()}, ${s.acompanhamento ?? null}, ${s.porcoes_base ?? 2}, ${s.notas ?? null}, NOW()) RETURNING id`;
+            VALUES (${s.receita_nome.trim()}, ${s.acompanhamento ?? null}, ${s.porcoes_base ?? prefs.pessoas}, ${s.notas ?? null}, NOW()) RETURNING id`;
           receitaId = nova.id;
           for (const ing of s.ingredientes ?? []) {
             if (!ing.nome) continue;
@@ -449,7 +472,7 @@ export async function refeicoesGerarIA(url: URL): Promise<Response> {
       }
 
       await sql`INSERT INTO refeicoes_planeadas (data, tipo, receita_id, porcoes)
-        VALUES (${s.data}, ${s.tipo}, ${receitaId}, ${s.porcoes_base ?? 2})`;
+        VALUES (${s.data}, ${s.tipo}, ${receitaId}, ${prefs.pessoas})`;
       criados++;
     }
   }
@@ -571,5 +594,6 @@ export async function comprasRecalcular(url: URL): Promise<Response> {
 
   const itens = await sql<ItemCompraRow[]>`
     SELECT * FROM itens_lista_compras ORDER BY comprado ASC, categoria ASC NULLS LAST, nome ASC`;
-  return json(itens.map(dictCompra));
+  const precos = await precosActuais();
+  return json(itens.map((i) => dictCompra(i, precos)));
 }

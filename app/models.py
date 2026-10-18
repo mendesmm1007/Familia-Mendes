@@ -559,6 +559,14 @@ class Receita(db.Model):
     notas = db.Column(db.Text, nullable=True)
     link_cookidoo = db.Column(db.String(500), nullable=True)
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
+    # Ficha completa (preenchida pela IA na Edge Function): passos em JSON e macros por porção
+    passos = db.Column(db.Text, nullable=True)
+    tempo_min = db.Column(db.Integer, nullable=True)
+    kcal = db.Column(db.Integer, nullable=True)
+    proteina_g = db.Column(db.Float, nullable=True)
+    hidratos_g = db.Column(db.Float, nullable=True)
+    gordura_g = db.Column(db.Float, nullable=True)
+    equipamentos = db.Column(db.Text, nullable=True)
 
     ingredientes = db.relationship(
         'ReceitaIngrediente', backref='receita', cascade='all, delete-orphan',
@@ -649,3 +657,43 @@ class ItemListaCompras(db.Model):
             'comprado': bool(self.comprado),
             'comprado_em': self.comprado_em.strftime('%d/%m/%Y %H:%M') if self.comprado_em else None,
         }
+
+
+class CasaPreferencias(db.Model):
+    """Preferências do plano de refeições (linha única, id=1). Listas guardadas em JSON."""
+    __tablename__ = 'casa_preferencias'
+
+    id = db.Column(db.Integer, primary_key=True)
+    pessoas = db.Column(db.Integer, nullable=False, default=2)
+    orcamento_semanal_centimos = db.Column(db.Integer, nullable=False, default=0)
+    supermercado = db.Column(db.String(30), nullable=True)
+    estilos = db.Column(db.Text, nullable=True)
+    restricoes = db.Column(db.Text, nullable=True)
+    alergias = db.Column(db.Text, nullable=True)
+    proteinas = db.Column(db.Text, nullable=True)
+    bloqueados = db.Column(db.Text, nullable=True)
+    equipamentos = db.Column(db.Text, nullable=True)
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class CasaPreco(db.Model):
+    """Cache de preços por supermercado e ingrediente ('nome|unidade').
+
+    custo = quantidade na receita x fator (unidades base por unidade da receita) x preco_base_centimos.
+    fonte: 'site' (lido no site do supermercado), 'ia' (estimado) ou 'sem' (não resolvido).
+    """
+    __tablename__ = 'casa_precos'
+    __table_args__ = (db.UniqueConstraint('supermercado', 'termo', name='uq_casa_precos_sm_termo'),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    supermercado = db.Column(db.String(30), nullable=False)
+    termo = db.Column(db.String(200), nullable=False)
+    produto = db.Column(db.String(250), nullable=True)
+    produto_id = db.Column(db.String(40), nullable=True)
+    url = db.Column(db.String(500), nullable=True)
+    preco_centimos = db.Column(db.Integer, nullable=True)
+    preco_base_centimos = db.Column(db.Integer, nullable=False, default=0)
+    unidade_base = db.Column(db.String(5), nullable=False, default='un')
+    fator = db.Column(db.Float, nullable=False, default=0)
+    fonte = db.Column(db.String(10), nullable=False)
+    atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
