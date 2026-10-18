@@ -53,11 +53,12 @@ export async function listar(url: URL): Promise<Response> {
   if (q) { const ql = q.toLowerCase(); rows = rows.filter((t) => (t.descricao ?? '').toLowerCase().includes(ql)); }
   const conta = p.get('conta');
   if (conta) rows = rows.filter((t) => t.conta === conta);
-  const tipo = p.get('tipo');
-  if (tipo === 'entrada') rows = rows.filter((t) => t.valor > 0);
-  else if (tipo === 'saida') rows = rows.filter((t) => t.valor < 0);
-
+  // Entradas/saidas reais: sem transferencias entre contas proprias nem pagamentos de cartao.
   const ids = await carregarCatIds();
+  const tipo = p.get('tipo');
+  if (tipo === 'entrada') rows = rows.filter((t) => isEntradaReal(t, ids));
+  else if (tipo === 'saida') rows = rows.filter((t) => isSaidaReal(t, ids));
+
   const totalEntradas = rows.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
   const totalSaidas = rows.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
 
