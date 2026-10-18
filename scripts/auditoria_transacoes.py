@@ -51,7 +51,7 @@ PAG_CARTAO = re.compile(r"^PAGAMENTO CTA_CART|^PAGAMENTO POR ENT E REF", re.I)
 MECANICA = re.compile(r"MENSALIDADE|^ADIAMENTO", re.I)
 # Contas proprias: o titular (Alexandre Manuel Sao Miguel Mendes) e as alcunhas das suas contas.
 # Cuidado: ha outras pessoas chamadas Alexandre (ex.: Ricardo Alexandre, Filipe Alexandre).
-PROPRIO = re.compile(r"ALEXANDRE M(ANUEL|ANU\b|ENDES)|ALEXANDRE MANU|\bALEX-|\bALEX\b(?! [A-Z]{3,} [A-Z])|REFOCO|REFORCO|REFIRVO|ARX - ALEX|"
+PROPRIO = re.compile(r"ALEXANDRE M(ANUEL|ANU\b|ENDES)|ALEXANDRE MANU|(?<!ANA E )\bALEX-|(?<!ANA E )\bALEX\b(?! [A-Z]{3,} [A-Z])|^50422508-|REFOCO|REFORCO|REFIRVO|ARX - ALEX|"
                      r"Transfer.ncia (recebida|enviada) \(Trade Republic\)|Incoming transfer from ALEXANDRE|Outgoing transfer for Alexandre", re.I)
 
 extractos = rx.relevantes(cur, rx.todos_os_extractos())

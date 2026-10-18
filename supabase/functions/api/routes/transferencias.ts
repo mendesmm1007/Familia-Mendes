@@ -21,7 +21,8 @@ const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
 // estes nomes é SEMPRE interna, mesmo sem par confirmado por valor+data.
 // Formas como as contas do titular aparecem nos extractos (Santander, Bankinter, Trade
 // Republic). Ha outras pessoas chamadas Alexandre: nunca usar so o primeiro nome.
-const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex'];
+// '50422508-' = deposito na XTB por transferencia (JP Morgan), confirmado no extracto da XTB.
+const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex', '50422508-'];
 
 function normalizar(s: string): string {
   return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
