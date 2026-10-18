@@ -53,6 +53,9 @@ MECANICA = re.compile(r"MENSALIDADE|^ADIAMENTO", re.I)
 # Cuidado: ha outras pessoas chamadas Alexandre (ex.: Ricardo Alexandre, Filipe Alexandre).
 PROPRIO = re.compile(r"ALEXANDRE M(ANUEL|ANU\b|ENDES)|ALEXANDRE MANU|(?<!ANA E )\bALEX-|(?<!ANA E )\bALEX\b(?! [A-Z]{3,} [A-Z])|^50422508-|REFOCO|REFORCO|REFIRVO|ARX - ALEX|"
                      r"Transfer.ncia (recebida|enviada) \(Trade Republic\)|Incoming transfer from ALEXANDRE|Outgoing transfer for Alexandre", re.I)
+# Passagens de dinheiro confirmadas pelo titular (entra e sai o mesmo valor no mesmo dia):
+# 20/04/2026 recebido de Fernando Ferreira Morais e enviado a Tiago Andre Ferreira.
+PROPRIO = re.compile(PROPRIO.pattern + r"|FERNANDO FERREIRA MORAIS-R77156026|TIAGO ANDRE FERREIR-6735(7174|7202)", re.I)
 
 extractos = rx.relevantes(cur, rx.todos_os_extractos())
 rec = rx.reconciliar(cur, extractos)
