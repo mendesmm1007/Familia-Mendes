@@ -1091,6 +1091,12 @@ function apiFetch(url, opts) {
 .ck-corpo { flex: 1; overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto; padding: 28px 0 16px; }
 .ck-texto { font-size: clamp(20px, 3.4vw, 30px); line-height: 1.45; color: var(--text-1); font-weight: 500; letter-spacing: -0.01em; animation: entrar var(--dur-slow) var(--ease-out); }
 .ck-texto mark { background: var(--accent-dim); color: var(--text-1); border-radius: 6px; padding: 0 4px; box-shadow: inset 0 -2px 0 var(--accent); }
+.ck-bimby { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 24px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; max-width: 520px; }
+.ck-bimby > div { background: var(--bg-card); padding: 12px 14px; }
+.ck-bimby span { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-4); font-weight: 600; }
+.ck-bimby b { font-size: clamp(20px, 3vw, 26px); color: var(--text-1); font-variant-numeric: tabular-nums; font-weight: 600; }
+.ck-bimby .ck-bimby-extra { grid-column: 1 / -1; display: flex; gap: 8px; padding: 9px 14px; }
+.fc-bimby { background: var(--accent-dim); color: var(--accent-ink); font-weight: 600; }
 .ck-ings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .ck-ing { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--bg-tertiary); color: var(--text-2); }
 .ck-ing b { color: var(--text-1); font-variant-numeric: tabular-nums; }
@@ -2121,8 +2127,8 @@ async function abrirFicha(id) {
     let f = await apiFetch('/api/casa/receitas/' + id + '/ficha');
     fichaActual = f;
     renderFicha();
-    if (!f.passos.length) {
-      document.getElementById('fichaPassos').innerHTML = '<div class="fc-passo" style="color:var(--text-3);"><i data-lucide="loader" style="width:16px;height:16px;animation:spin 1s linear infinite;"></i> A preparar os passos e os macros com IA…</div>';
+    if (!f.passos.length || !f.passos_bimby) {
+      document.getElementById('fichaPassos').innerHTML = '<div class="fc-passo" style="color:var(--text-3);"><i data-lucide="loader" style="width:16px;height:16px;animation:spin 1s linear infinite;"></i> A preparar os passos para a Bimby…</div>';
       lucide.createIcons();
       f = await apiFetch('/api/casa/receitas/' + id + '/completar', {method: 'POST'});
       if (fichaActual && fichaActual.id === id) { fichaActual = f; renderFicha(); }
@@ -2152,6 +2158,7 @@ function renderFicha() {
     '<div class="q">' + fmtQtd(i.quantidade, i.unidade) + (i.custo != null ? '<br><span style="color:var(--text-4);">' + fmtEurVal(i.custo) + (i.fonte === 'ia' ? ' est.' : '') + '</span>' : '') + '</div></div>').join('');
 
   const passos = f.passos.map((p, n) => '<div class="fc-passo"><span class="n">' + (n + 1) + '</span><div>' + escapeHtml(p.texto) +
+    (p.bimby ? ' <span class="fc-tag fc-bimby">' + escapeHtml(bimbyTxt(p.bimby)) + '</span>' : '') +
     (p.minutos ? ' <span class="fc-tag">' + p.minutos + ' min</span>' : '') + '</div></div>').join('');
 
   document.getElementById('fichaCorpo').innerHTML =
@@ -2160,10 +2167,33 @@ function renderFicha() {
     '<div class="fc-h"><span>Preparação</span></div><div id="fichaPassos">' + passos + '</div>' +
     '<div class="fc-acoes">' +
       (f.link_cookidoo ? '<a class="btn btn-ghost" href="' + escapeHtml(f.link_cookidoo) + '" target="_blank" rel="noopener">Cookidoo ↗</a>' : '') +
+      (f.passos.length ? '<button class="btn btn-ghost" onclick="refazerPassos(' + f.id + ')"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i> Refazer passos</button>' : '') +
       '<button class="btn btn-secondary" onclick="editarReceitaPorId(' + f.id + ')"><i data-lucide="pencil" style="width:14px;height:14px;"></i> Editar</button>' +
       '<button class="btn btn-primary" ' + (f.passos.length ? '' : 'disabled') + ' onclick="abrirCozinhar()"><i data-lucide="chef-hat" style="width:15px;height:15px;"></i> Cozinhar</button>' +
     '</div>';
   lucide.createIcons();
+}
+
+// "3 min · 120°C · inversa · vel colher · Varoma"
+function bimbyTempo(seg) {
+  if (!seg) return null;
+  if (seg < 60) return seg + ' seg';
+  const m = Math.floor(seg / 60), r = seg % 60;
+  return r ? m + ' min ' + r + ' seg' : m + ' min';
+}
+function bimbyTxt(b) {
+  return [bimbyTempo(b.tempo_seg), b.temperatura, b.inversa ? 'inversa' : null,
+    b.velocidade ? 'vel ' + b.velocidade : null, b.acessorio].filter(Boolean).join(' · ');
+}
+
+async function refazerPassos(id) {
+  if (!await confirmar('Gerar de novo os passos desta receita para a Bimby?', {confirmarTexto: 'Refazer'})) return;
+  document.getElementById('fichaPassos').innerHTML = '<div class="fc-passo" style="color:var(--text-3);"><i data-lucide="loader" style="width:16px;height:16px;animation:spin 1s linear infinite;"></i> A preparar os passos para a Bimby…</div>';
+  lucide.createIcons();
+  try {
+    fichaActual = await apiFetch('/api/casa/receitas/' + id + '/completar', {method: 'POST'});
+    renderFicha();
+  } catch (e) { errorState('fichaPassos', e, () => refazerPassos(id), 'Não foi possível refazer os passos'); }
 }
 
 function editarReceitaPorId(id) {
@@ -2207,9 +2237,18 @@ function ckRender() {
   });
   const doPasso = f.ingredientes.filter(i => nomes.some(n => n.toLowerCase() === i.nome.toLowerCase()));
   const chips = doPasso.length ? '<div class="ck-ings">' + doPasso.map(i => '<span class="ck-ing"><b>' + fmtQtd(i.quantidade, i.unidade) + '</b> ' + escapeHtml(i.nome) + '</span>').join('') + '</div>' : '';
-  const timer = p.minutos ? '<div class="ck-timer" id="ckTimerBox"><span class="ck-timer-v" id="ckTimerV">' + fmtTempo(p.minutos * 60) + '</span>' +
-    '<button class="btn btn-secondary" id="ckTimerBtn" onclick="ckAlternarTimer(' + p.minutos + ')"><i data-lucide="timer" style="width:16px;height:16px;"></i> Iniciar temporizador</button></div>' : '';
-  document.getElementById('ckCorpo').innerHTML = '<div class="ck-texto">' + texto + '</div>' + chips + timer;
+  const b = p.bimby;
+  const visor = b ? '<div class="ck-bimby" aria-label="Programação da Bimby">' +
+    '<div><span>Tempo</span><b>' + (bimbyTempo(b.tempo_seg) || '—') + '</b></div>' +
+    '<div><span>Temperatura</span><b>' + escapeHtml(b.temperatura || '—') + '</b></div>' +
+    '<div><span>Velocidade</span><b>' + escapeHtml(b.velocidade || '—') + '</b></div>' +
+    (b.inversa || b.acessorio ? '<div class="ck-bimby-extra">' + (b.inversa ? '<span class="fc-tag">Colher inversa</span>' : '') + (b.acessorio ? '<span class="fc-tag">' + escapeHtml(b.acessorio) + '</span>' : '') + '</div>' : '') +
+    '</div>' : '';
+  // Temporizador: tempo da Bimby (a partir de 1 min) ou espera fora da Bimby
+  const seg = b && b.tempo_seg >= 60 ? b.tempo_seg : (p.minutos ? p.minutos * 60 : 0);
+  const timer = seg ? '<div class="ck-timer" id="ckTimerBox"><span class="ck-timer-v" id="ckTimerV">' + fmtTempo(seg) + '</span>' +
+    '<button class="btn btn-secondary" id="ckTimerBtn" onclick="ckAlternarTimer(' + seg + ')"><i data-lucide="timer" style="width:16px;height:16px;"></i> Iniciar temporizador</button></div>' : '';
+  document.getElementById('ckCorpo').innerHTML = '<div class="ck-texto">' + texto + '</div>' + visor + chips + timer;
   document.getElementById('ckAnterior').disabled = ckPasso === 0;
   document.getElementById('ckSeguinte').innerHTML = ckPasso === total - 1 ? 'Concluir <i data-lucide="check" style="width:16px;height:16px;"></i>' : 'Seguinte <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>';
   lucide.createIcons();
@@ -2227,10 +2266,10 @@ function fmtTempo(seg) { return Math.floor(seg / 60) + ':' + String(seg % 60).pa
 
 function ckPararTimer() { if (ckTimer) { clearInterval(ckTimer); ckTimer = null; } }
 
-function ckAlternarTimer(minutos) {
+function ckAlternarTimer(segundos) {
   const btn = document.getElementById('ckTimerBtn');
   if (ckTimer) { ckPararTimer(); btn.innerHTML = '<i data-lucide="play" style="width:16px;height:16px;"></i> Retomar'; lucide.createIcons(); return; }
-  if (!ckRestante || btn.dataset.passo !== String(ckPasso)) { ckRestante = minutos * 60; btn.dataset.passo = ckPasso; }
+  if (!ckRestante || btn.dataset.passo !== String(ckPasso)) { ckRestante = segundos; btn.dataset.passo = ckPasso; }
   btn.innerHTML = '<i data-lucide="pause" style="width:16px;height:16px;"></i> Pausar';
   lucide.createIcons();
   ckTimer = setInterval(() => {

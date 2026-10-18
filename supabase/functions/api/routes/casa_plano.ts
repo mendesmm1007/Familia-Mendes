@@ -347,13 +347,13 @@ async function fichaJson(r: ReceitaFicha) {
     return { nome: i.nome, quantidade: Number(i.quantidade), unidade: i.unidade,
       custo: c != null ? c / 100 : null, produto: p?.produto ?? null, url: p?.url ?? null, fonte: p?.fonte ?? null };
   });
-  let passos: { texto: string; minutos: number | null; ingredientes: string[] }[] = [];
+  let passos: { texto: string; minutos: number | null; ingredientes: string[]; bimby?: unknown }[] = [];
   try { passos = r.passos ? JSON.parse(r.passos) : []; } catch { passos = []; }
   return {
     id: r.id, nome: r.nome, acompanhamento: r.acompanhamento, porcoes_base: r.porcoes_base, notas: r.notas,
     link_cookidoo: r.link_cookidoo, tempo_min: r.tempo_min,
     macros: r.kcal != null ? { kcal: r.kcal, proteina_g: r.proteina_g, hidratos_g: r.hidratos_g, gordura_g: r.gordura_g } : null,
-    equipamentos: lista(r.equipamentos), passos, ingredientes,
+    equipamentos: lista(r.equipamentos), passos, passos_bimby: passos.some((p) => 'bimby' in p), ingredientes,
     custo_total: comPreco ? total / 100 : null,
     custo_porcao: comPreco && r.porcoes_base ? Math.round(total / r.porcoes_base) / 100 : null,
     cobertura_precos: ingredientes.length ? Math.round(comPreco / ingredientes.length * 100) : null,
@@ -376,15 +376,27 @@ export async function receitaCompletar(id: number): Promise<Response> {
   const ings = await sql<{ nome: string; quantidade: number; unidade: string }[]>`
     SELECT nome, quantidade, unidade FROM receita_ingredientes WHERE receita_id = ${id} ORDER BY id`;
 
-  const system = `És um chef português que escreve receitas claras para cozinhar em casa.
-Equipamentos disponíveis: ${prefs.equipamentos.join(', ') || 'fogão e forno'}. Usa-os quando fizer sentido (ex: Bimby com tempo/temperatura/velocidade).
-Escreve em português europeu, frases curtas, um passo por acção. Sem emojis.
+  const outros = prefs.equipamentos.filter((e) => !/bimby/i.test(e));
+  const system = `És um chef português especialista em Bimby TM6 (Thermomix) e escreves receitas para a fazer na Bimby.
+REGRAS:
+- Toda a preparação que a Bimby consegue fazer é feita na Bimby: picar, refogar, cozer, estufar, cozinhar a vapor (Varoma
+  e cesto), amassar, triturar, emulsionar. Usa a linguagem do Cookidoo: "Coloque no copo...", "Pique 5 seg/vel 5",
+  "Raspe as paredes do copo com a espátula", "Refogue 3 min/120°C/vel 1", "Programe 20 min/100°C/colher inversa/vel colher",
+  "Coloque o Varoma na posição", "Retire a tampa copo medidor", "Insira o cesto".
+- Só usa outro equipamento quando a Bimby não serve (ex: alourar no forno ou grelhar). Outros disponíveis: ${outros.join(', ') || 'fogão e forno'}.
+- Respeita a capacidade do copo (máx. 2,2 l) e começa sempre pelo que pica a seco.
+- Português europeu, frases curtas, um passo por acção na Bimby. Sem emojis.
 Devolve EXCLUSIVAMENTE JSON:
 {"tempo_min": 35, "kcal": 520, "proteina_g": 32, "hidratos_g": 48, "gordura_g": 18,
  "equipamentos": ["Bimby TM6"],
- "passos": [{"texto": "...", "minutos": 5, "ingredientes": ["cebola roxa", "azeite"]}]}
-Macros por porção. "minutos" só quando o passo tem uma espera/cozedura cronometrável, senão null.
-"ingredientes" do passo: nomes exactamente como na lista de ingredientes.`;
+ "passos": [{"texto": "Coloque no copo a cebola e o alho e pique 5 seg/vel 5.", "ingredientes": ["cebola", "alho"],
+   "bimby": {"tempo_seg": 5, "temperatura": null, "velocidade": "5", "inversa": false, "acessorio": null},
+   "minutos": null}]}
+- "bimby": só nos passos feitos na Bimby, senão null. "tempo_seg" em segundos (3 min = 180). "temperatura": "37°C".."120°C"
+  ou "Varoma" ou null. "velocidade": "colher", "1".."10" ou "Turbo". "inversa": true se colher inversa.
+  "acessorio": "Varoma", "cesto", "borboleta" ou null.
+- "minutos": só em passos FORA da Bimby com espera cronometrável (ex: forno 25), senão null.
+- Macros por porção. "ingredientes" do passo: nomes exactamente como na lista de ingredientes.`;
   const user = JSON.stringify({ nome: r.nome, acompanhamento: r.acompanhamento, porcoes: r.porcoes_base, notas: r.notas,
     ingredientes: ings });
 
@@ -398,12 +410,22 @@ Macros por porção. "minutos" só quando o passo tem uma espera/cozedura cronom
   const data = await resp.json();
   const raw = String(data.content?.[0]?.text ?? '').trim().replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
   let d: { tempo_min?: number; kcal?: number; proteina_g?: number; hidratos_g?: number; gordura_g?: number;
-    equipamentos?: string[]; passos?: { texto: string; minutos?: number | null; ingredientes?: string[] }[] };
+    equipamentos?: string[]; passos?: { texto: string; minutos?: number | null; ingredientes?: string[];
+      bimby?: { tempo_seg?: number; temperatura?: string | null; velocidade?: string | number | null; inversa?: boolean; acessorio?: string | null } | null }[] };
   try { d = JSON.parse(raw); } catch { return erro('A IA devolveu uma resposta inválida. Tenta de novo.', 502); }
-  const passos = (d.passos ?? []).filter((p) => p && p.texto).map((p) => ({
-    texto: String(p.texto), minutos: p.minutos ? Math.round(Number(p.minutos)) : null,
-    ingredientes: Array.isArray(p.ingredientes) ? p.ingredientes.map(String) : [],
-  }));
+  const passos = (d.passos ?? []).filter((p) => p && p.texto).map((p) => {
+    const b = p.bimby;
+    return {
+      texto: String(p.texto), minutos: p.minutos ? Math.round(Number(p.minutos)) : null,
+      ingredientes: Array.isArray(p.ingredientes) ? p.ingredientes.map(String) : [],
+      bimby: b ? {
+        tempo_seg: b.tempo_seg ? Math.round(Number(b.tempo_seg)) : null,
+        temperatura: b.temperatura ? String(b.temperatura) : null,
+        velocidade: b.velocidade != null ? String(b.velocidade) : null,
+        inversa: Boolean(b.inversa), acessorio: b.acessorio ? String(b.acessorio) : null,
+      } : null,
+    };
+  });
   if (!passos.length) return erro('A IA não devolveu passos. Tenta de novo.', 502);
   const num = (v: unknown) => (v == null || isNaN(Number(v)) ? null : Number(v));
   const [act] = await sql<ReceitaFicha[]>`
