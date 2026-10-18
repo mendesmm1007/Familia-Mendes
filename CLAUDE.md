@@ -157,7 +157,7 @@ data/financas.db                 SQLite local (NÃO no git)
 |---|---|
 | `/` | Dashboard — Liquidez Real, Património, Cartões, Mês actual, Calendário 30d, Savings, Anomalias, Subscrições |
 | `/financas` | Pirâmide Maslow, H/U, Latte Factor, Narrativa Claude; 5 vistas (temporal/categoria/comerciante/forma/dia-semana); pesquisa semântica IA |
-| `/investimentos` | Carteira XTB live + Calculadora de projeções (Maslow, Monte Carlo, benchmarks PT) |
+| `/investimentos` | Carteira XTB live + Projeções + Análise por horizonte + **Acções em observação** (fichas em `docs/watchlist/*.json`, carregadas com `scripts/watchlist.py` para a tabela `acoes_observacao`; cotação ao vivo vs valor justo) |
 | `/orcamentos` | Orçamentos mensais com semáforo + sugestão média 3M |
 | `/checklist` | **Foto IA** (Claude Vision) + extractos em falta + grelha mês×conta |
 | `/auditoria` | Event store + time-travel saldo + replay |

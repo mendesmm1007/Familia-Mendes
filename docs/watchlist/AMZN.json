@@ -1,0 +1,65 @@
+{
+  "ticker": "AMZN",
+  "yahoo": "AMZN",
+  "nome": "Amazon.com, Inc.",
+  "sector": "Internet Retail · Cloud · Publicidade",
+  "moeda": "USD",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp.) e One Paper anterior",
+  "compilado_em": "2026-10-18",
+  "valor_justo": 240,
+  "valor_justo_anterior": 248.89,
+  "margem_exigida_pct": 30,
+  "veredicto": "Empresa de qualidade, sem margem de segurança ao preço actual. Observar.",
+  "resumo": "A maior loja online, a maior nuvem (AWS) e o 3.º maior negócio de publicidade digital. Margens em máximos com o mix a deslocar-se para AWS, publicidade e subscrições. Risco central: retorno do capex em IA (~200 mil milhões de dólares em 2026), que levou o fluxo de caixa livre quase a zero.",
+  "metricas": [
+    {"nome": "Receita", "valor": "716,9 MM$", "nota": "+12% (Am. Norte 426,3 · Internacional 161,9 · AWS 128,7)"},
+    {"nome": "Resultado operacional", "valor": "80,0 MM$", "nota": "+17%; margem 11,2% (máximo); ~5,2 MM$ de itens pontuais"},
+    {"nome": "AWS", "valor": "128,7 MM$", "nota": "18% da receita, 57% do EBIT (45,6 MM$); cresce 20%; margem ~35,4% (37% em 2024)"},
+    {"nome": "Publicidade · Subscrições", "valor": "68,6 · 49,6 MM$", "nota": "+22% · +12%"},
+    {"nome": "Margem bruta", "valor": "50,3%", "nota": "39,6% em 2020"},
+    {"nome": "Resultado líquido", "valor": "77,7 MM$", "nota": "+31%, inclui ~15,2 MM$ de ganho com a Anthropic; EPS 7,17 $"},
+    {"nome": "Fluxo de caixa operacional", "valor": "139,5 MM$", "nota": "+20%"},
+    {"nome": "Capex", "valor": "131,8 MM$", "nota": "+59%; guia ~200 MM$ em 2026"},
+    {"nome": "Free cash flow", "valor": "7,7 MM$", "nota": "-77%; negativo esperado em 2026"},
+    {"nome": "Remuneração em acções", "valor": "19,5 MM$", "nota": "diluição ~1%/ano; sem recompras desde 2022; sem dividendos"},
+    {"nome": "Dívida LP · Locações · Caixa", "valor": "65,6 · 87,3 · 123 MM$", "nota": "dívida/EBITDA < 0,5x"},
+    {"nome": "Backlog AWS", "valor": "~244 MM$", "nota": "duração média 4,1 anos"}
+  ],
+  "pilares": [
+    {"nome": "Vantagem competitiva", "nota": 4},
+    {"nome": "Inovação do produto", "nota": 5},
+    {"nome": "TAM / potencial de crescimento", "nota": 5},
+    {"nome": "Robustez do negócio", "nota": 4},
+    {"nome": "Equipa de gestão", "nota": 5}
+  ],
+  "checklist": [
+    {"criterio": "Receitas a crescer (CAGR > 10%)", "resultado": "Sim (21,8%)", "estado": "ok"},
+    {"criterio": "Expansão de margens", "resultado": "Sim", "estado": "ok"},
+    {"criterio": "ROCE > WACC", "resultado": "Sim, mas de forma inconsistente", "estado": "aviso"},
+    {"criterio": "Cash from operations (CAGR > 7%)", "resultado": "Sim (32,7%)", "estado": "ok"},
+    {"criterio": "Acções em circulação", "resultado": "A aumentar", "estado": "falha"},
+    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (média 1,88x em 5 anos)", "estado": "ok"}
+  ],
+  "tese_fonte": "Empresa de qualidade excepcional: múltiplos fossos (rede logística, marketplace de dois lados, custos de mudança da AWS, ecossistema Prime, marca), gestão alinhada (Jassy, Bezos) e margens em máximos. O debate está no preço e no retorno do capex em IA. Candidata a wish list: comprar só com margem perto de 30%.",
+  "leitura_critica": [
+    {"titulo": "Sem margem ao preço actual", "texto": "Perto dos 250 $ a cotação está acima do valor justo da JF. Capitalização ~2,7 bi$: ~41x os lucros sem o ganho Anthropic, EV/EBIT ajustado ~32x, FCF yield ~0,3%."},
+    {"titulo": "Lucro dos accionistas negativo", "texto": "7,7 MM$ de FCF menos 19,5 MM$ de remuneração em acções dão cerca de -11,8 MM$ em 2025, e 2026 será pior com o capex. O relatório refere a SBC mas não faz esta subtracção."},
+    {"titulo": "Qualidade do lucro", "texto": "A depreciação (65,8 MM$) é metade do capex. Se os chips de IA durarem 3 a 4 anos e não 5, o resultado operacional está inflacionado."},
+    {"titulo": "Caixa líquida depende das locações", "texto": "+57 MM$ sem locações; cerca de -30 MM$ com os 87,3 MM$ de locações. Continua sólido, mas a dívida está a subir para financiar o capex."},
+    {"titulo": "A AWS é o termómetro da tese", "texto": "Cresce 20%, abaixo da Azure e da Google Cloud, e a margem desceu de 37% para 35%. O backlog de 244 MM$ suporta o crescimento."}
+  ],
+  "encaixe": [
+    "Já há exposição indirecta: ~4% do S&P 500 (SXR8) e ~3% do MSCI World (EUNL), cerca de 250 €.",
+    "Acções individuais já pesam 18,7% (limite 10% no perfil moderado) e tecnologia ~56%.",
+    "Só faz sentido como substituição dentro do limite de individuais, não com dinheiro novo enquanto a poupança mensal for negativa."
+  ],
+  "gatilhos": [
+    {"tipo": "preco_max", "valor": 204, "accao": "Rever a tese com os últimos resultados (15% abaixo do valor justo)"},
+    {"tipo": "preco_max", "valor": 168, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
+    {"tipo": "fundamental", "condicao": "AWS abaixo de 15% de crescimento em 2 trimestres seguidos, ou margem AWS abaixo de 30%", "accao": "Tese enfraquecida"},
+    {"tipo": "fundamental", "condicao": "Capex 2026 acima de 200 MM$ sem aceleração da receita AWS", "accao": "Tese enfraquecida"},
+    {"tipo": "fundamental", "condicao": "Fluxo de caixa livre de volta a positivo de forma sustentada", "accao": "Tese reforçada"}
+  ],
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+}

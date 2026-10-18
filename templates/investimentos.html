@@ -10,6 +10,7 @@
   <button class="tab-btn" onclick="switchTab('evolucao',this)">Evolução</button>
   <button class="tab-btn" onclick="switchTab('projecoes',this)">Projeções</button>
   <button class="tab-btn" onclick="switchTab('analise',this)">Análise</button>
+  <button class="tab-btn" onclick="switchTab('observacao',this)">Acções em observação</button>
 </div>
 
 <div id="tabCarteira">
@@ -424,6 +425,44 @@
   <div id="anConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A analisar…</div></div>
 </div>
 
+<!-- Tab Acções em observação -->
+<style>
+  .ob-card{padding:0;overflow:hidden;margin-bottom:14px;}
+  .ob-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding:16px 18px;cursor:pointer;}
+  .ob-tk{font-family:var(--font-display);font-size:18px;font-weight:800;}
+  .ob-nm{font-size:12px;color:var(--text-3);margin-top:2px;}
+  .ob-badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-top:6px;}
+  .ob-badge.acima_valor_justo{background:rgba(244,63,94,.12);color:var(--danger);}
+  .ob-badge.abaixo_valor_justo{background:rgba(245,158,11,.14);color:var(--warning);}
+  .ob-badge.zona_compra{background:rgba(16,185,129,.14);color:var(--success);}
+  .ob-badge.sem_preco{background:var(--bg-tertiary);color:var(--text-4);}
+  .ob-nums{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;text-align:right;}
+  .ob-nums .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
+  .ob-nums .v{font-family:var(--font-display);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;}
+  @media (max-width:640px){.ob-nums{grid-template-columns:repeat(2,auto);text-align:left;width:100%;}}
+  .ob-escala{position:relative;height:8px;border-radius:4px;margin:0 18px 6px;background:linear-gradient(90deg,var(--success) 0 33%,var(--warning) 33% 66%,var(--danger) 66%);opacity:.85;}
+  .ob-escala i{position:absolute;top:-4px;width:3px;height:16px;background:var(--text-1);border-radius:2px;}
+  .ob-escala-l{display:flex;justify-content:space-between;font-size:10px;color:var(--text-4);margin:0 18px 12px;font-variant-numeric:tabular-nums;}
+  .ob-body{display:none;border-top:1px solid var(--border);padding:16px 18px;}
+  .ob-card.aberto .ob-body{display:block;}
+  .ob-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:900px){.ob-grid{grid-template-columns:1fr;}}
+  .ob-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:14px 0 6px;}
+  .ob-h:first-child{margin-top:0;}
+  .ob-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:6px 0;border-top:1px solid var(--border);}
+  .ob-row:first-of-type{border-top:none;}
+  .ob-row .s{display:block;font-size:10.5px;color:var(--text-4);margin-top:1px;}
+  .ob-row b{white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .ob-txt{font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .ob-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .ob-crit{padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.55;color:var(--text-2);}
+  .ob-crit:first-of-type{border-top:none;}
+  .ob-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+</style>
+<div id="tabObservacao" style="display:none;">
+  <div id="obConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
@@ -660,6 +699,8 @@ function switchTab(tab, btn) {
   document.getElementById('tabEvolucao').style.display = tab === 'evolucao' ? '' : 'none';
   document.getElementById('tabProjecoes').style.display = tab === 'projecoes' ? '' : 'none';
   document.getElementById('tabAnalise').style.display = tab === 'analise' ? '' : 'none';
+  document.getElementById('tabObservacao').style.display = tab === 'observacao' ? '' : 'none';
+  if (tab === 'observacao' && !observacaoCarregada) carregarObservacao();
   if (tab === 'analise' && !analiseCarregada) carregarAnalise();
   if (tab === 'projecoes' && !projCalculado) {
     calcularProjecoes();
@@ -667,6 +708,64 @@ function switchTab(tab, btn) {
   if (tab === 'evolucao' && !evoCarregada) {
     carregarEvolucao();
   }
+}
+
+// ── Acções em observação ──
+let observacaoCarregada = false;
+function carregarObservacao() {
+  observacaoCarregada = true;
+  fetch('/api/investimentos/observacao').then(r => r.json()).then(renderObservacao)
+    .catch(() => { observacaoCarregada = false; document.getElementById('obConteudo').innerHTML = '<div class="card" style="padding:18px 20px;color:var(--danger);">Não foi possível carregar a lista.</div>'; });
+}
+function renderObservacao(d) {
+  const el = document.getElementById('obConteudo');
+  if (!d.acoes || !d.acoes.length) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Ainda não há acções em observação.</div>'; return; }
+  const usd = v => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $';
+  const ESTADO = {acima_valor_justo: 'Acima do valor justo', abaixo_valor_justo: 'Abaixo do valor justo', zona_compra: 'Zona de compra', sem_preco: 'Sem cotação'};
+  const corEst = {ok: 'var(--success)', aviso: 'var(--warning)', falha: 'var(--danger)'};
+  el.innerHTML = d.acoes.map((a, i) => {
+    const preco = a.cotacao ? a.cotacao.preco : null;
+    // Escala do preço de compra (esquerda) a valor justo + 30% (direita); a marca é a cotação.
+    let marca = '', fundo = '';
+    if (a.valor_justo && a.preco_compra != null) {
+      const vjPos = (a.valor_justo - a.preco_compra) / (a.valor_justo * 1.3 - a.preco_compra) * 100;
+      fundo = ' style="background:linear-gradient(90deg,var(--success) 0,var(--warning) ' + vjPos.toFixed(1) + '%,var(--danger) ' + vjPos.toFixed(1) + '%);"';
+    }
+    if (preco != null && a.valor_justo && a.preco_compra != null) {
+      const lo = a.preco_compra, hi = a.valor_justo * 1.3;
+      const pos = Math.max(0, Math.min(100, (preco - lo) / (hi - lo) * 100));
+      marca = '<i style="left:calc(' + pos.toFixed(1) + '% - 1px);" title="' + usd(preco) + '"></i>';
+    }
+    const desc = a.desconto_pct;
+    let h = '<div class="card ob-card" id="ob-' + i + '">' +
+      '<div class="ob-head" onclick="document.getElementById(\'ob-' + i + '\').classList.toggle(\'aberto\')">' +
+        '<div><div class="ob-tk">' + esc(a.ticker) + '</div><div class="ob-nm">' + esc(a.nome) + (a.sector ? ' · ' + esc(a.sector) : '') + '</div>' +
+        '<span class="ob-badge ' + a.estado + '">' + ESTADO[a.estado] + '</span></div>' +
+        '<div class="ob-nums">' +
+          '<div><div class="l">Cotação</div><div class="v">' + usd(preco) + '</div>' + (a.cotacao ? '<div style="font-size:10px;color:' + (a.cotacao.variacao_dia_pct >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (a.cotacao.variacao_dia_pct >= 0 ? '+' : '') + a.cotacao.variacao_dia_pct.toFixed(2) + '% · ' + a.cotacao.data + '</div>' : '') + '</div>' +
+          '<div><div class="l">Valor justo</div><div class="v">' + usd(a.valor_justo) + '</div></div>' +
+          '<div><div class="l">Desconto</div><div class="v" style="color:' + (desc == null ? 'var(--text-4)' : desc >= (a.margem_exigida_pct || 30) ? 'var(--success)' : desc >= 0 ? 'var(--warning)' : 'var(--danger)') + ';">' + (desc == null ? '—' : (desc > 0 ? '+' : '') + desc.toFixed(1) + '%') + '</div></div>' +
+          '<div><div class="l">Compra ≤</div><div class="v">' + usd(a.preco_compra) + '</div><div style="font-size:10px;color:var(--text-4);">margem ' + (a.margem_exigida_pct || 30) + '%</div></div>' +
+        '</div></div>' +
+      '<div class="ob-escala"' + fundo + '>' + marca + '</div>' +
+      '<div class="ob-escala-l"><span>compra ' + usd(a.preco_compra) + '</span><span>valor justo ' + usd(a.valor_justo) + '</span><span>+30%</span></div>';
+    if (a.veredicto) h += '<div style="margin:0 18px 14px;font-size:12.5px;font-weight:600;color:var(--text-2);">' + esc(a.veredicto) + ' <span style="color:var(--accent);font-weight:500;cursor:pointer;" onclick="document.getElementById(\'ob-' + i + '\').classList.toggle(\'aberto\')">Ver ficha</span></div>';
+
+    h += '<div class="ob-body"><div class="ob-grid"><div>';
+    if (a.resumo) h += '<div class="ob-h">Resumo</div><div class="ob-txt">' + esc(a.resumo) + '</div>';
+    if (a.metricas) h += '<div class="ob-h">Números</div>' + a.metricas.map(m => '<div class="ob-row"><span>' + esc(m.nome) + (m.nota ? '<span class="s">' + esc(m.nota) + '</span>' : '') + '</span><b>' + esc(m.valor) + '</b></div>').join('');
+    if (a.pilares) h += '<div class="ob-h">5 pilares de qualidade</div>' + a.pilares.map(p => '<div class="ob-row"><span>' + esc(p.nome) + '</span><b style="color:var(--gold, #fbbf24);letter-spacing:1px;">' + '★'.repeat(p.nota) + '<span style="color:var(--border);">' + '★'.repeat(5 - p.nota) + '</span></b></div>').join('');
+    if (a.checklist) h += '<div class="ob-h">Checklist quantitativa</div>' + a.checklist.map(c => '<div class="ob-row"><span><span class="ob-dot" style="background:' + (corEst[c.estado] || 'var(--text-4)') + ';"></span>' + esc(c.criterio) + '</span><b>' + esc(c.resultado) + '</b></div>').join('');
+    h += '</div><div>';
+    if (a.tese_fonte) h += '<div class="ob-h">Tese da fonte</div><div class="ob-txt">' + esc(a.tese_fonte) + '</div>';
+    if (a.leitura_critica) h += '<div class="ob-h">Leitura crítica</div>' + a.leitura_critica.map(c => '<div class="ob-crit"><b>' + esc(c.titulo) + '.</b> ' + esc(c.texto) + '</div>').join('');
+    if (a.encaixe) h += '<div class="ob-h">Encaixe na carteira</div><ul class="ob-list">' + a.encaixe.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    if (a.gatilhos) h += '<div class="ob-h">Gatilhos</div>' + a.gatilhos.map(g => '<div class="ob-row"><span>' + (g.tipo === 'preco_max' ? 'Preço ≤ ' + usd(g.valor) : esc(g.condicao || '')) + '<span class="s">' + esc(g.accao) + '</span></span><b style="color:' + (g.activo ? 'var(--success)' : 'var(--text-4)') + ';">' + (g.tipo === 'preco_max' ? (g.activo ? 'Activo' : 'Inactivo') : 'Vigiar') + '</b></div>').join('');
+    h += '</div></div>' +
+      '<div style="font-size:11px;color:var(--text-4);margin-top:14px;line-height:1.6;">Fonte: ' + esc(a.fonte || '—') + (a.documento ? ' · ' + esc(a.documento) : '') + (a.compilado_em ? ' · compilado em ' + esc(a.compilado_em) : '') + '<br><b>' + esc(a.aviso || '') + '</b></div>' +
+      '</div></div>';
+    return h;
+  }).join('');
 }
 
 // ── Análise por horizonte ──

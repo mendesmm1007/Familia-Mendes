@@ -29,6 +29,7 @@ import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
 import { relatorioMensal } from './routes/relatorio.ts';
 import * as analise from './routes/analise.ts';
+import * as observacao from './routes/observacao.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -128,6 +129,9 @@ Deno.serve(async (req) => {
       if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
       if (seg[1] === 'evolucao' && m === 'GET') return await inv.evolucao();
       if (seg[1] === 'analise' && m === 'GET') return await analise.analiseInvestimentos();
+      if (seg[1] === 'observacao' && seg.length === 2 && m === 'GET') return await observacao.listar();
+      if (seg[1] === 'observacao' && seg.length === 3 && m === 'PUT') return await observacao.guardar(seg[2], await body(req));
+      if (seg[1] === 'observacao' && seg.length === 3 && m === 'DELETE') return await observacao.apagar(seg[2]);
       if (seg[1] === 'saldo' && m === 'POST') return await acoes.saldoCorretora(await body(req));
     }
 
