@@ -20,8 +20,6 @@
       <input type="number" class="form-control" id="feMeses" step="1" min="1" style="width:64px;">
       <label style="font-size:11px;color:var(--text-4);">Despesa/mês €</label>
       <input type="number" class="form-control" id="feDespesa" step="50" style="width:96px;">
-      <label style="font-size:11px;color:var(--text-4);">Poupado €</label>
-      <input type="number" class="form-control" id="fePoupado" step="50" style="width:96px;">
       <button class="btn btn-primary btn-sm" onclick="guardarFE()">Guardar</button>
     </div>
   </div>
@@ -257,14 +255,13 @@ function loadFE() {
   fetch('/api/objetivos/fundo_emergencia').then(r=>r.json()).then(p => {
     document.getElementById('feMeses').value = p.meses ?? 6;
     document.getElementById('feDespesa').value = p.despesa_mensal ?? 0;
-    document.getElementById('fePoupado').value = p.poupado ?? 0;
     renderFE();
   });
 }
 function renderFE() {
   fetch('/api/fundo-emergencia').then(r=>r.json()).then(f => {
     document.getElementById('feResumo').textContent =
-      `${fmtEurVal(f.poupado)} de ${fmtEurVal(f.objetivo)} (${f.meses_cobertura} meses · falta ${fmtEurVal(f.falta)})`;
+      `${fmtEurVal(f.poupado)} de ${fmtEurVal(f.objetivo)} (${f.meses_cobertura} meses · falta ${fmtEurVal(f.falta)}) · automático: liquidez própria, sem a reserva BPI`;
     document.getElementById('fePct').textContent = f.progresso_pct + '%';
     document.getElementById('feBar').style.width = Math.min(f.progresso_pct,100) + '%';
   });
@@ -273,7 +270,6 @@ function guardarFE() {
   const payload = {
     meses: parseFloat(document.getElementById('feMeses').value) || 6,
     despesa_mensal: parseFloat(document.getElementById('feDespesa').value) || 0,
-    poupado: parseFloat(document.getElementById('fePoupado').value) || 0,
   };
   fetch('/api/objetivos/fundo_emergencia', {method:'PUT', headers:{'Content-Type':'application/json'},
     body: JSON.stringify(payload)}).then(r=>r.json()).then(()=>{ showToast('Fundo actualizado.'); renderFE(); });

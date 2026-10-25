@@ -2,6 +2,7 @@
 // Nota: nesta fase usa metricas calculadas directamente (taxa poupanca, top
 // despesas, fundo, FIRE). O racio Maslow/anomalias entra num lote posterior,
 // quando esses servicos forem portados.
+import { liquidezPropria } from '../../_shared/liquidez.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
@@ -40,7 +41,7 @@ async function construirContexto(anoMes: string) {
   const fe = await objetivoGet('fundo_emergencia');
   const objetivoFE = Number(fe.meses ?? 6) * Number(fe.despesa_mensal ?? 0);
   const fundoPct = objetivoFE > 0
-    ? Math.round(Math.min(Number(fe.poupado ?? 0) / objetivoFE * 100, 100) * 10) / 10
+    ? Math.round(Math.min((await liquidezPropria()).propria / objetivoFE * 100, 100) * 10) / 10
     : null;
 
   let firePart: { anos: number | null; number: number | null } = { anos: null, number: null };

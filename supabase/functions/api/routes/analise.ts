@@ -1,5 +1,6 @@
 // Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
 // investimentos por horizonte (perfil moderado). Gastos/rendimentos pela regra partilhada.
+import { liquidezPropria } from '../../_shared/liquidez.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroRotulo, mesFinanceiroBounds, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
@@ -83,9 +84,6 @@ export async function resumoMeses(): Promise<Response> {
   });
 }
 
-// Contas cujo saldo, ate ao montante dos emprestimos em Bens, e capital de credito guardado
-// como reserva para oportunidades (bolsa, imobiliario): nao e liquidez propria.
-const CONTAS_RESERVA = ['bpi'];
 
 // Base comum: ultimos 6 meses completos com movimentos.
 async function base() {
@@ -97,12 +95,8 @@ async function base() {
   const mediaEntradas = completos.reduce((s, m) => s + m.entradas, 0) / n / 100;
   const contas = await sql<{ conta: string; tipo: string; descritivo: string | null; saldo_centimos: number }[]>`
     SELECT conta, tipo, descritivo, saldo_centimos FROM saldos_conta`;
-  const [xtbCash] = await sql<{ eur: number }[]>`
-    SELECT coalesce(sum(saldo) FILTER (WHERE moeda = 'EUR'), 0) AS eur FROM saldos_corretora WHERE corretora = 'xtb'`;
-  const banco = contas.filter((c) => c.tipo === 'asset').reduce((s, c) => s + c.saldo_centimos, 0) / 100;
-  const [emp] = await sql<{ c: number }[]>`SELECT coalesce(sum(valor_centimos), 0)::bigint AS c FROM bens WHERE grupo = 'passivo' AND categoria = 'emprestimo'`;
-  const saldoReserva = contas.filter((c) => CONTAS_RESERVA.includes(c.conta)).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
-  const reserva = Math.max(0, Math.min(saldoReserva, Number(emp?.c ?? 0) / 100));
+  const liq = await liquidezPropria();
+  const banco = liq.banco, reserva = liq.reserva;
   const dividaCartoes = -contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
   // Fundo de emergencia: objectivo definido na app (Objetivos); sem ele, 6 meses de despesa essencial.
   const essencial = completos.reduce((s, m) => s + (m.camadas[1] ?? 0) + (m.camadas[2] ?? 0) + (m.camadas[5] ?? 0), 0) / n / 100;
@@ -118,7 +112,7 @@ async function base() {
   return {
     alvoFe, origemFe, essencial,
     trans, meses, completos, mediaSaidas, mediaEntradas, mediaPoupanca: mediaEntradas - mediaSaidas,
-    contas, banco, xtbCash: Number(xtbCash?.eur ?? 0), dividaCartoes, reserva, emprestimos: Number(emp?.c ?? 0) / 100,
+    contas, banco, xtbCash: liq.xtbCash, dividaCartoes, reserva, emprestimos: liq.emprestimos,
   };
 }
 
