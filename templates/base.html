@@ -47,10 +47,9 @@
         'objetivos' if _p.startswith('/objetivos') else
         'orcamentos' if _p.startswith('/orcamentos') else
         'relatorio-mensal' if _p.startswith('/relatorio-mensal') else
-        'portfolio' if _p.startswith('/portfolio') else
+        'patrimonio' if _p.startswith('/patrimonio') or _p.startswith('/portfolio') else
         'investimentos' if _p.startswith('/investimentos') else
-        'noticias' if _p.startswith('/noticias') else
-        'workolic' if _p.startswith('/workolic') else
+        'pesquisa' if _p.startswith('/pesquisa') or _p.startswith('/noticias') or _p.startswith('/workolic') else
         'importar' if _p.startswith('/importar') else
         'historico' if _p.startswith('/historico') else
         'categorias' if _p.startswith('/categorias') else
@@ -75,20 +74,17 @@
       </a>
 
       <span class="nav-section-label">Património</span>
-      <a href="/objetivos" data-tip="Objetivos & FIRE" class="nav-item {% if active_page == 'objetivos' %}active{% endif %}">
-        <i data-lucide="gem" class="nav-icon"></i> <span class="nav-label">Objetivos & FIRE</span>
+      <a href="/patrimonio" data-tip="Património" class="nav-item {% if active_page == 'patrimonio' %}active{% endif %}">
+        <i data-lucide="landmark" class="nav-icon"></i> <span class="nav-label">Património</span>
       </a>
-      <a href="/portfolio" data-tip="Visão Global" class="nav-item {% if active_page == 'portfolio' %}active{% endif %}">
-        <i data-lucide="pie-chart" class="nav-icon"></i> <span class="nav-label">Visão Global</span>
+      <a href="/objetivos" data-tip="Objectivo" class="nav-item {% if active_page == 'objetivos' %}active{% endif %}">
+        <i data-lucide="flag" class="nav-icon"></i> <span class="nav-label">Objectivo</span>
       </a>
-      <a href="/investimentos" data-tip="Carteira XTB" class="nav-item {% if active_page == 'investimentos' %}active{% endif %}">
-        <i data-lucide="trending-up" class="nav-icon"></i> <span class="nav-label">Carteira XTB</span>
+      <a href="/investimentos" data-tip="Investimentos" class="nav-item {% if active_page == 'investimentos' %}active{% endif %}">
+        <i data-lucide="trending-up" class="nav-icon"></i> <span class="nav-label">Investimentos</span>
       </a>
-      <a href="/noticias" data-tip="Notícias" class="nav-item {% if active_page == 'noticias' %}active{% endif %}">
-        <i data-lucide="newspaper" class="nav-icon"></i> <span class="nav-label">Notícias</span>
-      </a>
-      <a href="/workolic" data-tip="Workolic Recomendações" class="nav-item {% if active_page == 'workolic' %}active{% endif %}">
-        <i data-lucide="lightbulb" class="nav-icon"></i> <span class="nav-label">Workolic Recomendações</span>
+      <a href="/pesquisa" data-tip="Pesquisa" class="nav-item {% if active_page == 'pesquisa' %}active{% endif %}">
+        <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
       </a>
 
       <span class="nav-section-label">Dados &amp; Config</span>

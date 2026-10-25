@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+{% set active_page = 'pesquisa' %}
+{% block title %}Pesquisa{% endblock %}
+{% block page_title %}Pesquisa · O que posso comprar{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="/static/css/investir.css?v=BUILD">
+<style>
+.news-item {
+  display: flex; gap: 14px; padding: 14px 20px;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background 0.1s;
+}
+.news-item:hover { background: var(--bg-glass); }
+.news-item:last-child { border-bottom: none; }
+.news-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 6px; }
+.news-title { font-size: 13.5px; font-weight: 600; color: var(--text-1); line-height: 1.4; }
+.news-title:hover { color: var(--accent-light); }
+.news-summary { font-size: 12px; color: var(--text-3); margin-top: 4px; line-height: 1.5; }
+.news-meta { font-size: 11px; color: var(--text-4); margin-top: 4px; display: flex; gap: 8px; }
+
+.imp-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+.imp-row:last-child { border-bottom: none; }
+.imp-row:hover { background: var(--bg-glass); }
+.imp-icon { width: 40px; height: 40px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.imp-main { flex: 1; min-width: 0; }
+.imp-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.imp-meta { font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+@media (max-width: 480px) {
+  .imp-row { flex-wrap: wrap; }
+  .imp-row > div:last-child { flex-basis: 100%; justify-content: flex-end; margin-top: 4px; }
+}
+</style>
+<div class="tabs" style="margin-bottom:20px;">
+  <button class="tab-btn active" data-tab="fichas" onclick="pesqTab('fichas')">Fichas</button>
+  <button class="tab-btn" data-tab="radar" onclick="pesqTab('radar')">Radar de investidores</button>
+  <button class="tab-btn" data-tab="noticias" onclick="pesqTab('noticias')">Notícias</button>
+  <button class="tab-btn" data-tab="documentos" onclick="pesqTab('documentos')">Documentos</button>
+</div>
+
+<div id="tabFichas">
+  <div id="obConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+<div id="tabRadar" style="display:none;">
+  <div id="rdConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+<div id="tabNoticias" style="display:none;">
+<!-- AI Summary -->
+<div class="ai-box" style="margin-bottom:24px;">
+  <div class="ai-label">
+    <div class="ai-label-dot"></div>
+    <span id="aiLabel">Resumo IA</span>
+  </div>
+  <div id="aiContent">
+    <p class="ai-text" style="color:var(--text-3);">A carregar análise...</p>
+  </div>
+  <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">
+    <button class="btn btn-primary btn-sm" id="btnResumo" onclick="gerarResumo()">
+      <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Atualizar resumo
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="loadNoticias()">
+      <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Atualizar notícias
+    </button>
+  </div>
+</div>
+
+<!-- Índices -->
+<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:24px;" id="indicesGrid">
+</div>
+
+<!-- Feed -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Feed de Notícias</span>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="loadNoticias('todas',this)">Todas</button>
+      <button class="tab-btn" onclick="loadNoticias('carteira',this)">Minha Carteira</button>
+    </div>
+  </div>
+  <div id="newsList">
+    <div class="empty-state" style="padding:40px;">
+      <div class="empty-icon"><i data-lucide="newspaper" style="width:32px;height:32px;"></i></div>
+      <div class="empty-title">A carregar...</div>
+    </div>
+  </div>
+</div>
+</div>
+<div id="tabDocumentos" style="display:none;">
+<div class="card" style="margin-bottom:16px;">
+  <div class="drop-zone" id="dropZoneWorkolic" onclick="document.getElementById('fileWorkolic').click()" style="padding:40px 24px;">
+    <div class="drop-zone-icon"><i data-lucide="upload-cloud" style="width:48px;height:48px;"></i></div>
+    <div class="drop-zone-title">Arrasta o PDF do Workolic aqui ou clica para escolher</div>
+    <div class="drop-zone-sub">PDF descarregado do Patreon</div>
+  </div>
+  <input type="file" id="fileWorkolic" accept="application/pdf" style="display:none;" onchange="handleFileWorkolic(this)">
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title" id="workolicTitle">Documentos</span>
+  </div>
+  <div id="workolicList"></div>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/investir.js?v=BUILD"></script>
+<script>
+
+// Índices
+function loadIndices() {
+  fetch('/api/noticias/indices').then(r=>r.json()).then(data => {
+    const el = document.getElementById('indicesGrid');
+    if (!data.length) { el.innerHTML=''; return; }
+    el.innerHTML = data.map(idx => {
+      const cor = idx.variacao >= 0 ? '#10b981' : '#f43f5e';
+      const bg = idx.variacao >= 0 ? 'rgba(16,185,129,0.12)' : 'rgba(244,63,94,0.12)';
+      const sinal = idx.variacao >= 0 ? '+' : '';
+      return '<div class="kpi-card" style="--kpi-color:'+cor+';--kpi-bg:'+bg+';">' +
+        '<div class="kpi-header"><span class="kpi-label">'+esc(idx.nome)+'</span></div>' +
+        '<div class="kpi-value" style="font-size:18px;">'+idx.preco.toLocaleString('pt-PT')+'</div>' +
+        '<div class="kpi-sub" style="color:'+cor+';">'+sinal+idx.variacao.toFixed(2)+'%</div>' +
+      '</div>';
+    }).join('');
+  }).catch(()=>{});
+}
+
+// Notícias
+function loadNoticias(filtro, btn) {
+  if (btn) {
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  filtro = filtro || 'todas';
+  fetch('/api/noticias/feed?filtro='+filtro+'&force=1').then(r=>r.json()).then(data => {
+    const el = document.getElementById('newsList');
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="newspaper" style="width:32px;height:32px;"></i></div><div class="empty-title">Sem notícias disponíveis</div><div class="empty-sub">'+(filtro==='carteira'?'Sem notícias relacionadas com os teus ativos.':'Verifica a ligação à internet.')+'</div></div>';
+      lucide.createIcons(); return;
+    }
+    el.innerHTML = data.map(n => {
+      const tempo = n.data ? timeAgo(n.data) : '';
+      return '<a href="'+esc(n.url)+'" target="_blank" class="news-item" style="text-decoration:none;">' +
+        '<div class="news-dot"></div>' +
+        '<div style="flex:1;">' +
+          '<div class="news-title">'+esc(n.titulo)+'</div>' +
+          (n.resumo ? '<div class="news-summary">'+esc(n.resumo)+'</div>' : '') +
+          '<div class="news-meta"><span>'+esc(n.fonte)+'</span>'+(tempo?'<span>'+tempo+'</span>':'')+'</div>' +
+        '</div>' +
+      '</a>';
+    }).join('');
+    lucide.createIcons();
+  }).catch(e => {
+    errorState('newsList', e, () => loadNoticias(filtro, btn), 'Não foi possível carregar as notícias');
+  });
+}
+
+function timeAgo(isoDate) {
+  const d = new Date(isoDate);
+  const now = new Date();
+  const diff = Math.floor((now - d) / 1000);
+  if (diff < 60) return 'agora';
+  if (diff < 3600) return Math.floor(diff/60) + ' min';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h';
+  return Math.floor(diff/86400) + 'd';
+}
+
+// Resumo
+function gerarResumo() {
+  const btn = document.getElementById('btnResumo');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" style="width:13px;height:13px;animation:spin 1s linear infinite;"></i> A gerar...';
+  lucide.createIcons();
+
+  fetch('/api/noticias/resumo', {method:'POST'}).then(r=>r.json()).then(data => {
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Atualizar resumo';
+    lucide.createIcons();
+
+    if (data.erro) { showToast(data.erro, 'warning'); return; }
+    const labelExtra = data.fonte === 'ia' ? ' (Claude AI)' : '';
+    document.getElementById('aiLabel').textContent = 'Análise do Mercado' + labelExtra + ' — ' + new Date().toLocaleDateString('pt-PT');
+    document.getElementById('aiContent').innerHTML = '<div class="ai-text">' + data.resumo.split('\n').map(p => p.trim() ? '<p style="margin-bottom:8px;">'+esc(p)+'</p>' : '').join('') + '</div>';
+  }).catch(() => {
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Atualizar resumo';
+    showToast('Erro ao gerar resumo.', 'error');
+    lucide.createIcons();
+  });
+}
+
+
+
+
+const zoneWorkolic = document.getElementById('dropZoneWorkolic');
+zoneWorkolic.addEventListener('dragover', e => { e.preventDefault(); zoneWorkolic.classList.add('dragover'); });
+zoneWorkolic.addEventListener('dragleave', () => zoneWorkolic.classList.remove('dragover'));
+zoneWorkolic.addEventListener('drop', e => {
+  e.preventDefault();
+  zoneWorkolic.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) processFileWorkolic(e.dataTransfer.files[0]);
+});
+
+function handleFileWorkolic(input) {
+  if (input.files[0]) processFileWorkolic(input.files[0]);
+  input.value = '';
+}
+
+function processFileWorkolic(file) {
+  zoneWorkolic.querySelector('.drop-zone-title').textContent = file.name;
+  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'A importar...';
+  zoneWorkolic.style.borderColor = 'var(--accent)';
+  zoneWorkolic.style.background = 'var(--accent-dim)';
+
+  const formData = new FormData();
+  formData.append('ficheiro', file);
+
+  fetch('/api/workolic/importar', {method:'POST', body:formData})
+    .then(r => r.json())
+    .then(data => {
+      resetDropZoneWorkolic();
+      if (data.erro) { showToast(data.erro, 'error'); return; }
+      showToast('Documento importado.');
+      loadWorkolic();
+    })
+    .catch(() => {
+      resetDropZoneWorkolic();
+      showToast('Erro ao processar o ficheiro.', 'error');
+    });
+}
+
+function resetDropZoneWorkolic() {
+  zoneWorkolic.querySelector('.drop-zone-title').textContent = 'Arrasta o PDF do Workolic aqui ou clica para escolher';
+  zoneWorkolic.querySelector('.drop-zone-sub').textContent = 'PDF descarregado do Patreon';
+  zoneWorkolic.style.borderColor = '';
+  zoneWorkolic.style.background = '';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function loadWorkolic() {
+  fetch('/api/workolic').then(r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(data => {
+    const el = document.getElementById('workolicList');
+    document.getElementById('workolicTitle').textContent = 'Documentos (' + data.length + ')';
+
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="file-text" style="width:40px;height:40px;"></i></div><div class="empty-title">Nenhum documento importado</div><div class="empty-sub">Arrasta um PDF do Workolic para o arquivar aqui.</div></div>';
+      lucide.createIcons();
+      return;
+    }
+
+    el.innerHTML = data.map(doc => {
+      return '<div class="imp-row">' +
+        '<div class="imp-icon" style="background:var(--accent-dim);">' +
+          '<i data-lucide="lightbulb" style="width:18px;height:18px;color:var(--accent-ink);"></i>' +
+        '</div>' +
+        '<div class="imp-main">' +
+          '<div class="imp-name">' + escapeHtml(doc.nome_ficheiro) + '</div>' +
+          '<div class="imp-meta">' + doc.criado_em + '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+          '<button class="btn btn-ghost btn-sm" onclick="renomearWorkolic(' + doc.id + ',\'' + doc.nome_ficheiro.replace(/'/g,"\\'") + '\')" style="padding:4px 8px;font-size:11px;" title="Renomear"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
+          (doc.tem_ficheiro ? '<button class="btn btn-ghost btn-sm" onclick="verFicheiroWorkolic(' + doc.id + ')" style="padding:4px 8px;font-size:11px;"><i data-lucide="file-text" style="width:12px;height:12px;"></i> Ver PDF</button>' : '') +
+          '<button class="btn btn-danger btn-sm" onclick="eliminarWorkolic(' + doc.id + ',\'' + doc.nome_ficheiro.replace(/'/g,"\\'") + '\')" style="padding:4px 8px;font-size:11px;"><i data-lucide="trash-2" style="width:12px;height:12px;"></i> Eliminar</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    lucide.createIcons();
+  }).catch(() => {
+    document.getElementById('workolicList').innerHTML = '<div class="empty-state" style="padding:60px;"><div class="empty-icon"><i data-lucide="alert-triangle" style="width:40px;height:40px;"></i></div><div class="empty-title">Não foi possível carregar os documentos</div><div class="empty-sub">Verifica a ligação e tenta recarregar a página.</div></div>';
+    lucide.createIcons();
+    showToast('Erro ao carregar a lista de documentos.', 'error');
+  });
+}
+
+async function renomearWorkolic(id, nomeActual) {
+  const novo = await pedirValor('Novo nome do documento:', {valor: nomeActual});
+  if (!novo || novo.trim() === '' || novo === nomeActual) return;
+  fetch('/api/workolic/' + id, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({nome_ficheiro: novo.trim()})})
+    .then(r => r.json())
+    .then(data => {
+      if (data.erro) { showToast(data.erro, 'error'); return; }
+      showToast('Nome actualizado.');
+      loadWorkolic();
+    })
+    .catch(() => showToast('Erro ao renomear.', 'error'));
+}
+
+function verFicheiroWorkolic(id) {
+  fetch('/api/workolic/' + id + '/ficheiro').then(r=>r.json()).then(data => {
+    if (data.url) window.open(data.url, '_blank');
+    else showToast(data.erro || 'Ficheiro não disponível.', 'error');
+  });
+}
+
+async function eliminarWorkolic(id, nome) {
+  if (!await confirmar('Eliminar o documento "' + nome + '"?')) return;
+  fetch('/api/workolic/' + id, {method:'DELETE'})
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) { showToast('Documento eliminado.'); loadWorkolic(); }
+    })
+    .catch(() => showToast('Erro ao eliminar.', 'error'));
+}
+
+
+
+
+// ── Sub-abas (/pesquisa?tab=radar abre directamente a sub-aba; os enderecos antigos redireccionam para aqui) ──
+const PESQ_TABS = ['fichas', 'radar', 'noticias', 'documentos'];
+const pesqCarregado = {};
+function pesqTab(tab) {
+  if (!PESQ_TABS.includes(tab)) tab = 'fichas';
+  document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  PESQ_TABS.forEach(t => { document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none'; });
+  if (!pesqCarregado[tab]) {
+    pesqCarregado[tab] = true;
+    if (tab === 'fichas') carregarObservacao();
+    if (tab === 'radar') carregarRadar();
+    if (tab === 'noticias') { loadIndices(); loadNoticias(); setTimeout(gerarResumo, 1500); }
+    if (tab === 'documentos') loadWorkolic();
+  }
+  history.replaceState(null, '', tab === 'fichas' ? location.pathname : '?tab=' + tab);
+}
+pesqTab(new URLSearchParams(location.search).get('tab') || 'fichas');
+lucide.createIcons();
+</script>
+{% endblock %}

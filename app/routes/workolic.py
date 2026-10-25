@@ -1,8 +1,8 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, redirect
 
 bp = Blueprint('workolic', __name__)
 
 
 @bp.route('/workolic')
 def index():
-    return render_template('workolic.html')
+    return redirect('/pesquisa?tab=documentos', code=301)

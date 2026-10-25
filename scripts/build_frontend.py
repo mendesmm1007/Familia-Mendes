@@ -71,6 +71,7 @@ for p in paginas:
     html = html.replace('{{ app_user[0]|upper }}', 'A')
     html = re.sub(r'\{\{\s*app_user\s*\}\}', 'Alexandre', html)
 
+    html = html.replace('?v=BUILD', '?v=' + time.strftime('%Y%m%d%H%M%S'))
     nome = SAIDA.get(active, f'{active}.html')
     (OUT / nome).write_text(html, encoding='utf-8')
     gerados.append((p.name, nome, active))

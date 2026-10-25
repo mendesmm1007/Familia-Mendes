@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% set active_page = 'patrimonio' %}
+{% block title %}Património{% endblock %}
+{% block page_title %}Património · Onde estou{% endblock %}
+
+{% block content %}
+<style>
+  .pa-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:center;padding:22px 24px;margin-bottom:16px;}
+  .pa-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
+  .pa-big{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px;}
+  .pa-sub{font-size:12px;color:var(--text-3);}
+  .pa-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 10px;background:var(--bg-tertiary);}
+  .pa-stack i{display:block;height:100%;}
+  .pa-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-3);}
+  .pa-leg span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;}
+  .pa-leg b{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;}
+  .pa-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;}
+  .pa-row:first-of-type{border-top:0;}
+  .pa-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pa-row .q{font-size:11.5px;color:var(--text-4);}
+  .pa-tag{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-left:6px;background:var(--accent-dim);color:var(--accent-ink);}
+  .pa-tot{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);padding-top:10px;margin-top:4px;border-top:1px solid var(--border);}
+  .pa-tot b{color:var(--text-1);font-variant-numeric:tabular-nums;}
+  .pa-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:18px 0 6px;}
+  @media (max-width:760px){.pa-hero{grid-template-columns:1fr;padding:18px;}.pa-big{font-size:32px;}}
+</style>
+
+<div class="card pa-hero">
+  <div>
+    <div class="pa-lbl">Património líquido</div>
+    <div class="pa-big" id="paLiquido">—</div>
+    <div class="pa-sub" id="paSub">—</div>
+  </div>
+  <div>
+    <div class="pa-lbl">Composição dos activos</div>
+    <div class="pa-stack" id="paStack"></div>
+    <div class="pa-leg" id="paLeg"></div>
+  </div>
+</div>
+
+<div class="card" style="padding:18px 20px;margin-bottom:16px;">
+  <div class="card-title" style="margin-bottom:10px;">Evolução do património líquido</div>
+  <div style="height:260px;"><canvas id="networthChart"></canvas></div>
+</div>
+
+<div class="pa-grid">
+  <div class="card" style="padding:18px 20px;">
+    <div class="card-title" style="margin-bottom:6px;">Contas e investimentos</div>
+    <div id="paContas"></div>
+  </div>
+  <div class="card" style="padding:18px 20px;">
+    <div class="card-title" style="margin-bottom:6px;">Bens</div>
+    <div id="paBens"></div>
+    <div class="pa-h">Dívidas</div>
+    <div id="paDividas"></div>
+    <div class="pa-h">Adicionar bem ou dívida</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <select class="form-control" id="bemCategoria" style="width:auto;padding:6px 24px 6px 8px;">
+        <optgroup label="Bens">
+          <option value="imovel">Imóvel</option>
+          <option value="veiculo">Veículo</option>
+          <option value="poupanca">Poupança</option>
+          <option value="outro">Outro</option>
+        </optgroup>
+        <optgroup label="Dívidas (descontam)">
+          <option value="credito_habitacao">Crédito habitação</option>
+          <option value="emprestimo">Empréstimo</option>
+          <option value="divida">Outra dívida</option>
+        </optgroup>
+      </select>
+      <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
+      <input type="number" class="form-control" id="bemValor" placeholder="€" step="0.01" style="width:100px;">
+      <button class="btn btn-primary btn-sm" onclick="addBem()">Adicionar</button>
+    </div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Nas dívidas, indica o capital que ainda falta pagar.</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// A conta BPI guarda o capital do refinanciamento como reserva para oportunidades (ver plano de investimento).
+const CONTAS_RESERVA = ['bpi'];
+const CORES_COMP = {imovel: '#3B6E8F', veiculo: '#8F8C83', poupanca: '#6366f1', outro: '#a78bfa', reserva: '#C9A84C', investimentos: '#247A4C', contas: '#22a6b3'};
+const NOMES_COMP = {imovel: 'Imóveis', veiculo: 'Veículos', poupanca: 'Poupança', outro: 'Outros bens', reserva: 'Reserva BPI', investimentos: 'Investimentos', contas: 'Contas próprias'};
+const ICONES_BEM = {imovel: 'house', veiculo: 'car', poupanca: 'piggy-bank', outro: 'package', credito_habitacao: 'landmark', emprestimo: 'hand-coins', divida: 'credit-card'};
+let networthChart = null;
+let BENS_NET = 0;
+
+function linha(nome, valor, extra, icone, nota) {
+  const cor = valor < 0 ? 'var(--danger)' : 'var(--text-1)';
+  return '<div class="pa-row"><span class="n">' + (icone ? '<i data-lucide="' + icone + '" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--text-3);"></i>' : '') +
+    esc(nome) + (nota ? ' <span class="q">· ' + esc(nota) + '</span>' : '') + (extra || '') + '</span>' +
+    '<span style="display:flex;align-items:center;gap:6px;"><b style="color:' + cor + ';">' + fmtEurVal(valor) + '</b>' + '</span></div>';
+}
+function acoesBem(b) {
+  return '<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="editarBem(' + b.id + ', ' + b.valor + ')" title="Editar valor"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
+    '<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="apagarBem(' + b.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>';
+}
+
+function loadPatrimonio() {
+  Promise.all([
+    fetch('/api/dashboard/patrimonio').then(r => r.json()),
+    fetch('/api/patrimonio/bens').then(r => r.json()),
+  ]).then(([pat, bensResp]) => {
+    const cb = pat.contas_bancarias || {};
+    const contas = [...Object.entries(cb.asset || {}), ...Object.entries(cb.credit || {})].map(([k, c]) => ({k, ...c}));
+    const reserva = contas.filter(c => CONTAS_RESERVA.includes(c.k)).reduce((s, c) => s + c.saldo, 0);
+    const proprias = contas.filter(c => !CONTAS_RESERVA.includes(c.k) && c.saldo > 0).reduce((s, c) => s + c.saldo, 0);
+    const cartoes = -contas.filter(c => c.saldo < 0).reduce((s, c) => s + c.saldo, 0);
+    const invest = ((pat.investimentos || {}).valor_carteira || 0) + (pat.saldo_corretoras || 0);
+    const bens = bensResp.bens || [];
+    BENS_NET = bensResp.total || 0;
+
+    const comp = {imovel: 0, veiculo: 0, poupanca: 0, outro: 0};
+    bens.filter(b => b.grupo === 'ativo').forEach(b => { comp[b.categoria in comp ? b.categoria : 'outro'] += b.valor; });
+    comp.reserva = reserva; comp.investimentos = invest; comp.contas = proprias;
+    const activos = Object.values(comp).reduce((s, v) => s + v, 0);
+    const dividas = (bensResp.total_passivos || 0) + cartoes;
+
+    document.getElementById('paLiquido').textContent = fmtEurVal(activos - dividas);
+    document.getElementById('paSub').textContent = 'activos ' + fmtEurVal(activos) + ' · dívidas ' + fmtEurVal(dividas);
+    const partes = Object.entries(comp).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    document.getElementById('paStack').innerHTML = partes.map(([k, v]) => '<i title="' + NOMES_COMP[k] + '" style="width:' + (v / activos * 100).toFixed(2) + '%;background:' + CORES_COMP[k] + ';"></i>').join('');
+    document.getElementById('paLeg').innerHTML = partes.map(([k, v]) => '<span><b style="background:' + CORES_COMP[k] + ';"></b>' + NOMES_COMP[k] + ' ' + fmtEurVal(v) + '</span>').join('');
+
+    const ordem = contas.sort((a, b) => b.saldo - a.saldo);
+    let h = ordem.filter(c => c.saldo !== 0).map(c => linha(c.nome, c.saldo, CONTAS_RESERVA.includes(c.k) ? '<span class="pa-tag">reserva p/ oportunidades</span>' : '', c.tipo === 'credit' ? 'credit-card' : 'landmark')).join('');
+    if ((pat.investimentos || {}).valor_carteira > 0) h += linha('Carteira XTB', pat.investimentos.valor_carteira, '', 'trending-up');
+    if (pat.saldo_corretoras > 0) h += linha('Saldo na XTB', pat.saldo_corretoras, '', 'piggy-bank');
+    h += '<div class="pa-tot"><span>Contas próprias ' + fmtEurVal(proprias) + ' · reserva ' + fmtEurVal(reserva) + ' · investimentos ' + fmtEurVal(invest) + '</span></div>';
+    document.getElementById('paContas').innerHTML = h;
+
+    const bensA = bens.filter(b => b.grupo === 'ativo'), bensP = bens.filter(b => b.grupo === 'passivo');
+    document.getElementById('paBens').innerHTML = bensA.length
+      ? bensA.map(b => linha(b.nome, b.valor, '', ICONES_BEM[b.categoria] || 'package').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('')
+      : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Ainda não adicionaste bens.</div>';
+    document.getElementById('paDividas').innerHTML = (bensP.length || cartoes)
+      ? bensP.map(b => linha(b.nome, -b.valor, '', ICONES_BEM[b.categoria] || 'credit-card').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('') +
+        (cartoes ? linha('Cartões de crédito', -cartoes, '', 'credit-card') : '')
+      : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Sem dívidas registadas.</div>';
+    lucide.createIcons();
+    loadEvolucao();
+  }).catch(e => errorState('paContas', e, loadPatrimonio, 'Não foi possível carregar o património'));
+}
+
+function addBem() {
+  const categoria = document.getElementById('bemCategoria').value;
+  const nome = document.getElementById('bemNome').value.trim();
+  const valor = parseFloat(document.getElementById('bemValor').value);
+  if (!nome || isNaN(valor)) { showToast('Indica nome e valor.', 'warning'); return; }
+  fetch('/api/patrimonio/bens', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nome, categoria, valor})})
+    .then(r => r.json()).then(d => {
+      if (d.erro) { showToast(d.erro, 'error'); return; }
+      document.getElementById('bemNome').value = ''; document.getElementById('bemValor').value = '';
+      showToast('Adicionado.');
+      loadPatrimonio();
+    });
+}
+async function editarBem(id, valorActual) {
+  const novo = await pedirValor('Novo valor (€):', {valor: valorActual, tipo: 'number'});
+  if (novo === null) return;
+  const v = parseFloat(novo);
+  if (isNaN(v)) { showToast('Valor inválido.', 'warning'); return; }
+  fetch('/api/patrimonio/bens/' + id, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: v})})
+    .then(r => r.json()).then(() => { showToast('Valor actualizado.'); loadPatrimonio(); });
+}
+async function apagarBem(id) {
+  if (!await confirmar('Apagar este registo?')) return;
+  fetch('/api/patrimonio/bens/' + id, {method: 'DELETE'}).then(r => r.json()).then(() => { showToast('Apagado.'); loadPatrimonio(); });
+}
+
+// Historico mensal da app (contas e carteira) com os bens actuais somados como constante.
+function loadEvolucao() {
+  fetch('/api/dashboard/patrimonio-mensal?meses=12').then(r => r.json()).then(serie => {
+    const labels = serie.map(s => s.mes_ano);
+    const total = serie.map(s => (s.activos_liquidos || 0) + (s.investimentos || 0) + (s.corretoras || 0) - (s.passivos_cc || 0) + BENS_NET);
+    if (networthChart) networthChart.destroy();
+    networthChart = new Chart(document.getElementById('networthChart'), {
+      type: 'line',
+      data: {labels, datasets: [{label: 'Património líquido', data: total, borderColor: '#C9A84C', backgroundColor: 'rgba(201,168,76,0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2}]},
+      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {ticks: {callback: v => fmtEurVal(v)}}}},
+    });
+  });
+}
+
+loadPatrimonio();
+lucide.createIcons();
+</script>
+{% endblock %}

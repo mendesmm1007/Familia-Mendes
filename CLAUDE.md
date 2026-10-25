@@ -157,11 +157,14 @@ data/financas.db                 SQLite local (NÃO no git)
 |---|---|
 | `/` | Dashboard — Liquidez Real, Património, Cartões, Mês actual, Calendário 30d, Savings, Anomalias, Subscrições |
 | `/financas` | Pirâmide Maslow, H/U, Latte Factor, Narrativa Claude; 5 vistas (temporal/categoria/comerciante/forma/dia-semana); pesquisa semântica IA |
-| `/investimentos` | Carteira XTB live + Projeções + Análise por horizonte + **Acções em observação** (fichas em `docs/watchlist/*.json`, carregadas com `scripts/watchlist.py` para a tabela `acoes_observacao`; cotação ao vivo vs valor justo) |
+| `/patrimonio` | **Património · Onde estou**: património líquido, composição, evolução, contas (BPI = reserva para oportunidades), bens e dívidas (`/portfolio` redirecciona) |
+| `/objetivos` | **Objectivo · Para onde vou**: projecção única do plano, fundo de emergência, situação de partida e horizontes, FIRE, cenários a longo prazo (Monte Carlo) |
+| `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução) · Plano (regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |
+| `/pesquisa` | **Pesquisa**: Fichas (`docs/watchlist/*.json`, `scripts/watchlist.py`) · Radar de investidores (`docs/investidores`, `scripts/investidores.py`) · Notícias · Documentos Workolic (`/noticias` e `/workolic` redireccionam) |
+| | JS/CSS partilhado por Investimentos, Objectivo e Pesquisa: `app/static/js/investir.js`, `app/static/css/investir.css` (o build põe `?v=` de versão) |
 | `/orcamentos` | Orçamentos mensais com semáforo + sugestão média 3M |
 | `/checklist` | **Foto IA** (Claude Vision) + extractos em falta + grelha mês×conta |
 | `/auditoria` | Event store + time-travel saldo + replay |
-| `/portfolio` | Visão consolidada portfolio |
 | `/historico` | Importações |
 | `/categorias` | Editar categorias |
 | `/importar` | Upload PDFs/CSVs/XLS |
