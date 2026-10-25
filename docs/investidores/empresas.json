@@ -128,6 +128,20 @@
       "sector": "Hardware de consumo · Serviços",
       "moeda": "USD",
       "yahoo": "AAPL"
+    },
+    {
+      "ticker": "V",
+      "nome": "Visa",
+      "sector": "Pagamentos",
+      "moeda": "USD",
+      "yahoo": "V"
+    },
+    {
+      "ticker": "KO",
+      "nome": "Coca-Cola",
+      "sector": "Bebidas · Consumo defensivo",
+      "moeda": "USD",
+      "yahoo": "KO"
     }
   ]
 }

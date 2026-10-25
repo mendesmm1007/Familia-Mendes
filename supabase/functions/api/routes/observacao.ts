@@ -38,7 +38,7 @@ export async function listar(): Promise<Response> {
     const margem = f.margem_exigida_pct ?? 30;
     const precoCompra = vj != null ? r2(vj * (1 - margem / 100)) : null;
     const desconto = preco != null && vj ? r2((vj - preco) / vj * 100) : null;
-    let estado = 'sem_preco';
+    let estado = vj == null ? 'sem_valor_justo' : 'sem_preco';
     if (preco != null && vj != null) estado = preco <= (precoCompra ?? 0) ? 'zona_compra' : preco <= vj ? 'abaixo_valor_justo' : 'acima_valor_justo';
     const gatilhos = (f.gatilhos ?? []).map((g) => ({ ...g, activo: g.tipo === 'preco_max' && preco != null && g.valor != null && preco <= g.valor }));
     return {

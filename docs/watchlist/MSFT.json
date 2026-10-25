@@ -1,0 +1,55 @@
+{
+  "ticker": "MSFT",
+  "yahoo": "MSFT",
+  "nome": "Microsoft Corporation",
+  "sector": "Software · Cloud (Azure) · IA",
+  "moeda": "USD",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "documento": "Análise Fundamental, ano fiscal 2026 (24 pp., cotação de 25/09/2026), lida a partir de gravação de ecrã",
+  "compilado_em": "2026-10-25",
+  "valor_justo": 450,
+  "valor_justo_anterior": 528,
+  "margem_exigida_pct": 30,
+  "veredicto": "Qualidade máxima com a aposta mais arriscada. Wish list na primeira linha: quem tem mantém, quem não tem espera.",
+  "resumo": "Fechou o ano fiscal de 2026 com 331.839 M$ de receita (+18%, o crescimento mais rápido numa década a esta escala) e o Azure acima de 100 mil milhões a crescer 41%. Lucro operacional +21% (margem 46,8%) e lucro por acção +32% para 17,95 $. O preço é o maior programa de investimento da história: 115.948 M$ de capex em caixa, quase o dobro, que comprimiu o free cash flow para 66.987 M$ (-6%). A carteira de encomendas chegou a 678 mil milhões, mas quase metade vem de um cliente, a OpenAI.",
+  "metricas": [
+    {"nome": "Receita", "valor": "331.839 M$", "nota": "+18%; Microsoft Cloud 214.400 M$ (+27%); Azure > 100 MM$ (+41%)"},
+    {"nome": "Margem operacional", "valor": "46,8%", "nota": "+1,2 pp; lucro operacional 155.237 M$ (+21%)"},
+    {"nome": "EPS diluído", "valor": "17,95 $", "nota": "+32%; 17,28 $ sem os ganhos na OpenAI (+22%)"},
+    {"nome": "Free cash flow", "valor": "66.987 M$", "nota": "-6%, o mais baixo desde 2023"},
+    {"nome": "Capex", "valor": "115.948 M$", "nota": "+80%; ~140 MM$ com locações; ~175 MM$ previstos no ano civil de 2026"},
+    {"nome": "Carteira comercial (RPO)", "valor": "678 mil M$", "nota": "+84%; +25% sem a OpenAI (~45% do total)"},
+    {"nome": "OpenAI", "valor": "~27% de participação", "nota": "24,1 MM$ de receita em 2026; empresa avaliada em 852 MM$ que perde dinheiro"},
+    {"nome": "Copilot", "valor": "30 M de lugares pagos", "nota": "Microsoft 365 com ~450 M de lugares"},
+    {"nome": "Balanço", "valor": "rating AAA", "nota": "investimento financiado pela operação"}
+  ],
+  "checklist": [
+    {"criterio": "Receitas a crescer", "resultado": "Sim (+18%)", "estado": "ok"},
+    {"criterio": "Expansão de margens", "resultado": "Sim (+1,2 pp), mas a gestão admite descida em 2027", "estado": "aviso"},
+    {"criterio": "ROCE > WACC", "resultado": "Sim", "estado": "ok"},
+    {"criterio": "Free cash flow a crescer", "resultado": "Não (-6%; parado há cinco anos)", "estado": "falha"},
+    {"criterio": "Concentração de clientes", "resultado": "~45% da carteira num cliente (OpenAI)", "estado": "falha"},
+    {"criterio": "Balanço", "resultado": "AAA, sem dívida para o capex", "estado": "ok"}
+  ],
+  "tese_fonte": "Passa o filtro das vantagens competitivas com nota máxima (custos de mudança do Windows, Office e Azure sem paralelo, reforçados pela IA), o do sector (cresce 14% ao ano), o da gestão (melhor historial de alocação de capital do sector) e o do balanço (AAA). Falha, por agora, no dos riscos: um cliente com 45% da carteira que perde dinheiro é a bandeira vermelha que a filosofia ensina a não ignorar, e cem mil milhões de capex por ano em activos de três anos, com o free cash flow parado há cinco, é um risco de valorização ainda por resolver.",
+  "leitura_critica": [
+    {"titulo": "Acima do valor justo", "texto": "A 524,51 $ está cerca de 17% acima dos 450 $ do analista, que baixou o valor de 528 para 450 $ em três vídeos à medida que o capex subia. A margem de 30% exige ~315 $, preço que nem o pânico de Junho de 2026 trouxe."},
+    {"titulo": "Risco de contraparte OpenAI", "texto": "~45% da carteira de encomendas e 24 MM$ de receita de uma empresa que não espera lucros antes de 2030 e assinou 1,4 biliões de compromissos com fornecedores: financiamento circular."},
+    {"titulo": "Excesso de capacidade", "texto": "Microsoft, Amazon, Alphabet e Meta investem mais de 600 MM$ em 2026 nos mesmos chips e centros de dados. Se a adopção empresarial for mais lenta do que a construção, há imparidades; o próprio 10-K admite a possibilidade."},
+    {"titulo": "Opiniões divididas no Radar", "texto": "O João mantém com cautela (dependência da OpenAI), o Gonçalo vê oportunidade e o Fábio alerta para o RPO concentrado. Coerente com esta ficha."}
+  ],
+  "encaixe": [
+    "Não tens Microsoft directamente; tens exposição via S&P 500 (SXR8) e MSCI World (EUNL).",
+    "Pelo plano, a tecnologia já está acima do limite de 50%: uma compra agravaria a violação.",
+    "Só entra na zona de compra (≤ 315 $) e como troca dentro do limite de individuais."
+  ],
+  "gatilhos": [
+    {"tipo": "preco_max", "valor": 450, "accao": "Rever a tese: chegou ao valor justo"},
+    {"tipo": "preco_max", "valor": 382.5, "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"},
+    {"tipo": "preco_max", "valor": 315, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
+    {"tipo": "fundamental", "condicao": "Free cash flow de volta a crescer com o capex a estabilizar", "accao": "Tese reforçada"},
+    {"tipo": "fundamental", "condicao": "Carteira de encomendas sem a OpenAI a crescer acima de 25%", "accao": "Menos dependência: tese reforçada"},
+    {"tipo": "fundamental", "condicao": "OpenAI a falhar compromissos ou a renegociar contratos", "accao": "Tese enfraquecida"}
+  ],
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+}
