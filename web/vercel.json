@@ -42,7 +42,7 @@
     },
     {
       "source": "/noticias",
-      "destination": "/pesquisa?tab=noticias",
+      "destination": "/pesquisa",
       "permanent": true
     },
     {

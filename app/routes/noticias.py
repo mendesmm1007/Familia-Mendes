@@ -10,4 +10,4 @@ def pesquisa():
 
 @bp.route('/noticias')
 def index():
-    return redirect('/pesquisa?tab=noticias', code=301)
+    return redirect('/pesquisa', code=301)

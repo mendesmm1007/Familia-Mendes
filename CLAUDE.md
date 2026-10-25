@@ -160,7 +160,7 @@ data/financas.db                 SQLite local (NÃO no git)
 | `/patrimonio` | **Património · Onde estou**: património líquido, composição, evolução, contas (BPI = reserva para oportunidades), bens e dívidas (`/portfolio` redirecciona) |
 | `/objetivos` | **Objectivo · Para onde vou**: projecção única do plano, fundo de emergência, situação de partida e horizontes, FIRE, cenários a longo prazo (Monte Carlo) |
 | `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução) · Plano (regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |
-| `/pesquisa` | **Pesquisa**: Fichas (`docs/watchlist/*.json`, `scripts/watchlist.py`) · Radar de investidores (`docs/investidores`, `scripts/investidores.py`) · Notícias · Documentos Workolic (`/noticias` e `/workolic` redireccionam) |
+| `/pesquisa` | **Pesquisa**: Fichas (`docs/watchlist/*.json`, `scripts/watchlist.py`) · Radar de investidores (`docs/investidores`, `scripts/investidores.py`) · Documentos Workolic (`/noticias` e `/workolic` redireccionam) |
 | | JS/CSS partilhado por Investimentos, Objectivo e Pesquisa: `app/static/js/investir.js`, `app/static/css/investir.css` (o build põe `?v=` de versão) |
 | `/orcamentos` | Orçamentos mensais com semáforo + sugestão média 3M |
 | `/checklist` | **Foto IA** (Claude Vision) + extractos em falta + grelha mês×conta |
