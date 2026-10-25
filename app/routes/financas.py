@@ -1,8 +1,8 @@
-from flask import Blueprint, render_template
+from flask import Blueprint, redirect
 
 bp = Blueprint('financas', __name__)
 
 
 @bp.route('/financas')
 def index():
-    return render_template('financas.html')
+    return redirect('/?tab=movimentos', code=301)

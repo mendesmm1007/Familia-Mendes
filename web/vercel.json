@@ -49,6 +49,21 @@
       "source": "/workolic",
       "destination": "/pesquisa?tab=documentos",
       "permanent": true
+    },
+    {
+      "source": "/financas",
+      "destination": "/?tab=movimentos",
+      "permanent": true
+    },
+    {
+      "source": "/orcamentos",
+      "destination": "/?tab=orcamento",
+      "permanent": true
+    },
+    {
+      "source": "/relatorio-mensal",
+      "destination": "/?tab=relatorio",
+      "permanent": true
     }
   ]
 }

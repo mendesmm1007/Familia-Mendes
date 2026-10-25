@@ -43,10 +43,7 @@
     {% set _p = request.path %}
     {% set active_page =
         'dashboard' if _p == '/' else
-        'financas' if _p.startswith('/financas') else
         'objetivos' if _p.startswith('/objetivos') else
-        'orcamentos' if _p.startswith('/orcamentos') else
-        'relatorio-mensal' if _p.startswith('/relatorio-mensal') else
         'patrimonio' if _p.startswith('/patrimonio') or _p.startswith('/portfolio') else
         'investimentos' if _p.startswith('/investimentos') else
         'pesquisa' if _p.startswith('/pesquisa') or _p.startswith('/noticias') or _p.startswith('/workolic') else
@@ -57,20 +54,8 @@
         'casa' if _p.startswith('/casa') else '' %}
     <nav class="sidebar-nav" aria-label="Navegação principal">
       <span class="nav-section-label">Geral</span>
-      <a href="/" data-tip="Dashboard" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
-        <i data-lucide="layout-dashboard" class="nav-icon"></i> <span class="nav-label">Dashboard</span>
-      </a>
-      <a href="/financas" data-tip="Finanças" class="nav-item {% if active_page == 'financas' %}active{% endif %}">
+      <a href="/" data-tip="Finanças" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
         <i data-lucide="wallet" class="nav-icon"></i> <span class="nav-label">Finanças</span>
-      </a>
-      <a href="/orcamentos" data-tip="Orçamentos" class="nav-item {% if active_page == 'orcamentos' %}active{% endif %}">
-        <i data-lucide="target" class="nav-icon"></i> <span class="nav-label">Orçamentos</span>
-      </a>
-      <a href="/casa" data-tip="Casa" class="nav-item {% if active_page == 'casa' %}active{% endif %}">
-        <i data-lucide="home" class="nav-icon"></i> <span class="nav-label">Casa</span>
-      </a>
-      <a href="/relatorio-mensal" data-tip="Relatório Mensal" class="nav-item {% if active_page == 'relatorio-mensal' %}active{% endif %}">
-        <i data-lucide="file-text" class="nav-icon"></i> <span class="nav-label">Relatório Mensal</span>
       </a>
 
       <span class="nav-section-label">Património</span>
@@ -85,6 +70,11 @@
       </a>
       <a href="/pesquisa" data-tip="Pesquisa" class="nav-item {% if active_page == 'pesquisa' %}active{% endif %}">
         <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
+      </a>
+
+      <span class="nav-section-label">Casa</span>
+      <a href="/casa" data-tip="Casa" class="nav-item {% if active_page == 'casa' %}active{% endif %}">
+        <i data-lucide="home" class="nav-icon"></i> <span class="nav-label">Casa</span>
       </a>
 
       <span class="nav-section-label">Dados &amp; Config</span>
