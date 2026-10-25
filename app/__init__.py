@@ -114,6 +114,7 @@ def create_app():
     from .routes.noticias import bp as noticias_bp
     from .routes.api import bp as api_bp
     from .routes.historico import bp as historico_bp
+    from .routes.extractos import bp as extractos_bp
     from .routes.checklist import bp as checklist_bp
     from .routes.portfolio import bp as portfolio_bp
     from .routes.auditoria import bp as auditoria_bp
@@ -128,6 +129,7 @@ def create_app():
     app.register_blueprint(categorias_bp)
     app.register_blueprint(importar_bp)
     app.register_blueprint(historico_bp)
+    app.register_blueprint(extractos_bp)
     app.register_blueprint(checklist_bp)
     app.register_blueprint(portfolio_bp)
     app.register_blueprint(investimentos_bp)

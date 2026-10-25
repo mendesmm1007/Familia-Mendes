@@ -48,6 +48,7 @@
         'investimentos' if _p.startswith('/investimentos') else
         'pesquisa' if _p.startswith('/pesquisa') or _p.startswith('/noticias') or _p.startswith('/workolic') else
         'importar' if _p.startswith('/importar') else
+        'extractos' if _p.startswith('/extractos') else
         'historico' if _p.startswith('/historico') else
         'categorias' if _p.startswith('/categorias') else
         'auditoria' if _p.startswith('/auditoria') else
@@ -80,6 +81,9 @@
       <span class="nav-section-label">Dados &amp; Config</span>
       <a href="/importar" data-tip="Importar" class="nav-item {% if active_page == 'importar' %}active{% endif %}">
         <i data-lucide="upload" class="nav-icon"></i> <span class="nav-label">Importar</span>
+      </a>
+      <a href="/extractos" data-tip="Extractos" class="nav-item {% if active_page == 'extractos' %}active{% endif %}">
+        <i data-lucide="calendar-check" class="nav-icon"></i> <span class="nav-label">Extractos</span>
       </a>
       <a href="/historico" data-tip="Histórico" class="nav-item {% if active_page == 'historico' %}active{% endif %}">
         <i data-lucide="history" class="nav-icon"></i> <span class="nav-label">Histórico</span>

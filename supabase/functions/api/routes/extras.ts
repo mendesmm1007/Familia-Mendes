@@ -281,6 +281,100 @@ export async function marcarSemMovimentos(conta: string, mes: string, marcar: bo
   return json({ ok: true });
 }
 
+// Cobertura por dias dos periodos dos extractos importados (nao pelas datas das transaccoes):
+// um mes so conta como completo se os extractos cobrirem os seus dias.
+export async function coberturaExtractos(url: URL): Promise<Response> {
+  const hoje = hojeISO();
+  const ano = parseInt(url.searchParams.get('ano') ?? hoje.slice(0, 4));
+  const DIA = 86400000;
+  const dia = (iso: string) => Math.round(Date.parse(iso) / DIA);
+  const isoDe = (n: number) => new Date(n * DIA).toISOString().slice(0, 10);
+  const fmt = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const nHoje = dia(hoje);
+  const [imps, semMov] = await Promise.all([
+    sql<{ banco: string; ini: string; fim: string; em: Date | null }[]>`
+      SELECT banco, to_char(periodo_inicio, 'YYYY-MM-DD') AS ini, to_char(periodo_fim, 'YYYY-MM-DD') AS fim, importada_em AS em
+      FROM importacoes WHERE periodo_inicio IS NOT NULL AND COALESCE(tipo, '') <> 'xtb'`,
+    semMovimentos(),
+  ]);
+  const anos = new Set<number>();
+  // deno-lint-ignore no-explicit-any
+  const contas: any[] = [];
+  // deno-lint-ignore no-explicit-any
+  const faltas: any[] = [];
+  for (const { key: conta, descritivo } of CONTAS_EXTRATO) {
+    const ps = imps.filter((i) => i.banco === conta);
+    if (!ps.length) continue;
+    const cobertos = new Set<number>();
+    for (const p of ps) for (let n = dia(p.ini); n <= dia(p.fim); n++) cobertos.add(n);
+    const primeiro = Math.min(...cobertos);
+    // Um mes marcado "sem movimentos" conta como coberto: nao gera buraco nem atraso.
+    for (const k of semMov) {
+      const [c, ym] = k.split('|');
+      if (c !== conta) continue;
+      const [y, mm] = ym.split('-').map(Number);
+      const fim = dia(mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`) - 1;
+      for (let n = dia(`${ym}-01`); n <= fim; n++) if (n >= primeiro) cobertos.add(n);
+    }
+    const ultimo = Math.max(...cobertos);
+    for (let a = +isoDe(primeiro).slice(0, 4); a <= +hoje.slice(0, 4); a++) anos.add(a);
+
+    const lacunas: { de: string; ate: string; dias: number }[] = [];
+    let run: number | null = null;
+    for (let n = primeiro; n <= ultimo + 1; n++) {
+      if (n <= ultimo && !cobertos.has(n)) { run ??= n; continue; }
+      if (run !== null && n - run > 3) lacunas.push({ de: isoDe(run), ate: isoDe(n - 1), dias: n - run });
+      run = null;
+    }
+    const diasSem = nHoje - ultimo;
+    const estado = diasSem <= 3 ? 'em_dia' : diasSem <= 33 ? 'a_chegar' : 'atrasado';
+
+    const meses = [];
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${ano}-${String(m).padStart(2, '0')}`;
+      const ini = dia(`${ym}-01`);
+      const fimMes = dia(m === 12 ? `${ano + 1}-01-01` : `${ano}-${String(m + 1).padStart(2, '0')}-01`) - 1;
+      if (ini > nHoje) { meses.push({ mes: ym, estado: 'futuro', pct: 0 }); continue; }
+      if (fimMes < primeiro) { meses.push({ mes: ym, estado: 'antes', pct: 0 }); continue; }
+      const de = Math.max(ini, primeiro), ate = Math.min(fimMes, nHoje);
+      let cob = 0;
+      for (let n = de; n <= ate; n++) if (cobertos.has(n)) cob++;
+      const total = ate - de + 1, pct = Math.round((cob / total) * 100);
+      let est: string;
+      if (semMov.has(`${conta}|${ym}`)) est = 'sem_movimentos';
+      else if (total - cob <= 3) est = 'completo';
+      else if (fimMes >= nHoje) est = 'em_curso';
+      else est = cob > 0 ? 'parcial' : 'em_falta';
+      meses.push({ mes: ym, estado: est, pct });
+    }
+    const ultImp = ps.reduce<Date | null>((acc, p) => (p.em && (!acc || p.em > acc) ? p.em : acc), null);
+    contas.push({ conta, nome: descritivo, estado, ultimo_dia: isoDe(ultimo), dias_sem_extracto: diasSem,
+      n_extractos: ps.length, ultima_importacao: ultImp ? new Date(ultImp).toISOString() : null, lacunas, meses });
+
+    for (const l of lacunas) faltas.push({ tipo: 'buraco', conta, nome: descritivo, periodo: `${fmt(l.de)} a ${fmt(l.ate)}`,
+      nota: `Buraco entre extractos (${l.dias} dias)`, mes: l.de.slice(0, 7), de: l.de });
+    if (estado !== 'em_dia') {
+      const de = isoDe(ultimo + 1);
+      faltas.push({ tipo: estado, conta, nome: descritivo, periodo: `desde ${fmt(de)}`, de, mes: de.slice(0, 7),
+        nota: estado === 'atrasado' ? `${diasSem} dias sem extracto` : 'Período ainda a decorrer' });
+    }
+  }
+  const ordem: Record<string, number> = { buraco: 0, atrasado: 1, a_chegar: 2 };
+  faltas.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || a.de.localeCompare(b.de));
+  const ultima = contas.filter((c) => c.ultima_importacao).sort((a, b) => b.ultima_importacao.localeCompare(a.ultima_importacao))[0];
+  return json({
+    ano, anos: [...anos].sort(), hoje, contas, faltas,
+    resumo: {
+      contas_sem_falhas: contas.filter((c) => c.estado !== 'atrasado' && !c.lacunas.length).map((c) => c.nome),
+      total_contas: contas.length,
+      atrasados: faltas.filter((f) => f.tipo === 'atrasado').length,
+      buracos: faltas.filter((f) => f.tipo === 'buraco').length,
+      total_extractos: imps.length,
+      ultima_importacao: ultima ? { nome: ultima.nome, em: ultima.ultima_importacao } : null,
+    },
+  });
+}
+
 export async function extratosEmFalta(): Promise<Response> {
   const ymHoje = hojeISO().slice(0, 7);
   const semMov = await semMovimentos();

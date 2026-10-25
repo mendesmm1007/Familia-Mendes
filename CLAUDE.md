@@ -161,7 +161,7 @@ data/financas.db                 SQLite local (NÃO no git)
 | `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução) · Plano (regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |
 | `/pesquisa` | **Pesquisa**: Fichas (`docs/watchlist/*.json`, `scripts/watchlist.py`) · Radar de investidores (`docs/investidores`, `scripts/investidores.py`) · Documentos Workolic (`/noticias` e `/workolic` redireccionam) |
 | | JS/CSS partilhado por Investimentos, Objectivo e Pesquisa: `app/static/js/investir.js`, `app/static/css/investir.css` (o build põe `?v=` de versão) |
-| `/checklist` | **Foto IA** (Claude Vision) + extractos em falta + grelha mês×conta |
+| `/extractos` | **Extractos** (Dados & Config): o que falta importar (buracos, atrasados, a chegar) + grelha mês × banco com a % dos dias coberta pelos períodos dos extractos (`/api/extractos/cobertura`); marcar meses sem movimentos. Importar mostra só o resumo com ligação |
 | `/auditoria` | Event store + time-travel saldo + replay |
 | `/historico` | Importações |
 | `/categorias` | Editar categorias |

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% set active_page = 'extractos' %}
+{% block title %}Extractos{% endblock %}
+{% block page_title %}Extractos{% endblock %}
+
+{% block content %}
+<style>
+  .ex-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
+  .ex-card{padding:16px 18px;}
+  .ex-card .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
+  .ex-card .v{font-family:var(--font-display);font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.15;}
+  .ex-card .s{font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.45;}
+  .ex-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap;}
+  .t-buraco,.t-atrasado{background:var(--danger-dim);color:var(--danger);}
+  .t-a_chegar{background:var(--accent-dim);color:var(--accent-ink);}
+  .t-em_dia{background:var(--success-dim);color:var(--success);}
+  .ex-falta{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--border);font-size:13px;}
+  .ex-falta:first-child{border-top:0;}
+  .ex-falta .q{font-size:11.5px;color:var(--text-4);margin-top:2px;}
+  .ex-falta .p{font-variant-numeric:tabular-nums;color:var(--text-2);white-space:nowrap;}
+  .ex-grid-wrap{overflow-x:auto;}
+  .ex-grid{width:100%;min-width:760px;border-collapse:separate;border-spacing:4px;font-size:12.5px;}
+  .ex-grid th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-4);font-weight:700;text-align:center;padding:4px;}
+  .ex-grid td.n{white-space:nowrap;font-weight:600;color:var(--text-1);padding-right:10px;}
+  .ex-grid td.n{position:sticky;left:0;z-index:1;background:var(--bg-card);}
+  .ex-grid td.n .q{font-size:11px;font-weight:400;color:var(--text-4);}
+  .ex-grid td.c{height:36px;border-radius:7px;text-align:center;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;padding:0;}
+  .ex-grid td.c button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;width:100%;height:36px;}
+  .c-completo{background:var(--success-dim);color:var(--success);}
+  .c-parcial{background:var(--warning-dim);color:var(--warning);}
+  .c-em_falta{background:var(--danger-dim);color:var(--danger);}
+  .c-em_curso{background:var(--accent-dim);color:var(--accent-ink);}
+  .c-sem_movimentos{background:var(--bg-tertiary);color:var(--text-3);}
+  .c-futuro,.c-antes{background:var(--bg-tertiary);color:var(--text-4);opacity:.6;}
+  .ex-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:11.5px;color:var(--text-3);}
+  .ex-leg span{display:inline-flex;align-items:center;gap:6px;}
+  .ex-leg b{width:12px;height:12px;border-radius:3px;display:inline-block;}
+  .ex-anos{display:inline-flex;background:var(--bg-tertiary);border-radius:10px;padding:3px;}
+  .ex-anos button{all:unset;cursor:pointer;padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--text-3);border-radius:8px;}
+  .ex-anos button.on{background:var(--bg-card);color:var(--text-1);box-shadow:var(--shadow-sm);}
+  @media (max-width:1000px){.ex-cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:560px){
+    .ex-cards{grid-template-columns:1fr;}
+    .ex-falta{grid-template-columns:minmax(0,1fr) auto;}
+    .ex-falta > :first-child{grid-column:1 / -1;}
+    .ex-falta .p{grid-column:1;}
+  }
+</style>
+
+<div class="ex-cards">
+  <div class="card ex-card"><div class="l">Contas sem falhas</div><div class="v" id="exOk">—</div><div class="s" id="exOkSub">A carregar…</div></div>
+  <div class="card ex-card"><div class="l">Extractos atrasados</div><div class="v" id="exAtr" style="color:var(--danger);">—</div><div class="s">o ciclo já fechou e não foi importado</div></div>
+  <div class="card ex-card"><div class="l">Buracos no histórico</div><div class="v" id="exBur" style="color:var(--warning);">—</div><div class="s">períodos entre extractos sem cobertura</div></div>
+  <div class="card ex-card"><div class="l">Última importação</div><div class="v" id="exUlt" style="font-size:19px;">—</div><div class="s" id="exUltSub"></div></div>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header"><span class="card-title">O que falta importar</span></div>
+  <div id="exFaltas"></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title" id="exGrelhaTitulo">Cobertura por mês</span>
+    <div class="ex-anos" id="exAnos"></div>
+  </div>
+  <div class="ex-grid-wrap"><table class="ex-grid"><thead id="exHead"></thead><tbody id="exBody"></tbody></table></div>
+  <div class="ex-leg">
+    <span><b class="c-completo"></b>Completo</span>
+    <span><b class="c-parcial"></b>Parcial (% dos dias coberta)</span>
+    <span><b class="c-em_falta"></b>Em falta</span>
+    <span><b class="c-em_curso"></b>Mês em curso</span>
+    <span><b class="c-sem_movimentos"></b>Sem movimentos</span>
+    <span><b class="c-antes"></b>Antes da conta / futuro</span>
+  </div>
+  <div style="font-size:11.5px;color:var(--text-4);margin-top:10px;line-height:1.5;">
+    A cobertura vem dos períodos dos extractos importados, dia a dia. Num mês em falta ou parcial que não teve movimentos, clica na célula para o marcar como sem movimentos. A XTB não entra aqui: não tem extractos por período.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const EX_MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const EX_MESES_LONGOS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const EX_TAGS = {buraco: 'Buraco', atrasado: 'Atrasado', a_chegar: 'A chegar', em_dia: 'Em dia'};
+let exAno = new Date().getFullYear();
+
+function exDataCurta(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+
+function exImportar(conta) { location.href = '/importar?banco=' + encodeURIComponent(conta); }
+
+function loadExtractos() {
+  fetch('/api/extractos/cobertura?ano=' + exAno).then(r => r.json()).then(d => {
+    if (d.erro) { showToast(d.erro, 'error'); return; }
+    const r = d.resumo;
+    document.getElementById('exOk').textContent = r.contas_sem_falhas.length + ' de ' + r.total_contas;
+    document.getElementById('exOkSub').textContent = r.contas_sem_falhas.length ? r.contas_sem_falhas.join(', ') : 'Todas as contas têm extractos por importar';
+    document.getElementById('exAtr').textContent = r.atrasados;
+    document.getElementById('exBur').textContent = r.buracos;
+    if (r.ultima_importacao) {
+      const em = r.ultima_importacao.em;
+      document.getElementById('exUlt').textContent = r.ultima_importacao.nome + ' · ' + exDataCurta(em.slice(0, 10));
+    }
+    document.getElementById('exUltSub').textContent = r.total_extractos + ' extractos bancários importados';
+
+    const faltas = document.getElementById('exFaltas');
+    faltas.innerHTML = d.faltas.length ? d.faltas.map(f =>
+      '<div class="ex-falta">' +
+        '<span><span class="ex-tag t-' + f.tipo + '">' + EX_TAGS[f.tipo] + '</span></span>' +
+        '<span><b>' + esc(f.nome) + '</b><div class="q">' + esc(f.nota) + '</div></span>' +
+        '<span class="p">' + esc(f.periodo) + '</span>' +
+        '<button class="btn ' + (f.tipo === 'a_chegar' ? 'btn-ghost' : 'btn-primary') + ' btn-sm" onclick="exImportar(\'' + f.conta + '\')"><i data-lucide="upload" style="width:12px;height:12px;"></i> Importar</button>' +
+      '</div>').join('')
+      : '<div style="padding:14px;text-align:center;color:var(--success);font-size:13px;"><i data-lucide="check-circle-2" style="width:22px;height:22px;display:block;margin:0 auto 6px;"></i>Todos os extractos importados e em dia.</div>';
+
+    const anos = d.anos.includes(exAno) ? d.anos : [...d.anos, exAno].sort();
+    document.getElementById('exAnos').innerHTML = anos.map(a =>
+      '<button class="' + (a === exAno ? 'on' : '') + '" onclick="exAno=' + a + ';loadExtractos();">' + a + '</button>').join('');
+    document.getElementById('exGrelhaTitulo').textContent = 'Cobertura por mês · ' + exAno;
+
+    const mesHoje = d.hoje.slice(0, 7);
+    const ultimoMes = exAno < +d.hoje.slice(0, 4) ? 12 : +d.hoje.slice(5, 7);
+    document.getElementById('exHead').innerHTML = '<tr><th></th>' +
+      EX_MESES.slice(0, ultimoMes).map(m => '<th>' + m + '</th>').join('') + '</tr>';
+    document.getElementById('exBody').innerHTML = d.contas.map(c =>
+      '<tr><td class="n">' + esc(c.nome) + '<div class="q">último dia coberto ' + exDataCurta(c.ultimo_dia) + '</div></td>' +
+      c.meses.slice(0, ultimoMes).map((m, i) => {
+        const nomeMes = EX_MESES_LONGOS[i] + ' ' + exAno;
+        let txt = '', acao = '', titulo = c.nome + ' · ' + nomeMes;
+        if (m.estado === 'completo') { txt = '<i data-lucide="check" style="width:14px;height:14px;"></i>'; titulo += ': completo'; }
+        else if (m.estado === 'parcial') { txt = m.pct + '%'; titulo += ': ' + m.pct + '% dos dias coberta'; }
+        else if (m.estado === 'em_falta') { txt = 'falta'; titulo += ': sem extracto'; }
+        else if (m.estado === 'em_curso') { txt = m.pct ? m.pct + '%' : '…'; titulo += ': mês em curso'; }
+        else if (m.estado === 'sem_movimentos') { txt = '<i data-lucide="circle-slash" style="width:13px;height:13px;"></i>'; titulo += ': sem movimentos (clicar para voltar a avisar)'; acao = 'exSemMov(\'' + c.conta + '\',\'' + m.mes + '\',false)'; }
+        else if (m.estado === 'antes') txt = '·';
+        if ((m.estado === 'parcial' || m.estado === 'em_falta') && m.mes < mesHoje) { acao = 'exSemMov(\'' + c.conta + '\',\'' + m.mes + '\',true)'; titulo += ' (clicar para marcar sem movimentos)'; }
+        const corpo = acao ? '<button onclick="' + acao + '" title="' + esc(titulo) + '">' + txt + '</button>' : txt;
+        return '<td class="c c-' + m.estado + '"' + (acao ? '' : ' title="' + esc(titulo) + '"') + '>' + corpo + '</td>';
+      }).join('') + '</tr>').join('');
+    lucide.createIcons();
+  }).catch(() => showToast('Não foi possível carregar a cobertura dos extractos.', 'error'));
+}
+
+async function exSemMov(conta, mes, marcar) {
+  const [a, m] = mes.split('-');
+  const nomeMes = EX_MESES_LONGOS[+m - 1] + ' ' + a;
+  const ok = marcar
+    ? await confirmar('Marcar ' + nomeMes + ' como sem movimentos? Deixa de contar como extracto em falta.', {confirmarTexto: 'Marcar'})
+    : await confirmar('Voltar a avisar que falta o extracto de ' + nomeMes + '?', {confirmarTexto: 'Voltar a avisar'});
+  if (!ok) return;
+  fetch('/api/checklist/sem-movimentos/' + conta + '/' + mes, {method: marcar ? 'POST' : 'DELETE'})
+    .then(r => r.json())
+    .then(d => {
+      if (d.erro) { showToast(d.erro, 'error'); return; }
+      showToast(marcar ? 'Marcado como sem movimentos.' : 'Aviso reposto.');
+      loadExtractos();
+    })
+    .catch(() => showToast('Erro ao guardar.', 'error'));
+}
+
+loadExtractos();
+</script>
+{% endblock %}
