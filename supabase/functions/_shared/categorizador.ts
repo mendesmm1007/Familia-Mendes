@@ -49,6 +49,7 @@ REGRAS:
 - Salário, ordenado, vencimento -> "Salário"
 - Créditos da Segurança Social (TRF CRED SEPA+ SEGURANÇA SOCIAL, entrada) -> "Salário" (subsídio que substitui o salário)
 - Depósitos na XTB (descritivo começa por "50422508-") -> "Transferências Internas"
+- Capital de um empréstimo recebido ("UTILIZACAO DE CAPITAL") -> "Empréstimos"; imposto do selo sobre essa utilização ("SELO S/ UTILIZACAO CAPITAL") -> "Comissões Bancárias"
 - Se incerto com confiança <40, usa "Outros"
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
@@ -99,7 +100,7 @@ export async function categorizarTransacoesPendentes(limite = 1000): Promise<any
     LIMIT ${limite}`;
   // Uma categoria so serve se o tipo bater com o sentido do movimento (ha nomes repetidos,
   // ex.: "Outros" de entrada e de saida). Categorias de sistema servem nos dois sentidos.
-  const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação']);
+  const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação', 'Empréstimos']);
   const porId = new Map(cats.map((c) => [c.id, c]));
   const sentido = (v: number) => (v < 0 ? 'saida' : 'entrada');
   const ajustar = (catId: number | null, v: number): number | null => {

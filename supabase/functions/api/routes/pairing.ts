@@ -24,7 +24,7 @@ export const REGRAS_PAGAMENTO: { cartao: string; banco: RegExp; noCartao: RegExp
   { cartao: 'cetelem', banco: /PAG SERVICOS.*\b20839-961591846/i, noCartao: /^PAGAMENTO POR ENT E REF/i },
   { cartao: 'bankinter_cc', banco: /^CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)/i, noCartao: null },
 ];
-const CONTAS_ORDEM = ['santander', 'bankinter', 'trade_republic'];
+const CONTAS_ORDEM = ['santander', 'bankinter', 'trade_republic', 'bpi'];
 
 export function cartaoDoPagamento(descricao: string): string | null {
   return REGRAS_PAGAMENTO.find((r) => r.banco.test(descricao ?? ''))?.cartao ?? null;

@@ -28,7 +28,7 @@ from .money import centimos_to_eur
 from .event_store import emit
 
 
-CONTAS_PROPRIAS = {'santander', 'bankinter', 'trade_republic'}
+CONTAS_PROPRIAS = {'santander', 'bankinter', 'trade_republic', 'bpi'}
 TOLERANCIA_CENTIMOS = 5
 TOLERANCIA_DIAS = 5
 CATEGORIAS_EXCLUIR_BUSCA_NOMES = {'Dividendos', 'Reembolsos', 'Créditos'}

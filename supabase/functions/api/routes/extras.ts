@@ -99,7 +99,7 @@ export async function reconciliarConta(conta: string): Promise<Response> {
 // extractos em falta entre periodos, contas sem extracto recente, saldo da app diferente
 // do ultimo extracto e facturas de cartao vencidas por pagar.
 const NOMES_CONTA_SAUDE: Record<string, string> = {
-  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic',
+  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic', bpi: 'BPI ordem',
   credito_santander: 'Cartão Santander', cetelem: 'Cartão Cetelem', bankinter_cc: 'Cartão Bankinter',
 };
 export async function saudeGlobal(): Promise<Response> {
@@ -167,6 +167,7 @@ const CONTAS_CHECKLIST = [
   { key: 'santander', label: 'Santander (conta)' }, { key: 'credito_santander', label: 'Santander (CC)' },
   { key: 'bankinter', label: 'Bankinter (conta)' }, { key: 'bankinter_cc', label: 'Bankinter (CC)' },
   { key: 'cetelem', label: 'Cetelem Black' }, { key: 'trade_republic', label: 'Trade Republic' },
+  { key: 'bpi', label: 'BPI ordem' },
   { key: 'xtb_eur', label: 'XTB (EUR)' }, { key: 'xtb_usd', label: 'XTB (USD)' },
 ];
 
@@ -209,6 +210,7 @@ const CONTAS_EXTRATO: { key: string; descritivo: string }[] = [
   { key: 'santander', descritivo: 'Santander à ordem' },
   { key: 'bankinter', descritivo: 'Bankinter à ordem' },
   { key: 'trade_republic', descritivo: 'Trade Republic' },
+  { key: 'bpi', descritivo: 'BPI ordem' },
   { key: 'credito_santander', descritivo: 'Cartão Santander' },
   { key: 'bankinter_cc', descritivo: 'Cartão Bankinter' },
   { key: 'cetelem', descritivo: 'Cartão Cetelem' },

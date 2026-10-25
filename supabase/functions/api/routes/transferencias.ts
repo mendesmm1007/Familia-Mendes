@@ -12,7 +12,7 @@ import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
 import { emit } from '../../_shared/event_store.ts';
 
-export const CONTAS_PROPRIAS = ['santander', 'bankinter', 'trade_republic'];
+export const CONTAS_PROPRIAS = ['santander', 'bankinter', 'trade_republic', 'bpi'];
 const TOLERANCIA_CENTIMOS = 5;
 const TOLERANCIA_DIAS = 5;
 const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
@@ -20,7 +20,7 @@ const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
 // Nomes das contas próprias do utilizador — qualquer transferência de/para
 // estes nomes é SEMPRE interna, mesmo sem par confirmado por valor+data.
 // Formas como as contas do titular aparecem nos extractos (Santander, Bankinter, Trade
-// Republic). Ha outras pessoas chamadas Alexandre: nunca usar so o primeiro nome.
+// Republic, BPI). Ha outras pessoas chamadas Alexandre: nunca usar so o primeiro nome.
 // '50422508-' = deposito na XTB por transferencia (JP Morgan), confirmado no extracto da XTB.
 const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex', '50422508-'];
 

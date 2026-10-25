@@ -13,6 +13,7 @@ interface TI { ativo_id: number; data: Date; tipo: string; quantidade: number; p
 const CONTAS_NOMES: Record<string, string> = {
   santander: 'Santander à ordem', credito_santander: 'Cartão Santander', bankinter: 'Bankinter à ordem',
   bankinter_cc: 'Cartão Bankinter', cetelem: 'Cartão Cetelem', trade_republic: 'Trade Republic',
+  bpi: 'BPI ordem',
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 

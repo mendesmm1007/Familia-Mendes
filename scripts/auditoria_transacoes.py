@@ -45,7 +45,7 @@ TI, CRED, REEMB = CAT["Transferências Internas"], CAT["Créditos"], CAT["Reembo
 T = q("""select id, conta, data, valor::int valor, descricao, categoria_id, importacao_id, transferencia_par_id,
                 estado_transferencia, factura_cartao_id from transacoes order by data, id""")
 CARTOES = {"credito_santander", "cetelem", "bankinter_cc"}
-ORDEM = {"santander", "bankinter", "trade_republic"}
+ORDEM = {"santander", "bankinter", "trade_republic", "bpi"}
 PAG_BANCO = re.compile(r"PAG\.?CTA\.?CART(AO|\.?\s*31005126737670011)|PAG SERVICOS.*\b20839-961591846|^CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)", re.I)
 PAG_CARTAO = re.compile(r"^PAGAMENTO CTA_CART|^PAGAMENTO POR ENT E REF", re.I)
 MECANICA = re.compile(r"MENSALIDADE|^ADIAMENTO", re.I)

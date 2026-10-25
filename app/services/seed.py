@@ -27,6 +27,7 @@ CONTAS_CONHECIDAS = {
     'santander':         ('Santander à ordem',     'asset'),
     'bankinter':         ('Bankinter à ordem',     'asset'),
     'trade_republic':    ('Trade Republic',        'asset'),
+    'bpi':               ('BPI ordem',             'asset'),
     'credito_santander': ('Cartão Santander',      'credit'),
     'bankinter_cc':      ('Cartão Bankinter',      'credit'),
     'cetelem':           ('Cartão Cetelem',        'credit'),

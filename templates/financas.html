@@ -94,6 +94,7 @@
           <option value="bankinter_cc">Bankinter CC</option>
           <option value="cetelem">Cetelem</option>
           <option value="trade_republic">Trade Republic</option>
+          <option value="bpi">BPI ordem</option>
         </select>
         <select class="form-control" id="filterTipo" style="width:100%;padding:5px 26px 5px 8px;font-size:12px;margin-bottom:10px;" onchange="onFiltroChange()">
           <option value="">Tipo</option>
@@ -254,6 +255,7 @@
           <option value="credito_santander">Santander CC</option><option value="bankinter">Bankinter</option>
           <option value="bankinter_cc">Bankinter CC</option><option value="cetelem">Cetelem</option>
           <option value="trade_republic">Trade Republic</option>
+          <option value="bpi">BPI ordem</option>
         </select></div>
       <div class="form-group"><label class="form-label">Notas (opcional)</label>
         <input type="text" class="form-control" id="fNotas"></div>
@@ -343,7 +345,7 @@ let dropdownAberto = null;
 let seleccionadas = new Set();
 let coachingCarregado = false;
 
-const CONTAS_LABEL = {manual:'Manual',santander:'Santander',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',credito_santander:'Santander CC',trade_republic:'Trade Republic'};
+const CONTAS_LABEL = {manual:'Manual',santander:'Santander',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',credito_santander:'Santander CC',trade_republic:'Trade Republic',bpi:'BPI ordem'};
 const CHART_COLORS = ['#6366f1','#f43f5e','#10b981','#f59e0b','#22d3ee','#8b5cf6','#ec4899','#14b8a6','#ef4444','#a855f7','#fbbf24','#475569'];
 
 function cleanDesc(desc) {

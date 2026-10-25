@@ -74,8 +74,12 @@ def parece_extracto(path):
 
 
 def linhas_excel(path):
-    """Linhas de um Excel Bankinter: .xls antigo (OLE) ou .xls que e na verdade HTML."""
+    """Linhas de um Excel: .xlsx (BPI), .xls antigo (OLE) ou .xls que e na verdade HTML (Bankinter)."""
     cab = open(path, "rb").read(8)
+    if cab.startswith(b"PK"):
+        import openpyxl
+        ws = openpyxl.load_workbook(path, data_only=True, read_only=True).worksheets[0]
+        return [list(r) for r in ws.iter_rows(values_only=True)]
     if cab.startswith(b"\xd0\xcf\x11\xe0"):
         import xlrd, xlrd.book, xlrd.sheet
         # os Excel do cartao Bankinter trazem texto UTF-16 invalido: substitui em vez de falhar
@@ -223,6 +227,23 @@ def p_bankinter(R):
     return dict(conta="bankinter", periodo=(pd_(per.group(1)), pd_(per.group(2))), ini=saldos[0] - movs[0][1], fim=saldos[-1], movs=movs, saldos=saldos)
 
 
+def p_bpi(R):
+    movs, saldos, contab, exportado = [], [], None, None
+    for r in R:
+        c0 = str(r[0]) if r and r[0] is not None else ""
+        if re.match(r"Saldo . Ordem Contabil", c0):
+            contab = cent(str(r[2]).replace("EUR", ""))
+        if c0 == "Data/Hora":
+            exportado = dt.datetime.strptime(str(r[2])[:10], "%d-%m-%Y").date()
+        if len(r) >= 5 and re.match(r"\d{2}-\d{2}-\d{4}$", c0) and isinstance(r[3], (int, float)):
+            movs.append((dt.datetime.strptime(c0, "%d-%m-%Y").date(), round(r[3] * 100), " ".join(str(r[2]).split())))
+            saldos.append(round(r[4] * 100))
+    if movs and movs[0][0] > movs[-1][0]:
+        movs.reverse(); saldos.reverse()
+    return dict(conta="bpi", periodo=(movs[0][0], exportado or movs[-1][0]), ini=saldos[0] - movs[0][1],
+                fim=contab if contab is not None else saldos[-1], movs=movs, saldos=saldos)
+
+
 def p_bankinter_cc(R):
     movs, total, per = [], None, None
     for r in R:
@@ -275,6 +296,8 @@ def ler_extracto(path):
         except Exception:
             return None
         t = " ".join(str(r[0]) for r in R[:12] if r)
+        if "BPI Net" in t and "EXTRACTO MOVIMENTOS" in t:
+            return p_bpi(R)
         if "Conta à Ordem" in t or "Conta a Ordem" in t:
             return p_bankinter(R)
         if "Bankinter" in t and re.search(r"Cart.{0,3}Cr", t):  # o .xls HTML vem com acentos estragados

@@ -366,7 +366,7 @@ export async function extratoJaImportado(conta: string, hashes: string[], period
 // ter o do extracto mais recente (um extracto antigo nao sobrepoe um mais novo).
 const CONTAS_CREDITO = ['credito_santander', 'bankinter_cc', 'cetelem'];
 const NOMES_CONTA: Record<string, string> = {
-  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic',
+  santander: 'Santander à ordem', bankinter: 'Bankinter à ordem', trade_republic: 'Trade Republic', bpi: 'BPI ordem',
   credito_santander: 'Cartão Santander', bankinter_cc: 'Cartão Bankinter', cetelem: 'Cartão Cetelem',
 };
 

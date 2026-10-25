@@ -398,6 +398,7 @@ def dashboard_patrimonio():
         'bankinter_cc': 'Cartão Bankinter',
         'cetelem': 'Cartão Cetelem',
         'trade_republic': 'Trade Republic',
+        'bpi': 'BPI ordem',
     }
 
     # 1. Saldos por conta (do último extracto importado)
@@ -1596,6 +1597,7 @@ CONTAS_CHECKLIST = [
     {'key': 'bankinter_cc', 'label': 'Bankinter (CC)'},
     {'key': 'cetelem', 'label': 'Cetelem Black'},
     {'key': 'trade_republic', 'label': 'Trade Republic'},
+    {'key': 'bpi', 'label': 'BPI ordem'},
     {'key': 'xtb_eur', 'label': 'XTB (EUR)'},
     {'key': 'xtb_usd', 'label': 'XTB (USD)'},
 ]

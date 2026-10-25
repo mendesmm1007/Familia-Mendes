@@ -21,19 +21,21 @@ export interface CatIds {
   transferenciasInternas: number | null;
   reembolsos: number | null;
   creditos: number | null;
+  emprestimos: number | null;
 }
 
 // Carrega de uma vez os ids das categorias necessarias as regras.
 export async function carregarCatIds(): Promise<CatIds> {
   const rows = await sql<{ id: number; nome: string }[]>`
     SELECT id, nome FROM categorias
-    WHERE nome IN ('Transferências Internas', 'Reembolsos', 'Créditos')
+    WHERE nome IN ('Transferências Internas', 'Reembolsos', 'Créditos', 'Empréstimos')
   `;
   const byNome = new Map(rows.map((r) => [r.nome, r.id]));
   return {
     transferenciasInternas: byNome.get('Transferências Internas') ?? null,
     reembolsos: byNome.get('Reembolsos') ?? null,
     creditos: byNome.get('Créditos') ?? null,
+    emprestimos: byNome.get('Empréstimos') ?? null,
   };
 }
 
@@ -44,10 +46,12 @@ function isTransferenciaNaoResolvida(t: TransRow): boolean {
 }
 
 // Entrada positiva e entrada real de dinheiro?
-// Exclui transferencias internas e pagamentos de cartao (excepto cashback/Reembolsos).
+// Exclui transferencias internas, capital de emprestimos recebido e pagamentos de
+// cartao (excepto cashback/Reembolsos).
 export function isEntradaReal(t: TransRow, ids: CatIds): boolean {
   if (t.valor <= 0) return false;
   if (t.categoria_id === ids.transferenciasInternas) return false;
+  if (ids.emprestimos && t.categoria_id === ids.emprestimos) return false;
   if (isTransferenciaNaoResolvida(t)) return false;
   if (CONTAS_CARTAO_CREDITO.has(t.conta)) {
     if (ids.reembolsos && t.categoria_id === ids.reembolsos) return true;

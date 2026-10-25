@@ -1,5 +1,5 @@
 // Leitores deterministicos dos extractos conhecidos (Santander a ordem e credito,
-// Trade Republic, Bankinter conta e cartao). A IA so e usada para formatos novos.
+// Trade Republic, Bankinter conta e cartao, BPI a ordem). A IA so e usada para formatos novos.
 // Validados contra os extractos reais em tres metodos (scripts/reconciliar_extratos.py
 // validar): qualquer alteracao aqui tem de manter esse resultado.
 //
@@ -191,9 +191,34 @@ export function lerBankinterCartao(texto: string): Lido | null {
   };
 }
 
+// ── Excel BPI Net conta a ordem ("extmovs_bpi...xlsx") ──
+// Sem periodo no ficheiro: vai do 1.o movimento a data da exportacao. Linhas do mais
+// recente para o mais antigo; o saldo da linha mais recente tem de bater com o
+// "Saldo a Ordem Contabilistico" do cabecalho.
+export function lerBpiConta(texto: string): Lido | null {
+  if (!texto.includes('BPI Net') || !texto.includes('EXTRACTO MOVIMENTOS') || !texto.includes('Data Mov.')) return null;
+  const tx: Tx[] = [], saldos: number[] = [];
+  let contab: number | null = null, exportado: string | null = null;
+  for (const r of linhasCsv(texto)) {
+    if (/^Saldo . Ordem Contabil/.test(r[0] ?? '')) contab = cent((r[2] ?? '').replace(/EUR/, ''));
+    if (r[0] === 'Data/Hora') exportado = dataPt((r[2] ?? '').slice(0, 10));
+    const d = dataPt(r[0] ?? '');
+    if (!d || r.length < 5 || !/\d/.test(r[3] ?? '') || !/\d/.test(r[4] ?? '')) continue;
+    tx.push({ data: d, descricao: r[2].replace(/\s+/g, ' ').trim(), valor: cent(r[3]) });
+    saldos.push(cent(r[4]));
+  }
+  if (!tx.length) return null;
+  if (tx.length > 1 && tx[0].data > tx[tx.length - 1].data) { tx.reverse(); saldos.reverse(); }
+  const s0 = saldos[0] - tx[0].valor, s1 = contab ?? saldos[saldos.length - 1];
+  return {
+    conta: 'bpi', resultado: resultado('bpi', tx, s0, s1, [tx[0].data, exportado ?? tx[tx.length - 1].data]),
+    controlo: { saldo_inicial: s0, saldo_final: s1, saldos_linha: saldos },
+  };
+}
+
 // Identifica o extracto pelo conteudo e le-o; null = formato desconhecido (vai para a IA).
 export function lerExtractoConhecido(texto: string): Lido | null {
-  for (const ler of [lerSantanderDebito, lerSantanderCredito, lerTradeRepublic, lerBankinterConta, lerBankinterCartao]) {
+  for (const ler of [lerSantanderDebito, lerSantanderCredito, lerTradeRepublic, lerBankinterConta, lerBankinterCartao, lerBpiConta]) {
     try {
       const r = ler(texto);
       if (r) return r;

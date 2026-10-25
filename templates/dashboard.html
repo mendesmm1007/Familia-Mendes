@@ -270,7 +270,7 @@
 <script src="/static/js/periodo.js"></script>
 <script>
 // Patrimônio Total
-const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',manual:'Manual'};
+const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 
 Promise.all([
   fetch('/api/dashboard/patrimonio').then(r=>r.json()),

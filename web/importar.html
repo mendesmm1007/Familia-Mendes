@@ -156,6 +156,7 @@
           <option value="bankinter_cc">Bankinter (cartão crédito)</option>
           <option value="cetelem">Cetelem Black</option>
           <option value="trade_republic">Trade Republic</option>
+          <option value="bpi">BPI ordem</option>
         </select>
         <button class="btn btn-primary btn-sm" onclick="importarBanco()">
           <i data-lucide="check" style="width:13px;height:13px;"></i> Importar
@@ -199,6 +200,7 @@
         <option value="santander">Santander à ordem</option>
         <option value="bankinter">Bankinter à ordem</option>
         <option value="trade_republic">Trade Republic</option>
+        <option value="bpi">BPI ordem</option>
         <option value="credito_santander">Cartão Santander</option>
         <option value="bankinter_cc">Cartão Bankinter</option>
         <option value="cetelem">Cartão Cetelem</option>
@@ -939,7 +941,7 @@ async function processFile(fileOriginal, tipo) {
 const CONTA_LABELS = {
   santander:'Santander (conta à ordem)', credito_santander:'Santander (cartão crédito)',
   bankinter:'Bankinter (conta à ordem)', bankinter_cc:'Bankinter (cartão crédito)',
-  cetelem:'Cetelem Black', trade_republic:'Trade Republic'
+  cetelem:'Cetelem Black', trade_republic:'Trade Republic', bpi:'BPI ordem'
 };
 
 let bancoHintPendente = null;

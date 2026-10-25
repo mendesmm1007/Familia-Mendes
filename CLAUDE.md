@@ -109,7 +109,7 @@ data/financas.db                 SQLite local (NÃO no git)
 
 ## Importação de extractos (regra de garantia)
 
-- Formatos conhecidos (Santander à ordem e crédito, Cetelem, Trade Republic, Bankinter conta e cartão) são lidos por leitores determinísticos em `supabase/functions/api/routes/extratos_conhecidos.ts` (+ `parseCetelem` em `importacao.ts`). A IA só lê formatos novos.
+- Formatos conhecidos (Santander à ordem e crédito, Cetelem, Trade Republic, Bankinter conta e cartão, BPI ordem em Excel do BPI Net) são lidos por leitores determinísticos em `supabase/functions/api/routes/extratos_conhecidos.ts` (+ `parseCetelem` em `importacao.ts`). A IA só lê formatos novos.
 - Toda a leitura passa por `interpretarExtracto` e `validarLeitura`: se não bater com as contas do próprio extracto (saldo inicial + movimentos = saldo final, saldo linha a linha, totais do resumo), a importação é recusada. Não há "importar mesmo assim".
 - Antes de publicar qualquer alteração a `importacao.ts`, `extratos_conhecidos.ts` ou `templates/importar.html`: `scripts/validar_extratos.sh` tem de dar 38/38 (ou mais, com novos extractos). O hook `.githooks/pre-push` corre-o automaticamente (`git config core.hooksPath .githooks`).
 - Novo formato de banco: acrescentar um leitor em `extratos_conhecidos.ts`, confirmar com `validar_extratos.sh`, e só depois publicar.
