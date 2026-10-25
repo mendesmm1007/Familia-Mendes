@@ -7,6 +7,7 @@ import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
+import { radar as radarResp } from './radar.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -82,6 +83,10 @@ export async function resumoMeses(): Promise<Response> {
   });
 }
 
+// Contas cujo saldo, ate ao montante dos emprestimos em Bens, e capital de credito guardado
+// como reserva para oportunidades (bolsa, imobiliario): nao e liquidez propria.
+const CONTAS_RESERVA = ['bpi'];
+
 // Base comum: ultimos 6 meses completos com movimentos.
 async function base() {
   const { trans, meses } = await porMes();
@@ -95,6 +100,9 @@ async function base() {
   const [xtbCash] = await sql<{ eur: number }[]>`
     SELECT coalesce(sum(saldo) FILTER (WHERE moeda = 'EUR'), 0) AS eur FROM saldos_corretora WHERE corretora = 'xtb'`;
   const banco = contas.filter((c) => c.tipo === 'asset').reduce((s, c) => s + c.saldo_centimos, 0) / 100;
+  const [emp] = await sql<{ c: number }[]>`SELECT coalesce(sum(valor_centimos), 0)::bigint AS c FROM bens WHERE grupo = 'passivo' AND categoria = 'emprestimo'`;
+  const saldoReserva = contas.filter((c) => CONTAS_RESERVA.includes(c.conta)).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
+  const reserva = Math.max(0, Math.min(saldoReserva, Number(emp?.c ?? 0) / 100));
   const dividaCartoes = -contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
   // Fundo de emergencia: objectivo definido na app (Objetivos); sem ele, 6 meses de despesa essencial.
   const essencial = completos.reduce((s, m) => s + (m.camadas[1] ?? 0) + (m.camadas[2] ?? 0) + (m.camadas[5] ?? 0), 0) / n / 100;
@@ -110,7 +118,7 @@ async function base() {
   return {
     alvoFe, origemFe, essencial,
     trans, meses, completos, mediaSaidas, mediaEntradas, mediaPoupanca: mediaEntradas - mediaSaidas,
-    contas, banco, xtbCash: Number(xtbCash?.eur ?? 0), dividaCartoes,
+    contas, banco, xtbCash: Number(xtbCash?.eur ?? 0), dividaCartoes, reserva, emprestimos: Number(emp?.c ?? 0) / 100,
   };
 }
 
@@ -164,7 +172,7 @@ export async function otimizacao(): Promise<Response> {
   }
 
   // Liquidez acima do fundo de emergencia (6 meses de despesa) a render ~0%.
-  const liquidez = b.banco + b.xtbCash;
+  const liquidez = b.banco + b.xtbCash - b.reserva;
   const alvoFe = b.alvoFe;
   const excesso = Math.max(0, liquidez - alvoFe);
   const taxaDeposito = 0.02;
@@ -263,12 +271,92 @@ function simular(inicial: number, mensal: number, anos: number, retorno: number,
   };
 }
 
+
+// Temas do Radar e as posicoes da carteira XTB que tocam (ETF tematicos incluidos).
+const TEMA_ATIVOS: Record<string, string[]> = {
+  escassez_semis: ['NVDA.US', 'SEC0.DE', 'XAIX.DE', 'GOAI.DE'],
+  ia_capex: ['GOOGL.US', 'NVDA.US', 'XAIX.DE', 'GOAI.DE', 'SEC0.DE'],
+  financiamento_circular: ['NVDA.US', 'GOOGL.US', 'XAIX.DE'],
+  llm_commodity: ['GOOGL.US', 'XAIX.DE', 'GOAI.DE'],
+  concentracao_sp500: ['SXR8.DE'],
+  qualidade_fora_ia: ['NFC.DE'],
+};
+
+interface Leitura { tipo: string; postura?: string; tom?: string; peso?: number | null; valor_intrinseco?: string | null; nota?: string }
+const aFavor = (a: Leitura) => (a.tipo === 'posicao' && a.postura !== 'cautela' && a.postura !== 'reduzir') || (a.tipo === 'mencao' && a.tom === 'positivo');
+const contra = (a: Leitura) => a.tipo === 'saida' || (a.tipo === 'mencao' && a.tom === 'risco') || a.postura === 'cautela' || a.postura === 'reduzir' || a.valor_intrinseco === 'acima';
+const nomes = (l: string[]) => l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l.join('');
+
+// Cruza a carteira com as fichas de observacao e as cartas dos investidores (Radar).
+// deno-lint-ignore no-explicit-any
+function contextoAnalises(rd: any, pesos: { ticker: string; nome: string; valor: number; peso: number; grupo: string }[], individualPct: number, poupanca: number) {
+  // deno-lint-ignore no-explicit-any
+  const invNome = new Map<string, string>((rd?.investidores ?? []).map((i: any) => [i.id, String(i.nome).split(' ')[0]]));
+  // deno-lint-ignore no-explicit-any
+  const empresas: any[] = rd?.empresas ?? [];
+  // deno-lint-ignore no-explicit-any
+  const actuais = (e: any): (Leitura & { id: string })[] => Object.entries(e.por_investidor ?? {}).filter(([, v]: any) => v.actual).map(([id, v]: any) => ({ id, ...v.actual }));
+
+  const posicoes = pesos.filter((p) => p.grupo === 'individual').map((p) => {
+    const e = empresas.find((x) => (x.xtb ?? []).includes(p.ticker));
+    const acts = e ? actuais(e) : [];
+    const favor = acts.filter(aFavor).map((a) => invNome.get(a.id) ?? a.id), contraL = acts.filter(contra).map((a) => invNome.get(a.id) ?? a.id);
+    const reforco = acts.filter((a) => a.postura === 'reforcar' || a.postura === 'nova').map((a) => invNome.get(a.id) ?? a.id);
+    const obs = e?.observacao ?? null;
+    let tom = 'cin', leitura = 'Sem análises nas fontes da app.';
+    if (acts.some((a) => a.tipo === 'saida')) { tom = 'neg'; leitura = `Vendida por ${nomes(acts.filter((a) => a.tipo === 'saida').map((a) => invNome.get(a.id) ?? a.id))}. Rever a tese.`; }
+    else if (obs?.estado === 'acima_valor_justo') { tom = 'avi'; leitura = 'Acima do valor justo da ficha: manter sem reforçar.'; }
+    else if (favor.length && contraL.length) { tom = 'avi'; leitura = `Opinião dividida: ${nomes(favor)} a favor, ${nomes(contraL)} com reservas. Vigiar antes de reforçar.`; }
+    else if (favor.length >= 2) { tom = 'pos'; leitura = `Consenso positivo (${nomes(favor)}).` + (obs?.estado === 'abaixo_valor_justo' ? ' Perto do valor justo, sem margem de segurança.' : ''); }
+    else if (reforco.length) { tom = 'pos'; leitura = `${nomes(reforco)} quer reforçar.` + (individualPct > 10 ? ' Só faz sentido como troca dentro do limite de individuais.' : ''); }
+    else if (favor.length) { tom = 'neu'; leitura = `${nomes(favor)} mantém.`; }
+    else if (contraL.length) { tom = 'neg'; leitura = `${nomes(contraL)} com reservas e ninguém a favor.`; }
+    return {
+      ticker: p.ticker, radar: e?.ticker ?? null, nome: e?.nome ?? p.nome, valor: p.valor, peso: p.peso, tom, leitura,
+      // deno-lint-ignore no-explicit-any
+      investidores: acts.map((a) => ({ nome: invNome.get(a.id) ?? a.id, tipo: a.tipo, postura: a.postura ?? null, tom: a.tom ?? null, peso: a.peso ?? null })),
+      ficha: obs ? { estado: obs.estado, valor_justo: obs.valor_justo, desconto_pct: obs.desconto_pct } : null,
+    };
+  });
+
+  const candidatas = empresas.filter((e) => !e.tu).map((e) => {
+    const acts = actuais(e);
+    const favor = acts.filter(aFavor).map((a) => invNome.get(a.id) ?? a.id), contraL = acts.filter(contra).map((a) => invNome.get(a.id) ?? a.id);
+    const reforco = acts.filter((a) => a.postura === 'reforcar' || a.postura === 'nova').map((a) => invNome.get(a.id) ?? a.id);
+    return { ticker: e.ticker, nome: e.nome, favor, contra: contraL, reforco, ficha: e.observacao ? { estado: e.observacao.estado, desconto_pct: e.observacao.desconto_pct } : null };
+  }).filter((c) => c.reforco.length || c.favor.length >= 2)
+    .sort((a, b) => (b.favor.length - b.contra.length) - (a.favor.length - a.contra.length) || b.reforco.length - a.reforco.length);
+  const condicao = [
+    poupanca <= 0 ? 'a poupança mensal está negativa, por isso não há dinheiro novo' : '',
+    individualPct > 10 ? `as acções individuais já pesam ${individualPct}% (limite 10%), por isso só como troca` : '',
+  ].filter(Boolean);
+
+  const tickers = new Map(pesos.map((p) => [p.ticker, p.peso]));
+  // deno-lint-ignore no-explicit-any
+  const temas = (rd?.temas ?? []).map((t: any) => ({
+    titulo: t.titulo, leitura: t.leitura,
+    // deno-lint-ignore no-explicit-any
+    vozes: t.vozes.map((v: any) => ({ nome: String(v.nome).split(' ')[0], postura: v.postura })),
+    tocam: (TEMA_ATIVOS[t.tema] ?? []).filter((x) => tickers.has(x)).map((x) => ({ ticker: x, peso: tickers.get(x) })),
+  // deno-lint-ignore no-explicit-any
+  })).filter((t: any) => t.tocam.length).map((t: any) => ({ ...t, peso_total: r1(t.tocam.reduce((s: number, x: any) => s + x.peso, 0)) }))
+  // deno-lint-ignore no-explicit-any
+    .sort((a: any, b: any) => b.peso_total - a.peso_total);
+
+  return { posicoes, candidatas: candidatas.slice(0, 6), condicao_candidatas: condicao, temas };
+}
+
 export async function analiseInvestimentos(): Promise<Response> {
   const b = await base();
 
   // deno-lint-ignore no-explicit-any
   let px: any = null;
-  try { px = await (await precosXtb()).json(); } catch { /* cotacoes indisponiveis */ }
+  // deno-lint-ignore no-explicit-any
+  let rd: any = null;
+  [px, rd] = await Promise.all([
+    precosXtb().then((r) => r.json()).catch(() => null),
+    radarResp().then((r) => r.json()).catch(() => null),
+  ]);
   const posicoes: { ticker: string; nome: string; valor: number; grupo: string; tech: number }[] = (px?.ativos ?? []).map(
     (a: { ticker: string; nome: string; valor_atual_eur: number }) => ({
       ticker: a.ticker, nome: a.nome, valor: a.valor_atual_eur,
@@ -281,7 +369,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   const techPct = carteiraValor > 0 ? r1(posicoes.reduce((s, p) => s + p.valor * p.tech, 0) / carteiraValor * 100) : 0;
   const hhi = pesos.reduce((s, p) => s + (p.peso / 100) ** 2, 0);
 
-  const liquidez = b.banco + b.xtbCash;
+  const liquidez = b.banco + b.xtbCash - b.reserva;
   const alvoFe = b.alvoFe;
   const faltaFe = Math.max(0, alvoFe - liquidez);
   const excesso = Math.max(0, liquidez - alvoFe);
@@ -317,6 +405,7 @@ export async function analiseInvestimentos(): Promise<Response> {
     },
   ];
 
+  const ctx = contextoAnalises(rd, pesos, pesoGrupo('individual'), b.mediaPoupanca);
   const alertas: string[] = [];
   if (faltaFe > 0) alertas.push(`Fundo de emergência incompleto: faltam ${r2(faltaFe)} € para 6 meses de despesa (${r2(alvoFe)} €). Prioridade antes de investir mais.`);
   if (b.mediaPoupanca <= 0) alertas.push(`Poupança média negativa nos últimos ${b.completos.length} meses (${r2(b.mediaPoupanca)} €/mês): as despesas superaram os rendimentos e não há margem para novas entradas. As projecções usam só o capital actual.`);
@@ -337,6 +426,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   if (excesso > 0) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
   if (b.xtbCash > 1000) sugestoes.push(`O saldo de ${r2(b.xtbCash)} € parado na XTB conta como liquidez. Se não for para usar em 12 meses, investir no núcleo ou passar para conta remunerada.`);
   sugestoes.push('Manter custos baixos (TER < 0,25%) e ETFs de acumulação domiciliados na Irlanda.');
+  if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (crédito): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
 
   return json({
     perfil: 'moderado',
@@ -348,7 +438,7 @@ export async function analiseInvestimentos(): Promise<Response> {
     situacao: {
       media_entradas: r2(b.mediaEntradas), media_saidas: r2(b.mediaSaidas), poupanca_mensal: r2(b.mediaPoupanca),
       taxa_poupanca: b.mediaEntradas > 0 ? r1(b.mediaPoupanca / b.mediaEntradas * 100) : null,
-      liquidez: r2(liquidez), contas_banco: r2(b.banco), xtb_cash: r2(b.xtbCash), carteira_xtb: r2(carteiraValor),
+      liquidez: r2(liquidez), reserva_oportunidades: r2(b.reserva), emprestimos: r2(b.emprestimos), contas_banco: r2(b.banco - b.reserva), xtb_cash: r2(b.xtbCash), carteira_xtb: r2(carteiraValor),
       meses_cobertos: b.mediaSaidas > 0 ? r1(liquidez / b.mediaSaidas) : null, base_meses: b.completos.map((m) => m.ano_mes),
     },
     carteira: {
@@ -357,6 +447,7 @@ export async function analiseInvestimentos(): Promise<Response> {
       posicoes_efectivas: hhi > 0 ? r1(1 / hhi) : 0,
     },
     horizontes, alertas, sugestoes,
+    posicoes_contexto: ctx.posicoes, candidatas: ctx.candidatas, condicao_candidatas: ctx.condicao_candidatas, temas_carteira: ctx.temas,
     aviso: 'Análise automática com base nos dados da app e em pressupostos genéricos. Não constitui aconselhamento financeiro personalizado nem recomendação de produtos.',
   });
 }

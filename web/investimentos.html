@@ -1401,7 +1401,10 @@ function carregarRadar() {
 }
 function rdVista(v) { radarVista = v; renderRadar(); }
 function rdFiltro(f) { radarFiltro = f; renderRadar(); }
-function rdAbrir(t) { rdPainel(t); }
+function rdAbrir(t) {
+  if (radarDados && radarDados.empresas) return rdPainel(t);
+  fetch('/api/investimentos/radar').then(r => r.json()).then(d => { radarDados = d; rdPainel(t); }).catch(() => {});
+}
 
 // Tom de uma leitura (posicao, saida, estudo ou mencao): pos | neu | avi | neg | cin
 function rdTom(a) {
@@ -1617,6 +1620,47 @@ function carregarAnalise() {
   fetch('/api/investimentos/analise').then(r => r.json()).then(renderAnalise)
     .catch(e => { analiseCarregada = false; errorState('anConteudo', e, carregarAnalise, 'Não foi possível carregar a análise'); });
 }
+// Posicoes, candidatas e temas cruzados com as fichas de observacao e o Radar de investidores.
+function anContexto(d) {
+  const e = v => fmtEurVal(v);
+  const corTom = {pos: 'var(--success)', neu: 'var(--accent-ink)', avi: 'var(--warning)', neg: 'var(--danger)', cin: 'var(--text-4)'};
+  const tomInv = i => i.tipo === 'mencao' ? ({positivo: 'pos', risco: 'neg'}[i.tom] || 'cin') : i.tipo === 'saida' ? 'neg' : i.tipo === 'estudo' ? 'cin' : ({reforcar: 'pos', nova: 'pos', cautela: 'avi', reduzir: 'avi'}[i.postura] || 'neu');
+  const rotInv = i => i.tipo === 'mencao' ? ({positivo: 'Menção +', risco: 'Risco'}[i.tom] || 'Menção') : ({reforcar: 'Reforçar', nova: 'Nova', manter: 'Manter', cautela: 'Cautela', reduzir: 'Reduziu', vendida: 'Vendida', estudo: 'Estudo'}[i.postura] || 'Vendida');
+  const fichaTxt = f => !f ? '' : f.estado === 'zona_compra' ? 'Zona de compra' : f.estado === 'abaixo_valor_justo' ? Math.abs(f.desconto_pct).toFixed(0) + '% abaixo do valor justo' : f.estado === 'acima_valor_justo' ? Math.abs(f.desconto_pct).toFixed(0) + '% acima do valor justo' : 'Sem cotação';
+  let h = '';
+  const pc = d.posicoes_contexto || [];
+  if (pc.length) {
+    h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">As tuas acções individuais à luz das análises</div>' +
+      '<div style="font-size:11.5px;color:var(--text-4);margin-bottom:12px;">Cruzamento com as fichas de observação e as cartas dos investidores do Radar. Clica para ver o detalhe.</div><div class="rdc-grid">' +
+      pc.map(p => '<div class="rdc"' + (p.radar ? ' onclick="rdAbrir(\'' + esc(p.radar) + '\')"' : ' style="cursor:default;"') + '>' +
+        '<div class="rdc-h"><div><div class="rdc-tk">' + esc(p.radar || p.ticker) + '</div><div class="rdc-nm">' + esc(p.nome) + '</div></div>' +
+        '<div class="rdc-px"><b>' + p.peso.toLocaleString('pt-PT') + '%</b><span style="color:var(--text-4);">' + e(p.valor) + '</span></div></div>' +
+        '<div class="rdc-sig ' + p.tom + '"><i></i><span>' + esc(p.leitura) + '</span></div>' +
+        (p.investidores.length ? '<div class="rdc-invs">' + p.investidores.map(i => '<div class="rdc-inv"><span class="rdc-av ' + tomInv(i) + '">' + esc(i.nome.slice(0, 2).toUpperCase()) + '</span><span><span class="n">' + esc(i.nome) + '</span> <span class="s">· ' + rotInv(i) + '</span></span><span class="p">' + (i.peso != null ? i.peso.toLocaleString('pt-PT') + '%' : '') + '</span></div>').join('') + '</div>' : '') +
+        (p.ficha ? '<div class="rdc-f"><span>Ficha JF: <b style="color:' + (p.ficha.estado === 'acima_valor_justo' ? 'var(--danger)' : p.ficha.estado === 'zona_compra' ? 'var(--success)' : 'var(--warning)') + ';">' + fichaTxt(p.ficha) + '</b></span></div>' : '') +
+        '</div>').join('') + '</div></div>';
+  }
+  const cd = d.candidatas || [];
+  if (cd.length) {
+    h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">Empresas que os investidores favorecem e tu não tens</div>' +
+      (d.condicao_candidatas.length ? '<div class="rdc-sig avi" style="margin:8px 0 12px;"><i></i><span>Só para acompanhar: ' + esc(d.condicao_candidatas.join('; ')) + '.</span></div>' : '<div style="height:8px;"></div>') +
+      cd.map(c => '<div class="an-row" style="cursor:pointer;align-items:flex-start;" onclick="rdAbrir(\'' + esc(c.ticker) + '\')"><span><b>' + esc(c.ticker) + '</b> <span style="color:var(--text-4);">' + esc(c.nome) + '</span>' +
+        '<div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">' + (c.reforco.length ? esc(c.reforco.join(' e ')) + ' quer reforçar · ' : '') + 'a favor: ' + esc(c.favor.join(', ') || '—') + (c.contra.length ? ' · reservas: ' + esc(c.contra.join(', ')) : '') + '</div></span>' +
+        '<span style="font-size:11.5px;white-space:nowrap;color:' + (!c.ficha ? 'var(--text-4)' : c.ficha.estado === 'acima_valor_justo' ? 'var(--danger)' : c.ficha.estado === 'zona_compra' ? 'var(--success)' : 'var(--warning)') + ';">' + (c.ficha ? fichaTxt(c.ficha) : 'sem ficha') + '</span></div>').join('') + '</div>';
+  }
+  const tm = d.temas_carteira || [];
+  if (tm.length) {
+    const lab = {consenso: ['Consenso', 'rd-pos'], divergencia: ['Divergência', 'rd-avi'], uma_voz: ['Uma voz', 'rd-cin']};
+    const tomTema = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin'};
+    h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">Temas de mercado que tocam a tua carteira</div>' +
+      '<div style="font-size:11.5px;color:var(--text-4);margin-bottom:10px;">Peso da carteira XTB exposto a cada tema e posição de cada investidor. O detalhe está no Radar, em Temas de mercado.</div>' +
+      tm.map(t => '<div class="an-row" style="align-items:flex-start;"><span style="min-width:0;"><b>' + esc(t.titulo) + '</b> <span class="rd-pill ' + lab[t.leitura][1] + '">' + lab[t.leitura][0] + '</span>' +
+        '<div style="font-size:11.5px;color:var(--text-3);margin-top:3px;">' + t.vozes.map(v => '<span style="color:' + corTom[tomTema[v.postura] || 'neu'] + ';font-weight:600;">' + esc(v.nome) + '</span>').join(' · ') +
+        ' · ' + t.tocam.map(x => esc(x.ticker.replace(/\.(US|DE|NL|PT)$/, '')) + ' ' + x.peso.toLocaleString('pt-PT') + '%').join(', ') + '</div></span>' +
+        '<b style="white-space:nowrap;">' + t.peso_total.toLocaleString('pt-PT') + '%</b></div>').join('') + '</div>';
+  }
+  return h;
+}
 function renderAnalise(d) {
   const e = v => fmtEurVal(v);
   const s = d.situacao, c = d.carteira;
@@ -1626,11 +1670,14 @@ function renderAnalise(d) {
     kpi('Rendimento médio', e(s.media_entradas), 'por mês') +
     kpi('Despesa média', e(s.media_saidas), 'por mês') +
     kpi('Poupança média', e(s.poupanca_mensal), s.taxa_poupanca != null ? s.taxa_poupanca.toFixed(1) + '% do rendimento' : '', s.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
-    kpi('Liquidez', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
+    kpi('Liquidez própria', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
+    (s.reserva_oportunidades > 0 ? kpi('Reserva para oportunidades', e(s.reserva_oportunidades), 'capital de crédito (BPI) · fora das projecções', 'var(--accent-secondary)') : '') +
     '</div></div>';
 
   if (d.alertas.length) h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--warning);"><div class="card-title" style="margin-bottom:8px;">Pontos de atenção</div><ul class="an-list">' +
     d.alertas.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>';
+
+  h += anContexto(d);
 
   const coresCl = {liquidez: '#22d3ee', obrigacoes: '#6366f1', accoes: '#10b981'};
   const proj = p => '<div class="an-row"><span>' + p.anos + (p.anos === 1 ? ' ano' : ' anos') + ' <span style="color:var(--text-4);">· aportado ' + e(p.aportado) + '</span></span><span><b>' + e(p.p50) + '</b></span></div>' +
