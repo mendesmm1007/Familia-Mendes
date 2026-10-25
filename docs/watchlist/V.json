@@ -5,50 +5,168 @@
   "sector": "Pagamentos · Rede de cartões",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise Fundamental QG, ano fiscal 2025 (24 pp.), primeira análise da Visa na JF, lida a partir de gravação de ecrã",
+  "documento": "Análise Fundamental QG, ano fiscal 2025 (24 pp.), lida a partir de gravação de ecrã, e cálculo DCF de 10/2026",
   "compilado_em": "2026-10-25",
-  "valor_justo": null,
+  "valor_justo": 344.53,
   "margem_exigida_pct": 30,
-  "veredicto": "Das empresas de maior qualidade analisadas. Entra na wish list; o valor justo fica para as sessões com o analista e a actualização de Novembro.",
+  "veredicto": "Das empresas de maior qualidade analisadas, mas ~18% acima do valor justo do DCF. Wish list, sem gatilho activo.",
   "resumo": "Não é um banco nem empresta dinheiro: é a rede que liga quem paga a quem recebe. Em 2025 passaram por ela 329 mil milhões de transacções (901 milhões por dia) e cerca de 17 biliões de dólares de volume, cobrando em média ~0,28% do que é gasto. Faturou 40.000 M$ (+11%), com 60% de margem operacional mesmo depois de provisionar 2.562 M$ para litígios. A pergunta: um pedágio sobre quase toda a economia consegue continuar a crescer a dois dígitos quando reguladores, tribunais e novas formas de pagar lho disputam?",
   "metricas": [
-    {"nome": "Receita líquida", "valor": "40.000 M$", "nota": "+11,3%, máximo de sempre; 61% internacional"},
-    {"nome": "Volume de pagamentos", "valor": "~17 biliões $", "nota": "+8% em moeda constante"},
-    {"nome": "Transacções processadas", "valor": "~257,5 mil M", "nota": "+10%; 901 M por dia com a marca"},
-    {"nome": "Margem operacional", "valor": "60,0%", "nota": "-5,7 pp; 67,8% sem litígios e ajustes"},
-    {"nome": "Free cash flow", "valor": "21.577 M$", "nota": "+15,4%; 54% da receita"},
-    {"nome": "Provisão para litígios", "valor": "2.562 M$", "nota": "462 M$ em 2024; processo do intercâmbio"},
-    {"nome": "Incentivos a clientes", "valor": "28,3% da receita bruta", "nota": "25,8% em 2021; +14,4% em 2025"},
-    {"nome": "Devolvido aos accionistas", "valor": "22.950 M$", "nota": "106% do FCF; dividendo a crescer 17% há 17 anos"},
-    {"nome": "Dívida · caixa líquida", "valor": "25.171 M$ · -5.175 M$", "nota": "emitiu 3.924 M$ em euros para devolver capital"},
-    {"nome": "ROIC", "valor": "~46%", "nota": "quatro anos seguidos"}
+    {
+      "nome": "Receita líquida",
+      "valor": "40.000 M$",
+      "nota": "+11,3%, máximo de sempre; 61% internacional"
+    },
+    {
+      "nome": "Volume de pagamentos",
+      "valor": "~17 biliões $",
+      "nota": "+8% em moeda constante"
+    },
+    {
+      "nome": "Transacções processadas",
+      "valor": "~257,5 mil M",
+      "nota": "+10%; 901 M por dia com a marca"
+    },
+    {
+      "nome": "Margem operacional",
+      "valor": "60,0%",
+      "nota": "-5,7 pp; 67,8% sem litígios e ajustes"
+    },
+    {
+      "nome": "Free cash flow",
+      "valor": "21.577 M$",
+      "nota": "+15,4%; 54% da receita"
+    },
+    {
+      "nome": "Provisão para litígios",
+      "valor": "2.562 M$",
+      "nota": "462 M$ em 2024; processo do intercâmbio"
+    },
+    {
+      "nome": "Incentivos a clientes",
+      "valor": "28,3% da receita bruta",
+      "nota": "25,8% em 2021; +14,4% em 2025"
+    },
+    {
+      "nome": "Devolvido aos accionistas",
+      "valor": "22.950 M$",
+      "nota": "106% do FCF; dividendo a crescer 17% há 17 anos"
+    },
+    {
+      "nome": "Dívida · caixa líquida",
+      "valor": "25.171 M$ · -5.175 M$",
+      "nota": "emitiu 3.924 M$ em euros para devolver capital"
+    },
+    {
+      "nome": "ROIC",
+      "valor": "~46%",
+      "nota": "quatro anos seguidos"
+    }
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer", "resultado": "Sim (+11,3%)", "estado": "ok"},
-    {"criterio": "Margens elevadas", "resultado": "Sim (60%; 67,8% sem litígios), mas a cair", "estado": "aviso"},
-    {"criterio": "ROCE > WACC", "resultado": "Sim (~46%)", "estado": "ok"},
-    {"criterio": "Free cash flow a crescer", "resultado": "Sim (+15,4%)", "estado": "ok"},
-    {"criterio": "Acções em circulação", "resultado": "A descer (~3% ao ano)", "estado": "ok"},
-    {"criterio": "Balanço", "resultado": "Caixa líquida negativa de 5.175 M$ para financiar devoluções", "estado": "aviso"}
+    {
+      "criterio": "Receitas a crescer",
+      "resultado": "Sim (+11,3%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Margens elevadas",
+      "resultado": "Sim (60%; 67,8% sem litígios), mas a cair",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "ROCE > WACC",
+      "resultado": "Sim (~46%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Free cash flow a crescer",
+      "resultado": "Sim (+15,4%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Acções em circulação",
+      "resultado": "A descer (~3% ao ano)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Balanço",
+      "resultado": "Caixa líquida negativa de 5.175 M$ para financiar devoluções",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Preço face ao valor justo",
+      "resultado": "~18% acima (DCF 344,53 $)",
+      "estado": "falha"
+    }
   ],
   "tese_fonte": "Efeito de rede dos mais completos que existem: 14.500 bancos e 175 milhões de comerciantes que ninguém replica a partir do zero. Sector com futuro: metade do mundo ainda paga em dinheiro, pagamentos entre empresas são um mercado de 200 biliões e os serviços crescem 24%. Gestão profissional, sem dono, alinhada por opções. Riscos identificáveis e concentrados numa origem: a legitimidade política de cobrar 28 cêntimos por cada 100 dólares. Candidata natural a uma carteira concentrada de qualidade, no grupo da Mastercard e da Moody's; o trabalho que falta é o do preço.",
   "leitura_critica": [
-    {"titulo": "Sem valor justo", "texto": "A fonte não calcula preço; pelo plano, não se compra uma empresa sem ficha com valor justo. Fica em observação até à actualização de Novembro."},
-    {"titulo": "Incentivos a comer a receita", "texto": "Os incentivos pagos a bancos e comerciantes crescem mais depressa do que a receita (28,3% da receita bruta): é o custo de defender o fosso, e o número a vigiar todos os trimestres."},
-    {"titulo": "Risco jurídico e político concentrado", "texto": "Processo do Departamento de Justiça por monopólio no débito americano (sem data de julgamento), acordo do intercâmbio contestado pelo Walmart, regulação das taxas da própria rede nos EUA, Reino Unido, UE e Austrália."},
-    {"titulo": "Redes públicas", "texto": "UPI (228 mil M de transacções), Pix (80 mil M) e Wero/euro digital crescem a dois dígitos e não pagam à Visa. Parte crescente do dinheiro que se digitaliza passa ao lado da rede."},
-    {"titulo": "Devolução acima do FCF", "texto": "Devolveu 106% do free cash flow em 2025, com dívida nova e recompras a preços 26% mais altos."}
+    {
+      "titulo": "Acima do valor justo",
+      "texto": "O DCF de 10/2026 dá 344,53 $ por acção (equity de 643.236 M$ / 1.867 M acções). A 407,92 $ está cerca de 18% acima; a margem de 30% do critério JF implica comprar abaixo de ~241 $."
+    },
+    {
+      "titulo": "Pressupostos do DCF",
+      "texto": "WACC de 8,5% (mais baixo do que os 9-10% da Apple, Alphabet e Meta), crescimento de 14,7% em 2026 a descer para 5% em 2035, margem EBITDA estável em ~71% e imposto a subir de 13% para 19%. O valor terminal pesa 67% do total. O cash flow de partida (22.794 M$) está perto do free cash flow reportado (21.577 M$), o que dá mais confiança ao modelo do que nos casos da Apple ou da Meta."
+    },
+    {
+      "titulo": "Dívida no modelo",
+      "texto": "O DCF usa 18.268 M$ de dívida e 10.822 M$ de caixa (dívida líquida de 7.446 M$); a análise refere 25.171 M$ de dívida e caixa líquida negativa de 5.175 M$. A diferença mexe pouco no valor (~1 $ por acção)."
+    },
+    {
+      "titulo": "Incentivos a comer a receita",
+      "texto": "Os incentivos pagos a bancos e comerciantes crescem mais depressa do que a receita (28,3% da receita bruta): é o custo de defender o fosso, e o número a vigiar todos os trimestres."
+    },
+    {
+      "titulo": "Risco jurídico e político concentrado",
+      "texto": "Processo do Departamento de Justiça por monopólio no débito americano (sem data de julgamento), acordo do intercâmbio contestado pelo Walmart, regulação das taxas da própria rede nos EUA, Reino Unido, UE e Austrália."
+    },
+    {
+      "titulo": "Redes públicas",
+      "texto": "UPI (228 mil M de transacções), Pix (80 mil M) e Wero/euro digital crescem a dois dígitos e não pagam à Visa. Parte crescente do dinheiro que se digitaliza passa ao lado da rede."
+    },
+    {
+      "titulo": "Devolução acima do FCF",
+      "texto": "Devolveu 106% do free cash flow em 2025, com dívida nova e recompras a preços 26% mais altos."
+    }
   ],
   "encaixe": [
     "Não tens Visa. No Radar, o Gonçalo tem a Mastercard (mesmo negócio) e o João estudou-a.",
-    "Pelo plano, falta-lhe a condição de entrada: ficha com valor justo e preço pelo menos 30% abaixo dele.",
+    "Pelo plano, só entra na zona de compra (≤ ~241 $), pelo menos 30% abaixo do valor justo.",
     "Não é tecnologia no sentido do limite de 50%: diversificaria a carteira para pagamentos."
   ],
   "gatilhos": [
-    {"tipo": "fundamental", "condicao": "Valor justo calculado na actualização de Novembro de 2026", "accao": "Rever: definir preço de compra"},
-    {"tipo": "fundamental", "condicao": "Incentivos acima de 30% da receita bruta", "accao": "Fosso mais caro de defender: tese enfraquecida"},
-    {"tipo": "fundamental", "condicao": "Transacções processadas a crescer menos do que as transacções com a marca", "accao": "Redes domésticas a ficar com o crescimento"},
-    {"tipo": "fundamental", "condicao": "Decisão desfavorável no processo do débito americano", "accao": "Rever a tese"}
+    {
+      "tipo": "preco_max",
+      "valor": 344.53,
+      "accao": "Rever a tese: chegou ao valor justo"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 292.85,
+      "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 241.17,
+      "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Incentivos acima de 30% da receita bruta",
+      "accao": "Fosso mais caro de defender: tese enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Transacções processadas a crescer menos do que as transacções com a marca",
+      "accao": "Redes domésticas a ficar com o crescimento"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Decisão desfavorável no processo do débito americano",
+      "accao": "Rever a tese"
+    }
   ],
   "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
 }
