@@ -272,6 +272,59 @@ function simular(inicial: number, mensal: number, anos: number, retorno: number,
 }
 
 
+// ── Plano de investimento (docs/plano_investimento.json, carregado por scripts/plano.py) ──
+// Cada regra numerica e verificada contra a carteira actual: ok | aviso (perto do limite) | viola.
+// deno-lint-ignore no-explicit-any
+async function verificarPlano(plano: any, pesos: { ticker: string; nome: string; peso: number; grupo: string }[], techPct: number, carteiraValor: number, xtbCash: number, faltaFe: number, retornoModelo: number) {
+  if (!plano) return null;
+  const al = plano.alocacao, ap = plano.aportes, o = plano.objectivo;
+  const satelite = r1(pesos.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.peso, 0));
+  const estado = (v: number, lim: number, max = true) => max ? (v > lim ? 'viola' : v > lim * 0.9 ? 'aviso' : 'ok') : (v < lim ? 'viola' : v < lim * 1.05 ? 'aviso' : 'ok');
+  const pt = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
+  const v: { regra: string; valor: string; limite: string; estado: string; nota?: string }[] = [];
+  v.push({ regra: 'Núcleo (ETF globais)', valor: `${pt(r1(100 - satelite))}%`, limite: `mín. ${al.nucleo_min_pct}%`, estado: estado(100 - satelite, al.nucleo_min_pct, false) });
+  v.push({ regra: 'Satélite (individuais e temáticos)', valor: `${pt(satelite)}%`, limite: `máx. ${al.satelite_max_pct}%`, estado: estado(satelite, al.satelite_max_pct) });
+  for (const p of pesos.filter((x) => x.grupo === 'individual').sort((a, b) => b.peso - a.peso)) {
+    v.push({ regra: `Empresa: ${p.nome}`, valor: `${pt(p.peso)}%`, limite: `máx. ${al.max_por_empresa_pct}%`, estado: estado(p.peso, al.max_por_empresa_pct) });
+  }
+  for (const t of Object.values(al.temas ?? {}) as { nome: string; ativos: string[] }[]) {
+    const pesoTema = r1(pesos.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.peso, 0));
+    v.push({ regra: `Tema: ${t.nome}`, valor: `${pt(pesoTema)}%`, limite: `máx. ${al.max_por_tema_pct}%`, estado: estado(pesoTema, al.max_por_tema_pct), nota: t.ativos.map((a) => a.replace(/\.(US|DE|NL|PT)$/, '')).join(', ') });
+  }
+  v.push({ regra: 'Tecnologia (estimada)', valor: `${pt(techPct)}%`, limite: `máx. ${al.tecnologia_max_pct}%`, estado: estado(techPct, al.tecnologia_max_pct) });
+  const nInd = pesos.filter((p) => p.grupo === 'individual').length;
+  v.push({ regra: 'Número de empresas individuais', valor: String(nInd), limite: 'máx. 10', estado: nInd > 10 ? 'viola' : 'ok' });
+
+  const ano = Number(hojeISO().slice(0, 4)), mes = Number(hojeISO().slice(5, 7));
+  const [dep] = await sql<{ s: number; ult: string | null }[]>`
+    SELECT coalesce(sum(valor), 0)::float AS s, to_char(max(data), 'YYYY-MM-DD') AS ult FROM movimentos_corretora
+    WHERE tipo = 'deposito' AND moeda = 'EUR' AND date_part('year', data) = ${ano}`;
+  const aportado = r2(Number(dep?.s ?? 0)), esperado = ap.mensal * mes;
+  v.push({ regra: `Aportes de ${ano}`, valor: `${pt(aportado)} €`, limite: `${pt(esperado)} € até ${String(mes).padStart(2, '0')}/${ano} · ${pt(ap.anual_minimo)} € no ano`,
+    estado: aportado >= esperado ? 'ok' : aportado >= esperado - ap.mensal ? 'aviso' : 'viola',
+    nota: `faltam ${pt(r2(Math.max(0, ap.anual_minimo - aportado)))} € até 31/12` + (dep?.ult ? ` · depósitos XTB importados até ${dep.ult.split('-').reverse().join('/')}` : '') });
+  v.push({ regra: 'Fundo de emergência', valor: faltaFe > 0 ? `faltam ${pt(r2(faltaFe))} €` : 'completo', limite: 'completo', estado: faltaFe > 0 ? 'aviso' : 'ok' });
+
+  // Projeccao do objectivo: capital investido hoje + aportes anuais, ate ao ano alvo.
+  const n = o.ano_alvo - ano, inv = carteiraValor + xtbCash, deflator = Math.pow(1 + o.inflacao, n);
+  const alvoNominal = o.despesa_mensal_alvo * 12 * deflator / o.taxa_retirada;
+  const fv = (r: number, c: number, base = inv) => base * Math.pow(1 + r, n) + c * ((Math.pow(1 + r, n) - 1) / r);
+  const cenario = (r: number) => { const cap = fv(r, ap.anual_minimo); return { retorno: r1(r * 100), capital: Math.round(cap), cobre_mensal: Math.round(cap / deflator * o.taxa_retirada / 12) }; };
+  const aporteNecessario = (alvoNominal - inv * Math.pow(1 + o.retorno_alvo, n)) / ((Math.pow(1 + o.retorno_alvo, n) - 1) / o.retorno_alvo) / 12;
+  let lo = 0.001, hi = 0.6;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (fv(m, ap.anual_minimo) < alvoNominal) lo = m; else hi = m; }
+  const comReserva = plano.reserva ? Math.round(fv(o.retorno_alvo, ap.anual_minimo, inv + plano.reserva.montante_inicial) / deflator * o.taxa_retirada / 12) : null;
+  return {
+    plano, verificacoes: v,
+    resumo: { viola: v.filter((x) => x.estado === 'viola').length, aviso: v.filter((x) => x.estado === 'aviso').length, ok: v.filter((x) => x.estado === 'ok').length },
+    projeccao: {
+      anos: n, capital_hoje: Math.round(inv), alvo_mensal: o.despesa_mensal_alvo, alvo_capital_nominal: Math.round(alvoNominal),
+      alvo_capital_real: Math.round(alvoNominal / deflator), cenarios: [cenario(o.retorno_alvo), cenario(retornoModelo)],
+      aporte_mensal_necessario: Math.round(aporteNecessario), retorno_necessario: r1(hi * 100), cobre_com_reserva: comReserva,
+    },
+  };
+}
+
 // Temas do Radar e as posicoes da carteira XTB que tocam (ETF tematicos incluidos).
 const TEMA_ATIVOS: Record<string, string[]> = {
   escassez_semis: ['NVDA.US', 'SEC0.DE', 'XAIX.DE', 'GOAI.DE'],
@@ -406,6 +459,10 @@ export async function analiseInvestimentos(): Promise<Response> {
   ];
 
   const ctx = contextoAnalises(rd, pesos, pesoGrupo('individual'), b.mediaPoupanca);
+  const [pl0] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`;
+  let planoObj = null;
+  try { planoObj = JSON.parse(pl0?.payload_json ?? 'null'); } catch { /* plano invalido */ }
+  const planoV = await verificarPlano(planoObj, pesos, techPct, carteiraValor, b.xtbCash, faltaFe, pl.retorno);
   const alertas: string[] = [];
   if (faltaFe > 0) alertas.push(`Fundo de emergência incompleto: faltam ${r2(faltaFe)} € para 6 meses de despesa (${r2(alvoFe)} €). Prioridade antes de investir mais.`);
   if (b.mediaPoupanca <= 0) alertas.push(`Poupança média negativa nos últimos ${b.completos.length} meses (${r2(b.mediaPoupanca)} €/mês): as despesas superaram os rendimentos e não há margem para novas entradas. As projecções usam só o capital actual.`);
@@ -448,6 +505,7 @@ export async function analiseInvestimentos(): Promise<Response> {
       posicoes_efectivas: hhi > 0 ? r1(1 / hhi) : 0,
     },
     horizontes, alertas, sugestoes,
+    plano: planoV,
     posicoes_contexto: ctx.posicoes, candidatas: ctx.candidatas, condicao_candidatas: ctx.condicao_candidatas, temas_carteira: ctx.temas,
     aviso: 'Análise automática com base nos dados da app e em pressupostos genéricos. Não constitui aconselhamento financeiro personalizado nem recomendação de produtos.',
   });

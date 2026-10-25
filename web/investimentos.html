@@ -137,6 +137,7 @@
   <button class="tab-btn" onclick="switchTab('evolucao',this)">Evolução</button>
   <button class="tab-btn" onclick="switchTab('projecoes',this)">Projeções</button>
   <button class="tab-btn" onclick="switchTab('analise',this)">Análise</button>
+  <button class="tab-btn" onclick="switchTab('plano',this)">Plano</button>
   <button class="tab-btn" onclick="switchTab('observacao',this)">Acções em observação</button>
   <button class="tab-btn" onclick="switchTab('radar',this)">Radar de investidores</button>
 </div>
@@ -549,6 +550,36 @@
   .an-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
   .an-list li{margin:3px 0;}
 </style>
+<style>
+  .pl-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:stretch;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:14px;}
+  .pl-k{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-4);font-weight:700;}
+  .pl-tt{font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1.35;margin-top:4px;}
+  .pl-sub{font-size:11.5px;color:var(--text-4);margin-top:8px;}
+  .pl-princ{font-size:12.5px;line-height:1.6;color:var(--text-2);padding:12px 14px;border-left:3px solid var(--accent);background:var(--bg-tertiary);border-radius:0 var(--radius-md) var(--radius-md) 0;}
+  .pl-card{padding:18px 20px;margin-bottom:14px;}
+  .pl-meter .bar{height:12px;border-radius:6px;background:var(--bg-tertiary);overflow:hidden;}
+  .pl-meter .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--success));border-radius:6px;}
+  .pl-meter .lb{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-top:6px;}
+  .rdd-kv .q{font-size:10.5px;color:var(--text-4);margin-top:2px;}
+  .pl-gap{margin-top:14px;font-size:12.5px;color:var(--text-2);padding:12px 14px;background:var(--warning-dim);border-radius:var(--radius-md);}
+  .pl-list{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.65;color:var(--text-2);}
+  .pl-ver{display:grid;grid-template-columns:118px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;}
+  .pl-ver:first-child{border-top:0;}
+  .pl-ver .q{font-size:11px;color:var(--text-4);font-weight:400;}
+  .pl-ver .vv{text-align:right;font-variant-numeric:tabular-nums;}
+  .pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 14px;}
+  .pl-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px;}
+  .pl-tags span{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--accent-dim);color:var(--accent-ink);}
+  .pl-txt{font-size:12.5px;line-height:1.6;color:var(--text-2);margin-top:6px;}
+  .pl-ck{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--text-2);padding:5px 0;}
+  .pl-ck .ic{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;margin-top:1px;}
+  .pl-ck .ic.ok{background:var(--success);} .pl-ck .ic.viola{background:var(--danger);} .pl-ck .ic.aviso{background:var(--warning);} .pl-ck .ic.manual{background:var(--text-4);}
+  @media (max-width:760px){.pl-hero{grid-template-columns:1fr;padding:16px;}.pl-grid{grid-template-columns:1fr;}.pl-ver{grid-template-columns:96px 1fr;}.pl-ver .vv{grid-column:2;text-align:left;}}
+</style>
+<div id="tabPlano" style="display:none;">
+  <div id="plConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+
 <div id="tabAnalise" style="display:none;">
   <div id="anConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A analisar…</div></div>
 </div>
@@ -1305,6 +1336,8 @@ function switchTab(tab, btn) {
   document.getElementById('tabAnalise').style.display = tab === 'analise' ? '' : 'none';
   document.getElementById('tabObservacao').style.display = tab === 'observacao' ? '' : 'none';
   document.getElementById('tabRadar').style.display = tab === 'radar' ? '' : 'none';
+  document.getElementById('tabPlano').style.display = tab === 'plano' ? '' : 'none';
+  if (tab === 'plano' && !planoCarregado) carregarPlano();
   if (tab === 'observacao' && !observacaoCarregada) carregarObservacao();
   if (tab === 'radar' && !radarDados) carregarRadar();
   if (tab === 'analise' && !analiseCarregada) carregarAnalise();
@@ -1483,7 +1516,8 @@ function rdPainel(t) {
   if (sinais.length) h += '<div class="rdd-sec"><h4>Sinais</h4>' + sinais.map(s => '<div class="rdc-sig ' + (RD_SINAL_TOM[s.tipo] || 'neu') + '" style="margin-bottom:6px;"><i></i><span>' + esc(s.texto) + '</span></div>').join('') + '</div>';
   if (e.tu) h += '<div class="rdd-sec"><h4>A tua posição</h4><div class="rd-txt">' + fmtEurVal(e.tu.valor_eur) + ' · ' + rdPc(e.tu.peso) + ' da carteira · ' + (e.tu.lucro_pct >= 0 ? '+' : '') + rdPc(e.tu.lucro_pct) + ' desde a compra</div></div>';
   if (e.observacao) h += '<div class="rdd-sec"><h4>Ficha de observação</h4><div class="rd-txt">' + esc(e.observacao.veredicto) + '</div>' +
-    '<div style="margin-top:6px;"><span style="color:var(--accent-ink);cursor:pointer;font-size:12.5px;font-weight:600;" onclick="rdFechar();document.querySelectorAll(\'.tabs .tab-btn\')[4].click()">Abrir ficha completa</span></div></div>';
+    '<div style="margin-top:6px;"><span style="color:var(--accent-ink);cursor:pointer;font-size:12.5px;font-weight:600;" onclick="rdFechar();document.querySelector(\'.tabs .tab-btn[onclick*=&quot;observacao&quot;]\').click()">Abrir ficha completa</span></div></div>';
+  h += plChecklist(e);
   const invs = d.investidores.filter(i => e.por_investidor[i.id]);
   h += '<div class="rdd-sec"><h4>O que dizem os investidores</h4>' + (invs.length ? invs.map(inv => {
     const v = e.por_investidor[inv.id];
@@ -1615,9 +1649,104 @@ function renderRadar() {
 
 // ── Análise por horizonte ──
 let analiseCarregada = false;
+// ── Plano de investimento ──
+let anDados = null, anPedido = null, planoCarregado = false;
+function obterAnalise() {
+  if (anDados) return Promise.resolve(anDados);
+  return anPedido ??= fetch('/api/investimentos/analise').then(r => r.json()).then(d => (anDados = d)).finally(() => { anPedido = null; });
+}
+function carregarPlano() {
+  planoCarregado = true;
+  obterAnalise().then(renderPlano).catch(e => { planoCarregado = false; errorState('plConteudo', e, carregarPlano, 'Não foi possível carregar o plano'); });
+}
+const PL_EST = {ok: ['Cumpre', 'rd-pos'], aviso: ['Perto do limite', 'rd-avi'], viola: ['Não cumpre', 'rd-neg']};
+function plVerificacoes(v, so) {
+  const l = so ? v.filter(x => x.estado !== 'ok') : v;
+  return l.map(x => '<div class="pl-ver"><span class="rd-pill ' + PL_EST[x.estado][1] + '">' + PL_EST[x.estado][0] + '</span><span><b>' + esc(x.regra) + '</b>' +
+    (x.nota ? '<div class="q">' + esc(x.nota) + '</div>' : '') + '</span><span class="vv"><b>' + esc(x.valor) + '</b><div class="q">' + esc(x.limite) + '</div></span></div>').join('');
+}
+function renderPlano(d) {
+  const el = document.getElementById('plConteudo');
+  const P = d.plano;
+  if (!P) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Ainda não há plano definido.</div>'; return; }
+  const p = P.plano, pr = P.projeccao, o = p.objectivo, al = p.alocacao, e = v => fmtEurVal(v);
+  const lista = arr => '<ul class="pl-list">' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  let h = '<div class="pl-hero"><div><div class="pl-k">Objectivo</div><div class="pl-tt">' + esc(o.descricao) + '</div>' +
+    '<div class="pl-sub">Versão ' + p.versao + ' · aprovado em ' + esc(p.aprovado_em.split('-').reverse().join('/')) + ' · próxima revisão ' + esc(p.proxima_revisao.split('-').reverse().join('/')) + '</div></div>' +
+    '<div class="pl-princ">' + esc(p.principio) + '</div></div>';
+
+  const c14 = pr.cenarios[0], cm = pr.cenarios[1], pct = Math.min(100, c14.cobre_mensal / pr.alvo_mensal * 100);
+  h += '<div class="card pl-card"><div class="card-title">Onde levam as regras actuais</div>' +
+    '<div style="font-size:11.5px;color:var(--text-4);margin:2px 0 14px;">Capital de hoje (' + e(pr.capital_hoje) + ') + ' + e(p.aportes.anual_minimo) + '/ano durante ' + pr.anos + ' anos. Valores mensais a preços de hoje; retirada de ' + (o.taxa_retirada * 100) + '%/ano.</div>' +
+    '<div class="pl-meter"><div class="bar"><i style="width:' + pct.toFixed(1) + '%;"></i></div><div class="lb"><span>Cobre <b>' + e(c14.cobre_mensal) + '/mês</b> a ' + c14.retorno + '%</span><span>alvo ' + e(pr.alvo_mensal) + '/mês</span></div></div>' +
+    '<div class="rdd-kv" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px;">' +
+      '<div><div class="l">Capital alvo em ' + o.ano_alvo + '</div><div class="v">' + e(pr.alvo_capital_nominal) + '</div><div class="q">' + e(pr.alvo_capital_real) + ' a preços de hoje</div></div>' +
+      '<div><div class="l">Capital a ' + c14.retorno + '%</div><div class="v">' + e(c14.capital) + '</div><div class="q">cobre ' + e(c14.cobre_mensal) + '/mês</div></div>' +
+      '<div><div class="l">Capital a ' + cm.retorno + '% (carteira modelo)</div><div class="v">' + e(cm.capital) + '</div><div class="q">cobre ' + e(cm.cobre_mensal) + '/mês</div></div>' +
+    '</div>' +
+    '<div class="pl-gap"><b>Para fechar o défice</b> (uma das alavancas, ou uma combinação):<ul class="pl-list">' +
+      '<li>Aportar <b>' + e(pr.aporte_mensal_necessario) + '/mês</b> em vez de ' + e(p.aportes.mensal) + ', mantendo ' + c14.retorno + '%.</li>' +
+      '<li>Ou obter <b>' + String(pr.retorno_necessario).replace('.', ',') + '%/ano</b> com ' + e(p.aportes.mensal) + '/mês.</li>' +
+      (pr.cobre_com_reserva ? '<li>Com a reserva de oportunidades investida já a ' + c14.retorno + '%, a cobertura sobe para ' + e(pr.cobre_com_reserva) + '/mês (capital emprestado a ' + String(p.credito.taxa_pct).replace('.', ',') + '%).</li>' : '') +
+      '<li>Rendimento de outras fontes (imobiliário, Somnium) entra como aporte extra ou reduz a despesa a cobrir.</li>' +
+    '</ul></div></div>';
+
+  h += '<div class="card pl-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title">Cumprimento hoje</div>' +
+    '<div style="font-size:12px;"><span style="color:var(--danger);font-weight:600;">' + P.resumo.viola + ' não cumpre</span> · <span style="color:var(--warning);font-weight:600;">' + P.resumo.aviso + ' perto do limite</span> · <span style="color:var(--success);font-weight:600;">' + P.resumo.ok + ' cumpre</span></div></div>' +
+    '<div style="margin-top:10px;">' + plVerificacoes(P.verificacoes) + '</div>' +
+    '<div style="font-size:11.5px;color:var(--text-3);margin-top:10px;">' + esc(al.transicao) + '</div></div>';
+
+  h += '<div class="pl-grid">' +
+    '<div class="card pl-card"><div class="card-title">Alocação e risco</div><div class="pl-tags">' +
+      '<span>Núcleo ≥ ' + al.nucleo_min_pct + '%</span><span>Satélite ≤ ' + al.satelite_max_pct + '%</span><span>Empresa ≤ ' + al.max_por_empresa_pct + '%</span><span>Tema ≤ ' + al.max_por_tema_pct + '%</span><span>Tecnologia ≤ ' + al.tecnologia_max_pct + '%</span><span>Queda tolerada ' + p.perfil.queda_maxima_tolerada_pct + '%</span></div>' +
+      '<div class="pl-txt"><b>Núcleo.</b> ' + esc(al.nucleo) + '</div><div class="pl-txt"><b>Satélite.</b> ' + esc(al.satelite) + '</div><div class="pl-txt">' + esc(p.perfil.descricao) + '</div></div>' +
+    '<div class="card pl-card"><div class="card-title">Aportes</div><div class="pl-tags"><span>' + e(p.aportes.mensal) + '/mês</span><span>mín. ' + e(p.aportes.anual_minimo) + '/ano</span></div>' +
+      '<div class="pl-txt">' + esc(p.aportes.regra) + '</div><div class="pl-txt"><b>Destino.</b> ' + esc(p.aportes.destino) + '</div>' +
+      '<div class="pl-txt"><b>Meses sem rendimento suficiente.</b> ' + (p.aportes.fonte_defice === 'a confirmar' ? '<span style="color:var(--warning);">Fonte a confirmar.</span>' : esc(p.aportes.fonte_defice)) + '</div></div>' +
+    '<div class="card pl-card"><div class="card-title">Antes de comprar</div>' + lista(p.entrada) + '</div>' +
+    '<div class="card pl-card"><div class="card-title">Quando vender</div>' + lista(p.saida) + '<div class="card-title" style="margin-top:14px;">Comportamento</div>' + lista(p.comportamento) + '</div>' +
+    '<div class="card pl-card"><div class="card-title">Reserva para oportunidades</div><div class="pl-tags"><span>' + e(p.reserva.montante_inicial) + '</span><span>máx. ' + p.reserva.max_por_oportunidade_pct + '% por oportunidade = ' + e(p.reserva.montante_inicial * p.reserva.max_por_oportunidade_pct / 100) + '</span></div>' +
+      '<div class="pl-txt">' + esc(p.reserva.descricao) + '</div><div class="pl-txt"><b>Bolsa.</b> ' + esc(p.reserva.bolsa) + '</div><div class="pl-txt"><b>Imobiliário.</b> ' + esc(p.reserva.imobiliario) + '</div><div class="pl-txt">' + esc(p.reserva.regra) + '</div></div>' +
+    '<div class="card pl-card"><div class="card-title">Crédito e revisão</div><div class="pl-tags"><span>' + e(p.credito.total) + '</span><span>' + String(p.credito.taxa_pct).replace('.', ',') + '% fixa até ' + esc(p.credito.taxa_fixa_ate.split('-').reverse().join('/')) + '</span></div>' +
+      '<div class="pl-txt">' + esc(p.revisao) + '</div></div>' +
+  '</div>';
+  h += '<div style="font-size:11px;color:var(--text-4);margin:8px 4px 10px;line-height:1.6;">Plano em docs/plano_investimento.json, carregado com scripts/plano.py. Projecções com retorno constante; os mercados não o são. Não constitui aconselhamento financeiro.</div>';
+  el.innerHTML = h;
+}
+function plResumoAnalise(d) {
+  const P = d.plano;
+  if (!P) return '';
+  const cor = P.resumo.viola ? 'var(--danger)' : P.resumo.aviso ? 'var(--warning)' : 'var(--success)';
+  return '<div class="card" style="padding:16px 18px;margin-bottom:14px;border-left:3px solid ' + cor + ';"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">' +
+    '<div class="card-title">Cumprimento do plano de investimento</div><span style="font-size:12.5px;color:var(--accent-ink);font-weight:600;cursor:pointer;" onclick="document.querySelector(\'.tabs .tab-btn[onclick*=&quot;plano&quot;]\').click()">Ver plano</span></div>' +
+    (P.resumo.viola + P.resumo.aviso ? '<div style="margin-top:8px;">' + plVerificacoes(P.verificacoes, true) + '</div>' : '<div style="font-size:12.5px;color:var(--success);margin-top:6px;">Todas as regras cumpridas.</div>') + '</div>';
+}
+
+// Lista de verificacao do plano para uma empresa do Radar (painel lateral).
+function plChecklist(e) {
+  const pl = radarDados && radarDados.plano;
+  if (!pl) return '';
+  const al = pl.alocacao, o = e.observacao, c = e.cotacao;
+  const temas = Object.values(al.temas || {}).filter(t => (e.xtb || []).some(x => t.ativos.includes(x)));
+  const item = (est, txt) => '<div class="pl-ck"><span class="ic ' + est + '">' + ({ok: '✓', viola: '✕', aviso: '!', manual: '○'}[est]) + '</span><span>' + txt + '</span></div>';
+  let h = '';
+  if (!o || !o.valor_justo) h += item('viola', 'Sem ficha de análise com valor justo: não se compra.');
+  else {
+    const desc = c ? (1 - c.preco / o.valor_justo) * 100 : null;
+    h += item('ok', 'Tem ficha com valor justo (' + rdPreco(o.valor_justo, e.moeda) + ').');
+    if (e.tu) h += item(desc != null && desc > 0 ? 'ok' : 'viola', 'Reforço: preço abaixo do valor justo' + (desc != null ? ' (' + (desc >= 0 ? desc.toFixed(0) + '% abaixo' : Math.abs(desc).toFixed(0) + '% acima') + ')' : '') + '.');
+    else h += item(desc != null && desc >= 30 ? 'ok' : 'viola', 'Posição nova: zona de compra, pelo menos 30% abaixo do valor justo' + (desc != null ? ' (está ' + (desc >= 0 ? desc.toFixed(0) + '% abaixo' : Math.abs(desc).toFixed(0) + '% acima') + ')' : '') + '.');
+  }
+  if (e.tu) h += item(e.tu.peso >= al.max_por_empresa_pct ? 'viola' : e.tu.peso >= al.max_por_empresa_pct * 0.9 ? 'aviso' : 'ok', 'Peso actual ' + rdPc(e.tu.peso) + ' de máx. ' + al.max_por_empresa_pct + '% por empresa.');
+  if (temas.length) h += item('aviso', 'Conta para o tema ' + temas.map(t => t.nome).join(', ') + ' (máx. ' + al.max_por_tema_pct + '%); ver o cumprimento no Plano.');
+  h += item('manual', 'O Radar informa, não decide: a razão da compra tem de ser tua, escrita numa frase.');
+  h += item('manual', 'Esperar 72 horas entre a decisão e a ordem.');
+  return '<div class="rdd-sec"><h4>Antes de comprar (plano)</h4>' + h + '</div>';
+}
+
 function carregarAnalise() {
   analiseCarregada = true;
-  fetch('/api/investimentos/analise').then(r => r.json()).then(renderAnalise)
+  obterAnalise().then(renderAnalise)
     .catch(e => { analiseCarregada = false; errorState('anConteudo', e, carregarAnalise, 'Não foi possível carregar a análise'); });
 }
 // Posicoes, candidatas e temas cruzados com as fichas de observacao e o Radar de investidores.
@@ -1673,6 +1802,8 @@ function renderAnalise(d) {
     kpi('Liquidez própria', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
     (s.reserva_oportunidades > 0 ? kpi('Reserva para oportunidades', e(s.reserva_oportunidades), 'capital de crédito (BPI) · fora das projecções', 'var(--accent-secondary)') : '') +
     '</div></div>';
+
+  h += plResumoAnalise(d);
 
   if (d.alertas.length) h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--warning);"><div class="card-title" style="margin-bottom:8px;">Pontos de atenção</div><ul class="an-list">' +
     d.alertas.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>';

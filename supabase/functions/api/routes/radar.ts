@@ -144,9 +144,15 @@ export async function radar(): Promise<Response> {
     leitura: vozes.length < 2 ? 'uma_voz' : new Set(vozes.map((v) => v.postura)).size === 1 ? 'consenso' : 'divergencia',
   })).sort((a, b) => b.vozes.length - a.vozes.length);
 
+  const [pl] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`;
+  // deno-lint-ignore no-explicit-any
+  let plano: any = null;
+  try { plano = JSON.parse(pl?.payload_json ?? 'null'); } catch { /* sem plano */ }
+
   sinais.sort((a, b) => a.prioridade - b.prioridade);
   return json({
     investidores, empresas: linhas, sinais, temas,
     carteira: { valor_eur: Math.round(totalXtb * 100) / 100, disponivel: !!xtb },
+    plano: plano ? { alocacao: plano.alocacao, entrada: plano.entrada } : null,
   });
 }
