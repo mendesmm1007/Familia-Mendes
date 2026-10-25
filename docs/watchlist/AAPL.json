@@ -1,0 +1,57 @@
+{
+  "ticker": "AAPL",
+  "yahoo": "AAPL",
+  "nome": "Apple Inc.",
+  "sector": "Hardware de consumo · Serviços · Ecossistema",
+  "moeda": "USD",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp.) e cálculo DCF de 08/2026",
+  "compilado_em": "2026-10-25",
+  "valor_justo": 253.76,
+  "margem_exigida_pct": 30,
+  "veredicto": "Cumpre todos os critérios qualitativos, mas está bem acima do valor justo do DCF. Paciência.",
+  "resumo": "Vende hardware caro com margem de 37% e cobra por cima Serviços recorrentes com margem de 75%. A combinação dá quase 100 MM$ de free cash flow por ano, caixa líquida de 41 MM$ e recompras que reduziram as acções em 13% em cinco anos. Pontos fracos: metade da receita depende do iPhone, atraso em IA (aluga o Gemini à Google), a China a cair há dois anos e a primeira mudança de CEO em 15 anos (Cook para Ternus, 1/09/2026).",
+  "metricas": [
+    {"nome": "Receita", "valor": "416,2 MM$", "nota": "+6%; iPhone 209,6 (+4%), Serviços 109,2 (+14%), Wearables 35,7 (-4%), Mac 33,7 (+12%), iPad 28,0 (+5%)"},
+    {"nome": "Margem bruta", "valor": "46,9%", "nota": "38,2% em 2020; Serviços 75,4%, Produtos 36,8% (tarifas de ~3 MM$)"},
+    {"nome": "Margem operacional", "valor": "32,0%", "nota": "24,1% em 2020; resultado operacional recorde de 133,1 MM$"},
+    {"nome": "Resultado líquido · EPS", "valor": "112,0 MM$ · 7,46 $", "nota": "+19%; taxa efectiva de 15,6% (24,1% em 2024), deve normalizar"},
+    {"nome": "Free cash flow", "valor": "98,8 MM$", "nota": "acima de 90 MM$ cinco anos seguidos; conversão FCF/lucro ~1,0x"},
+    {"nome": "Capex", "valor": "12,7 MM$", "nota": "+35% (Private Cloud Compute); ~3% da receita contra 30-40% dos hyperscalers"},
+    {"nome": "Recompras · dividendos", "valor": "90,7 · 15,4 MM$", "nota": "acções de 17,1 mil M (2020) para 14,8 mil M; nova autorização de 100 MM$"},
+    {"nome": "Caixa líquida", "valor": "+41 MM$", "nota": "132,4 MM$ em caixa e títulos contra 91,3 MM$ de dívida; rating AA+/Aaa"},
+    {"nome": "Base instalada", "valor": "2,35 mil M", "nota": "mais de mil milhões de subscrições pagas"},
+    {"nome": "Grande China", "valor": "-4%", "nota": "segundo ano a cair (-8% em 2024)"},
+    {"nome": "Ano fiscal 2026 até agora", "valor": "143,8 · 111,2 MM$", "nota": "1.º e 2.º trimestres, +16% e +17%; iPhone +22% no 2.º"}
+  ],
+  "checklist": [
+    {"criterio": "Receitas a crescer", "resultado": "Sim (CAGR de 8,7% em 5 anos; +16-17% no 1.º semestre fiscal de 2026)", "estado": "ok"},
+    {"criterio": "Expansão de margens", "resultado": "Sim (margem bruta +8,7 pp em 5 anos)", "estado": "ok"},
+    {"criterio": "ROCE > WACC", "resultado": "Sim (ROIC acima de 50%)", "estado": "ok"},
+    {"criterio": "Free cash flow consistente", "resultado": "Sim (> 90 MM$ cinco anos seguidos), mas sem crescer desde 2022", "estado": "aviso"},
+    {"criterio": "Acções em circulação", "resultado": "A descer (-13% em 5 anos)", "estado": "ok"},
+    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (0,84x; caixa líquida positiva)", "estado": "ok"}
+  ],
+  "tese_fonte": "Cumpre todos os critérios qualitativos antes de qualquer cálculo: cinco fossos em paralelo (ecossistema, marca, efeito de rede da App Store, Apple Silicon e escala de compra), gestão íntegra e alinhada, sector com perspectivas, alocação de capital exemplar e riscos identificáveis. A questão é o preço: acima dos 300 $ e com free cash flow yield próximo de 2%, a margem de segurança é estreita.",
+  "leitura_critica": [
+    {"titulo": "Muito acima do valor justo", "texto": "O DCF de 08/2026 dá 253,76 $ por acção. A ~348 $ a acção está cerca de 37% acima, e o critério de 30% de margem implica comprar abaixo de ~178 $. Das fichas em observação é a mais cara face ao próprio modelo."},
+    {"titulo": "O cash flow do DCF é mais alto do que o reportado", "texto": "O modelo calcula o cash flow como EBITDA menos capex menos impostos: 117,5 MM$ em 2025, contra 98,8 MM$ de free cash flow reportado (sem fundo de maneio nem 12,9 MM$ de remuneração em acções). Se o ponto de partida for o reportado, o valor justo desce."},
+    {"titulo": "Pressupostos do modelo", "texto": "WACC de 9% (10% nos modelos da Alphabet e da Meta), imposto de 14% quando a análise prevê normalização acima dos 15,6%, e crescimento de 14,7% em 2026. O valor terminal pesa 67% do total, menos do que nas outras fichas."},
+    {"titulo": "Recompras a preços altos", "texto": "Grande parte das recompras de 2024-2025 foi feita acima dos 200 $. Abaixo do valor intrínseco criam valor; acima, apenas compensam a remuneração em acções e sustentam o EPS."},
+    {"titulo": "Crescimento com ajuda do iPhone 17", "texto": "Os +16-17% dos dois primeiros trimestres fiscais de 2026 são um ciclo forte do iPhone. A média dos últimos 5 anos é 8,7%; um ciclo mais fraco volta a expor a concentração no iPhone."}
+  ],
+  "encaixe": [
+    "Não tens Apple directamente; tens exposição indirecta relevante via S&P 500 (SXR8) e MSCI World (EUNL), onde é das maiores posições.",
+    "Acções individuais já pesam 18,3% (limite de 10% no perfil moderado) e tecnologia ~55%.",
+    "Nenhum dos investidores do Radar tem Apple em carteira. Ao preço actual não há caso para compra."
+  ],
+  "gatilhos": [
+    {"tipo": "preco_max", "valor": 254, "accao": "Rever a tese: chegou ao valor justo do DCF"},
+    {"tipo": "preco_max", "valor": 216, "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"},
+    {"tipo": "preco_max", "valor": 178, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
+    {"tipo": "fundamental", "condicao": "Serviços abaixo de 10% de crescimento ou decisão antitrust a cortar comissões da App Store", "accao": "Tese enfraquecida"},
+    {"tipo": "fundamental", "condicao": "Grande China a cair pelo terceiro ano seguido", "accao": "Tese enfraquecida"},
+    {"tipo": "fundamental", "condicao": "Novo Siri e Apple Intelligence a puxar um ciclo de substituição sem dependência do Gemini", "accao": "Tese reforçada"}
+  ],
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+}

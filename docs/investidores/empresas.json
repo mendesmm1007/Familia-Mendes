@@ -121,6 +121,13 @@
       "sector": "Viagens online",
       "moeda": "USD",
       "yahoo": "BKNG"
+    },
+    {
+      "ticker": "AAPL",
+      "nome": "Apple",
+      "sector": "Hardware de consumo · Serviços",
+      "moeda": "USD",
+      "yahoo": "AAPL"
     }
   ]
 }
