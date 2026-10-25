@@ -599,34 +599,13 @@
   .rd-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
   .rd-chip{border:1px solid var(--border);background:none;color:var(--text-3);font-size:11.5px;font-weight:600;padding:4px 11px;border-radius:999px;cursor:pointer;}
   .rd-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
-  .rd-wrap{overflow-x:auto;}
-  .rd-tab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px;}
-  .rd-tab th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
-  .rd-tab td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
-  .rd-p{font-family:var(--font-display);font-weight:800;font-variant-numeric:tabular-nums;}
   .rd-pill{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-top:3px;white-space:nowrap;}
   .rd-pos{background:rgba(16,185,129,.14);color:var(--success);}
   .rd-neu{background:rgba(99,102,241,.12);color:var(--accent);}
   .rd-avi{background:rgba(245,158,11,.14);color:var(--warning);}
   .rd-neg{background:rgba(244,63,94,.12);color:var(--danger);}
   .rd-cin{background:var(--bg-tertiary);color:var(--text-4);}
-  .rd-h{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;margin:2px 0 6px;}
-  .rd-hist{font-size:12px;line-height:1.55;color:var(--text-2);padding:6px 0;border-top:1px solid var(--border);}
-  .rd-hist:first-of-type{border-top:none;}
-  .rd-inv{padding:18px 20px;margin-bottom:14px;}
-  .rd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0;}
-  .rd-kpi .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
-  .rd-kpi .v{font-family:var(--font-display);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;}
-  .rd-bar{display:grid;grid-template-columns:64px 1fr 120px;gap:10px;align-items:center;font-size:12px;padding:4px 0;}
-  .rd-bar .t{position:relative;height:10px;background:var(--bg-tertiary);border-radius:5px;overflow:hidden;}
-  .rd-bar .t i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:5px;}
-  .rd-bar .t b{position:absolute;top:0;bottom:0;width:2px;background:var(--text-2);}
   .rd-txt{font-size:12.5px;line-height:1.6;color:var(--text-2);}
-  .rd-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
-  .rd-q{font-size:12.5px;font-style:italic;color:var(--text-2);border-left:3px solid var(--border);padding:4px 0 4px 12px;margin:6px 0;}
-  .rd-tema{padding:16px 18px;margin-bottom:12px;}
-  .rd-voz{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.55;}
-  @media (max-width:640px){.rd-voz{grid-template-columns:1fr;gap:2px;}.rd-bar{grid-template-columns:52px 1fr 92px;}}
   .rdc-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
   .rdc-top .rd-seg{margin-bottom:0;}
   .rdc-resumo{font-size:12px;color:var(--text-3);}
@@ -682,6 +661,55 @@
   .rdd-kv .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
   .rdd-kv .v{font-family:var(--font-display);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;}
   @media (max-width:640px){.rdc-grid{grid-template-columns:1fr;}.rdd-h,.rdd-b{padding-left:16px;padding-right:16px;}.rdd-kv{gap:6px;}.rdd-kv div{padding:8px 9px;}.rdd-kv .v{font-size:13.5px;}}
+  .rdi-sel{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px;}
+  .rdi-op{display:flex;gap:10px;align-items:center;text-align:left;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px 14px;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s;}
+  .rdi-op:hover{border-color:var(--border-hover);}
+  .rdi-op.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .rdi-op .n{font-weight:600;font-size:13px;}
+  .rdi-op .m{font-size:11px;color:var(--text-4);margin-top:1px;}
+  .rdi-av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--accent-ink);flex:none;}
+  .rdi{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;}
+  .rdi-hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;}
+  .rdi-tt{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:-.01em;}
+  .rdi-sub{font-size:12px;color:var(--text-4);margin-top:2px;}
+  .rdi-estilo{font-size:12.5px;color:var(--text-3);line-height:1.55;margin-top:10px;}
+  .rdi-lead{margin-top:16px;padding:14px 16px;border-left:3px solid var(--accent);background:var(--bg-tertiary);border-radius:0 var(--radius-md) var(--radius-md) 0;}
+  .rdi-lead b{display:block;font-family:var(--font-display);font-size:14px;margin-bottom:4px;}
+  .rdi-lead p{margin:0;font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .rdi-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;margin-top:20px;}
+  .rdi-h{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-4);font-weight:700;margin:0 0 10px;}
+  .rdi-h span{text-transform:none;letter-spacing:0;font-weight:500;}
+  .rdi-blk{margin-bottom:20px;}
+  .rdi-pos{display:grid;grid-template-columns:52px 1fr 54px;gap:10px;align-items:center;padding:5px 0;font-size:12.5px;cursor:pointer;}
+  .rdi-pos:hover .tk{color:var(--accent-ink);}
+  .rdi-pos .tk{font-weight:700;display:flex;align-items:center;gap:6px;}
+  .rdi-pos .tk i{width:7px;height:7px;border-radius:50%;flex:none;}
+  .rdi-pos .t{position:relative;height:8px;background:var(--bg-tertiary);border-radius:4px;}
+  .rdi-pos .t i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent);opacity:.85;}
+  .rdi-pos .t b{position:absolute;top:-3px;width:2px;height:14px;border-radius:1px;background:var(--text-3);}
+  .rdi-pos .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-2);}
+  .rdi-ev{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;color:var(--text-2);}
+  .rdi-ev:first-of-type{border-top:0;padding-top:0;}
+  .rdi-ev .ic{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;}
+  .rdi-ev .ic.c{background:var(--success);} .rdi-ev .ic.v{background:var(--danger);} .rdi-ev .ic.e{background:var(--text-4);} .rdi-ev .ic.p{background:var(--accent-ink);}
+  .rdi-ev .q{color:var(--text-4);font-size:11.5px;}
+  .rdi-men{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;}
+  .rdi-men div{border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;line-height:1.5;color:var(--text-2);cursor:pointer;}
+  .rdi-men div:hover{border-color:var(--border-hover);}
+  .rdi-men b{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:var(--text-1);}
+  .rdi-men b i{width:7px;height:7px;border-radius:50%;}
+  .rdi-cit{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;}
+  .rdi-cit div{font-family:var(--font-display);font-size:13.5px;line-height:1.5;color:var(--text-2);padding:12px 14px;background:var(--bg-tertiary);border-radius:var(--radius-md);}
+  .rdi-cit div::before{content:"\201C";color:var(--accent);font-size:22px;line-height:0;vertical-align:-7px;margin-right:2px;}
+  .rdi-ft{font-size:11px;color:var(--text-4);margin-top:18px;padding-top:12px;border-top:1px solid var(--border);line-height:1.6;}
+  .rdt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;}
+  .rdt{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;display:flex;flex-direction:column;gap:12px;}
+  .rdt-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .rdt-h b{font-family:var(--font-display);font-size:15px;font-weight:700;line-height:1.3;}
+  .rdt-voz{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:12.5px;line-height:1.55;color:var(--text-2);}
+  .rdt-voz .q{font-size:11.5px;color:var(--text-4);margin-bottom:2px;}
+  .rdt-voz .q b{font-weight:600;}
+  @media (max-width:760px){.rdi-cols{grid-template-columns:1fr;}.rdi{padding:16px;}.rdt-grid{grid-template-columns:1fr;}}
 </style>
 <div id="tabRadar" style="display:none;">
   <div id="rdConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
@@ -1474,69 +1502,102 @@ function rdFechar() {
 }
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') rdFechar(); });
 
+let radarInv = null, radarTemaFiltro = 'todos';
+const RD_TOM_TEMA = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin'};
+const RD_COR = {pos: 'var(--success)', neu: 'var(--accent-ink)', avi: 'var(--warning)', neg: 'var(--danger)', cin: 'var(--text-4)'};
+
 function rdInvestidores(d) {
-  return d.investidores.map(inv => {
-    const sel = radarDados._carta && radarDados._carta[inv.id];
-    const c = inv.cartas.find(x => x.periodo === sel) || inv.cartas[inv.cartas.length - 1];
-    let h = '<div class="card rd-inv"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">' +
-      '<div><div class="card-title">' + esc(inv.nome) + '</div><div style="font-size:11.5px;color:var(--text-4);">' + esc(inv.fonte) + '</div></div>' +
-      '<div class="rd-chips" style="margin:0;">' + inv.cartas.map(x => '<button class="rd-chip' + (x.periodo === c.periodo ? ' on' : '') + '" onclick="rdCarta(\'' + inv.id + '\',\'' + x.periodo + '\')">' + rdPer(x.periodo) + '</button>').join('') + '</div></div>' +
-      '<div class="rd-txt" style="margin-top:8px;color:var(--text-3);">' + esc(inv.estilo) + '</div>' +
-      '<div class="rd-h" style="margin-top:14px;">' + esc(c.titulo || '') + '</div><div class="rd-txt">' + esc(c.resumo || '') + '</div>';
-    const dp = c.desempenho;
-    if (dp) {
-      const k = (l, v, cor) => '<div class="rd-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div></div>';
-      h += '<div class="rd-kpis">' +
-        (dp.valor_usd != null ? k('Valor da carteira', rdPreco(dp.valor_usd, 'USD')) : '') +
-        (dp.ganho_pct != null ? k('Ganho total', '+' + rdPc(dp.ganho_pct), 'var(--success)') : '') +
-        (dp.tir_pct != null ? k('TIR', rdPc(dp.tir_pct)) : '') +
-        (dp.anualizado_pct != null ? k('Anualizado', rdPc(dp.anualizado_pct), 'var(--success)') : '') +
-        (dp.sp500_anualizado_pct != null ? k('S&P 500 anualizado', rdPc(dp.sp500_anualizado_pct)) : '') +
-        (dp.carteira_pct != null ? k('Carteira ' + esc(dp.periodo), rdPc(dp.carteira_pct), dp.carteira_pct >= 0 ? 'var(--success)' : 'var(--danger)') : '') +
-        (dp.sp500_pct != null ? k('S&P 500', rdPc(dp.sp500_pct)) : '') + '</div>' +
-        (dp.nota ? '<div style="font-size:11px;color:var(--text-4);margin-top:-4px;">' + esc(dp.nota) + '</div>' : '');
-    }
-    if (c.posicoes && c.posicoes.length) {
-      const max = Math.max(...c.posicoes.map(p => Math.max(p.peso || 0, p.peso_anterior || 0)), 1);
-      h += '<div class="rd-h" style="margin-top:14px;">Carteira' + (c.posicoes.some(p => p.peso_anterior != null) ? ' <span style="font-weight:500;text-transform:none;letter-spacing:0;">(traço = peso na carta anterior)</span>' : '') + '</div>' +
-        c.posicoes.map(p => {
-          const ps = RD_POSTURA[p.postura] || [p.postura, 'rd-cin'];
-          return '<div class="rd-bar" title="' + esc(p.nota || '') + '"><span style="cursor:pointer;" onclick="rdAbrir(\'' + esc(p.ticker) + '\')"><b>' + esc(p.ticker) + '</b></span>' +
-            '<div class="t"><i style="width:' + (p.peso / max * 100).toFixed(1) + '%;"></i>' + (p.peso_anterior != null ? '<b style="left:' + (p.peso_anterior / max * 100).toFixed(1) + '%;"></b>' : '') + '</div>' +
-            '<span style="text-align:right;white-space:nowrap;"><b class="rd-p">' + rdPc(p.peso) + '</b> <span class="rd-pill ' + ps[1] + '">' + ps[0] + '</span></span></div>';
-        }).join('');
-      if (c.liquidez_pct) h += '<div style="font-size:11px;color:var(--text-4);">Liquidez ' + rdPc(c.liquidez_pct) + '</div>';
-    }
-    if (c.categorias) {
-      h += '<div class="rd-h" style="margin-top:14px;">Carteira por categoria <span style="font-weight:500;text-transform:none;letter-spacing:0;">(a carta não identifica as empresas)</span></div>' +
-        '<div class="rd-wrap"><table class="rd-tab rd-sub" style="min-width:420px;"><thead><tr><th>Categoria</th><th>Empresas</th><th>Peso actual</th><th>Capital alocado no trimestre</th></tr></thead><tbody>' +
-        c.categorias.map(x => '<tr><td>' + esc(x.categoria) + '</td><td>' + x.empresas + '</td><td class="rd-p">' + x.peso + '%</td><td class="rd-p">' + x.alocado_trimestre + '%</td></tr>').join('') + '</tbody></table></div>';
-    }
-    if (c.carteira_descrita && c.carteira_descrita.length) h += '<div class="rd-h" style="margin-top:14px;">Restante carteira <span style="font-weight:500;text-transform:none;letter-spacing:0;">(descrita na carta, sem nomes)</span></div><ul class="rd-list">' + c.carteira_descrita.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-    if (c.mencoes && c.mencoes.length) h += '<div class="rd-h" style="margin-top:14px;">Empresas mencionadas</div>' + c.mencoes.map(m => {
-      const t = RD_TOM[m.tom] || RD_TOM.neutro;
-      return '<div class="rd-hist"><b style="cursor:pointer;" onclick="rdAbrir(\'' + esc(m.ticker) + '\')">' + esc(m.ticker) + '</b> <span class="rd-pill ' + t[1] + '">' + t[0] + '</span><br>' + esc(m.nota) + '</div>';
-    }).join('');
-    if (c.operacoes && c.operacoes.length) h += '<div class="rd-h" style="margin-top:14px;">Operações</div><div class="rd-wrap"><table class="rd-tab rd-sub" style="min-width:420px;"><tbody>' +
-      c.operacoes.map(o => '<tr><td>' + esc(o.data.split('-').reverse().join('/')) + '</td><td><span class="rd-pill ' + (o.tipo === 'compra' ? 'rd-pos' : 'rd-neg') + '">' + esc(o.tipo) + '</span></td><td><b>' + esc(o.ticker) + '</b></td><td class="rd-p">' + o.quantidade + ' × ' + rdPreco(o.preco, o.moeda) + '</td><td style="color:var(--text-4);">' + esc(o.nota || '') + '</td></tr>').join('') + '</tbody></table></div>';
-    if (c.saidas && c.saidas.length) h += '<div class="rd-h" style="margin-top:14px;">Saídas</div>' + c.saidas.map(s => '<div class="rd-hist"><b>' + esc(s.ticker) + '</b> ' + esc(s.nota) + '</div>').join('');
-    if (c.estudo && c.estudo.length) h += '<div class="rd-h" style="margin-top:14px;">Em estudo</div>' + c.estudo.map(s => '<div class="rd-hist"><b>' + esc(s.ticker) + '</b> ' + esc(s.nota) + '</div>').join('');
-    if (c.planos && c.planos.length) h += '<div class="rd-h" style="margin-top:14px;">Próximos passos</div><ul class="rd-list">' + c.planos.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>';
-    if (c.citacoes && c.citacoes.length) h += '<div class="rd-h" style="margin-top:14px;">Citações</div>' + c.citacoes.map(q => '<div class="rd-q">' + esc(q) + '</div>').join('');
-    h += '<div style="font-size:11px;color:var(--text-4);margin-top:12px;line-height:1.6;">' + esc(c.documento || '') + (c.compilado_em ? ' · compilado em ' + esc(c.compilado_em) : '') + '<br><b>' + esc(c.aviso || '') + '</b></div></div>';
-    return h;
-  }).join('');
+  if (!radarInv || !d.investidores.find(i => i.id === radarInv)) radarInv = d.investidores[0] && d.investidores[0].id;
+  let h = '<div class="rdi-sel">' + d.investidores.map(inv => {
+    const u = inv.cartas[inv.cartas.length - 1];
+    const n = (u.posicoes || []).length;
+    return '<button class="rdi-op' + (inv.id === radarInv ? ' on' : '') + '" onclick="rdInv(\'' + inv.id + '\')"><span class="rdi-av">' + rdIniciais(inv.nome) + '</span>' +
+      '<span><div class="n">' + esc(inv.nome) + '</div><div class="m">' + inv.cartas.length + (inv.cartas.length === 1 ? ' carta' : ' cartas') + ' · ' + (n ? n + ' posições' : 'carteira por categorias') + ' · ' + rdPer(u.periodo) + '</div></span></button>';
+  }).join('') + '</div>';
+  const inv = d.investidores.find(i => i.id === radarInv);
+  return inv ? h + rdInvestidor(inv) : h;
 }
+
+function rdInvestidor(inv) {
+  const sel = radarDados._carta && radarDados._carta[inv.id];
+  const c = inv.cartas.find(x => x.periodo === sel) || inv.cartas[inv.cartas.length - 1];
+  let h = '<div class="rdi"><div class="rdi-hd"><div><div class="rdi-tt">' + esc(inv.nome) + '</div><div class="rdi-sub">' + esc(inv.fonte) + '</div></div>' +
+    '<div class="rd-chips" style="margin:0;">' + inv.cartas.map(x => '<button class="rd-chip' + (x.periodo === c.periodo ? ' on' : '') + '" onclick="rdCarta(\'' + inv.id + '\',\'' + x.periodo + '\')">' + rdPer(x.periodo) + '</button>').join('') + '</div></div>' +
+    '<div class="rdi-estilo">' + esc(inv.estilo) + '</div>' +
+    '<div class="rdi-lead"><b>' + esc(c.titulo || rdPer(c.periodo)) + '</b><p>' + esc(c.resumo || '') + '</p></div>';
+
+  const dp = c.desempenho;
+  if (dp) {
+    const k = (l, v, cor) => '<div><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div></div>';
+    const tiles = [
+      dp.valor_usd != null && k('Carteira', rdPreco(dp.valor_usd, 'USD')),
+      dp.ganho_pct != null && k('Ganho total', '+' + rdPc(dp.ganho_pct), 'var(--success)'),
+      dp.tir_pct != null && k('TIR', rdPc(dp.tir_pct)),
+      dp.anualizado_pct != null && k('Anualizado', rdPc(dp.anualizado_pct), 'var(--success)'),
+      dp.sp500_anualizado_pct != null && k('S&P 500 anualizado', rdPc(dp.sp500_anualizado_pct)),
+      dp.carteira_pct != null && k('Carteira no ano', rdPc(dp.carteira_pct), dp.carteira_pct >= 0 ? 'var(--success)' : 'var(--danger)'),
+      dp.sp500_pct != null && k('S&P 500 no ano', rdPc(dp.sp500_pct)),
+    ].filter(Boolean);
+    if (tiles.length) h += '<div class="rdd-kv" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));">' + tiles.join('') + '</div>';
+    if (dp.nota) h += '<div style="font-size:11px;color:var(--text-4);margin-top:6px;">' + esc(dp.nota) + '</div>';
+  }
+
+  let esq = '', dir = '';
+  if (c.posicoes && c.posicoes.length) {
+    const max = Math.max(...c.posicoes.map(p => Math.max(p.peso || 0, p.peso_anterior || 0)), 1);
+    const temPeso = c.posicoes.some(p => p.peso != null);
+    esq += '<div class="rdi-blk"><div class="rdi-h">Carteira' + (c.posicoes.some(p => p.peso_anterior != null) ? ' <span>· traço = carta anterior</span>' : '') + (temPeso ? '' : ' <span>· pesos não divulgados</span>') + '</div>' +
+      c.posicoes.map(p => {
+        const tom = rdTom({tipo: 'posicao', postura: p.postura});
+        return '<div class="rdi-pos" title="' + esc(rdRotulo({tipo: 'posicao', postura: p.postura}) + ': ' + (p.nota || '')) + '" onclick="rdAbrir(\'' + esc(p.ticker) + '\')">' +
+          '<span class="tk"><i style="background:' + RD_COR[tom] + ';"></i>' + esc(p.ticker) + '</span>' +
+          '<span class="t">' + (p.peso != null ? '<i style="width:' + (p.peso / max * 100).toFixed(1) + '%;"></i>' : '') + (p.peso_anterior != null ? '<b style="left:' + (p.peso_anterior / max * 100).toFixed(1) + '%;"></b>' : '') + '</span>' +
+          '<span class="v">' + (p.peso != null ? rdPc(p.peso) : rdRotulo({tipo: 'posicao', postura: p.postura})) + '</span></div>';
+      }).join('') + (c.liquidez_pct ? '<div style="font-size:11px;color:var(--text-4);margin-top:4px;">Liquidez ' + rdPc(c.liquidez_pct) + '</div>' : '') + '</div>';
+  }
+  if (c.categorias) {
+    const max = Math.max(...c.categorias.map(x => Math.max(x.peso, x.alocado_trimestre)), 1);
+    esq += '<div class="rdi-blk"><div class="rdi-h">Carteira por categoria <span>· a carta não identifica as empresas</span></div>' +
+      c.categorias.map(x => '<div class="rdi-pos" style="grid-template-columns:170px 1fr 54px;cursor:default;"><span style="font-weight:600;">' + esc(x.categoria) + '<div style="font-size:10.5px;font-weight:400;color:var(--text-4);">' + x.empresas + (x.empresas === 1 ? ' empresa' : ' empresas') + ' · ' + x.alocado_trimestre + '% do capital novo</div></span>' +
+        '<span class="t"><i style="width:' + (x.peso / max * 100).toFixed(1) + '%;"></i></span><span class="v">' + x.peso + '%</span></div>').join('') + '</div>';
+  }
+  const evs = [];
+  (c.operacoes || []).forEach(o => evs.push('<div class="rdi-ev"><span class="ic ' + (o.tipo === 'compra' ? 'c">+' : 'v">−') + '</span><span><b>' + esc(o.ticker) + '</b> · ' + (o.tipo === 'compra' ? 'compra' : 'venda') + (o.quantidade ? ' de ' + o.quantidade + ' a ' + rdPreco(o.preco, o.moeda) : '') +
+    '<div class="q">' + esc(o.data.split('-').reverse().join('/')) + (o.nota ? ' · ' + esc(o.nota) : '') + '</div></span></div>'));
+  (c.saidas || []).forEach(s => evs.push('<div class="rdi-ev"><span class="ic v">×</span><span><b>' + esc(s.ticker) + '</b> · saiu da carteira<div class="q">' + esc(s.nota) + '</div></span></div>'));
+  if (evs.length) dir += '<div class="rdi-blk"><div class="rdi-h">O que mudou</div>' + evs.join('') + '</div>';
+  if (c.estudo && c.estudo.length) dir += '<div class="rdi-blk"><div class="rdi-h">Em estudo</div>' + c.estudo.map(s => '<div class="rdi-ev"><span class="ic e">?</span><span><b>' + esc(s.ticker) + '</b><div class="q">' + esc(s.nota) + '</div></span></div>').join('') + '</div>';
+  if (c.planos && c.planos.length) dir += '<div class="rdi-blk"><div class="rdi-h">Próximos passos</div>' + c.planos.map(p => '<div class="rdi-ev"><span class="ic p">→</span><span>' + esc(p) + '</span></div>').join('') + '</div>';
+  if (c.carteira_descrita && c.carteira_descrita.length) dir += '<div class="rdi-blk"><div class="rdi-h">Restante carteira <span>· descrita sem nomes</span></div>' + c.carteira_descrita.map(x => '<div class="rdi-ev"><span class="ic e">·</span><span>' + esc(x) + '</span></div>').join('') + '</div>';
+  if (esq || dir) h += '<div class="rdi-cols"><div>' + (esq || dir) + '</div><div>' + (esq ? dir : '') + '</div></div>';
+
+  if (c.mencoes && c.mencoes.length) h += '<div class="rdi-blk"><div class="rdi-h">Empresas mencionadas</div><div class="rdi-men">' + c.mencoes.map(m => {
+    const tom = rdTom({tipo: 'mencao', tom: m.tom});
+    return '<div onclick="rdAbrir(\'' + esc(m.ticker) + '\')"><b><i style="background:' + RD_COR[tom] + ';"></i>' + esc(m.ticker) + ' <span style="font-weight:500;color:var(--text-4);font-size:11px;">' + (RD_TOM[m.tom] || RD_TOM.neutro)[0] + '</span></b>' + esc(m.nota) + '</div>';
+  }).join('') + '</div></div>';
+  if (c.citacoes && c.citacoes.length) h += '<div class="rdi-blk"><div class="rdi-h">Citações</div><div class="rdi-cit">' + c.citacoes.map(q => '<div>' + esc(q) + '</div>').join('') + '</div></div>';
+  h += '<div class="rdi-ft">' + esc(c.documento || '') + (c.compilado_em ? ' · compilado em ' + esc(c.compilado_em) : '') + '<br>' + esc(c.aviso || '') + '</div></div>';
+  return h;
+}
+function rdInv(id) { radarInv = id; renderRadar(); }
 function rdCarta(inv, per) { radarDados._carta = Object.assign({}, radarDados._carta, {[inv]: per}); renderRadar(); }
 
 function rdTemas(d) {
-  const lab = {consenso: ['Consenso', 'rd-pos'], divergencia: ['Divergência', 'rd-avi'], uma_voz: ['Uma voz', 'rd-cin']};
-  return d.temas.map(t => {
+  const lab = {consenso: ['Consenso', 'pos'], divergencia: ['Divergência', 'avi'], uma_voz: ['Uma voz', 'cin']};
+  const chips = [['todos', 'Todos'], ['divergencia', 'Divergência'], ['consenso', 'Consenso'], ['uma_voz', 'Uma voz']];
+  const lista = d.temas.filter(t => radarTemaFiltro === 'todos' || t.leitura === radarTemaFiltro);
+  let h = '<div class="rd-chips">' + chips.map(c => '<button class="rd-chip' + (radarTemaFiltro === c[0] ? ' on' : '') + '" onclick="rdTemaFiltro(\'' + c[0] + '\')">' + c[1] + ' <span style="opacity:.6;">' + (c[0] === 'todos' ? d.temas.length : d.temas.filter(t => t.leitura === c[0]).length) + '</span></button>').join('') + '</div>';
+  h += '<div class="rdt-grid">' + lista.map(t => {
     const l = lab[t.leitura];
-    return '<div class="card rd-tema"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><div class="card-title">' + esc(t.titulo) + '</div><span class="rd-pill ' + l[1] + '">' + l[0] + '</span></div>' +
-      t.vozes.map(v => '<div class="rd-voz"><div><b>' + esc(v.nome) + '</b><div style="font-size:10.5px;color:var(--text-4);">' + rdPer(v.periodo) + ' · ' + esc(RD_POSTURA_TEMA[v.postura] || v.postura) + '</div></div><div style="color:var(--text-2);">' + esc(v.resumo) + '</div></div>').join('') + '</div>';
-  }).join('');
+    return '<div class="rdt"><div class="rdt-h"><b>' + esc(t.titulo) + '</b><span class="rd-pill rd-' + l[1] + '">' + l[0] + '</span></div>' +
+      t.vozes.map(v => {
+        const tom = RD_TOM_TEMA[v.postura] || 'neu';
+        return '<div class="rdt-voz"><span class="rdc-av ' + tom + '">' + rdIniciais(v.nome) + '</span><div><div class="q"><b>' + esc(v.nome.split(' ')[0]) + '</b> · <span style="color:' + RD_COR[tom] + ';font-weight:600;">' + esc(RD_POSTURA_TEMA[v.postura] || v.postura) + '</span> · ' + rdPer(v.periodo) + '</div>' + esc(v.resumo) + '</div></div>';
+      }).join('') + '</div>';
+  }).join('') + '</div>';
+  return h;
 }
+function rdTemaFiltro(f) { radarTemaFiltro = f; renderRadar(); }
 
 function renderRadar() {
   const d = radarDados;
