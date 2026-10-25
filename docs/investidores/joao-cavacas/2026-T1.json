@@ -44,6 +44,7 @@
   "temas": [
     {"tema": "ia_disrupcao", "postura": "ceptico_do_alarmismo", "resumo": "A IA não vai matar tudo. Separar ruído de relevância: S&P Global e Moody's têm dados proprietários; Salesforce e ServiceNow têm custos de mudança elevados."},
     {"tema": "ia_capex", "postura": "contradicao", "resumo": "O mercado castiga os hyperscalers por investirem demais e o software por a IA ser poderosa demais. As duas leituras contradizem-se."},
+    {"tema": "fiscalidade", "postura": "optimizar", "resumo": "Vendeu LVMH, Uber e Netflix em perda para compensar a mais-valia da Alphabet no mesmo ano, e recomprou logo a seguir."},
     {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "Conflito EUA-Irão e Ormuz (20% do petróleo) mexem com inflação e juros, mas não alteram a qualidade das empresas. Focar no que se controla."}
   ],
   "citacoes": [

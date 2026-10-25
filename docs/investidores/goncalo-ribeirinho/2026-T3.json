@@ -1,0 +1,51 @@
+{
+  "investidor": "goncalo-ribeirinho",
+  "investidor_nome": "Gonçalo Ribeirinho",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "estilo": "Carteira de 10 empresas de qualidade, horizonte de décadas (plano de 11%/ano com 500 €/mês). As decisões grandes só na revisão anual de Novembro-Dezembro, que junta optimização da carteira e fiscal.",
+  "periodo": "2026-T3",
+  "titulo": "Criar, não competir",
+  "referencia": "2026-09-30",
+  "documento": "Carta aos investidores, 3.º trimestre de 2026 (21 pp.), lida a partir de gravação de ecrã",
+  "compilado_em": "2026-10-25",
+  "carteira_divulgada": false,
+  "resumo": "Não abre teses: apresenta três lentes para avaliar qualquer negócio. Hierarquia de preferências: que preferências satisfaz e quão alto na escada. Ponto de monetização: o valor é cobrado no momento em que é criado, ou a IA separa os dois? Pitons: o que protege o negócio sem ser moat, e se a gestão tem coragem de os mover. As 10 empresas passaram no filtro. Única transacção: reforço pequeno na Netflix. Meta: 100.000 $ na carteira em Dezembro de 2027.",
+  "desempenho": {"periodo": "Desde 2016", "valor_usd": 75000, "anualizado_pct": 18.63, "sp500_anualizado_pct": 13.39, "nota": "Valor aproximado à data da carta. Anualizado até ao fecho de 2025. A revisão de fim de ano já lhe poupou 2.000 € de impostos este ano."},
+  "posicoes": [
+    {"ticker": "NFLX", "peso": null, "postura": "reforcar", "conviccao": "alta", "nota": "Única transacção do trimestre: 20 acções a 68,78 $ (1.377,70 $). Tese inalterada: venceu a guerra do streaming, a batalha agora é pela atenção (TikTok, YouTube, Fortnite). Gestão que arrancou o piton em 2011 e recusou pagar demais pela Warner. Sobe preços quase todos os anos com o churn mais baixo do sector."},
+    {"ticker": "GOOGL", "peso": null, "postura": "manter", "conviccao": "alta", "nota": "Chegou a pesar 28% da carteira. Risco a vigiar: o motor de busca é o mais exposto ao fim do clique, mas tem um dos agentes mais usados. Apostar na IA à custa dos anúncios é arrancar o piton que a sustenta: trimestres com números piores, mas preferível a ficar agarrada ao passado."}
+  ],
+  "carteira_descrita": [
+    "Plataforma de reservas que mantém a transacção dentro de casa, com mais de metade das noites vindas do programa de fidelidade.",
+    "Retalhista que vende e entrega no dia seguinte com logística própria; a vigiar a linha de publicidade de pesquisa.",
+    "Rede de pagamentos: a confiança de que o dinheiro chega ao destino em 100 ms, em qualquer país.",
+    "Software incumbente embebido nas operações dos clientes: fica, porque a IA vai usá-lo; o risco está nos clientes novos.",
+    "4 das 10 empresas vivem, pelo menos em parte, de agregar oferta ou de publicidade."
+  ],
+  "mencoes": [
+    {"ticker": "META", "tom": "positivo", "nota": "Lançou o Muse (8/09): agente com computador virtual grátis. Está a comprar a posição de ser o sítio onde as transacções acontecem, pago com mais de 130 MM$ de investimento em IA. Só quem gera dezenas de MM$ de caixa por trimestre pode dar IA grátis sem anúncios."},
+    {"ticker": "AMZN", "tom": "neutro", "nota": "Exemplo de 2014: atacou a Square com comissão de 1,75% contra 2,75% e desistiu um ano depois. A Square não reagiu, porque já servia bem o cliente."}
+  ],
+  "operacoes": [
+    {"data": "2026-09-30", "ticker": "NFLX", "tipo": "compra", "quantidade": 20, "preco": 68.78, "moeda": "USD", "nota": "data exacta não divulgada (3.º trimestre)"}
+  ],
+  "estudo": [],
+  "planos": [
+    "Revisão completa da carteira em Novembro-Dezembro, lote a lote: vender o que ficou pesado ou caro e realizar as perdas no mesmo ano.",
+    "Chegar aos 100.000 $ no fecho de 2027: ~25% de retorno em 2027 mais ~6.800 $ de depósitos (500 €/mês).",
+    "Carta de Janeiro com o balanço de 2026 e as projecções para 2027."
+  ],
+  "temas": [
+    {"tema": "ia_disrupcao", "postura": "caso_a_caso", "resumo": "A IA apaga primeiro o que não cria valor ao consumidor. Os agentes separam o momento em que o valor é entregue do momento em que é cobrado: sites de informação e anúncios patrocinados sofrem; quem agrega a oferta e mantém a transacção dentro de casa fica. Analisar empresa a empresa, nunca com uma frase geral."},
+    {"tema": "ia_capex", "postura": "justifica_se", "resumo": "O capex não é desperdício: as plataformas lutam para controlar o novo ponto de monetização. Quem é dono do agente escolhe onde o valor é cobrado. É o preço de mover pitons para a próxima década."},
+    {"tema": "llm_commodity", "postura": "alerta", "resumo": "O modelo pode ser uma commodity, a prateleira onde é vendido não. Os utilizadores interagem com produtos e não com modelos; os laboratórios vão ter de descer às verticais. A Apple pode varrer muitos agentes quando jogar."},
+    {"tema": "qualidade_fora_ia", "postura": "oportunidade", "resumo": "Empresas com grandes reservas de excedente do consumidor e gestões que as libertam devagar (subir preços sem perder clientes). Criar, não competir: o dano ao concorrente é consequência, nunca intenção."},
+    {"tema": "fiscalidade", "postura": "optimizar", "resumo": "Revisão de fim de ano: vender parte do que ficou pesado ou caro, realizar as perdas no mesmo ano (mais-valias a 28% em Portugal) e reforçar qualidade mais barata. Os impostos decidem-se até 31/12."}
+  ],
+  "citacoes": [
+    "A IA apaga primeiro aquilo que não cria valor ao consumidor.",
+    "Quem é dono do agente escolhe onde o valor é cobrado. Quem não é dono do agente fica à espera que o agente o escolha.",
+    "As grandes empresas criam valor. Os bons investidores não o estragam. E o tempo trata do resto."
+  ],
+  "aviso": "Resumo de uma carta pública de terceiros. A carta não identifica 8 das 10 empresas da carteira. Não constitui aconselhamento financeiro."
+}

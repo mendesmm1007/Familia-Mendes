@@ -31,7 +31,7 @@ interface Carta {
 const TEMAS: Record<string, string> = {
   ia_capex: 'Capex da IA e hyperscalers', ia_disrupcao: 'A IA vai disromper tudo?', llm_commodity: 'Modelos de IA como commodity',
   financiamento_circular: 'Financiamento circular', qualidade_fora_ia: 'Qualidade fora da IA', geopolitica: 'Geopolítica e macro',
-  ipos: 'IPO gigantes e liquidez',
+  ipos: 'IPO gigantes e liquidez', fiscalidade: 'Fiscalidade e revisão de fim de ano',
 };
 const POSITIVAS = new Set(['reforcar', 'nova']);
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -78,7 +78,8 @@ export async function radar(): Promise<Response> {
 
   const sinais: { prioridade: number; tipo: string; ticker: string; texto: string }[] = [];
   const nomeInv = (id: string) => investidores.find((i) => i.id === id)?.nome.split(' ')[0] ?? id;
-  const lista = (ids: string[]) => ids.map(nomeInv).join(' e ');
+  const lista = (ids: string[]) => { const n = ids.map(nomeInv); return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n.join(''); };
+  const v = (ids: string[], um: string, varios: string) => `${lista(ids)} ${ids.length > 1 ? varios : um}`;
 
   const linhas = empresas.map((e) => {
     const cot = precos[e.ticker];
@@ -107,14 +108,14 @@ export async function radar(): Promise<Response> {
     const vendida = actuais.filter((a) => a.tipo === 'saida').map((a) => a.id);
     const caro = actuais.filter((a) => a.valor_intrinseco === 'acima').map((a) => a.id);
     const t = e.ticker;
-    if (reforco.length && risco.length) sinais.push({ prioridade: 1, tipo: 'divergencia', ticker: t, texto: `${lista(reforco)} quer reforçar; ${lista(risco)} alerta para riscos.${tu ? ` Tens ${pc(tu.peso)}% da carteira.` : ''}` });
-    else if (reforco.length && tu) sinais.push({ prioridade: 2, tipo: 'reforco_tens', ticker: t, texto: `${lista(reforco)} quer reforçar e tu tens ${pc(tu.peso)}% da carteira.` });
-    else if (reforco.length) sinais.push({ prioridade: 3, tipo: 'candidata', ticker: t, texto: `${lista(reforco)} quer reforçar; não tens posição.` });
-    if (vendida.length && tu) sinais.push({ prioridade: 1, tipo: 'saida_tens', ticker: t, texto: `${lista(vendida)} vendeu e tu ainda tens.` });
-    if (caro.length && tu) sinais.push({ prioridade: 2, tipo: 'cara_tens', ticker: t, texto: `${lista(caro)} considera-a acima do valor intrínseco e tu tens.` });
-    if (risco.length && tu && !reforco.length) sinais.push({ prioridade: 2, tipo: 'risco_tens', ticker: t, texto: `${lista(risco)} alerta para riscos e tu tens ${pc(tu.peso)}%.` });
+    if (reforco.length && risco.length) sinais.push({ prioridade: 1, tipo: 'divergencia', ticker: t, texto: `${v(reforco, 'quer', 'querem')} reforçar; ${v(risco, 'alerta', 'alertam')} para riscos.${tu ? ` Tens ${pc(tu.peso)}% da carteira.` : ''}` });
+    else if (reforco.length && tu) sinais.push({ prioridade: 2, tipo: 'reforco_tens', ticker: t, texto: `${v(reforco, 'quer', 'querem')} reforçar e tu tens ${pc(tu.peso)}% da carteira.` });
+    else if (reforco.length) sinais.push({ prioridade: 3, tipo: 'candidata', ticker: t, texto: `${v(reforco, 'quer', 'querem')} reforçar; não tens posição.` });
+    if (vendida.length && tu) sinais.push({ prioridade: 1, tipo: 'saida_tens', ticker: t, texto: `${v(vendida, 'vendeu', 'venderam')} e tu ainda tens.` });
+    if (caro.length && tu) sinais.push({ prioridade: 2, tipo: 'cara_tens', ticker: t, texto: `${v(caro, 'considera-a', 'consideram-na')} acima do valor intrínseco e tu tens.` });
+    if (risco.length && tu && !reforco.length) sinais.push({ prioridade: 2, tipo: 'risco_tens', ticker: t, texto: `${v(risco, 'alerta', 'alertam')} para riscos e tu tens ${pc(tu.peso)}%.` });
     const favor = actuais.filter((a) => (a.tipo === 'posicao' && a.postura !== 'cautela') || (a.tipo === 'mencao' && a.tom === 'positivo')).map((a) => a.id);
-    if (tu && !reforco.length && !risco.length && favor.length >= 2) sinais.push({ prioridade: 3, tipo: 'consenso_tens', ticker: t, texto: `${lista(favor)} vêem-na pela positiva e tu tens ${pc(tu.peso)}%.` });
+    if (tu && !reforco.length && !risco.length && favor.length >= 2) sinais.push({ prioridade: 3, tipo: 'consenso_tens', ticker: t, texto: `${v(favor, 'vê-a', 'vêem-na')} pela positiva e tu tens ${pc(tu.peso)}%.` });
     if (observacao?.estado === 'zona_compra') sinais.push({ prioridade: 1, tipo: 'zona_compra', ticker: t, texto: 'Na zona de compra da ficha de observação.' });
 
     const detentores = actuais.filter((a) => a.tipo === 'posicao').length + (tu ? 1 : 0);

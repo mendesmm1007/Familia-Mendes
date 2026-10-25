@@ -840,7 +840,7 @@ const RD_SINAL = {
 };
 const RD_POSTURA_TEMA = {
   alerta: 'Alerta', contradicao: 'Mercado contraditório', oportunidade: 'Oportunidade', ceptico_do_alarmismo: 'Céptico do alarmismo',
-  ignorar_o_incontrolavel: 'Ignorar o incontrolável',
+  ignorar_o_incontrolavel: 'Ignorar o incontrolável', caso_a_caso: 'Caso a caso', justifica_se: 'Investimento justifica-se', optimizar: 'Optimizar',
 };
 const rdPc = v => v == null ? '' : v.toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 2}) + '%';
 const rdPreco = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
@@ -938,6 +938,8 @@ function rdInvestidores(d) {
         (dp.valor_usd != null ? k('Valor da carteira', rdPreco(dp.valor_usd, 'USD')) : '') +
         (dp.ganho_pct != null ? k('Ganho total', '+' + rdPc(dp.ganho_pct), 'var(--success)') : '') +
         (dp.tir_pct != null ? k('TIR', rdPc(dp.tir_pct)) : '') +
+        (dp.anualizado_pct != null ? k('Anualizado', rdPc(dp.anualizado_pct), 'var(--success)') : '') +
+        (dp.sp500_anualizado_pct != null ? k('S&P 500 anualizado', rdPc(dp.sp500_anualizado_pct)) : '') +
         (dp.carteira_pct != null ? k('Carteira ' + esc(dp.periodo), rdPc(dp.carteira_pct), dp.carteira_pct >= 0 ? 'var(--success)' : 'var(--danger)') : '') +
         (dp.sp500_pct != null ? k('S&P 500', rdPc(dp.sp500_pct)) : '') + '</div>' +
         (dp.nota ? '<div style="font-size:11px;color:var(--text-4);margin-top:-4px;">' + esc(dp.nota) + '</div>' : '');
@@ -958,6 +960,7 @@ function rdInvestidores(d) {
         '<div class="rd-wrap"><table class="rd-tab rd-sub" style="min-width:420px;"><thead><tr><th>Categoria</th><th>Empresas</th><th>Peso actual</th><th>Capital alocado no trimestre</th></tr></thead><tbody>' +
         c.categorias.map(x => '<tr><td>' + esc(x.categoria) + '</td><td>' + x.empresas + '</td><td class="rd-p">' + x.peso + '%</td><td class="rd-p">' + x.alocado_trimestre + '%</td></tr>').join('') + '</tbody></table></div>';
     }
+    if (c.carteira_descrita && c.carteira_descrita.length) h += '<div class="rd-h" style="margin-top:14px;">Restante carteira <span style="font-weight:500;text-transform:none;letter-spacing:0;">(descrita na carta, sem nomes)</span></div><ul class="rd-list">' + c.carteira_descrita.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
     if (c.mencoes && c.mencoes.length) h += '<div class="rd-h" style="margin-top:14px;">Empresas mencionadas</div>' + c.mencoes.map(m => {
       const t = RD_TOM[m.tom] || RD_TOM.neutro;
       return '<div class="rd-hist"><b style="cursor:pointer;" onclick="rdAbrir(\'' + esc(m.ticker) + '\', true)">' + esc(m.ticker) + '</b> <span class="rd-pill ' + t[1] + '">' + t[0] + '</span><br>' + esc(m.nota) + '</div>';
