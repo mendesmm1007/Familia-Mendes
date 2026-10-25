@@ -138,6 +138,11 @@
       "tema": "fiscalidade",
       "postura": "optimizar",
       "resumo": "Revisão de fim de ano: vender parte do que ficou pesado ou caro, realizar as perdas no mesmo ano (mais-valias a 28% em Portugal) e reforçar qualidade mais barata. Os impostos decidem-se até 31/12."
+    },
+    {
+      "tema": "agentes_ia",
+      "postura": "caso_a_caso",
+      "resumo": "O Muse da Meta mostra agentes que pesquisam e compram por nós. Perde quem monetiza a impaciência (patrocinados, sites de informação); ganha quem cobra onde cria valor (Booking, Amazon) ou é dono do agente."
     }
   ],
   "citacoes": [
@@ -145,5 +150,173 @@
     "Quem é dono do agente escolhe onde o valor é cobrado. Quem não é dono do agente fica à espera que o agente o escolha.",
     "As grandes empresas criam valor. Os bons investidores não o estragam. E o tempo trata do resto."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "Um ano de diário",
+      "pontos": [
+        "Abertura: \"A IA apaga primeiro aquilo que não cria valor ao consumidor.\"",
+        "4.ª carta: não abre teses de empresas; fala das lentes com que olha o mercado, da única transacção, da revisão de fim de ano e das contas para os primeiros 100 000 $."
+      ]
+    },
+    {
+      "titulo": "Os agentes de IA vão drenar os lucros das grandes empresas?",
+      "pontos": [
+        "8/09/2026: a Meta lançou o Muse, um agente pessoal com computador próprio na cloud que pesquisa, compara, preenche formulários, reserva e compra, mesmo com a app fechada. Grátis até 100 M de tokens por semana; planos de 20 $ e 100 $. A Meta investe mais de 130 mil M$ em IA em 2026.",
+        "Medo do mercado: o que acontece aos intermediários? Sites com tráfego -20 a -40%; \"o fim da internet aberta\". A carteira dele tem agregadores, publicidade e software."
+      ]
+    },
+    {
+      "titulo": "O ponto de monetização",
+      "pontos": [
+        "Apps de encontros: criam enorme valor mas cobram antes de o provar e não conseguem cobrar depois (quem encontra alguém sai da app).",
+        "Regra: um negócio é tanto mais forte quanto mais o momento em que entrega valor coincide com o momento em que cobra. A IA está a separar os dois momentos.",
+        "Sites de informação: a IA dá o resumo e ninguém clica. As receitas caem não por deixarem de criar valor mas por não o conseguirem cobrar.",
+        "Publicidade patrocinada em marketplaces vende a impaciência de quem não quer fazer scroll; um agente não tem impaciência e não vê os patrocinados. Pressão sobre uma receita que muita gente nem sabia que existia."
+      ],
+      "tabela": {
+        "titulo": "Valor e cobrança",
+        "colunas": [
+          "Caso",
+          "Momento de cobrança"
+        ],
+        "linhas": [
+          [
+            "Loja",
+            "Alinhado: paga quando leva o produto"
+          ],
+          [
+            "Site de informação",
+            "Separado pela IA: o valor chega, a cobrança nunca"
+          ],
+          [
+            "App de encontros",
+            "Nunca alinhado: cobra antes e não pode cobrar depois"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "As duas perguntas a cada empresa da carteira",
+      "pontos": [
+        "1) Continua a criar valor real ou vive de monetizar a impaciência? 2) O momento da entrega continua colado ao da cobrança?",
+        "Booking: a transacção fica em casa; mais de metade das noites são de membros do programa de fidelidade, com preço igual ou melhor do que o directo. Um agente demorou 14 minutos a comparar 5 hotéis: quem já tem a oferta mundial estruturada é o caminho de menor resistência.",
+        "Amazon: transacção e entrega em casa; vigia a publicidade de pesquisa. Alphabet: o motor de busca mais exposto ao fim do clique é dono de um dos agentes mais usados. Meta: subsidia a transição com a publicidade.",
+        "Software: o incumbente embebido nas operações fica; o risco são os clientes novos que podem nunca precisar dele."
+      ]
+    },
+    {
+      "titulo": "Porque é que estes investimentos fazem sentido",
+      "pontos": [
+        "Não é falta de retorno: as empresas lutam para controlar o novo ponto de monetização. \"Quem é dono do agente escolhe onde o valor é cobrado.\"",
+        "Só quem gera dezenas de milhares de M de caixa por trimestre pode dar IA grátis durante anos; os laboratórios puros já meteram anúncios nas versões gratuitas."
+      ]
+    },
+    {
+      "titulo": "Produtos, não modelos",
+      "pontos": [
+        "A IA cresce como produto mínimo viável. A Google hesitou por reputação; a Apple ainda não jogou e, com o sistema operativo, pode varrer muitos agentes.",
+        "Ninguém quer saber que modelo está por baixo: a lealdade está no produto (uma ferramenta de programação trocou de modelo e os utilizadores ficaram). O dia a temer é quando os laboratórios descerem às verticais com produtos próprios."
+      ]
+    },
+    {
+      "titulo": "Hierarquia de preferências do cliente",
+      "pontos": [
+        "Criar valor é satisfazer preferências ordenadas. Exemplo da camisola: 1 fica bem; 2 serve; 3 custa menos de 60 €; 4 é confortável; 5 marca que respeito. Quanto mais alto, mais difícil de copiar.",
+        "Excedente do consumidor: dar mais do que se cobra cria lealdade que compõe. Nike vende excelência atlética, Apple tecnologia que funciona.",
+        "Dois extremos funcionam: luxo e Costco (cachorro-quente a 1,50 $ há décadas, a perder dinheiro). O meio-termo confuso não. Quebrar a coerência destrói valor (marcas de luxo que foram para outlets).",
+        "O excedente liberta-se a subir preço ou volume. Gestão de curto prazo liberta tudo de uma vez (manual de muito private equity); de longo prazo liberta devagar. Pior: libertar sem querer (loja desorganizada, escândalo).",
+        "Na carteira: Netflix sobe preços quase todos os anos com o menor churn; Booking com membros fiéis pela confiança; Mastercard vende a certeza de que o dinheiro chega em 100 ms.",
+        "O próprio negócio: o Clube Finanças vende clareza, plano, comunidade e confiança; a Jornada Financeira vende mais de 90% das horas de análise poupadas."
+      ]
+    },
+    {
+      "titulo": "Criar, não competir",
+      "pontos": [
+        "Camada visível: concorrentes directos (a menos importante). Camada invisível: o cliente muda de preferência (a única que importa). Etsy é excelente no que poucos querem; a Costco optimizou para o que as pessoas querem.",
+        "Disrupção é satisfazer uma preferência latente: a Apple com design e integração contra quem competia em processadores.",
+        "Restaurante com intoxicação alimentar que lança 2 por 1: responde à preferência errada. Baixar preço quando a razão não é o preço destrói margem.",
+        "2014: a Amazon lançou um leitor de cartões com comissão de 1,75% contra 2,75% da Square; a Square não fez nada e a Amazon desistiu. \"Os vossos concorrentes nunca serão os vossos clientes.\"",
+        "Empresa que gere em função do concorrente é sinal amarelo; responder com indiferença e investir no cliente é força (Amazon, Netflix).",
+        "Na IA a pergunta é se o consumidor passa a preferir não pesquisar nem decidir sozinho; as plataformas investem para não ficar do lado errado."
+      ]
+    },
+    {
+      "titulo": "Como as grandes empresas ganham sem moat: pitons",
+      "pontos": [
+        "Um negócio cria valor, captura parte e protege-a. Um piton segura o alpinista e limita-o: cada decisão estrutural suporta o hoje e limita o amanhã.",
+        "Netflix 2007: nenhum estúdio licenciaria o catálogo a um rival, todos o licenciaram à Netflix. \"Os únicos que tinham meios para a copiar eram os que não podiam.\"",
+        "Supermercados com entregas a partir das lojas, fabricantes de combustão a fazer eléctricos (a Ford separou o negócio), Walmart com armazéns para camiões: \"uma empresa só consegue optimizar completamente para uma coisa\".",
+        "Vantagem escondida: na Floor & Decor os elementos estão interligados (armazém, compra directa, localização) e copiar exige deitar fora a empresa que se tem. As startups vencem por não terem pitons.",
+        "Netflix 2011: separou DVD e streaming e subiu preços; perdeu 300 mil subscritores, lucro de 376 para 50 M$, acção -80%; o streaming segurou-a e hoje é n.º 1.",
+        "A emissão de capital e o capex da Alphabet são mover pitons para a próxima década. \"Prefiro ser dono de empresas que têm a coragem de arrancar pitons.\"",
+        "Pluripotência: as células que não se decidem chamam-se cancro. Consegue dizer numa frase para que cada uma das 10 empresas está optimizada; ele optimiza para investir em qualidade a longo prazo."
+      ]
+    },
+    {
+      "titulo": "As 3 lentes: o filtro completo",
+      "pontos": [
+        "Lente 1, preferências: que preferências satisfaz e quão alto na escada?",
+        "Lente 2, valor: cria valor ou compete por ele, e cobra-o onde o cria?",
+        "Lente 3, pitons: o que a protege sem ser moat e a gestão tem coragem de os mover?",
+        "As 10 passaram; por isso houve só uma transacção. \"Quando o filtro está certo, o trabalho do investidor é sobretudo não estragar.\""
+      ]
+    },
+    {
+      "titulo": "A única transacção do trimestre",
+      "pontos": [
+        "Comprou 20 acções da Netflix a 68,78 $ (1 377,70 $ com comissões), como tinha dito no fecho de 2025. Tese inalterada.",
+        "Confia na gestão (2011 e a recusa da Warner). Reforço pequeno de propósito: as decisões grandes ficam para o fim do ano."
+      ]
+    },
+    {
+      "titulo": "Novembro e Dezembro: a revisão que vale dinheiro",
+      "pontos": [
+        "Revisão completa ao portfólio e às carteiras dos clientes de consultoria, lote a lote. Optimiza a carteira e os impostos ao mesmo tempo.",
+        "Vende parte do que ficou pesado ou caro e, no mesmo ano, realiza as perdas do que caiu. Mais-valias pagam 28% em Portugal; as perdas do mesmo ano abatem aos ganhos: imposto a zero ou perto. Reforça qualidade a preços mais baixos.",
+        "Este ano poupou 2 000 € no seu portfólio e um cliente poupou 6 053 €.",
+        "\"31/12 é a data até à qual se decidem os impostos sobre as mais-valias de cada ano. Em Abril, quando se abre o IRS, já só há para pagar.\"",
+        "Não copiar às cegas: ordem dos lotes, tempo de detenção e enquadramento fiscal de cada pessoa contam. Na carta de Janeiro mostra o que fez."
+      ]
+    },
+    {
+      "titulo": "O caminho para os primeiros 100 000 $",
+      "pontos": [
+        "Meta: 100 000 $ no fecho de 2027. \"Um objectivo sem contas é só um desejo.\"",
+        "Hoje cerca de 75 000 $; com 500 €/mês (cerca de 6 800 $/ano) precisa de cerca de +25% num ano: mais do dobro dos 11% do plano.",
+        "Fecho de 2025: 18,63% anualizado desde o início contra 13,39% do S&P 500. Possível, não garantido.",
+        "Se falhar será pelo mercado (aceita com serenidade) ou pelos 500 €/mês (foco obsessivo). Numa queda faz como em 2020 (lotes +50% em 2021): \"uma meta falhada por uma queda bem aproveitada é só um adiamento com desconto\".",
+        "A 11%, 100 000 $ geram cerca de 11 000 $/ano, mais do que ele põe do bolso."
+      ],
+      "tabela": {
+        "titulo": "Quanto tempo demora cada 100 000 $ (11%/ano, 500 €/mês)",
+        "colunas": [
+          "Etapa",
+          "Tempo"
+        ],
+        "linhas": [
+          [
+            "0 → 100 000 $",
+            "~12 anos (desde 2016)"
+          ],
+          [
+            "100 000 $ → 200 000 $",
+            "~5 anos"
+          ],
+          [
+            "200 000 $ → 300 000 $",
+            "~3 anos"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "Até Janeiro",
+      "pontos": [
+        "Próxima carta nas primeiras 2 semanas de Janeiro de 2027: balanço do ano, revisão de Dezembro e projecções para 2027.",
+        "\"As grandes empresas criam valor. Os bons investidores não o estragam. E o tempo trata do resto.\"",
+        "\"Os primeiros 100 000 $ constroem-se com esforço. Os seguintes, com paciência.\""
+      ]
+    }
+  ]
 }

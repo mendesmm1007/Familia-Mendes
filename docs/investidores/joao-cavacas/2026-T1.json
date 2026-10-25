@@ -9,32 +9,175 @@
   "documento": "Carta aos investidores, 1.º trimestre de 2026 (34 pp.)",
   "compilado_em": "2026-10-25",
   "resumo": "Trimestre sem capital novo (compra de casa). Rebalanceou: vendeu 12 acções da Alphabet (perto de 25% da carteira e acima do valor intrínseco) para reforçar Uber e Netflix e abrir posição na S&P Global. Vendeu e recomprou LVMH, Uber e Netflix para realizar menos-valias. Inclinado a vender a LVMH.",
-  "desempenho": {"periodo": "Ano até 31/03/2026", "carteira_pct": -1.3, "sp500_pct": 0.38, "nota": "Retorno anualizado de longo prazo acima do mercado e do objectivo, segundo o autor."},
+  "desempenho": {
+    "periodo": "Ano até 31/03/2026",
+    "carteira_pct": -1.3,
+    "sp500_pct": 0.38,
+    "nota": "Retorno anualizado de longo prazo acima do mercado e do objectivo, segundo o autor."
+  },
   "posicoes": [
-    {"ticker": "META", "peso": 15.12, "peso_anterior": 15.39, "postura": "manter", "conviccao": "maxima", "ytd_pct": -4.33, "nota": "Maior posição e maior convicção. Anúncios mais eficientes com IA; gestão corrigiu o rumo do metaverso; investimento agressivo em infraestrutura e talento (Super Intelligence Labs)."},
-    {"ticker": "GOOGL", "peso": 13.41, "peso_anterior": 23.72, "postura": "reduzir", "conviccao": "alta", "ytd_pct": 2.24, "valor_intrinseco": "acima", "nota": "Vendeu 12 acções: pesava perto de 25% e estava acima do valor intrínseco. Decisão de custo de oportunidade, tese intacta (ecossistema)."},
-    {"ticker": "ASML", "peso": 13.02, "peso_anterior": 9.45, "postura": "manter", "conviccao": "alta", "ytd_pct": 34.19, "nota": "Peça crítica da IA, posição praticamente insubstituível. Valoriza a comunicação da gestão e o negócio de serviços (base instalada) com margens superiores."},
-    {"ticker": "AMZN", "peso": 12.65, "peso_anterior": 12.11, "postura": "manter", "conviccao": "alta", "ytd_pct": 1.64, "nota": "Nada mudou. Domínio em e-commerce e AWS, melhoria de margens, IA na AWS."},
-    {"ticker": "MSFT", "peso": 11.22, "peso_anterior": 14.09, "postura": "manter", "conviccao": "alta", "ytd_pct": -22.35, "nota": "Bullish, mas acompanha com cautela a forte ligação à OpenAI."},
-    {"ticker": "UBER", "peso": 10.80, "peso_anterior": 7.14, "postura": "reforcar", "conviccao": "alta", "ytd_pct": -5.52, "nota": "Convicção a subir. Agregador: os veículos autónomos ligam-se à plataforma que já tem procura e dados. Entregas como economia de conveniência."},
-    {"ticker": "MC", "peso": 6.80, "peso_anterior": 11.03, "postura": "reduzir", "conviccao": "baixa", "ytd_pct": -18.84, "nota": "Recomprou com posição menor. Inclinado a vender: dúvida de que bata o mercado (exposição à China, maturidade do luxo). Não é questão de qualidade."},
-    {"ticker": "NFLX", "peso": 6.44, "peso_anterior": 3.01, "postura": "reforcar", "conviccao": "alta", "ytd_pct": 21.56, "nota": "Reforçou durante a incerteza da Warner. Viu com bons olhos o negócio não avançar: gestão disciplinada."},
-    {"ticker": "SPGI", "peso": 6.38, "peso_anterior": null, "postura": "nova", "conviccao": "alta", "ytd_pct": -1.40, "nota": "Nova posição. Moat em ratings, dados, índices e workflows; a IA organiza dados mas não substitui a origem. Traz diversificação com qualidade."}
+    {
+      "ticker": "META",
+      "peso": 15.12,
+      "peso_anterior": 15.39,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "ytd_pct": -4.33,
+      "nota": "Maior posição e maior convicção. Anúncios mais eficientes com IA; gestão corrigiu o rumo do metaverso; investimento agressivo em infraestrutura e talento (Super Intelligence Labs)."
+    },
+    {
+      "ticker": "GOOGL",
+      "peso": 13.41,
+      "peso_anterior": 23.72,
+      "postura": "reduzir",
+      "conviccao": "alta",
+      "ytd_pct": 2.24,
+      "valor_intrinseco": "acima",
+      "nota": "Vendeu 12 acções: pesava perto de 25% e estava acima do valor intrínseco. Decisão de custo de oportunidade, tese intacta (ecossistema)."
+    },
+    {
+      "ticker": "ASML",
+      "peso": 13.02,
+      "peso_anterior": 9.45,
+      "postura": "manter",
+      "conviccao": "alta",
+      "ytd_pct": 34.19,
+      "nota": "Peça crítica da IA, posição praticamente insubstituível. Valoriza a comunicação da gestão e o negócio de serviços (base instalada) com margens superiores."
+    },
+    {
+      "ticker": "AMZN",
+      "peso": 12.65,
+      "peso_anterior": 12.11,
+      "postura": "manter",
+      "conviccao": "alta",
+      "ytd_pct": 1.64,
+      "nota": "Nada mudou. Domínio em e-commerce e AWS, melhoria de margens, IA na AWS."
+    },
+    {
+      "ticker": "MSFT",
+      "peso": 11.22,
+      "peso_anterior": 14.09,
+      "postura": "manter",
+      "conviccao": "alta",
+      "ytd_pct": -22.35,
+      "nota": "Bullish, mas acompanha com cautela a forte ligação à OpenAI."
+    },
+    {
+      "ticker": "UBER",
+      "peso": 10.8,
+      "peso_anterior": 7.14,
+      "postura": "reforcar",
+      "conviccao": "alta",
+      "ytd_pct": -5.52,
+      "nota": "Convicção a subir. Agregador: os veículos autónomos ligam-se à plataforma que já tem procura e dados. Entregas como economia de conveniência."
+    },
+    {
+      "ticker": "MC",
+      "peso": 6.8,
+      "peso_anterior": 11.03,
+      "postura": "reduzir",
+      "conviccao": "baixa",
+      "ytd_pct": -18.84,
+      "nota": "Recomprou com posição menor. Inclinado a vender: dúvida de que bata o mercado (exposição à China, maturidade do luxo). Não é questão de qualidade."
+    },
+    {
+      "ticker": "NFLX",
+      "peso": 6.44,
+      "peso_anterior": 3.01,
+      "postura": "reforcar",
+      "conviccao": "alta",
+      "ytd_pct": 21.56,
+      "nota": "Reforçou durante a incerteza da Warner. Viu com bons olhos o negócio não avançar: gestão disciplinada."
+    },
+    {
+      "ticker": "SPGI",
+      "peso": 6.38,
+      "peso_anterior": null,
+      "postura": "nova",
+      "conviccao": "alta",
+      "ytd_pct": -1.4,
+      "nota": "Nova posição. Moat em ratings, dados, índices e workflows; a IA organiza dados mas não substitui a origem. Traz diversificação com qualidade."
+    }
   ],
   "liquidez_pct": 4.18,
   "operacoes": [
-    {"data": "2026-02-09", "ticker": "GOOGL", "tipo": "venda", "quantidade": 12, "preco": 322.00, "moeda": "USD"},
-    {"data": "2026-02-09", "ticker": "NFLX", "tipo": "venda", "quantidade": 11, "preco": 80.90, "moeda": "USD", "nota": "menos-valia fiscal"},
-    {"data": "2026-02-09", "ticker": "MC", "tipo": "venda", "quantidade": 5, "preco": 534.00, "moeda": "EUR", "nota": "menos-valia fiscal"},
-    {"data": "2026-02-09", "ticker": "UBER", "tipo": "venda", "quantidade": 30, "preco": 74.075, "moeda": "USD", "nota": "menos-valia fiscal"},
-    {"data": "2026-02-09", "ticker": "UBER", "tipo": "compra", "quantidade": 50, "preco": 74.00, "moeda": "USD"},
-    {"data": "2026-02-09", "ticker": "MC", "tipo": "compra", "quantidade": 4, "preco": 534.20, "moeda": "EUR"},
-    {"data": "2026-02-09", "ticker": "SPGI", "tipo": "compra", "quantidade": 5, "preco": 438.10, "moeda": "USD"},
-    {"data": "2026-02-09", "ticker": "NFLX", "tipo": "compra", "quantidade": 21, "preco": 80.255, "moeda": "USD"}
+    {
+      "data": "2026-02-09",
+      "ticker": "GOOGL",
+      "tipo": "venda",
+      "quantidade": 12,
+      "preco": 322.0,
+      "moeda": "USD"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "NFLX",
+      "tipo": "venda",
+      "quantidade": 11,
+      "preco": 80.9,
+      "moeda": "USD",
+      "nota": "menos-valia fiscal"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "MC",
+      "tipo": "venda",
+      "quantidade": 5,
+      "preco": 534.0,
+      "moeda": "EUR",
+      "nota": "menos-valia fiscal"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "UBER",
+      "tipo": "venda",
+      "quantidade": 30,
+      "preco": 74.075,
+      "moeda": "USD",
+      "nota": "menos-valia fiscal"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "UBER",
+      "tipo": "compra",
+      "quantidade": 50,
+      "preco": 74.0,
+      "moeda": "USD"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "MC",
+      "tipo": "compra",
+      "quantidade": 4,
+      "preco": 534.2,
+      "moeda": "EUR"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "SPGI",
+      "tipo": "compra",
+      "quantidade": 5,
+      "preco": 438.1,
+      "moeda": "USD"
+    },
+    {
+      "data": "2026-02-09",
+      "ticker": "NFLX",
+      "tipo": "compra",
+      "quantidade": 21,
+      "preco": 80.255,
+      "moeda": "USD"
+    }
   ],
   "estudo": [
-    {"ticker": "MA", "nota": "No topo da lista: diversifica para pagamentos, moat forte. Pondera trocar a LVMH pela Mastercard."},
-    {"ticker": "FICO", "nota": "Ainda em estudo. Qualidade alta e preço que parece irracional após a queda; quer perceber a penalização do mercado."}
+    {
+      "ticker": "MA",
+      "nota": "No topo da lista: diversifica para pagamentos, moat forte. Pondera trocar a LVMH pela Mastercard."
+    },
+    {
+      "ticker": "FICO",
+      "nota": "Ainda em estudo. Qualidade alta e preço que parece irracional após a queda; quer perceber a penalização do mercado."
+    }
   ],
   "planos": [
     "Decidir sobre a LVMH, com calma e sem impulso.",
@@ -42,14 +185,150 @@
     "Estudar a fundo a FICO."
   ],
   "temas": [
-    {"tema": "ia_disrupcao", "postura": "ceptico_do_alarmismo", "resumo": "A IA não vai matar tudo. Separar ruído de relevância: S&P Global e Moody's têm dados proprietários; Salesforce e ServiceNow têm custos de mudança elevados."},
-    {"tema": "ia_capex", "postura": "contradicao", "resumo": "O mercado castiga os hyperscalers por investirem demais e o software por a IA ser poderosa demais. As duas leituras contradizem-se."},
-    {"tema": "fiscalidade", "postura": "optimizar", "resumo": "Vendeu LVMH, Uber e Netflix em perda para compensar a mais-valia da Alphabet no mesmo ano, e recomprou logo a seguir."},
-    {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "Conflito EUA-Irão e Ormuz (20% do petróleo) mexem com inflação e juros, mas não alteram a qualidade das empresas. Focar no que se controla."}
+    {
+      "tema": "ia_disrupcao",
+      "postura": "ceptico_do_alarmismo",
+      "resumo": "A IA não vai matar tudo. Separar ruído de relevância: S&P Global e Moody's têm dados proprietários; Salesforce e ServiceNow têm custos de mudança elevados."
+    },
+    {
+      "tema": "ia_capex",
+      "postura": "contradicao",
+      "resumo": "O mercado castiga os hyperscalers por investirem demais e o software por a IA ser poderosa demais. As duas leituras contradizem-se."
+    },
+    {
+      "tema": "fiscalidade",
+      "postura": "optimizar",
+      "resumo": "Vendeu LVMH, Uber e Netflix em perda para compensar a mais-valia da Alphabet no mesmo ano, e recomprou logo a seguir."
+    },
+    {
+      "tema": "geopolitica",
+      "postura": "ignorar_o_incontrolavel",
+      "resumo": "Conflito EUA-Irão e Ormuz (20% do petróleo) mexem com inflação e juros, mas não alteram a qualidade das empresas. Focar no que se controla."
+    },
+    {
+      "tema": "ruido_paciencia",
+      "postura": "paciencia",
+      "resumo": "Excesso de informação: separar ruído de relevância. Ronald Read juntou quase 8 milhões de dólares a comprar boas empresas e não mexer. O mais difícil é conseguir não mexer."
+    },
+    {
+      "tema": "agentes_ia",
+      "postura": "ceptico_do_alarmismo",
+      "resumo": "Um agente de IA a escolher sempre o agregador mais barato ignora a experiência (qualidade, confiança, reclamações). Nos pagamentos, alguma fricção é segurança."
+    }
   ],
   "citacoes": [
     "Muitas vezes, o mais difícil nos investimentos não é saber o que comprar. É conseguir não mexer.",
     "Uma empresa de qualidade não deixa de o ser porque o petróleo subiu durante algumas semanas ou meses."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "Abertura: porquê estas cartas",
+      "pontos": [
+        "O feedback à primeira carta superou as expectativas (leitores a acabar mais de 30 páginas em duas ou três horas).",
+        "O formato quer soar a conversa de café, não a relatório frio: decisões, dúvidas e erros.",
+        "Accountability: saber que no fim do trimestre tem de expor e justificar decisões obriga a acompanhar a carteira com mais atenção, mais disciplina e a não agir só porque sim."
+      ]
+    },
+    {
+      "titulo": "Contexto pessoal: a casa nova",
+      "pontos": [
+        "A compra da casa fechou no fim de 2025; seguiram-se dois meses e meio de transição e cerca de dois meses já a viver lá.",
+        "Trimestre mais intenso do que o fim de 2025: mais desafiante e mais realizador.",
+        "O orçamento do Excel falhou na prática: alimentação, mobília, pequenos ajustes e despesas do dia a dia saíram quase sempre acima (\"esperava gastar X, gastei Y, e Y era quase sempre maior\"). Numa casa nova falta sempre qualquer coisa; a decoração a dois é mais exigente.",
+        "Nenhum reforço com capital novo no trimestre. As operações usaram só o dinheiro que já estava na corretora (vender uma posição para reforçar outras por custo de oportunidade).",
+        "A fase mais agressiva de saídas está a passar. Prioridades: repor o fundo de maneio, reforçar a reserva de emergência (afectada pela casa) e só depois voltar a investir capital novo com regularidade. \"Sem pressa, mas com consistência.\""
+      ]
+    },
+    {
+      "titulo": "Mercado: IA e Médio Oriente",
+      "pontos": [
+        "A IA continua a ser o grande tema e parece explicar tudo (exagero irónico: a IA a fazer escavadoras da Caterpillar, teletransporte a acabar com a aviação).",
+        "Muita confusão entre empresas que transformam produtividade, margens e execução com IA e empresas que só beneficiam da narrativa.",
+        "Segundo tema: escalada EUA-Irão. Basta uma notícia para mudar o sentimento: petróleo, cadeias de abastecimento, volatilidade. Contexto que pode mudar numa semana.",
+        "Um trimestre de contrastes: duro financeiramente, forte a nível pessoal, mercado cheio de ruído."
+      ]
+    },
+    {
+      "titulo": "Tema 1: A IA vai matar tudo e todos?",
+      "pontos": [
+        "Visão de base igual à carta anterior. Competência-chave: separar ruído de relevância.",
+        "O mercado reage à velocidade da notícia, não ao que ela representa para o negócio. Uma parceria com a OpenAI já pouco diz por si: empresa não cotada, sem lucros, com compromissos gigantescos e execução incerta.",
+        "O problema já não é falta de informação, é excesso. Dez notícias no mesmo dia não pesam o mesmo. Foi por isso que criaram o jornal semanal da Jornada Financeira: falta filtro, não informação.",
+        "História de Ronald Read: trabalhou num posto de gasolina e como porteiro; ao morrer em 2014, aos 92 anos, tinha quase 8 milhões de dólares. Comprou boas empresas que conhecia, reinvestiu dividendos e quase não mexeu. Lição: o mais difícil não é saber o que comprar, é conseguir não mexer.",
+        "Investir está a dois cliques, com muito mais tentação de agir; a IA amplifica isso com narrativas diárias de que vai mudar ou destruir tudo.",
+        "S&P Global e Moody's: modelos que montam análises e folhas de cálculo levaram a leituras de disrupção. Pergunta dele: onde vão esses modelos buscar os dados? Organizar informação não é substituir a origem. Dados proprietários, históricos, fiáveis e estruturados não desaparecem porque a IA faz um Excel mais depressa.",
+        "Uber: a ideia de um agente de IA escolher sempre o agregador mais barato ignora a experiência (comida quente, pedido certo, reviews, confiança, facilidade de reclamar). A maioria paga um pouco mais para ter a certeza de que corre bem.",
+        "Visa e Mastercard: até que ponto queremos que a fricção desapareça? Validar, autorizar e confirmar também é segurança, controlo e conforto. Nem toda a automação é melhor só por ser mais rápida.",
+        "Contradição do mercado: castiga os hyperscalers por investirem demais em IA (capex de retorno incerto) e, ao mesmo tempo, o software por a IA ser tão poderosa que o vai substituir.",
+        "Crença dele: a IA não mata tudo; obriga a adaptar, integrar, melhorar e ser mais eficiente. As mais fortes (dados, distribuição, marca, ecossistema, custos de mudança altos) mantêm vantagens. Salesforce e ServiceNow estão profundamente integradas nos clientes, com switching costs elevadíssimos, e vão usar a IA para reforçar as soluções.",
+        "Menos extremos, menos alarmismo, mais análise caso a caso; a vantagem é manter a cabeça fria. (Deixa um gráfico da queda do sector de software.)"
+      ]
+    },
+    {
+      "titulo": "Tema 2: Conflito EUA-Irão",
+      "pontos": [
+        "Conflitos, crises e guerras vão existir sempre; num horizonte de 20 a 40 anos fazem parte do caminho. Trazem incerteza e o mercado não gosta de incerteza.",
+        "O ponto sensível foi o petróleo: o Estreito de Ormuz tem cerca de 30 km de largura e por lá passa cerca de 20% do petróleo mundial.",
+        "Cadeia de transmissão: petróleo → aviação, logística, transporte, produção, distribuição → custos passados ao consumidor → inflação → receio de que as taxas de juro voltem a subir quando o mercado esperava descida ou estabilização.",
+        "Não controlamos conflitos, decisões políticas, publicações de presidentes nas redes sociais nem o preço do petróleo. Controlamos as empresas que escolhemos: qualidade, resiliência, capacidade de atravessar maus momentos.",
+        "\"Uma Netflix deixa de ser de qualidade porque o petróleo subiu?\" Nem a Uber, com alguma exposição indirecta, perde a tese. O mercado ajusta expectativas e precifica o risco, mas isso não altera a qualidade estrutural.",
+        "Decidir com base em cada conflito, notícia ou declaração política é deixar de investir a longo prazo: \"nunca estamos verdadeiramente investidos, estamos apenas a reagir.\""
+      ]
+    },
+    {
+      "titulo": "Performance da carteira",
+      "pontos": [
+        "Não é aqui que põe o foco: avalia em anos e sobretudo em retorno anualizado.",
+        "Ano até 31/03: carteira -1,3%, S&P 500 +0,3% a 0,4%. Ligeiramente abaixo do mercado, sem preocupação. No longo prazo continua acima do mercado e do objectivo que definiu.",
+        "Destaques positivos: ASML (cerca de +30%, exposta à IA, tese sólida) e Netflix (mais de +20%, reforçada a preços atractivos durante a incerteza da Warner).",
+        "Ligeiramente positivas: Google e Amazon. Ligeiramente negativas: Meta, Uber e S&P Global (entrada recente). Maior pressão: Microsoft e LVMH.",
+        "No fim de 2026 trará a performance anual completa e a evolução do retorno anualizado."
+      ]
+    },
+    {
+      "titulo": "Movimentações: rebalancear e optimizar impostos",
+      "pontos": [
+        "Parece um trimestre activo, mas a lógica é simples e o resultado é uma carteira mais equilibrada. Na carta anterior três empresas pesavam mais de 50%.",
+        "Vendeu 12 acções da Alphabet: pesava perto de 25% e estava acima do valor intrínseco. Não vende só por estar acima do valor intrínseco; aqui houve melhores oportunidades dentro da carteira (custo de oportunidade).",
+        "Com esse capital reforçou Uber e Netflix e abriu posição na S&P Global, que já acompanhava.",
+        "Optimização fiscal: LVMH, Uber e Netflix estavam negativas; vendeu-as para realizar menos-valias e compensar a mais-valia da Alphabet. Podia fazê-lo mais tarde no ano, mas preferiu fechar o tema já. Recomprou logo a seguir.",
+        "Recompra: Uber com posição maior; Netflix com mais peso; LVMH com posição mais pequena (quer reduzir exposição).",
+        "Estrutura final: núcleo duro (Meta, Google, ASML, Amazon); segundo nível (Microsoft, Uber); terceiro nível (LVMH, Netflix, S&P Global). Pesos mais alinhados com a convicção, sem fórmula perfeita.",
+        "Nove empresas; o objectivo é chegar a cerca de dez, com calma. \"Não vou comprar mais uma empresa só para dizer que tenho 10 acções.\""
+      ]
+    },
+    {
+      "titulo": "Análise posição a posição",
+      "pontos": [
+        "Meta (maior posição, maior convicção, que só aumentou): a IA já aparece nos números com anúncios mais eficientes e personalizados (win-win para anunciantes e Meta). Gestão reconheceu o erro do metaverso e ajustou, sem abandonar a Reality Labs (óculos com a Ray-Ban). Quer construir a próxima camada de interacção (dispositivos que complementam ou substituem o telemóvel). Investe agressivamente em infraestrutura (data centers, energia, talento) para não depender de terceiros, porque acredita que vai haver escassez de chips, computação e energia. Super Intelligence Labs: quer liderar, não acompanhar. \"Posso estar completamente enganado.\"",
+        "Google (2.ª posição): nada a acrescentar. A redução foi alocação de capital, não mudança de tese. \"Um ecossistema BRUTAL\" (imagem dos produtos).",
+        "ASML: uma das maiores teses e das que mais puxou o retorno em 2025 e 2026, ligado a ter entrado a preço muito apelativo. Peça crítica da IA, posição praticamente insubstituível na cadeia dos semicondutores. Gestão transparente e realista. O negócio de serviços (pós-venda, equipas no terreno, máquinas que não podem parar) gera receita recorrente com margens superiores e cresce com a base instalada: potencial de expansão de margens. \"Quanto mais aprendo sobre a empresa, mais gosto dela.\"",
+        "Amazon: nada mudou. Domínio no e-commerce e na AWS (motor de rentabilidade), melhoria clara de eficiência e margens, IA a ganhar papel na AWS.",
+        "Microsoft: dominante, ecossistema forte, receitas recorrentes estáveis, IA do Azure às ferramentas de produtividade. Único ponto de cautela: a forte ligação à OpenAI. Continua bullish.",
+        "Uber (convicção a subir): agregador. Parcerias com fabricantes de veículos autónomos. Não precisa de produzir carros, tem distribuição e dados (comportamento, mobilidade, rotas, oferta e procura em tempo real). Para quem faz carros autónomos é mais lógico ligar-se à plataforma do que construir tudo. Entregas na economia de conveniência (comida, compras, logística): \"uma infraestrutura de acesso\".",
+        "LVMH (caso mais sensível): voltou a estar inclinado para vender. Não é qualidade (empresa extraordinária, marcas fortíssimas). É a única onde a tese já não é tão forte; exposição à China. Precisa que cada empresa o ajude a bater o mercado e atingir o retorno anualizado; aqui tem dúvidas reais. Regra: nunca decidir por impulso, deixar a ideia maturar. Lado emocional: gosta do luxo e via-a como \"ETF de luxo\".",
+        "Netflix (convicção reforçada): a aquisição da Warner não avançou e ele viu isso com bons olhos (evita complexidade, ruído e volatilidade numa empresa simples, rentável e bem executada). Gestão transparente e disciplinada: \"saber dizer não também é uma forma de boa gestão\".",
+        "S&P Global (nova): queria-a há algum tempo, também por influência dos conteúdos do Fábio. Qualidade enorme, relevante daqui a 50 ou 100 anos. Moat em ratings, dados financeiros, benchmarks, índices, ferramentas de análise e workflows integrados. Investe em IA e analytics (aquisição da ProntoNLP, private markets). Ratings beneficiam de mais emissões de dívida, refinanciamentos, IPO e M&A. Rentabilidade e margens elevadas. Traz diversificação sem abdicar de qualidade: \"nunca compraria algo só para diversificar\"."
+      ]
+    },
+    {
+      "titulo": "O que quer fazer no próximo trimestre",
+      "pontos": [
+        "1. Decidir sobre a LVMH, de forma racional, sem impulso, mas sem empurrar indefinidamente.",
+        "2. Mastercard no topo da lista: outra indústria, qualidade, moat forte, presença diária na vida de milhões. Avaliar a troca LVMH → Mastercard.",
+        "3. Estudar a fundo a FICO: qualidade alta e preço que parece irracional; quer perceber a penalização do mercado (com a ajuda dos vídeos do Fábio).",
+        "Feedback destas decisões na próxima carta."
+      ]
+    },
+    {
+      "titulo": "Reflexão final",
+      "pontos": [
+        "A carta é feita \"de corpo e alma\", sem filtros; comunidade é também partilhar conquistas, dúvidas e aprendizagens pessoais.",
+        "Na vida real quase nada corre como planeado (orçamentos, projecções): viver o processo com responsabilidade mas sem stress excessivo.",
+        "Objectivo: estabilizar, repor o que falta e voltar a caminhar para o plano de longo prazo e a liberdade financeira. Espera mais estabilidade e novas alocações na próxima carta.",
+        "Termina com gratidão, convite ao Discord e uma fotografia da casa (\"ignorem o porta-chaves com joaninhas\")."
+      ]
+    }
+  ]
 }

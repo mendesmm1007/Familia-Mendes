@@ -73,6 +73,7 @@ const RD_SINAL = {
 const RD_POSTURA_TEMA = {
   alerta: 'Alerta', contradicao: 'Mercado contraditório', oportunidade: 'Oportunidade', ceptico_do_alarmismo: 'Céptico do alarmismo',
   ignorar_o_incontrolavel: 'Ignorar o incontrolável', caso_a_caso: 'Caso a caso', justifica_se: 'Investimento justifica-se', optimizar: 'Optimizar',
+  comprar: 'Comprar', arrendar: 'Arrendar', priorizar: 'Prioridade', paciencia: 'Paciência',
 };
 const rdPc = v => v == null ? '' : v.toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 2}) + '%';
 const rdPreco = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
@@ -205,7 +206,7 @@ function rdFechar() {
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') rdFechar(); });
 
 let radarInv = null, radarTemaFiltro = 'todos';
-const RD_TOM_TEMA = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin'};
+const RD_TOM_TEMA = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin', comprar: 'neu', arrendar: 'neu', priorizar: 'avi', paciencia: 'pos'};
 const RD_COR = {pos: 'var(--success)', neu: 'var(--accent-ink)', avi: 'var(--warning)', neg: 'var(--danger)', cin: 'var(--text-4)'};
 
 function rdInvestidores(d) {
@@ -277,9 +278,29 @@ function rdInvestidor(inv) {
     const tom = rdTom({tipo: 'mencao', tom: m.tom});
     return '<div onclick="rdAbrir(\'' + esc(m.ticker) + '\')"><b><i style="background:' + RD_COR[tom] + ';"></i>' + esc(m.ticker) + ' <span style="font-weight:500;color:var(--text-4);font-size:11px;">' + (RD_TOM[m.tom] || RD_TOM.neutro)[0] + '</span></b>' + esc(m.nota) + '</div>';
   }).join('') + '</div></div>';
+  if (c.seccoes && c.seccoes.length) h += rdSeccoes(c);
   if (c.citacoes && c.citacoes.length) h += '<div class="rdi-blk"><div class="rdi-h">Citações</div><div class="rdi-cit">' + c.citacoes.map(q => '<div>' + esc(q) + '</div>').join('') + '</div></div>';
   h += '<div class="rdi-ft">' + esc(c.documento || '') + (c.compilado_em ? ' · compilado em ' + esc(c.compilado_em) : '') + '<br>' + esc(c.aviso || '') + '</div></div>';
   return h;
+}
+// Carta completa, capitulo a capitulo (campo seccoes da ficha).
+function rdSeccoes(c) {
+  const n = c.seccoes.reduce((t, s) => t + s.pontos.length, 0);
+  return '<div class="rdi-blk"><div class="rdi-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+    '<div>Carta completa <span>· ' + c.seccoes.length + ' capítulos · ' + n + ' pontos</span></div>' +
+    '<button class="rd-chip" style="margin:0;" onclick="rdCaps(this)">Abrir todos</button></div>' +
+    c.seccoes.map((s, i) => {
+      const t = s.tabela;
+      return '<details class="rdi-cap"><summary><span class="i">' + (i + 1) + '</span>' + esc(s.titulo) + '<span class="n">' + s.pontos.length + '</span></summary>' +
+        '<ul>' + s.pontos.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' +
+        (t ? '<div class="rdi-tab">' + (t.titulo ? '<div class="tt">' + esc(t.titulo) + '</div>' : '') + '<table><thead><tr>' + t.colunas.map(x => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
+          t.linhas.map(l => '<tr>' + l.map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '') + '</details>';
+    }).join('') + '</div>';
+}
+function rdCaps(b) {
+  const caps = b.closest('.rdi-blk').querySelectorAll('details.rdi-cap'), abrir = [...caps].some(d => !d.open);
+  caps.forEach(d => { d.open = abrir; });
+  b.textContent = abrir ? 'Fechar todos' : 'Abrir todos';
 }
 function rdInv(id) { radarInv = id; renderRadar(); }
 function rdCarta(inv, per) { radarDados._carta = Object.assign({}, radarDados._carta, {[inv]: per}); renderRadar(); }
@@ -508,7 +529,7 @@ function anContexto(d) {
   const tm = d.temas_carteira || [];
   if (tm.length) {
     const lab = {consenso: ['Consenso', 'rd-pos'], divergencia: ['Divergência', 'rd-avi'], uma_voz: ['Uma voz', 'rd-cin']};
-    const tomTema = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin'};
+    const tomTema = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin', comprar: 'neu', arrendar: 'neu', priorizar: 'avi', paciencia: 'pos'};
     h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">Temas de mercado que tocam a tua carteira</div>' +
       '<div style="font-size:11.5px;color:var(--text-4);margin-bottom:10px;">Peso da carteira XTB exposto a cada tema e posição de cada investidor. O detalhe está no Radar, em Temas de mercado.</div>' +
       tm.map(t => '<div class="an-row" style="align-items:flex-start;"><span style="min-width:0;"><b>' + esc(t.titulo) + '</b> <span class="rd-pill ' + lab[t.leitura][1] + '">' + lab[t.leitura][0] + '</span>' +

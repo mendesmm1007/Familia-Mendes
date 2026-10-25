@@ -118,11 +118,169 @@
       "tema": "fiscalidade",
       "postura": "optimizar",
       "resumo": "Gerir sem liquidez: vender bem para voltar a comprar melhor, com custo de oportunidade, concentração saudável, valor intrínseco e optimização fiscal."
+    },
+    {
+      "tema": "ruido_paciencia",
+      "postura": "paciencia",
+      "resumo": "Desligar as notícias e acompanhar o negócio trimestralmente. Há sempre uma narrativa de medo e o tempo é o ingrediente comum a todas as filosofias."
     }
   ],
   "citacoes": [
     "Quando o mundo está em caos e o teu portfólio está sem liquidez, é aí que descobres se és realmente um investidor ou apenas alguém que comprava quando sobrava dinheiro.",
     "Primeiro cria-se a espinha dorsal. Só depois faz sentido falar de preservação."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "O primeiro relatório oficial da carteira",
+      "pontos": [
+        "Abertura: \"Quando o mundo está em caos e o teu portfólio está sem liquidez, é aí que descobres se és realmente um investidor ou apenas alguém que comprava quando sobrava dinheiro.\"",
+        "A carta de Janeiro foi a primeira; o projecto é um diário vivo de como pensa, erra e aprende, com mais detalhe, honestidade e contexto.",
+        "Começou em Fevereiro de 2016, com 18 anos. Primeiros anos de tentativa e erro (impulso vs clareza); 2018-2019 mais seriedade e volume; em 2020 começou a partilhar publicamente, o que acelerou a evolução. 5-6 anos que valem 25 de experiência comprimida."
+      ]
+    },
+    {
+      "titulo": "O percurso ano a ano",
+      "pontos": [
+        "2020 (dispersão disfarçada de estratégia): acções, IWDA, ouro, cripto com rebalanceamento trimestral, small caps (iRobot). O ouro estabiliza mas \"não capitaliza, preserva\"; numa fase de construir (horizonte 15-20 anos) o macro frágil é oportunidade para reforçar excelentes empresas.",
+        "2021: Brookfield Renewable comprada pela narrativa da indústria (renováveis, electrificação, metas 2040) sem conhecer a empresa. Pecado: comprar porque a indústria cresce, sem saber se aquela é a melhor exposição. Alibaba: conhecia a estrutura mas não estudou a fundo; perdido em cada resultado trimestral; região com peso político e regulatório e sem a confiança institucional dos EUA. Lições: conhecer indústria, região e empresa; convicção incompleta não resiste à primeira tempestade.",
+        "2022 (viragem para qualidade e só qualidade, com inflação e subida de juros): o IWDA passou a ser visto como camada de dispersão, não de segurança; manter capital no ETF era abdicar de Amazon, Microsoft, Google. Conceito central: custo de oportunidade. Erro emocional: insistiu em Brookfield e Alibaba à espera de recuperar o preço de compra. \"O mercado não quer saber do preço médio.\"",
+        "2023 (clareza total): criou o plano de investimentos com dois filtros: é um activo de qualidade? A capitalização ajuda o objectivo financeiro? Vendeu a Alibaba; entrou em Mastercard, LVMH, Pool Corporation, Ulta Beauty e American Tower.",
+        "2024 (saber a teoria não é aplicar bem): entrou em Adobe e Netflix; vendeu Pool e American Tower; erro: continuou a reforçar a LVMH sabendo que já não estava alinhada. A pergunta certa não é \"bate o índice?\" mas \"é suficiente para o que quero alcançar?\".",
+        "2025: primeiros 4 meses com agressividade inédita; mais de 95% do volume do ano em Abril e mais de 10 mil euros investidos numa semana (tarifas). Comprou Booking e Uber; vendeu LVMH e Ulta (um erro verdadeiro revela outros desalinhamentos escondidos). Carteira mais limpa, sem posições apenas aceitáveis.",
+        "1.º trimestre de 2026: entrou na Spotify; 10 posições e liquidez zero. Vendeu parte da Alphabet (de cerca de 28% para cerca de 15%): acima do valor intrínseco e concentração excessiva. \"Gestão de portfólio a sério\": tirar capital de onde tem menos eficiência marginal."
+      ],
+      "tabela": {
+        "titulo": "Carteira no fecho de cada ano (%)",
+        "colunas": [
+          "Ano",
+          "Composição"
+        ],
+        "linhas": [
+          [
+            "2020",
+            "Cash 36,18 · IWDA 25,12 · META 17,26 · BTC 7,82 · DIS 5,21 · IRBT 3,55 · Ouro (IGLN) 3,19"
+          ],
+          [
+            "2021",
+            "IWDA 32,36 · BEPC 23,52 · META 12,10 · BABA 9,73 · Cash 8,31 · IRBT 3,82 · BTC 2,82 · ETH 2,67"
+          ],
+          [
+            "2022",
+            "Cash 21,45 · BEPC 16,28 · GOOGL 15,59 · MSFT 14,62 · META 11,88 · IWDA 7,59 · AMZN 5,12 · BABA 3,22 · BTC 1,60"
+          ],
+          [
+            "2023",
+            "Cash 18,47 · GOOGL 12,38 · META 9,32 · MSFT 9,00 · AMT 8,27 · MC 7,76 · AMZN 7,28 · ULTA 7,04 · MA 6,13 · POOL 4,77 · ADBE 4,29"
+          ],
+          [
+            "2024",
+            "Cash 17,87 · GOOGL 12,33 · META 11,34 · AMZN 10,43 · MA 9,27 · ULTA 9,19 · MSFT 7,42 · ADBE 7,05 · MC 6,95 · NFLX 4,71 · BTC 2,58"
+          ],
+          [
+            "2025",
+            "GOOGL 22,54 · AMZN 16,29 · META 10,46 · MSFT 10,45 · UBER 8,82 · MA 8,22 · BKNG 7,71 · ADBE 7,06 · Cash 4,41 · NFLX 4,05"
+          ],
+          [
+            "1T 2026",
+            "AMZN 16,17 · GOOGL 14,64 · NFLX 11,67 · META 10,37 · UBER 9,94 · MSFT 8,98 · MA 7,88 · SPOT 6,91 · BKNG 6,87 · ADBE 6,57 · Cash 0,01"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "Três aprendizagens dos últimos 5 anos",
+      "pontos": [
+        "1. Desligar as notícias: há sempre uma narrativa de medo (2020 Covid, 2022 inflação e juros, 2025 tarifas, 2026 Irão) e o mercado continuou a subir. Acompanhar o negócio trimestralmente, não as manchetes. \"Quem investe bem não precisa de estar sempre a olhar; precisa de critério para saber quando olhar.\"",
+        "2. Gerir sem liquidez separa os miúdos dos graúdos: muitos sabem comprar, poucos vender bem e menos ainda vender bem para voltar a comprar melhor (custo de oportunidade, concentração saudável, valor intrínseco, optimização fiscal).",
+        "3. Um grande portfólio constrói-se com tempo; pode acelerar-se com método mas não eliminar a espera. O tempo é o ingrediente comum a todas as filosofias.",
+        "Erro de sequência: preservar antes de construir (ouro antes de massa crítica). Nos primeiros 10-30% do plano o foco é capitalizar; preservação, rendimento e outras classes vêm depois."
+      ]
+    },
+    {
+      "titulo": "Spotify: o poder invisível do áudio (nova)",
+      "pontos": [
+        "Acompanhava há 3-4 anos e tinha uma razão para não entrar. Usa-a 2-3 h por dia (mais do que a Netflix) por 8 €/mês.",
+        "História: Daniel Ek quis um produto melhor do que a pirataria; do CD (alta margem, muita fricção) à pirataria e ao streaming por subscrição. As editoras ficaram com capital. Problema: mais de 60% de cada euro vai para as editoras (Universal, Warner, Sony), um tecto estrutural na margem bruta (cerca de 66% para royalties).",
+        "460 M utilizadores gratuitos (10% da receita) e 290 M premium (90%). A versão gratuita é o topo de funil global, presa por playlists, Wrapped e algoritmo.",
+        "Razão para entrar: plano para fugir às editoras tornando-se plataforma de áudio global. Podcasts e audiolivros têm margens acima de 50% contra cerca de 33% na música; marketplace de anúncios com criadores independentes.",
+        "Fosso: a música é commodity, a experiência não (playlists de uma década, Wrapped viral a custo quase zero, algoritmo de descoberta, histórico de dados). Quer estar em todo o lado (iOS, Android, carros, consolas, relógios), sem hardware nem logística.",
+        "IA como alavanca de retenção: nenhum LLM sabe o que é música de ginásio na Europa vs EUA; o comportamento emocional e musical de cada utilizador é IP privado.",
+        "Gatilho: subiu preços na América do Norte e Europa sem perdas de retenção relevantes (como Netflix/Amazon: valor primeiro, preço depois; 15 anos de subsídio como almofada de goodwill). Margem operacional de -5% (2022) para +13% (estimativa 2025). Nos resultados a acção subiu 21% num dia: \"Não tenho o número do CEO. Tenho é análise.\""
+      ]
+    },
+    {
+      "titulo": "Booking: infraestrutura e distribuição",
+      "pontos": [
+        "Subestimada por ser invisível; uma das estruturas mais defensáveis da tecnologia de consumo. Cresce 9-10% ao ano organicamente, margem bruta de 88% (nível de software de topo), cerca de 17x FCF; cresce mais, com melhores margens e mais barata do que Expedia e Airbnb.",
+        "Fosso na Europa: os EUA são dominados por cadeias (Marriott, Hilton, Hyatt) que forçam reservas directas. A Europa é fragmentada: mais de 100 000 propriedades sem tecnologia nem marketing global dependem 100% da Booking.",
+        "Do modelo agente (comissão recebida semanas depois) para o modelo merchant (recebe na reserva e paga ao hotel com cartão virtual na estadia): capital de maneio negativo, caixa e controlo de preço.",
+        "Programa Genius: reduz a dependência do Google (gastava mais de 5 mil M$/ano em publicidade); 66% do tráfego já é directo. Voos +37% (68 M) como isco para vender hotéis.",
+        "Risco de IA: os hotéis independentes não têm APIs de disponibilidade em tempo real; scraping constante é irracional; alucinações num país estrangeiro são falhas críticas. Décadas de operação invisível: mais de 100 métodos de pagamento, regulação europeia (DSA/DMA/AIA), chargebacks, fraude, apoio 24/7. Ser Merchant of Record é responsabilidade legal e fiscal que nenhum LLM quer. A OpenAI tentou checkout próprio e recuou dias depois; a Booking subiu 8% num dia."
+      ]
+    },
+    {
+      "titulo": "Netflix: a guerra já foi ganha",
+      "pontos": [
+        "2022: perdeu subscritores pela primeira vez e a acção caiu 80%. Recuperou mais de 400% desde os mínimos, com lucros e utilizadores em máximos.",
+        "FCF de 1,6 mil M$ (2022) para 9,5 mil M$ (+500%). A fruta fácil (partilha de passwords, preço de 9,99 $ para 17,99 $) já foi colhida; agora é execução.",
+        "Esquecida pelas siglas (FANG), foi a que melhor executou na carteira em 2025 enquanto o mercado perseguia IA e chips. Já não é média, é tecnologia com margens a expandir.",
+        "Menor churn do sector (2,5%), a última plataforma a ser cancelada. A nova guerra é pela atenção total (Fortnite, TikTok, YouTube, sono); tem menos de 10% do tempo de TV nos principais mercados.",
+        "Vantagens: Open Connect (CDN própria, zero buffering); algoritmo que melhora com dados; nova monetização (plano com anúncios, conversão de partilhas, foco no ARPU). Margem operacional de cerca de 20% para cerca de 30%; alavancagem operacional (custo de conteúdo estável enquanto a receita escala)."
+      ]
+    },
+    {
+      "titulo": "Uber: a tese que mais o entusiasma",
+      "pontos": [
+        "Se tivesse de apostar na maior rentabilidade a 5-7 anos: Uber. Antes queimava caixa, tinha polémicas e um CEO que não admirava; hoje tem lucro operacional de 2 mil M$/ano, FCF estimado de 5 mil M$ e recompra anunciada de 7 mil M$.",
+        "Três pilares: Mobilidade (motor, cresce low-to-mid teens, muito rentável); Delivery (crescimento, mais de 1 milhão de comerciantes); Freight (o peso, ainda não rentável, possível spin-off). Modelo asset-light e antifrágil: numa recessão os custos variáveis descem com a procura.",
+        "Cross-selling: a mobilidade angaria clientes para o Eats; o Uber One gasta 3x mais e corta 50% do custo de aquisição; 34% usam mais do que um produto. Objectivo: Uber One como Amazon Prime do comércio local.",
+        "Veículos autónomos: beneficiária, não vítima. Waymo, Zoox e Tesla têm o produto mas não a procura, a infraestrutura e a distribuição; frotas fixas não lidam com picos. Acordos com mais de 12 players (Waymo, Aurora). Cortar a Uber seria economicamente irracional para a Waymo. Bill Ackman investiu 2 mil M$.",
+        "Publicidade: mais de 1 mil M$ anualizados, margem perto de 100%, com dados de intenção (destino, histórico de pedidos). Objectivo da gestão: EPS +30% ao ano, que considera possível."
+      ]
+    },
+    {
+      "titulo": "Meta: metade do mundo no ecossistema",
+      "pontos": [
+        "Mais de 3 mil milhões de utilizadores mensais (Facebook, Instagram, WhatsApp). Receita = utilizadores × tempo × carga de anúncios × preço do anúncio; o foco já é maximizar cada minuto e cada cêntimo.",
+        "Flywheel: IA melhora o algoritmo, que melhora o ROAS, que aumenta os orçamentos e o preço por anúncio, que volta ao algoritmo.",
+        "2022: as regras de privacidade da Apple derrubaram a acção 70%; respondeu com a Conversions API (servidor a servidor). Quem comprou, como ele, ganhou mais de 600% em 3 anos.",
+        "Capex como soberania: não é dona do iOS nem do Android. Os 135 mil M$ servem hoje a publicidade e amanhã a AGI (Llama e agentes); se o futuro falhar, as GPU servem o presente.",
+        "A única big tech que já prova lucros reais com IA: ferramentas generativas de anúncios permitem a pequenas empresas fazer campanhas que exigiam uma agência.",
+        "Sem as perdas da Reality Labs, o core (Family of Apps) negoceia a cerca de 18x lucros. \"A máquina ainda imprime dinheiro.\""
+      ]
+    },
+    {
+      "titulo": "Adobe: a oportunidade de uma geração?",
+      "pontos": [
+        "A mais castigada e criticada: o mercado passou 2 anos a dizer que a IA a ia destruir (Midjourney, DALL-E por muito menos).",
+        "80% da receita vem de empresas e agências, não de freelancers; as ferramentas generativas vão atrás de pequenas empresas onde a Adobe nunca competiu.",
+        "Fosso em camadas: formatos (PSD, AI, PDF) padrão da indústria; memória muscular de 10-15 anos; Digital Experience (analítica, aprovações, CMS, testes A/B).",
+        "A IA é boa no primeiro rascunho e falha nas micro-alterações (luz num canto, camadas, cor do manual de marca).",
+        "Distribui a IA em vez de lutar: mais de 25 modelos integrados (Gemini, Sora, Flux) e o Firefly, treinado só com imagens licenciadas, dá imunidade legal a empresas como Nike ou LVMH.",
+        "De licenças para consumo: menos lugares por equipa mas mais receita por lugar (créditos generativos com margem perto de 100%).",
+        "A 14x FCF é uma aberração. \"Possuir a arquitetura é defensável. Possuir o produto é vulnerável. A Adobe tem a arquitetura.\"",
+        "Amazon, Alphabet, Microsoft e Mastercard ficam para a carta seguinte: \"prefiro fazê-lo bem do que depressa\"."
+      ]
+    },
+    {
+      "titulo": "O mercado em 2026: ruído, medo e oportunidade",
+      "pontos": [
+        "S&P 500 cerca de -7% no trimestre (o pior desde 2022); Nasdaq mais de -10% face aos máximos de Outubro; software mais de 20% abaixo dos máximos de Setembro. Desta vez duas narrativas de medo ao mesmo tempo.",
+        "IA: a narrativa passou de \"vai crescer para sempre\" (2023-24) para \"vai destruir toda a gente\". Em Janeiro de 2025 o DeepSeek fez a Nvidia perder cerca de 600 mil M$ num dia; depois Google, Microsoft, Amazon, Meta e Oracle planearam mais de 600 mil M$ em infraestrutura de IA para 2026.",
+        "Pergunta legítima: a IA vai ser commodity? Sim, como produto (Gemini, ChatGPT, Claude, Llama). Sobrevivem as empresas com infraestrutura, distribuição e IP; com pelo menos duas, as barreiras são quase intransponíveis.",
+        "Adobe (-30% por medo, com IP e switching costs) é oportunidade. Booking: a OpenAI anunciou checkout no fim de 2025, a Booking caiu, a OpenAI recuou e a Booking subiu 8% num dia. \"O produto deles é o LLM. Mas não é a Booking. E nunca vai ser.\"",
+        "Quando castigadas por medo, compra, não vende."
+      ]
+    },
+    {
+      "titulo": "A guerra do Irão: o que está a acontecer e porque não vem de agora",
+      "pontos": [
+        "1951: Mossadegh nacionaliza o petróleo (a Anglo-Persian, futura BP, ficava com 84% dos lucros). 1953: golpe da CIA e dos britânicos, o Xá no poder. 1979: Revolução Islâmica, Khomeini. Anos 80: os EUA apoiam o Iraque de Saddam numa guerra de 8 anos. Anos 90: sanções.",
+        "O Irão construiu o \"crescente xiita\" (Hezbollah, grupos no Iraque, Síria e Iémen, depois Hamas). A invasão do Iraque em 2003 entregou-lhe o Iraque. A Belt and Road chinesa (2013) passa por esses países; o Irão fornece cerca de 15% do petróleo da China.",
+        "28/02/2026: EUA e Israel lançam a maior operação militar coordenada desde a 2.ª Guerra Mundial; morte do Ayatollah Khamenei (líder desde 1989). O Irão ataca seis países da região e fecha o Estreito de Ormuz (34 km, cerca de 20% do petróleo mundial); petróleo +10% em minutos; Brent acima de 100 $ pela primeira vez desde o Verão de 2022.",
+        "Porque não se preocupou: 1) já aconteceu antes; desde a 2.ª Guerra o S&P 500 perdeu em média menos de 1% no mês seguinte a grandes eventos geopolíticos e recuperou mais de 3% nos 6 meses seguintes. 2) As empresas da carteira são pouco sensíveis (cloud da Google, AWS, Mastercard global, Netflix). 3) Quedas emocionais são oportunidade (Meta 2022, +600%; tarifas em Abril de 2025). Olha para o mercado \"como quem olha para uma montra com saldos\"."
+      ]
+    }
+  ]
 }

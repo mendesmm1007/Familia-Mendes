@@ -120,11 +120,243 @@
       "tema": "escassez_semis",
       "postura": "alerta",
       "resumo": "A migração para modelos baratos (DeepSeek) traz deflação de preços na inferência: perspectiva bearish para a procura dos chips mais caros da Nvidia e para os hyperscalers que contam com procura insaciável."
+    },
+    {
+      "tema": "concentracao_sp500",
+      "postura": "alerta",
+      "resumo": "A caixa de chocolates está mais desequilibrada do que nunca: comprar o índice é uma aposta involuntária na bolha de IA que se diz temer, ao mesmo preço que toda a gente."
+    },
+    {
+      "tema": "ruido_paciencia",
+      "postura": "paciencia",
+      "resumo": "Arbitragem de tempo: os profissionais não podem esperar 3 anos (Peter Lynch) nem avaliar fora do ciclo anual (Terry Smith); o pequeno investidor pode."
     }
   ],
   "citacoes": [
     "Uma tecnologia pode ser absolutamente revolucionária e, ao mesmo tempo, um péssimo investimento ao preço errado.",
     "Uma grande história a qualquer preço é um péssimo negócio, ao passo que um grande negócio a um preço justo é o alicerce de uma fortuna construída devagar."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. A carta não identifica as empresas da carteira, só categorias. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. A carta não identifica as empresas da carteira, só categorias. Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "Introdução: o mapa a arder",
+      "pontos": [
+        "As cartas não têm periodicidade fixa: só escreve quando acrescenta. Volta mais cedo pelas muitas perguntas da comunidade num trimestre intenso.",
+        "Carta #1 foi o Investing Playbook (a bússola). Esta é o que a bússola diz \"quando o mapa inteiro parece estar a arder\".",
+        "A IA deixou de ser um tema e passou a ser O tema (earnings calls, capas, jantares de família onde antes se falava de imobiliário). Disciplina: perceber o que se passa por baixo do capô e manter a cabeça fria.",
+        "Cinco partes: contexto; a metamorfose dos gigantes; commodities e vencedores; o mercado está caríssimo ou baratíssimo?; o que fez na carteira."
+      ]
+    },
+    {
+      "titulo": "1. A IA comeu as agendas",
+      "pontos": [
+        "\"O software estava a comer o mundo\"; agora a IA comeu as agendas (e o software).",
+        "Três promessas das gestões: novas fontes de receita; reduzir custos operacionais (menos pessoas); aumentar a produtividade de quem fica (fazer o dobro). As duas últimas são a mesma moeda: margens potencialmente mais altas.",
+        "Procura: o RPO (Remaining Performance Obligations) dos hyperscalers sobe como foguetes; a procura é colossal e o único travão é a capacidade.",
+        "Perguntas que guarda: a procura é toda real e firme? Parte é reserva de capacidade por medo de ficar para trás? Há compromissos cruzados entre empresas que são clientes, fornecedoras e investidoras umas das outras? Procura sólida ou castelo de cartas?",
+        "Semente da carta: a capacidade custa rios de dinheiro e a forma como cada empresa paga a conta decide se sai mais forte ou irreconhecível. A maior corrida ao ouro da geração: haverá ouro para pagar as picaretas compradas a crédito?"
+      ],
+      "tabela": {
+        "titulo": "Compromissos de cloud contratados (Q1 2026, aprox.)",
+        "colunas": [
+          "Empresa",
+          "Métrica",
+          "Valor"
+        ],
+        "linhas": [
+          [
+            "Microsoft",
+            "RPO",
+            "~1,5 biliões $"
+          ],
+          [
+            "Amazon",
+            "AWS customer commitments",
+            "~1 bilião $"
+          ],
+          [
+            "Alphabet",
+            "Backlog",
+            "~0,95 biliões $"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "2. A metamorfose dos gigantes: como pagam a conta",
+      "pontos": [
+        "Cortam custos e despedem para reinvestir em IA. Paradoxo: despedem hoje para financiar a tecnologia que dispensará mais pessoas amanhã.",
+        "Disparam a dívida, com obrigações de maturidades extremamente longas (exemplo da Google). No 1.º semestre de 2026 as cinco somaram +132 mil M$ de dívida (Amazon +32 mil M$, as outras cerca de +25 mil M$ cada).",
+        "Aumentos de capital: a Alphabet (o maior lucro do mundo, cerca de 160 mil M$ em 12 meses) anunciou no início de Junho de 2026 um aumento de capital de 80 mil M$, que dilui os accionistas.",
+        "Alugam capacidade a concorrentes: Anthropic (1,25 mil M$/mês) e Google (920 M$/mês) contratam capacidade à SpaceX; rivais tornam-se fornecedores.",
+        "Quase nenhuma corta dividendos e poucas param recompras (cortar seria sinal de fraqueza; parar recompras agrava a diluição): \"pagam a festa a crédito sem assustar quem está dentro de casa\", enquanto a confiança durar.",
+        "Amazon, a de maior visão de longo prazo: em 2024 Google, Meta e Salesforce começaram a pagar dividendos (Microsoft e Oracle já pagavam); a Amazon nunca cedeu porque precisava do dinheiro para reinvestir, e tinha razão.",
+        "Custo escondido: juros e opex de IA mais custo de capital a subir (acção a cair e SBC regular = mais diluição). Como nos REIT da carta 1, com o WACC a subir e a produtividade a descer a qualidade do negócio degrada-se."
+      ],
+      "tabela": {
+        "titulo": "Despedimentos e dívida",
+        "colunas": [
+          "Empresa",
+          "Despedimentos 2025-26",
+          "Dívida 2021-25 (CAGR / total)"
+        ],
+        "linhas": [
+          [
+            "Amazon",
+            "~30 000 (14 000 out/25; 16 000 jan/26 + ronda em jun)",
+            "+7,1% / +31,4%"
+          ],
+          [
+            "Microsoft",
+            "~24 000 (6 000 mai/25; 9 000 jul/25; ~8 750 reforma voluntária abr/26)",
+            "+8,1% / +36,4%"
+          ],
+          [
+            "Meta",
+            "~13 500 (3 600 fev/25; 1 500 Reality Labs jan/26; 8 000 mai/26)",
+            "+56,8% / +504,8%"
+          ],
+          [
+            "Alphabet",
+            "—",
+            "+20,1% / +108%"
+          ],
+          [
+            "Oracle",
+            "—",
+            "+5,4% / +23,6%"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "O preço do crescimento: de capital light a capital intensive",
+      "pontos": [
+        "Eram negócios capital light, de margens altíssimas, que cuspiam free cash flow. Estão a tornar-se capital intensive: margens mais baixas, ROIC menor, devoram capital e sobra pouco para o accionista.",
+        "De bits (código, publicidade, subscrições, custo marginal quase zero) para betão, cobre e silício: data centers são imobiliário industrial, contratos de energia são utilities, os chips depreciam a ritmo alucinante.",
+        "Metáfora: um velocista de elite que se encheu de músculo para levantamento de peso; não volta a correr os 100 m e precisa do triplo da comida.",
+        "O que conta é o retorno sobre o capital incremental. Se cada dólar em data centers render muito acima do custo de capital, é uma pechincha histórica; se for medíocre, destroem valor com eficiência aterradora enquanto a receita cresce.",
+        "Duas perguntas: como a mutação afecta a geração de FCF e que retorno real esperar depois da fortuna investida? E que múltiplo merece um negócio que converte menos receita em caixa e tem ROCE estruturalmente mais baixo? A compressão do múltiplo é uma força silenciosa e implacável.",
+        "Playbook (Masterclass Estratégia de Investimento): capex idealmente abaixo de 10% da receita, ROCE elevado e baixíssima dívida, os critérios do cisne SWAN (sleep well at night). Vários gigantes afastam-se deste perfil por opção: não são maus negócios, são diferentes e o seu valor tem de ser reavaliado. \"Pagar preço de velocista por um halterofilista é comprar gato por lebre.\""
+      ]
+    },
+    {
+      "titulo": "3. Commodities e vencedores: quem ganha?",
+      "pontos": [
+        "Dizer que ganha quem tiver o melhor modelo pode estar perigosamente errado.",
+        "Satya Nadella (parafraseado): os modelos tendem a commodity; o valor está em ser agnóstico ao modelo e ter distribuição (contraintuitivo, poderoso e conveniente para a Microsoft).",
+        "Exemplo de um escritório de advogados: o sócio sénior dá indicações ao modelo, que aprende com o feedback (\"Token Capital\") e a produtividade dispara. Amarrar tudo a um modelo proprietário torna a empresa refém: o seu IP treina um modelo que os concorrentes também usam e, se quiser trocar, perde informação, tempo e dinheiro. É terceirizar o cérebro institucional, o oposto de um bom moat.",
+        "As empresas querem escolher o modelo por tarefa sem perder o contexto, guardando localmente o IP. Isso favorece modelos baratos e open-source; o preço tende ao custo marginal e a margem evapora-se.",
+        "A AWS leva vantagem sobre a Microsoft: a Amazon investiu cedo numa infraestrutura aberta a todos os modelos, sem LLM relevante, e usa a neutralidade para vender mais AWS. Vende as picaretas, os carrinhos de mão e as bateias. A comoditização atinge mais os criadores de modelos (Anthropic, OpenAI) do que a infraestrutura.",
+        "Contraditório: há sinais de que a Anthropic se aproxima da rentabilidade operacional e lidera no segmento empresarial (confiança e integração valem mais do que preço). Seria leviano dá-la por condenada, mas o ónus da prova está em quem fabrica modelos.",
+        "Três camadas vencedoras, nenhuma no modelo: (1) fornecedores neutros de picaretas (infraestrutura, energia, redes); (2) aplicações que envolvem um modelo qualquer em dados proprietários, fluxos críticos e custos de mudança; (3) a mais valiosa: quem controla a relação com o cliente e a distribuição.",
+        "\"Não apostar no cavalo mais rápido, mas ser dono da pista, das bancadas e da casa de apostas.\" \"A alavanca e a mão que a acciona raramente são a mesma coisa.\""
+      ]
+    },
+    {
+      "titulo": "O fantasma da bolha",
+      "pontos": [
+        "Uma tecnologia pode ser revolucionária e péssimo investimento ao preço errado: Railway Mania no século XIX, fibra óptica a mais no dot-com para procura que chegou uma década depois. \"Desta vez é diferente\" são as quatro palavras mais perigosas.",
+        "O risco de entregar e capturar valor ensombra o RoAI (retorno do investimento em IA, termo de Mark Mahaney). Há pushback: a Uber terá esgotado o orçamento anual de R&D em tokens num só trimestre, com retorno abaixo do esperado.",
+        "Migração silenciosa para modelos baratos: tarefas simples (email, resumo, classificar pedidos) não precisam do topo de gama; o DeepSeek custa uma fracção. Se 80% das tarefas correrem em modelos baratos, o mercado premium encolhe e há deflação de preços na inferência: bearish para a Nvidia e para hyperscalers que contam com procura insaciável.",
+        "A Alphabet (chips próprios, modelo, distribuição, Search/Cloud/YouTube a gerar caixa, baixo custo por token) pode baixar o preço do Gemini abaixo do limiar de rentabilidade da Anthropic e da OpenAI e sangrar mais tempo. Não é coincidência que estas preparem IPO à pressa: precisam de capital."
+      ]
+    },
+    {
+      "titulo": "O financiamento circular",
+      "pontos": [
+        "RPO concentrado em poucos clientes: castelo frágil.",
+        "Compromissos não 100% firmes: podem ser cancelados ou renegociados. Na Microsoft, 40% do RPO dos próximos anos vem só da OpenAI, que não gera lucro.",
+        "Contrapartidas: entradas no capital das empresas que assinam os contratos. Nvidia, Amazon, Alphabet e Microsoft são fornecedores, accionistas e por vezes clientes dos criadores de LLM.",
+        "Analogia: o dono do bar que empresta dinheiro aos clientes para lhe comprarem bebidas e regista vendas recorde. Já aconteceu por volta de 2000 com os fornecedores de equipamento de telecomunicações, e implodiu.",
+        "O macro amplifica: tarifas, guerras, inflação e juros que podem voltar a subir tornam o retorno menos evidente. Investir hoje em Alphabet, Microsoft, Amazon, Oracle, Nvidia ou Meta parece menos óbvio; várias negoceiam a múltiplos abaixo do passado recente (P/OCF dez/20 a 2026: Microsoft -28,2%, Amazon -25,9%, Meta -38,2%)."
+      ]
+    },
+    {
+      "titulo": "4. O mercado está caríssimo ou baratíssimo?",
+      "pontos": [
+        "Pergunta mal formulada: o mercado é dos mais bifurcados de que tem memória; na fractura há perigo e oportunidade.",
+        "Curto-prazismo: o retalho é empurrado pelas plataformas para o trading; os institucionais têm compensação atada a ganhos de curto prazo e limites rígidos de risco; os índices concentram-se num punhado de gigantes. Resultado: mais volatilidade e preços descolados dos fundamentos.",
+        "Incentivo perverso: o gestor é despedido mais depressa por ser diferente dos colegas do que por ter má performance. A gestão activa move-se em rebanho (ovelhas encostadas para o lobo não as apanhar) e o momentum alimenta-se a si próprio.",
+        "Corrida a tudo o que cheire a IA (memória, energia, construção e componentes de data centers, agora o espaço) sem olhar à avaliação: é especular, não investir.",
+        "O índice não protege: a caixa de chocolates da carta 1 está mais desequilibrada do que nunca, com meia dúzia de gigantes ligados à IA. Comprar o índice é uma aposta involuntária na bolha que se teme.",
+        "FCF vs OCF: pelo FCF os hyperscalers parecem caríssimos (o capex consome quase tudo); pelo OCF (caixa antes do investimento de expansão) Microsoft, Meta e Amazon estão perto de mínimos recentes.",
+        "Tudo depende de duas perguntas: que retorno e em quanto tempo? O capex é de expansão (plantar hoje, FCF deprimido como miragem temporária) ou de manutenção (o novo preço de estar no jogo, qualidade degradada)? Analogia do agricultor que gastou tudo em terra e sementes: multiplicar a produção ou substituir tractores avariados?",
+        "Duas armadilhas contabilísticas: depreciar chips a 4-6 anos quando ficam obsoletos em 2-3 incha os lucros de curto prazo; o EBITDA ignora D&A pesadas e recorrentes (Munger: quem adora EBITDA acredita que o capex é pago pela fada dos dentes)."
+      ]
+    },
+    {
+      "titulo": "Os IPO que sugam o oceano",
+      "pontos": [
+        "IPO gigantes (SpaceX já feito; Anthropic e OpenAI a preparar) absorvem capital: para replicar os índices, as instituições vendem o que têm. Parte da pressão vendedora em excelentes empresas é só fazer caixa para o próximo IPO.",
+        "SpaceX como caso de custo de capital: negoceia a valores inflacionados e especulativos, e por isso fica mais forte quanto mais sobe a acção. Usa a acção como moeda: comprou a Anysphere (Cursor) por 60 mil M$, inteiramente em acções, o maior negócio de sempre sobre uma startup de capital de risco. \"Jogar ao Monopólio com o dinheiro da banca.\""
+      ]
+    },
+    {
+      "titulo": "O cherry-picking market",
+      "pontos": [
+        "Com o mercado obcecado pelas beneficiárias directas da IA, é quase impossível bater o mercado no imediato sem elas.",
+        "O capital para a IA sai da venda de excelentes empresas noutros sectores: o preço cai por haver mais vendedores do que compradores, não por fundamentos. A tese de que a IA disrompe tudo subestima posição competitiva, dados, relações de cliente e capacidade de reacção; muitas serão beneficiárias da IA sem a financiar.",
+        "Activos absurdamente caros ao lado de preços de saldo. Para quem se isola do ruído, é qualidade excepcional a múltiplos de mínimos históricos: com lucros a crescer e expansão do múltiplo, a cotação descola.",
+        "Alphabet como exemplo: do 4T24 ao 1T25 o múltiplo comprimiu (medo de o ChatGPT comer o Search; risco de vender o Chrome por acusação do DoJ). Receita e lucros continuaram a crescer (Q2 2024 a Q1 2026: lucro +82,8%, receita +28,7%); quando o medo passou o P/E subiu 13,1% e a acção foi de 180 $ a 360 $ num ano (+127,4%).",
+        "Âncora: consistência e persistência. Terry Smith (porquê avaliar um negócio a cada volta da Terra ao Sol?) e Peter Lynch (os melhores investimentos precisaram de cerca de 3 anos). Os profissionais não podem esperar 3 anos: é a \"arbitragem de tempo\" do pequeno investidor."
+      ]
+    },
+    {
+      "titulo": "5. O que tem feito na carteira",
+      "pontos": [
+        "Não quer ficar de fora da IA nem ter exposição excessiva. Já construiu posições nas mais bem posicionadas (valorizaram e ganharam peso); o foco agora são as melhores oportunidades fora do epicentro da IA.",
+        "\"Fora da IA\" não é \"contra a IA\": negócios que usam a IA para baixar custos e subir margens sem terem de adivinhar quem ganha a guerra dos modelos.",
+        "Prefere ser dono de quem trabalha e vende o ouro (Google, Microsoft), de quem detém a terra e as minas (Amazon) ou de quem vende as pás e picaretas (Nvidia) do que dos garimpeiros (Anthropic, OpenAI). Analogia simplista: cada empresa tem vários papéis.",
+        "Círculo de competência: prefere perder uma boa oportunidade num sector que não domina a investir em riscos que não consegue antecipar.",
+        "Convicto de que se vai olhar para este momento como compra a saldo de algumas das empresas mais sólidas do planeta; quando a narrativa mudar, o múltiplo sobe.",
+        "No trimestre alocou sobretudo às categorias sub-representadas, por equilíbrio e porque aí encontrou as melhores empresas aos melhores preços."
+      ],
+      "tabela": {
+        "titulo": "Carteira por categorias (10 empresas)",
+        "colunas": [
+          "Categoria",
+          "Empresas",
+          "Peso",
+          "Capital do trimestre"
+        ],
+        "linhas": [
+          [
+            "Tecnologia / IA",
+            "4",
+            "56%",
+            "12%"
+          ],
+          [
+            "Financeiras",
+            "3",
+            "24%",
+            "16%"
+          ],
+          [
+            "Plataformas",
+            "2",
+            "13%",
+            "32%"
+          ],
+          [
+            "Industriais",
+            "1",
+            "7%",
+            "41%"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "Considerações finais",
+      "pontos": [
+        "O verdadeiro risco é ver dinheiro derreter num depósito a prazo abaixo da inflação. O macro não muda a estratégia \"numa vírgula\"; só lamenta não ter mais caixa para os saldos.",
+        "Volatilidade não é risco; risco é perda permanente e irreversível de capital. A queda de uma empresa extraordinária vendida para perseguir o comboio da IA é uma promoção.",
+        "Kit de sobrevivência: estômago (aguentar quedas sem pânico), sangue frio (desligar o ruído) e confiança (conhecer as empresas de trás para a frente).",
+        "A corrida ao ouro vai passar; a maioria dos fabricantes de picaretas desapareceu; sobrevivem as compounding machines que reinvestem a taxas altíssimas.",
+        "É a carta mais longa e profunda que escreveu; não sabe quando virá a próxima."
+      ]
+    }
+  ]
 }

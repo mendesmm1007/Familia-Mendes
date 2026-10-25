@@ -33,6 +33,8 @@ const TEMAS: Record<string, string> = {
   financiamento_circular: 'Financiamento circular', qualidade_fora_ia: 'Qualidade fora da IA', geopolitica: 'Geopolítica e macro',
   ipos: 'IPO gigantes e liquidez', fiscalidade: 'Fiscalidade e revisão de fim de ano',
   escassez_semis: 'Chips e semicondutores: ciclo ou estrutura?', concentracao_sp500: 'Concentração do S&P 500',
+  casa_comprar_arrendar: 'Casa: comprar ou arrendar?', reserva_emergencia: 'Reserva de emergência antes de investir',
+  ruido_paciencia: 'Ruído, timing e paciência', agentes_ia: 'Agentes de IA e intermediários',
 };
 const POSITIVAS = new Set(['reforcar', 'nova']);
 const r1 = (n: number) => Math.round(n * 10) / 10;

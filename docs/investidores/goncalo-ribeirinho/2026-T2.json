@@ -136,6 +136,11 @@
       "tema": "geopolitica",
       "postura": "ignorar_o_incontrolavel",
       "resumo": "Guerra e correcção de ~7% no S&P 500 no 1.º trimestre: ficou totalmente investido, não vendeu nada e deixou as empresas trabalhar."
+    },
+    {
+      "tema": "casa_comprar_arrendar",
+      "postura": "arrendar",
+      "resumo": "Arrendou: 390 €/mês com Porta 65 contra mais de 1 100 €/mês a comprar 220 000 € a 100%. A diferença de 700 €/mês investida a 11% dá ~150 000 € em 10 anos; arrendar e investir a diferença vence em mais de 70% de 10 000 cenários, se a diferença for mesmo investida."
     }
   ],
   "citacoes": [
@@ -143,5 +148,172 @@
     "No curto prazo, o mercado vota com as emoções. No longo prazo, pesa os resultados. Eu estou aqui para a pesagem.",
     "A capitalização não recompensa quem faz mais. Recompensa quem repete melhor."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "O terceiro capítulo do diário",
+      "pontos": [
+        "Abertura: \"O risco não vem da volatilidade. O risco vem daquilo que tem dentro do portfólio.\"",
+        "Neste trimestre: um marco no portfólio, uma das maiores decisões financeiras da vida pessoal (abre as contas), as 4 teses prometidas, a posição onde perde mais e uma reflexão sobre o S&P 500."
+      ]
+    },
+    {
+      "titulo": "Plano e estratégia não são a mesma coisa",
+      "pontos": [
+        "Plano = destino: património a atingir, horizonte, alocação mensal, rentabilidade média de cerca de 11% ao ano, dividendos. É aritmética, não sorte; dá clareza sobre o que é exequível.",
+        "Estratégia = caminho: que empresas, em que fase do mundo; adapta-se. \"O plano é a bússola, a estratégia é a leitura do terreno.\" Regra: o plano mantém-se, a estratégia adapta-se. A mudança desta década é a IA."
+      ]
+    },
+    {
+      "titulo": "O mapa da IA: onde esteve o valor e para onde vai",
+      "pontos": [
+        "Fase 1, a escassez: chips, GPU, litografia, energia, data centers (Nvidia vende o escasso; ASML quase monopolista). Perigo: múltiplos de perpetuidade sobre lucros de pico. A escassez resolve-se e os semicondutores são cíclicos; ninguém sabe quando vira. Nunca foi o centro da estratégia dele.",
+        "Fase 2, os hyperscalers (onde estamos a entrar): com computação abundante e LLM parecidos, o valor migra para Google, Microsoft, Amazon e Meta (clouds, milhares de milhões de utilizadores, clientes empresariais sem custo de aquisição, chips próprios). \"O modelo pode ser commodity. A prateleira onde o modelo é vendido não é.\" São 4 das suas 10 posições.",
+        "Software: castigado no 1.º semestre (índice mais de 20% abaixo dos máximos; empresas sólidas -25/-30% mesmo a bater estimativas). A pergunta certa é quem tem infraestrutura, distribuição e IP para usar a IA como alavanca. Disrupção real para software fino; para os outros é um rerating."
+      ]
+    },
+    {
+      "titulo": "Estratégia para os próximos 5 anos",
+      "pontos": [
+        "1. Não perseguir os vencedores da escassez a preços de perpetuidade.",
+        "2. Concentrar nos donos da infraestrutura, distribuição e IP.",
+        "3. Usar o medo no software de qualidade como janela (como a Meta em 2022).",
+        "4. Manter o crivo de 2023: activo de qualidade? A capitalização ajuda o objectivo? Se não, sai, sem drama nem apego ao preço médio.",
+        "Os 11% são o que o plano exige; a estratégia é como os ir buscar. \"A estratégia certa não é a que parece mais inteligente hoje, é a que ainda faz sentido daqui a 10 anos.\""
+      ]
+    },
+    {
+      "titulo": "70 000 dólares em carteira",
+      "pontos": [
+        "Pela primeira vez 70 000 $ (cerca de 61 000 €). Mede em dólares porque é a moeda em que as empresas facturam e compõem.",
+        "Fecho de 2025: 58 500 €. No 1.º trimestre (guerra, correcção de 7%, massacre no software, 100% investido) não vendeu nem fugiu: ficou quieto. Meta para 2026: 75-80 mil €; a meio do ano está na rota.",
+        "Munger: o primeiro grande objectivo são os 100 mil, a partir daí o dinheiro trabalha sozinho. Sente o crescimento a vir cada vez mais do capital e menos do esforço mensal."
+      ]
+    },
+    {
+      "titulo": "Arrendou casa em vez de comprar",
+      "pontos": [
+        "Mudou-se sozinho para um T arrendado em Paranhos (Porto); está numa relação e escolheu viver sozinho 1-2 anos antes de viver a dois. Decidiu a frio, com folha de cálculo, contra a herança cultural de que \"pagar renda é deitar dinheiro fora\".",
+        "Renda de 780 €/mês; com 28 anos é elegível ao Porta 65 Jovem (até aos 35; tecto no Porto de cerca de 866 €), com 50% de apoio no 1.º ano: paga 390 €/mês. Recado: quem tem menos de 35 anos e paga renda deve verificar.",
+        "Compra simulada: sozinho, 220 000 € a 100% (para não se descapitalizar: tirar dinheiro do que rende muito acima do crédito para amortizar algo a 3% é destruir valor). Prestação de 800-900 €, mais IMI, condomínio, seguros obrigatórios e manutenção (cerca de 1% do valor ao ano): mais de 1 100 €/mês, quase o triplo.",
+        "Nos primeiros anos cerca de 70% da prestação são juros (mais de 500 €/mês); mais de 150 000 € de juros no contrato. \"Quem compra com crédito também arrenda. Arrenda dinheiro ao banco.\" \"A renda é o máximo que pago por mês; a prestação é o mínimo que um proprietário paga.\"",
+        "Custo de oportunidade: os mais de 700 €/mês de diferença a 11% dão mais de 50 000 € em 5 anos e cerca de 150 000 € em 10. Uma entrada de 20% (cerca de 44 000 €) duplicaria em menos de 7 anos.",
+        "A valorização passada no Porto não é promessa; o residencial tem retornos reais modestos, não paga dividendos, não se vende aos bocados, concentra património e tem fricção brutal. Prefere activos que capitalizam, líquidos e analisáveis.",
+        "Também correu o cenário a dois: arrendar continua a ganhar na maioria; em análises de 10 000 cenários arrendar e investir a diferença vence em mais de 70%. A chave é investir a diferença; para quem a gasta, a prestação é poupança forçada.",
+        "Honestidade: paz de espírito, estabilidade familiar e liberdade de furar paredes também contam. \"A decisão certa não é a que o Excel diz nem a que a cultura manda, é a que cruza os números com a pessoa que somos.\" Comprará um dia, provavelmente a dois e com massa crítica."
+      ],
+      "tabela": {
+        "titulo": "Arrendar vs comprar (por mês)",
+        "colunas": [
+          "",
+          "Arrendar (Paranhos)",
+          "Comprar (220 000 € a 100%)"
+        ],
+        "linhas": [
+          [
+            "Base",
+            "Renda 780 €",
+            "Prestação 800-900 €"
+          ],
+          [
+            "Ajustes",
+            "Porta 65: -390 €",
+            "IMI, condomínio, seguros, manutenção: +250 €"
+          ],
+          [
+            "Total",
+            "390 €",
+            "> 1 100 €"
+          ]
+        ]
+      }
+    },
+    {
+      "titulo": "Amazon: a maior empresa de robótica do mundo",
+      "pontos": [
+        "Cerca de 1,5 M funcionários, mais de metade em trabalho físico repetitivo; mais de 1 milhão de robôs, a caminho de ter mais robôs do que pessoas nos centros. Desde a Kiva Systems (775 M$ em 2012) desenha e opera robôs: Vulcan (tacto), DeepFleet (IA que gere frotas), Proteus (ordens em linguagem natural).",
+        "Documentos internos: automatizar cerca de 75% das operações; evitar mais de 160 mil contratações nos EUA até 2027 e mais de 600 mil até 2033; poupar cerca de 0,30 $ por item; duplicar vendas até 2033 com o mesmo número de pessoas.",
+        "Robótica e IA transformam o \"pior negócio\" (retalho de margens finas) numa máquina de margens. Exposição à robótica sem especular.",
+        "Lidera cinco indústrias: 1.º cloud (AWS), 1.º retalho online, 1.º logística, 2.º streaming, 3.º publicidade digital (dados de intenção de compra, que nem Google nem Meta replicam).",
+        "AWS é o chão onde a IA corre, voltou a acelerar e tem chips próprios (Trainium): dona da prateleira.",
+        "Reinveste perto de 100% do cash flow desde os anos 90: o lucro está enterrado no futuro e o FCF vai surpreender quando a gestão levantar o pé.",
+        "Maior posição: infraestrutura (AWS e logística), distribuição (Prime) e IP (14 anos de robótica e modelos treinados na realidade física)."
+      ]
+    },
+    {
+      "titulo": "Alphabet: a única dona da stack completa",
+      "pontos": [
+        "2024-25: \"o ChatGPT mata a Google\". Ele esteve muito bullish quando era a mais odiada e chegou a ser a maior posição; o Gemini levou-a à fronteira e a acção mais do que duplicou dos mínimos. Padrão: Meta 2022, Netflix 2022, Google 2024.",
+        "Silício: TPU na 8.ª geração, Axion; -78% no custo de servir o Gemini em 2025; vende TPU a terceiros (Anthropic até 1 milhão de chips).",
+        "Cloud +63% no trimestre, lucro da divisão triplicou, backlog de 460 mil M$. Receita de 109,9 mil M$ (+22%).",
+        "Distribuição: 7 produtos com mais de 2 mil milhões de utilizadores; a IA chega a cerca de 2 mil milhões de pessoas por mês; a Apple escolheu o Gemini para a nova Siri.",
+        "A emissão de capital de cerca de 85 mil M$ (capex de 180-190 mil M$ em 2026, 6x o de há 4 anos; recompras suspensas; FCF comprimido) é convicção, não desespero: procura já contratada, Berkshire entrou com 10 mil M$, diluição abaixo de 2%.",
+        "Vendeu parte no trimestre anterior porque pesava 28% e estava acima do valor intrínseco: gestão de posição, não de opinião. Riscos: FCF comprimido no ciclo de investimento, regulação, retorno de quase 200 mil M$/ano.",
+        "\"Não precisa de vencer a corrida dos modelos; é dona da pista, dos carros e das bancadas.\""
+      ]
+    },
+    {
+      "titulo": "Microsoft: oportunidade ou década perdida?",
+      "pontos": [
+        "Pior trimestre desde 2008: -23% no 1.º trimestre de 2026, múltiplo de fim de 2022.",
+        "Leva a sério a década perdida: em 2000-2013 caiu mais de 60% e ficou 13 anos parada com lucros a subir, porque partiu de mais de 50x lucros. \"As décadas perdidas nascem de bons negócios comprados a preços de perfeição.\"",
+        "Hoje cerca de 22x lucros, abaixo da média de 5 anos, com o negócio a acelerar.",
+        "Medo 1, capex (cerca de 190 mil M$ em 2026): o backlog comercial mais que duplicou para mais de 625 mil M$ (+110%); chips Maia cerca de 30% mais eficientes.",
+        "Medo 2, OpenAI (cerca de 45% do backlog): em Abril a parceria foi reestruturada (fim da exclusividade Azure); em troca, cerca de 27% do capital, licença de IP até 2032, 4 meses de vantagem em cada modelo e fim da cláusula AGI. Se o IPO for a cerca de 1 bilião $, valem cerca de 270 mil M$. \"Uma das jogadas de capital mais inteligentes da década.\"",
+        "Medo 3, Copilot (o mais real): penetração de 3-4%, utilizadores preferem Google, OpenAI ou Anthropic, processos de investidores. Mas há mais de 400 M de utilizadores pagos do Microsoft 365: 3% é o chão.",
+        "Resultados de Abril: Azure +40%, negócio de IA a 37 mil M$/ano (+123%), receita +18%, EPS +23%.",
+        "A mais defensiva das grandes: rating AAA, dividendos a crescer, receita recorrente."
+      ]
+    },
+    {
+      "titulo": "Mastercard: a portagem invisível",
+      "pontos": [
+        "Não empresta nem tem risco de crédito: é dona dos carris. Liga bancos em cerca de 100 ms, em mais de 200 países, e cobra uma fracção por transacção.",
+        "Rede de dois lados em duopólio racional; o inimigo comum é o numerário, cuja migração para o digital vai a meio.",
+        "Riscos: regulação das comissões (proposta nos EUA para abrir o crédito a outras redes, acordos judiciais; existe há mais de 10 anos e os lucros compuseram a dois dígitos); pagamentos conta a conta e sistemas soberanos (Índia, Brasil, China, Europa), aos quais responde construindo e comprando essas capacidades; stablecoins, que já liquida e onde comprou uma empresa de infraestrutura. \"Ser dona de todos os carris.\"",
+        "Jóia da coroa: serviços de valor acrescentado (cibersegurança, fraude, autenticação, dados) a crescer cerca de 20%, com margens de software.",
+        "Trimestre: receita +16%, EPS +23%, transfronteiriço +13%, recompras. Abrandamento transfronteiriço em Abril (Médio Oriente), visto como temporário.",
+        "Comércio agêntico: quem dá identidade e limites aos agentes de IA que compram por nós? A Mastercard constrói essa camada de confiança. \"Compra-se para não vender.\""
+      ]
+    },
+    {
+      "titulo": "Adobe: negócio a morrer ou dinheiro em cima da mesa?",
+      "pontos": [
+        "A pior posição, a perder mais de 25%, abaixo dos mínimos de 2022. Separar preço de negócio.",
+        "Trimestre de Junho: receita recorde de 6,62 mil M$ (+13%), bateu estimativas, subiu a previsão anual pela 2.ª vez, margens de cerca de 45%, contratos com Coca-Cola, Merck, SAP e ServiceNow.",
+        "Receita recorrente de produtos nativos de IA triplicou para mais de 500 M$. Todos os modelos dentro das ferramentas; o fluxo, os direitos e o cliente são dela.",
+        "Rerating, não disrupção: cerca de 10-12x lucros, mais de 90% recorrente, recompras agressivas.",
+        "Sinais amarelos: o CEO histórico vai sair e o CFO saiu em Junho quase sem pré-aviso; a aposta em modelos gratuitos para alargar o funil abranda a receita recorrente; o utilizador casual pode trocar por geradores gratuitos.",
+        "Venderia se a receita desacelerasse para residual, a receita de IA estagnasse, os clientes empresariais saíssem ou as margens cedessem. \"No curto prazo o mercado vota com as emoções; no longo prazo pesa os resultados.\""
+      ]
+    },
+    {
+      "titulo": "Netflix: a perder o jogo ou a fugir ao pelotão?",
+      "pontos": [
+        "3.ª posição, ainda em lucro, mas -24% no semestre e mais de 40% abaixo dos máximos de Novembro.",
+        "Warner: ofereceu 82,7 mil M$ pelos estúdios e streaming; a concorrência ofereceu 110 mil M$ pela empresa inteira; a Netflix recusou cobrir e saiu com uma indemnização de 2,8 mil M$. Depois vieram a narrativa de incerteza estratégica, os rumores de aquisição e a saída de Reed Hastings do conselho.",
+        "Resultados de Abril: receita de 12,25 mil M$ (+16%) acima das estimativas, mas a acção caiu 10% pela previsão do trimestre seguinte.",
+        "Margem acima de 30%, FCF previsto revisto para 12,5 mil M$, publicidade a duplicar para cerca de 3 mil M$, recorde de 9% do tempo de TV nos EUA, mais de 325 M de lares, recompras.",
+        "Os concorrentes fundem-se para sobreviver; o adversário à altura é o YouTube, e ele tem os dois.",
+        "A cerca de 25x lucros, raro na última década; queria reforçar em 2026 (\"vocês conseguem adivinhar o resto\")."
+      ]
+    },
+    {
+      "titulo": "O S&P 500 está demasiado concentrado?",
+      "pontos": [
+        "Os 10 maiores valem cerca de 40% do índice (27% em 2000; 19% em 2015). A Nvidia vale cerca de 8%, mais do que energia ou utilities. A tecnologia pesa 39% (recorde). Em 2025, 5 acções fizeram 45% do retorno.",
+        "Há 10 anos os 10 maiores pesavam 19% e geravam 19% dos lucros; hoje pesam 40% e geram cerca de 31%.",
+        "Três riscos: choque individual; gestão passiva que compra mais o que já é mais caro; correlação (\"uma tese gigante com 500 nomes\").",
+        "Não é ataque: o ETF global barato continua uma das melhores invenções. Mas quem o compra em 2026 compra concentração em meia dúzia de gigantes mais 500 nomes que nunca escolheria.",
+        "O caminho dele: 8-12 empresas, tese escrita, acompanhamento trimestral, critérios de saída. \"Concentrar com consciência é estratégia; sem saber é um acidente à espera de acontecer.\""
+      ]
+    },
+    {
+      "titulo": "Fecho do capítulo",
+      "pontos": [
+        "3 cartas e 9 meses documentados; números sempre líquidos e comparados com o benchmark.",
+        "\"A capitalização não recompensa quem faz mais. Recompensa quem repete melhor.\""
+      ]
+    }
+  ]
 }

@@ -146,11 +146,120 @@
       "tema": "escassez_semis",
       "postura": "oportunidade",
       "resumo": "Abriu posição na NVIDIA a ~210 $: mesmo com projecções conservadoras o valor intrínseco fica acima da cotação; não precisa de crescer 90% para justificar o preço. ASML está um pouco acima do valor intrínseco, mas mantém."
+    },
+    {
+      "tema": "casa_comprar_arrendar",
+      "postura": "comprar",
+      "resumo": "Comprou: estabilidade para começar família, sem entrada nem IMT graças aos benefícios jovem (mais de 40 mil euros poupados), crédito a 40 anos barato que nunca amortizaria (2% vs ~20% nos investimentos), activo que a inflação valoriza e dívida que desvaloriza. Cada caso é um caso."
+    },
+    {
+      "tema": "reserva_emergencia",
+      "postura": "priorizar",
+      "resumo": "Antes de voltar a investir: reserva de 3 meses de despesas essenciais numa conta remunerada e um fundo de maneio à parte. Sem isso, um imprevisto obriga a vender investimentos na pior altura."
+    },
+    {
+      "tema": "ruido_paciencia",
+      "postura": "paciencia",
+      "resumo": "Esqueçam os timings: vendeu a LVMH e subiu 10-12%, comprou a Nvidia e caiu 10%. Quando parece que nada acontece, o plano é a bússola (bambu chinês: 5 anos de raízes, 25 metros em 5 semanas)."
     }
   ],
   "citacoes": [
     "Esqueçam os timings. Não vale a pena tentar adivinhar o timing do mercado, porque o mercado vai sempre pregar-nos uma rasteira.",
     "O bambu cresceu 25 metros em cinco semanas, ou em cinco anos e cinco semanas?"
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro.",
+  "seccoes": [
+    {
+      "titulo": "Introdução: para que servem as cartas",
+      "pontos": [
+        "O objectivo não é um relatório frio de números: é trazer o lado pessoal e emocional e ligá-lo aos investimentos. Não se percebem as decisões de um investidor sem o contexto de vida.",
+        "Ele, o Gonçalo e o Fábio têm autonomia total, sem guião: por isso as cartas são genuínas.",
+        "Accountability: saber que vai ter de dar a cara obriga a decisões mais racionais e a seguir o plano. Já assumiu erros, como ter estado demasiado tempo sem reserva de emergência e compras feitas por FOMO."
+      ]
+    },
+    {
+      "titulo": "Contexto pessoal: reserva de emergência e fundo de maneio",
+      "pontos": [
+        "Mais de seis meses desde a compra da casa. Finanças ainda apertadas: continuam custos extraordinários (acabar de mobilar, mil e uma coisas).",
+        "Zero capital novo no trimestre; só rebalanceamento interno (vender uma posição para reforçar outras e comprar uma nova).",
+        "Definiram, como casal, dois colchões. 1) Reserva de emergência: 3 meses de despesas essenciais (crédito à habitação, alimentação, seguros de vida e multirriscos, condomínio), numa conta remunerada à parte (Trade Republic, Trading 212 ou XTB). 2) Fundo de maneio para imprevistos sem ser emergência (por exemplo, um electrodoméstico avariado).",
+        "Fluxo do dinheiro: salário → conta conjunta (despesas essenciais) → reserva de emergência → fundo de maneio.",
+        "Prioridade: constituir a reserva antes de voltar a investir, mesmo que já conseguisse investir algo. Má experiência: logo após comprar casa o carro avariou; a família ajudou, senão teria de vender investimentos.",
+        "\"Primeiro organizem-se financeiramente, só depois invistam.\" Muita gente perde dinheiro por ter de vender numa queda o que vai precisar, não por más decisões de investimento."
+      ]
+    },
+    {
+      "titulo": "Mercado: extremos e exagero",
+      "pontos": [
+        "S&P 500 valorizou mais de 13% em 3 meses.",
+        "Mantém a contradição: o software cai por medo de a IA o destruir e quem investe em IA cai por medo de o investimento não compensar.",
+        "Irão e instabilidade geopolítica continuam; o mercado reage de forma exagerada a tudo: -2%, +5%, -5%; empresas +10% num dia e -10% no seguinte. A ASML fê-lo três ou quatro vezes no trimestre (-6%, +10%, -5%, +6%).",
+        "O dinheiro converge para uma única indústria: tudo o que orbita a IA (chips, memória, data centers, energia, cablagem).",
+        "Reverso: empresas fantásticas mas menos \"sexy\", sem IA no nome, ficam com avaliações \"completamente estúpidas\". Na carteira: Netflix e Uber (a Uber entrega resultados brutais e o preço não sai do sítio).",
+        "Mercado de extremos (a IA mata tudo ou nada; o Irão importa ou já ninguém fala nisso; chips e energia são ou não o próximo sector): manter a cabeça fria."
+      ]
+    },
+    {
+      "titulo": "Estado da carteira e a decisão do trimestre",
+      "pontos": [
+        "Equilibrar não é pesos iguais: é deixar de ter duas ou três empresas acima de 50%. Hoje nove empresas, todas em que acredita que vão bater o mercado.",
+        "LVMH: a decisão de vender estava tomada há muito; adiava a acção porque ia realizar perda e esperava voltar ao ponto de equilíbrio. Lição: devia ter vendido logo e realocado. A razão nunca foi a qualidade, foi a ciclicidade, a maturidade do luxo e a dificuldade em atingir o objectivo de retorno. \"ETF de luxo\", talvez a melhor do sector.",
+        "Com o capital: reforçou a Uber (das que tem maior potencial, muito abaixo do valor intrínseco) e abriu posição na Nvidia, em vez da Mastercard ou da FICO que estudava.",
+        "Nvidia: sempre foi céptico, não por não perceber o negócio, mas por não conseguir projectar crescimentos de 80-90%. O clique foram os últimos resultados (cresceu 80 e tal % e previu 91% para o trimestre seguinte; vídeo na plataforma). Com projecções conservadoras e até um cenário pessimista, o valor intrínseco fica acima da cotação: não precisa de crescer 90% para justificar o preço. Gostava de ter mais exposição.",
+        "Ironia dos timings: seis meses à espera para vender a LVMH, que uma a duas semanas depois subiu 10-12%; comprou a Nvidia a 210 e uma semana depois caiu cerca de 10%; a S&P Global caiu 18% no dia a seguir a ter comprado. \"Esqueçam os timings.\" Está confortável com a decisão.",
+        "Seis posições principais (ASML, Alphabet, Meta, Uber, Amazon, Microsoft) e três mais pequenas (S&P Global, Netflix, Nvidia) que poderiam chegar a 10% cada. Netflix e Nvidia são as próximas candidatas a reforço.",
+        "Comparar com há um ou dois anos mostra uma diferença brutal: mais foco, mais conhecimento, teses mais sólidas."
+      ]
+    },
+    {
+      "titulo": "Análise posição a posição (o que mudou)",
+      "pontos": [
+        "Não repete as teses (estão nas cartas anteriores): foca o que mudou.",
+        "ASML (2.ª maior, cerca de 16%): tese intacta, cerca de 180% de retorno acumulado por ter comprado bem e não mexer (\"muitas vezes a melhor decisão é não fazer nada\"). Monopólio nas máquinas. Gestão fria, racional e honesta, mesmo quando sabe que o comentário vai fazer cair a acção. Nuance: está um pouco acima do valor intrínseco, por isso não reforça; também não vende (só cortaria a 23-25%).",
+        "Alphabet (cerca de 15%): tese intacta. A \"morte da Google\" pelo ChatGPT não fazia sentido nos números. O full stack de IA mais completo: publicidade, modelos próprios, cloud a ganhar escala, YouTube, Other Bets.",
+        "Meta (a maior tese, proporções \"estratosféricas\"): anúncios mais eficientes, core business fortalecido. Zuckerberg foi transparente: o capex vai para o core. Receita de sempre: investir, ganhar escala e dados, monetizar depois (Facebook, Instagram, WhatsApp, agora Threads). Investe para não depender de terceiros nem das regras deles. Resposta ao risco de sobreinvestimento: se sobrar capacidade, vendem-na a terceiros. Notícia da Bloomberg sobre vender capacidade deu +10% (já tinha sido dito no earnings call). Dados de metade do mundo; ultrapassou a Alphabet em receita de publicidade no último trimestre. Risco: regulação de privacidade na Europa (cenário especulativo, transversal ao sector).",
+        "Uber (4.ª posição, a mais reforçada): a mais subavaliada e o maior custo de oportunidade, pelo que já gera hoje (tabela de valores intrínsecos). Pode vir a ser a maior posição. O futuro da mobilidade passa por ela; veículos autónomos como catalisador; o motor de crescimento é o delivery. Analogia: a Amazon entrega em 2-3 dias, a Uber em 30-60 minutos das lojas à volta. Vende conveniência. Exemplos pessoais: Uber para o Estádio do Dragão; viagem de 1h30 na hora de ponta por 8 e tal euros; pedir Burger King de fato de treino; ingredientes esquecidos do Continente.",
+        "Amazon (5.ª): nada mudou; \"ainda vai calar muita gente\" com margens e eficiência; IA na AWS. Deixar boas empresas trabalhar.",
+        "Microsoft: convicção na produtividade empresarial (ecossistema, receitas recorrentes); cautela porque ainda não tem modelo ao nível de Google, Anthropic ou OpenAI e pela dependência da OpenAI. Atento aos resultados.",
+        "S&P Global: totalmente bullish. O spin-off da Mobility dá foco e sinergias. Moat intacto face à IA. Confortável a chegar aos 10%; diversificação com qualidade, recorrência e pricing power.",
+        "Netflix (maior custo de oportunidade a seguir à Uber): penalizada pelas aquisições falhadas. Saiu da Warner porque \"a este preço não compro\", deixando avançar a Paramount; algo parecido com outra empresa comprada pela Fox. Falta-lhe IP (Disney: Marvel, Mickey; Warner: HBO, Batman); a aquisição seria para isso. Como utilizador: teve todas as plataformas e cancelou Disney+, Apple TV; HBO por oferta da Vodafone; Prime vai cancelar. A Netflix nunca a cancelou em 4-6 anos, mesmo a queixar-se de que \"não tem nada de jeito\": poder da marca e do hábito.",
+        "Nvidia (nova, cerca de 3%): no centro de tudo o que é IA. Mais do que desenhar chips: o ecossistema CUDA cria switching costs subestimados. A AMD vai ganhar relevância e as MAG7 desenham chips próprios, mas a procura chega para vários (não é winner takes all). Confortável com 10-15%; trava-o a falta de capacidade, não de convicção. Abriu posição pequena para ter pele em jogo e continuar a acompanhar."
+      ]
+    },
+    {
+      "titulo": "A sensação de que não está a acontecer nada",
+      "pontos": [
+        "Sem capital novo, a carteira parece parada. É normal e gera frustração.",
+        "Antídoto: o plano de investimentos desdobrado ano a ano e mês a mês, a sua bússola. Está acima do objectivo, com um a dois anos de avanço, e sempre esteve acima desde que começou. Se estivesse abaixo também não seria pânico.",
+        "História do bambu chinês: cinco anos sem nada à superfície e depois 25 metros em cinco semanas. \"Cresceu em cinco semanas ou em cinco anos e cinco semanas?\" O crescimento invisível cria as raízes."
+      ]
+    },
+    {
+      "titulo": "O que quer fazer no próximo trimestre",
+      "pontos": [
+        "Limitado em caixa: tudo depende de acabar a reserva de emergência da casa, prioridade absoluta.",
+        "Quando houver capital novo, vai para Nvidia e Netflix, para construir posições mais consistentes. \"Sem pressa, mas com consistência.\""
+      ]
+    },
+    {
+      "titulo": "Comprar ou arrendar casa? O racional dele",
+      "pontos": [
+        "Tema do Discord: o Gonçalo arrendou e defende que era o mais vantajoso. Cada caso é um caso.",
+        "Vertente emocional (pesou primeiro): namoro de cerca de 7-8 anos, procuravam estabilidade num T2/T3 para 4 a 6 anos e começar família (quer ser pai até aos 30). Não se sentiria \"em casa\" numa casa arrendada. Teria arrendado se estivesse sozinho, numa fase inicial ou sem planos de filhos.",
+        "Custos iniciais: com os benefícios actuais não deu entrada, não pagou IMT nem impostos à entrada (excepto imposto do selo sobre o crédito e escritura) e teve 50% de desconto na escritura. Sem eles seriam mais de 40 mil euros (20 mil cada), descapitalizando-se por completo. Benefícios que podem acabar.",
+        "Juros: crédito a 40 anos a taxa baixíssima. Nunca amortizaria: amortizar poupa cerca de 2% ao ano e os investimentos dele têm rendido cerca de 20% anualizados. Com 500 mil euros não pagaria uma casa a pronto, investia-os.",
+        "Activo: a casa devolve capital quando quiser trocar; arrendar agora e comprar daqui a 4-5 anos teria os mesmos custos iniciais.",
+        "Inflação: valoriza o activo e desvaloriza a dívida (250 mil euros pedidos valerão muito menos daqui a 30 anos). Já venderia acima do que pagou. Tal como o S&P 500 (8-10% ao ano historicamente), o imobiliário tende a crescer 1-3% ao ano.",
+        "Disse ao Gonçalo que arrendar era a boa decisão para a situação dele. Não é uma decisão puramente financeira."
+      ]
+    },
+    {
+      "titulo": "Reflexão final",
+      "pontos": [
+        "O projecto nasceu como exercício pessoal para documentar a evolução e continua pelo feedback.",
+        "Pede dúvidas e sugestões no Discord e histórias de quem passa por situação parecida.",
+        "Trimestre de contrastes: financeiramente exigente, mas de crescimento e decisões pensadas."
+      ]
+    }
+  ]
 }
