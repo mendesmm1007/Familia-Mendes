@@ -447,6 +447,24 @@
   .pl-ck{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5;color:var(--text-2);padding:5px 0;}
   .pl-ck .ic{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;margin-top:1px;}
   .pl-ck .ic.ok{background:var(--success);} .pl-ck .ic.viola{background:var(--danger);} .pl-ck .ic.aviso{background:var(--warning);} .pl-ck .ic.manual{background:var(--text-4);}
+  .rl-estado{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;}
+  .rl-lim{background:var(--bg-tertiary);border-radius:var(--radius-md);padding:10px 12px;}
+  .rl-lim-h{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);}
+  .rl-lim-h b{font-variant-numeric:tabular-nums;}
+  .rl-bar{position:relative;height:6px;background:var(--bg-card);border-radius:3px;margin:8px 0 6px;}
+  .rl-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;}
+  .rl-bar b{position:absolute;top:-3px;width:2px;height:12px;background:var(--text-2);border-radius:1px;}
+  .rl-lim-f{font-size:10.5px;color:var(--text-4);}
+  .rl-passo{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--border);}
+  .rl-n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:700;font-size:12.5px;}
+  .rl-t{font-weight:600;font-size:13.5px;margin:3px 0 6px;}
+  .rl-txt{font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .rl-txt.q,.rl-tab .q{font-size:11.5px;color:var(--text-4);}
+  .rl-tab{margin-top:8px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;}
+  .rl-tab > div{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;font-size:12.5px;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;}
+  .rl-tab > div:first-child{border-top:0;}
+  .rl-tab > div.ok{background:var(--success-dim);}
+  @media (max-width:640px){.rl-tab > div{flex-direction:column;gap:2px;}.rl-tab > div > span:last-child{text-align:left !important;}}
   @media (max-width:760px){.pl-hero{grid-template-columns:1fr;padding:16px;}.pl-grid{grid-template-columns:1fr;}.pl-ver{grid-template-columns:96px 1fr;}.pl-ver .vv{grid-column:2;text-align:left;}}
 </style>
 <div id="tabPlano" style="display:none;">
@@ -1272,6 +1290,59 @@ function carregarAnalise() {
   obterAnalise().then(renderAnalise)
     .catch(e => { analiseCarregada = false; errorState('anConteudo', e, carregarAnalise, 'Não foi possível carregar a análise'); });
 }
+// Realocacao da carteira dentro das regras do plano.
+function anRealocacao(d) {
+  const R = d.realocacao;
+  if (!R) return '';
+  const e = v => fmtEurVal(v), pc = v => String(v).replace('.', ',') + '%';
+  const px = (v, m) => v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
+  const passo = (n, titulo, corpo) => '<div class="rl-passo"><div class="rl-n">' + n + '</div><div><div class="rl-t">' + titulo + '</div>' + corpo + '</div></div>';
+  let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">Como realocar a carteira</div>' +
+    '<div style="font-size:11.5px;color:var(--text-4);margin-bottom:14px;">Dentro das regras do plano: os limites corrigem-se com dinheiro novo no núcleo, sem vender; o satélite só recebe quando uma ficha cumpre as regras de entrada.</div>';
+
+  h += '<div class="rl-estado">' + R.estado.map(x => {
+    const ok = x.actual <= x.limite, w = Math.min(100, x.actual / Math.max(x.limite * 1.4, x.actual) * 100), lim = x.limite / Math.max(x.limite * 1.4, x.actual) * 100;
+    return '<div class="rl-lim"><div class="rl-lim-h"><span>' + esc(x.nome) + '</span><b style="color:' + (ok ? 'var(--success)' : 'var(--danger)') + ';">' + pc(x.actual) + '</b></div>' +
+      '<div class="rl-bar"><i style="width:' + w.toFixed(1) + '%;background:' + (ok ? 'var(--success)' : 'var(--danger)') + ';"></i><b style="left:' + lim.toFixed(1) + '%;"></b></div>' +
+      '<div class="rl-lim-f">máx. ' + x.limite + '%' + (x.excesso_eur > 0 ? ' · ' + e(x.excesso_eur) + ' acima do limite' : '') + '</div></div>';
+  }).join('') + '</div>';
+
+  const P = R.proposta;
+  if (P && P.necessario > 0) {
+    h += passo(1, 'Próximos aportes: só núcleo, ' + P.composicao.map(c => c.pct + '% ' + esc(c.nome) + ' (' + esc(c.ticker.replace(/\.(DE|NL)$/, '')) + ')').join(' + '),
+      '<div class="rl-txt">São precisos <b>' + e(P.necessario) + '</b> de dinheiro novo para cumprir os limites: <b>' + P.meses + (P.meses === 1 ? ' mês' : ' meses') + '</b> de aportes de ' + e(R.mensal) + '. ' +
+      'Depois: tecnologia ' + pc(P.depois.tecnologia) + ', ' + P.depois.temas.map(t => esc(t.nome) + ' ' + pc(t.pct)).join(', ') + ', satélite ' + pc(P.depois.satelite) + '.</div>' +
+      '<div class="rl-tab">' + R.destinos.map(x => '<div><span><b>' + esc(x.ticker.replace(/\.(DE|NL)$/, '')) + '</b> ' + esc(x.nome) + ' <span class="q">· ~' + x.tech_pct + '% tecnologia</span></span><span>' +
+        (x.necessario == null ? 'não corrige' : e(x.necessario) + ' · ' + x.meses + (x.meses === 1 ? ' mês' : ' meses')) + '</span></div>').join('') + '</div>' +
+      '<div class="rl-txt q">A proposta junta diversificação global (MSCI World) com menos peso de tecnologia americana (World ex USA). Só Europa corrige igual, mas concentra numa região; o S&P 500 é o mais lento, por ter mais tecnologia.</div>' +
+      (R.caixa_xtb.usar > 0 ? '<div class="rdc-sig avi" style="margin-top:10px;"><i></i><span>Atalho: há ' + e(R.caixa_xtb.disponivel) + ' parados na XTB. Investir já ' + e(R.caixa_xtb.usar) + ' corrige os limites hoje, mas esse saldo conta para o fundo de emergência, que passaria a ter ' + e(R.caixa_xtb.fe_falta_depois) + ' em falta. Pelo plano, o fundo de emergência vem primeiro.</span></div>' : ''));
+  } else {
+    h += passo(1, 'Aportes: núcleo, sem correcções pendentes', '<div class="rl-txt">Os limites estão cumpridos. Os ' + e(R.mensal) + '/mês vão para o núcleo, excepto quando uma ficha cumprir as regras de entrada.</div>');
+  }
+
+  const S = R.satelite || [];
+  h += passo(2, 'Satélite: a que preço cada ficha pode entrar',
+    '<div class="rl-tab">' + S.map(f => '<div' + (f.cumpre && !f.bloqueio ? ' class="ok"' : '') + ' onclick="rdAbrir(\'' + esc(f.ticker) + '\')" style="cursor:pointer;"><span><b>' + esc(f.ticker) + '</b> ' + esc(f.nome) + (f.tens ? ' <span class="rd-pill rd-neu">Tens</span>' : '') +
+      '<div class="q">' + esc(f.regra) + ' ≤ ' + px(f.preco_entrada, f.moeda) + (f.bloqueio ? ' · <span style="color:var(--warning);">' + esc(f.bloqueio) + '</span>' : '') + '</div></span>' +
+      '<span style="text-align:right;">' + px(f.preco, f.moeda) + '<div class="q">' + (f.cumpre ? (f.bloqueio ? 'preço cumpre, limite bloqueia' : '<b style="color:var(--success);">cumpre a regra de entrada</b>') : 'precisa de cair ' + pc(f.queda_pct)) + '</div></span></div>').join('') + '</div>' +
+    ((R.sem_ficha || []).length ? '<div class="rl-txt q" style="margin-top:8px;">Sem ficha com valor justo (não podem receber dinheiro até haver uma): ' + R.sem_ficha.map(x => esc(x.ticker) + (x.tens ? ' (tens)' : ' (' + x.favor + ' investidores a favor)')).join(', ') + '.</div>' : ''));
+
+  const rv = R.revisao;
+  const itens = [];
+  if (rv.perdas.length) itens.push('Realizar perdas para compensar mais-valias: ' + rv.perdas.map(p => esc(p.nome) + ' (' + e(p.perda_eur) + ')').join(', ') + '.');
+  else itens.push('Sem posições em perda para optimização fiscal; ganhos latentes de ' + e(rv.ganhos_latentes) + ' ficam por realizar (mais-valias a 28%).');
+  if (rv.acima12.length) itens.push('Aparar para 10%: ' + rv.acima12.map(p => esc(p.nome) + ' (' + pc(p.peso) + ')').join(', ') + '.');
+  else itens.push('Nenhuma empresa acima de 12%: nada a aparar.');
+  if (rv.residuais.length) itens.push('Posições residuais a decidir (manter com tese ou fechar): ' + rv.residuais.map(p => esc(p.nome) + ' (' + e(p.valor) + ')').join(', ') + '.');
+  itens.push('Rever as teses com gatilhos fundamentais activos nas fichas e o estado dos limites depois dos aportes.');
+  h += passo(3, 'Revisão anual (Novembro-Dezembro)', '<ul class="pl-list">' + itens.map(x => '<li>' + x + '</li>').join('') + '</ul>');
+
+  h += passo(4, 'Reserva para oportunidades (' + e(R.reserva.tranche) + ' por oportunidade)',
+    '<div class="rl-txt">' + (R.reserva.elegiveis.length ? 'Elegíveis agora: <b>' + R.reserva.elegiveis.join(', ') + '</b>.' :
+      'Nenhuma ficha está hoje na zona de compra dentro dos limites: a reserva fica parada. A mais próxima é ' + (S.find(f => !f.tens) ? esc(S.find(f => !f.tens).nome) + ', que precisa de cair ' + pc(S.find(f => !f.tens).queda_pct) : '—') + '.') +
+    ' Imobiliário: só com análise do negócio e retorno acima do custo do crédito.</div>');
+  return h + '</div>';
+}
 // Posicoes, candidatas e temas cruzados com as fichas de observacao e o Radar de investidores.
 function anContexto(d) {
   const e = v => fmtEurVal(v);
@@ -1331,6 +1402,7 @@ function renderAnalise(d) {
   if (d.alertas.length) h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--warning);"><div class="card-title" style="margin-bottom:8px;">Pontos de atenção</div><ul class="an-list">' +
     d.alertas.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>';
 
+  h += anRealocacao(d);
   h += anContexto(d);
 
   const coresCl = {liquidez: '#22d3ee', obrigacoes: '#6366f1', accoes: '#10b981'};
