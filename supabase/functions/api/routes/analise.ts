@@ -416,7 +416,8 @@ export async function analiseInvestimentos(): Promise<Response> {
   const fire = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fire'`;
   try {
     const f = JSON.parse(fire[0]?.payload_json ?? '{}');
-    if (Number(f.retorno) > 0.09) alertas.push(`O objectivo FIRE usa retorno de ${r1(Number(f.retorno) * 100)}%/ano. Para perfil moderado é mais prudente usar 5 a 6%.`);
+    // O retorno alvo e decisao do utilizador (objectivo FIRE); aqui so se mostra a distancia ao esperado da carteira modelo.
+    if (Number(f.retorno) > pl.retorno) alertas.push(`Retorno alvo de ${r1(Number(f.retorno) * 100)}%/ano (objectivo FIRE). A carteira de longo prazo do perfil moderado tem retorno esperado de ${r1(pl.retorno * 100)}%/ano: a diferença tem de vir das escolhas acima do núcleo (individuais e temáticos), com mais risco.`);
   } catch { /* sem objectivo fire */ }
 
   const sugestoes: string[] = [];
