@@ -1,0 +1,51 @@
+{
+  "ticker": "NFLX",
+  "yahoo": "NFLX",
+  "nome": "Netflix, Inc.",
+  "sector": "Streaming · Entretenimento · Publicidade",
+  "moeda": "USD",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "documento": "Cálculo DCF de 07/2026; tese a partir das cartas de João Cavacas (1.º e 2.º trim. 2026) e Gonçalo Ribeirinho (1.º a 3.º trim. 2026). Sem análise fundamental JF completa.",
+  "compilado_em": "2026-10-25",
+  "valor_justo": 93.46,
+  "margem_exigida_pct": 30,
+  "veredicto": "Perto da zona de compra: ~30% abaixo do valor justo do DCF, com dois investidores do Radar a reforçar.",
+  "resumo": "Ganhou a guerra do streaming: churn de ~2,5% e a última plataforma a ser cancelada. A batalha agora é pela atenção (YouTube, TikTok, jogos) e ainda tem menos de 10% do tempo de TV. Receita de 45.183 M$ em 2025, margem EBITDA de 30%, quase sem capex (2% da receita) e publicidade a duplicar. A acção caiu cerca de 40% face aos máximos depois da tentativa falhada de comprar a Warner, mas o negócio não mudou.",
+  "metricas": [
+    {"nome": "Receita 2025", "valor": "45.183 M$", "nota": "DCF projecta +13,5% em 2026, a abrandar para 7% em 2035"},
+    {"nome": "Margem EBITDA", "valor": "30,2%", "nota": "DCF projecta subida gradual para 40%"},
+    {"nome": "Capex", "valor": "688 M$", "nota": "~2% da receita; o investimento em conteúdo é custo operacional"},
+    {"nome": "Cash flow no DCF (2025)", "valor": "9.420 M$", "nota": "o Gonçalo refere free cash flow de ~9-12,5 MM$"},
+    {"nome": "Dívida · caixa", "valor": "14.309 · 9.126 M$", "nota": "dívida líquida de 5.183 M$"},
+    {"nome": "Acções", "valor": "4.145 M", "nota": "depois do desdobramento"},
+    {"nome": "Avaliação", "valor": "~25x lucros", "nota": "segundo o Gonçalo (2.º trim. 2026)"}
+  ],
+  "checklist": [
+    {"criterio": "Receitas a crescer", "resultado": "Sim (dois dígitos)", "estado": "ok"},
+    {"criterio": "Expansão de margens", "resultado": "Sim, segundo os investidores do Radar", "estado": "ok"},
+    {"criterio": "Capex baixo", "resultado": "Sim (~2% da receita)", "estado": "ok"},
+    {"criterio": "Preço face ao valor justo", "resultado": "~30% abaixo (DCF 93,46 $)", "estado": "ok"},
+    {"criterio": "Análise fundamental completa", "resultado": "Não há; só DCF e cartas de investidores", "estado": "aviso"}
+  ],
+  "tese_fonte": "João Cavacas: reforçou durante a incerteza da Warner e viu com bons olhos o negócio não avançar (gestão disciplinada); falta-lhe propriedade intelectual própria; candidata a reforço com capital novo. Gonçalo Ribeirinho: 3.ª maior posição, reforçou no 3.º trimestre a 68,78 $; venceu a guerra do streaming, sobe preços quase todos os anos com o churn mais baixo do sector, gestão que já arrancou o piton em 2011.",
+  "leitura_critica": [
+    {"titulo": "Quase na zona de compra", "texto": "O DCF de 07/2026 dá 93,46 $ por acção (equity de 387.408 M$ / 4.145 M acções). A 65,85 $ está cerca de 29,5% abaixo, a 0,7% da zona de compra de 65,42 $."},
+    {"titulo": "Pressupostos exigentes", "texto": "O modelo assume margem EBITDA a subir de 30% para 40% e crescimento de dois dígitos até 2031, com valor terminal a 4,5% de crescimento perpétuo (70% do valor total). Se a margem estagnar nos 30-35%, o valor justo desce de forma relevante."},
+    {"titulo": "Cash flow de partida", "texto": "O modelo parte de 9.420 M$, coerente com o free cash flow referido pelos investidores; o capex baixo esconde o investimento em conteúdo, que está nos custos operacionais."},
+    {"titulo": "Sem análise completa", "texto": "Ao contrário das outras fichas, não há análise fundamental JF da Netflix: a tese vem das cartas do João e do Gonçalo. Convém ler a análise completa antes de reforçar."}
+  ],
+  "encaixe": [
+    "Já tens Netflix (NFC.DE, ~2% da carteira, ~238 €). A regra de reforço do plano (preço abaixo do valor justo e tese intacta) cumpre-se.",
+    "Mas a app conta a Netflix como tecnologia, e a tecnologia está acima do limite de 50%: o reforço fica bloqueado até os aportes no núcleo corrigirem o limite (cerca de 3 meses).",
+    "O João e o Gonçalo querem reforçar; o Fábio não fala dela."
+  ],
+  "gatilhos": [
+    {"tipo": "preco_max", "valor": 93.46, "accao": "Abaixo do valor justo: reforço permitido pelo plano (sujeito aos limites)"},
+    {"tipo": "preco_max", "valor": 79.44, "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"},
+    {"tipo": "preco_max", "valor": 65.42, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
+    {"tipo": "fundamental", "condicao": "Churn a subir ou subscritores a cair em dois trimestres seguidos", "accao": "Tese enfraquecida"},
+    {"tipo": "fundamental", "condicao": "Nova aquisição grande (tipo Warner) financiada com dívida", "accao": "Rever a tese: disciplina da gestão"},
+    {"tipo": "fundamental", "condicao": "Margem operacional a passar os 35%", "accao": "Tese reforçada"}
+  ],
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+}
