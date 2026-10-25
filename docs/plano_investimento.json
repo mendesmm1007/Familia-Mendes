@@ -30,7 +30,7 @@
     "mensal": 1000,
     "anual_minimo": 12000,
     "regra": "1.000 € todos os meses, mesmo em meses com rendimento insuficiente. O que conta é o mínimo de 12.000 € por ano.",
-    "fonte_defice": "a confirmar",
+    "fonte_defice": "Fundo de emergência: nos meses em que o rendimento não chega, os 1.000 € saem do fundo de emergência.",
     "destino": "Cada aporte vai para o que estiver mais abaixo do alvo: primeiro o núcleo até cumprir os limites de tecnologia e de tema; o satélite só recebe quando há uma compra que cumpre as regras de entrada."
   },
   "entrada": [
