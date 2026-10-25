@@ -494,6 +494,7 @@ class Bem(db.Model):
     grupo = db.Column(db.String(10), nullable=False)       # 'ativo' | 'passivo'
     categoria = db.Column(db.String(20), nullable=False)   # imovel|veiculo|poupanca|divida|outro
     valor_centimos = db.Column(db.Integer, nullable=False, default=0)
+    data_inicio = db.Column(db.Date, nullable=True)                # desde quando conta na evolucao
     atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):

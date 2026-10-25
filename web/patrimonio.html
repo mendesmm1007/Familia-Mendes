@@ -164,7 +164,7 @@
 </div>
 
 <div class="card" style="padding:18px 20px;margin-bottom:16px;">
-  <div class="card-title" style="margin-bottom:10px;">Evolução do património líquido</div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><div class="card-title">Evolução</div><div style="font-size:11.5px;color:var(--text-4);">Bens e dívidas contam a partir da data de início de cada um</div></div>
   <div style="height:260px;"><canvas id="networthChart"></canvas></div>
 </div>
 
@@ -195,9 +195,10 @@
       </select>
       <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
       <input type="number" class="form-control" id="bemValor" placeholder="€" step="0.01" style="width:100px;">
+      <input type="date" class="form-control" id="bemData" title="Desde quando existe (opcional)" style="width:140px;">
       <button class="btn btn-primary btn-sm" onclick="addBem()">Adicionar</button>
     </div>
-    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Nas dívidas, indica o capital que ainda falta pagar.</div>
+    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Nas dívidas, indica o capital que ainda falta pagar. A data (opcional) é desde quando o bem ou a dívida existe; sem data conta em todo o histórico.</div>
   </div>
 </div>
 
@@ -560,7 +561,7 @@ const CORES_COMP = {imovel: '#3B6E8F', veiculo: '#8F8C83', poupanca: '#6366f1', 
 const NOMES_COMP = {imovel: 'Imóveis', veiculo: 'Veículos', poupanca: 'Poupança', outro: 'Outros bens', reserva: 'Reserva BPI', investimentos: 'Investimentos', contas: 'Contas próprias'};
 const ICONES_BEM = {imovel: 'house', veiculo: 'car', poupanca: 'piggy-bank', outro: 'package', credito_habitacao: 'landmark', emprestimo: 'hand-coins', divida: 'credit-card'};
 let networthChart = null;
-let BENS_NET = 0;
+let BENS = [];
 
 function linha(nome, valor, extra, icone, nota) {
   const cor = valor < 0 ? 'var(--danger)' : 'var(--text-1)';
@@ -585,7 +586,7 @@ function loadPatrimonio() {
     const cartoes = -contas.filter(c => c.saldo < 0).reduce((s, c) => s + c.saldo, 0);
     const invest = ((pat.investimentos || {}).valor_carteira || 0) + (pat.saldo_corretoras || 0);
     const bens = bensResp.bens || [];
-    BENS_NET = bensResp.total || 0;
+    BENS = bens;
 
     const comp = {imovel: 0, veiculo: 0, poupanca: 0, outro: 0};
     bens.filter(b => b.grupo === 'ativo').forEach(b => { comp[b.categoria in comp ? b.categoria : 'outro'] += b.valor; });
@@ -608,10 +609,10 @@ function loadPatrimonio() {
 
     const bensA = bens.filter(b => b.grupo === 'ativo'), bensP = bens.filter(b => b.grupo === 'passivo');
     document.getElementById('paBens').innerHTML = bensA.length
-      ? bensA.map(b => linha(b.nome, b.valor, '', ICONES_BEM[b.categoria] || 'package').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('')
+      ? bensA.map(b => linha(b.nome, b.valor, '', ICONES_BEM[b.categoria] || 'package', b.data_inicio ? 'desde ' + b.data_inicio.split('-').reverse().join('/') : '').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('')
       : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Ainda não adicionaste bens.</div>';
     document.getElementById('paDividas').innerHTML = (bensP.length || cartoes)
-      ? bensP.map(b => linha(b.nome, -b.valor, '', ICONES_BEM[b.categoria] || 'credit-card').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('') +
+      ? bensP.map(b => linha(b.nome, -b.valor, '', ICONES_BEM[b.categoria] || 'credit-card', b.data_inicio ? 'desde ' + b.data_inicio.split('-').reverse().join('/') : '').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('') +
         (cartoes ? linha('Cartões de crédito', -cartoes, '', 'credit-card') : '')
       : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Sem dívidas registadas.</div>';
     lucide.createIcons();
@@ -623,11 +624,12 @@ function addBem() {
   const categoria = document.getElementById('bemCategoria').value;
   const nome = document.getElementById('bemNome').value.trim();
   const valor = parseFloat(document.getElementById('bemValor').value);
+  const data_inicio = document.getElementById('bemData').value || null;
   if (!nome || isNaN(valor)) { showToast('Indica nome e valor.', 'warning'); return; }
-  fetch('/api/patrimonio/bens', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nome, categoria, valor})})
+  fetch('/api/patrimonio/bens', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nome, categoria, valor, data_inicio})})
     .then(r => r.json()).then(d => {
       if (d.erro) { showToast(d.erro, 'error'); return; }
-      document.getElementById('bemNome').value = ''; document.getElementById('bemValor').value = '';
+      document.getElementById('bemNome').value = ''; document.getElementById('bemValor').value = ''; document.getElementById('bemData').value = '';
       showToast('Adicionado.');
       loadPatrimonio();
     });
@@ -637,7 +639,10 @@ async function editarBem(id, valorActual) {
   if (novo === null) return;
   const v = parseFloat(novo);
   if (isNaN(v)) { showToast('Valor inválido.', 'warning'); return; }
-  fetch('/api/patrimonio/bens/' + id, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: v})})
+  const b = BENS.find(x => x.id === id);
+  const data = await pedirValor('Desde quando existe? (vazio = sempre)', {valor: (b && b.data_inicio) || '', tipo: 'date'});
+  if (data === null) return;
+  fetch('/api/patrimonio/bens/' + id, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: v, data_inicio: data || null})})
     .then(r => r.json()).then(() => { showToast('Valor actualizado.'); loadPatrimonio(); });
 }
 async function apagarBem(id) {
@@ -645,16 +650,25 @@ async function apagarBem(id) {
   fetch('/api/patrimonio/bens/' + id, {method: 'DELETE'}).then(r => r.json()).then(() => { showToast('Apagado.'); loadPatrimonio(); });
 }
 
-// Historico mensal da app (contas e carteira) com os bens actuais somados como constante.
+// Historico mensal da app (contas e carteira) com cada bem ou divida contado a partir da sua data de inicio.
+function bensNoMes(mesAno, grupo) {
+  return BENS.filter(b => b.grupo === grupo && (!b.data_inicio || b.data_inicio.slice(0, 7) <= mesAno)).reduce((s, b) => s + b.valor, 0);
+}
 function loadEvolucao() {
   fetch('/api/dashboard/patrimonio-mensal?meses=12').then(r => r.json()).then(serie => {
     const labels = serie.map(s => s.mes_ano);
-    const total = serie.map(s => (s.activos_liquidos || 0) + (s.investimentos || 0) + (s.corretoras || 0) - (s.passivos_cc || 0) + BENS_NET);
+    const activos = serie.map(s => (s.activos_liquidos || 0) + (s.investimentos || 0) + (s.corretoras || 0) + bensNoMes(s.mes_ano, 'ativo'));
+    const liquido = serie.map((s, i) => activos[i] - (s.passivos_cc || 0) - bensNoMes(s.mes_ano, 'passivo'));
     if (networthChart) networthChart.destroy();
     networthChart = new Chart(document.getElementById('networthChart'), {
       type: 'line',
-      data: {labels, datasets: [{label: 'Património líquido', data: total, borderColor: '#C9A84C', backgroundColor: 'rgba(201,168,76,0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2}]},
-      options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {y: {ticks: {callback: v => fmtEurVal(v)}}}},
+      data: {labels, datasets: [
+        {label: 'Activos', data: activos, borderColor: '#3B6E8F', backgroundColor: 'transparent', borderWidth: 2, tension: 0.3, pointRadius: 2},
+        {label: 'Património líquido', data: liquido, borderColor: '#C9A84C', backgroundColor: 'rgba(201,168,76,0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2},
+      ]},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+        plugins: {legend: {labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw)}}},
+        scales: {y: {ticks: {callback: v => fmtEurVal(v)}}}},
     });
   });
 }
