@@ -32,6 +32,7 @@ const TEMAS: Record<string, string> = {
   ia_capex: 'Capex da IA e hyperscalers', ia_disrupcao: 'A IA vai disromper tudo?', llm_commodity: 'Modelos de IA como commodity',
   financiamento_circular: 'Financiamento circular', qualidade_fora_ia: 'Qualidade fora da IA', geopolitica: 'Geopolítica e macro',
   ipos: 'IPO gigantes e liquidez', fiscalidade: 'Fiscalidade e revisão de fim de ano',
+  escassez_semis: 'Chips e semicondutores: ciclo ou estrutura?', concentracao_sp500: 'Concentração do S&P 500',
 };
 const POSITIVAS = new Set(['reforcar', 'nova']);
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -97,9 +98,12 @@ export async function radar(): Promise<Response> {
     for (const inv of investidores) {
       const historico = inv.cartas.flatMap((c) => { const l = leitura(c, e.ticker); return l ? [{ periodo: c.periodo, ...l }] : []; });
       if (!historico.length) continue;
+      // Posicoes contam so na carta mais recente; mencoes e estudos valem ate o investidor voltar ao tema.
       const ultima = inv.cartas[inv.cartas.length - 1];
-      const actual = leitura(ultima, e.ticker);
-      porInvestidor[inv.id] = { actual: actual ? { periodo: ultima.periodo, ...actual } : null, historico };
+      const l = leitura(ultima, e.ticker);
+      const anterior = historico[historico.length - 1];
+      const actual = l ? { periodo: ultima.periodo, ...l } : anterior && (anterior.tipo === 'mencao' || anterior.tipo === 'estudo') ? anterior : null;
+      porInvestidor[inv.id] = { actual, historico };
     }
 
     const actuais = Object.entries(porInvestidor).filter(([, v]) => v.actual).map(([id, v]) => ({ id, ...v.actual }));

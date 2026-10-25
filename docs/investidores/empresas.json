@@ -1,18 +1,112 @@
 {
   "_nota": "Catálogo das empresas citadas nas cartas dos investidores. 'xtb' liga ao ticker da tua carteira XTB; 'yahoo' é o símbolo da cotação ao vivo.",
   "empresas": [
-    {"ticker": "META", "nome": "Meta Platforms", "sector": "Publicidade digital · Redes sociais", "moeda": "USD", "yahoo": "META"},
-    {"ticker": "GOOGL", "nome": "Alphabet", "sector": "Publicidade · Cloud · IA", "moeda": "USD", "yahoo": "GOOGL", "xtb": ["GOOGL.US"]},
-    {"ticker": "ASML", "nome": "ASML Holding", "sector": "Semicondutores (litografia)", "moeda": "EUR", "yahoo": "ASML.AS"},
-    {"ticker": "AMZN", "nome": "Amazon", "sector": "E-commerce · Cloud", "moeda": "USD", "yahoo": "AMZN"},
-    {"ticker": "MSFT", "nome": "Microsoft", "sector": "Software · Cloud", "moeda": "USD", "yahoo": "MSFT"},
-    {"ticker": "UBER", "nome": "Uber Technologies", "sector": "Mobilidade · Entregas", "moeda": "USD", "yahoo": "UBER"},
-    {"ticker": "MC", "nome": "LVMH", "sector": "Luxo", "moeda": "EUR", "yahoo": "MC.PA"},
-    {"ticker": "NFLX", "nome": "Netflix", "sector": "Streaming", "moeda": "USD", "yahoo": "NFLX", "xtb": ["NFC.DE"]},
-    {"ticker": "SPGI", "nome": "S&P Global", "sector": "Ratings · Dados financeiros", "moeda": "USD", "yahoo": "SPGI"},
-    {"ticker": "NVDA", "nome": "NVIDIA", "sector": "Semicondutores (chips de IA)", "moeda": "USD", "yahoo": "NVDA", "xtb": ["NVDA.US"]},
-    {"ticker": "MA", "nome": "Mastercard", "sector": "Pagamentos", "moeda": "USD", "yahoo": "MA"},
-    {"ticker": "FICO", "nome": "Fair Isaac (FICO)", "sector": "Credit scoring · Software", "moeda": "USD", "yahoo": "FICO"},
-    {"ticker": "ORCL", "nome": "Oracle", "sector": "Software · Cloud", "moeda": "USD", "yahoo": "ORCL"}
+    {
+      "ticker": "META",
+      "nome": "Meta Platforms",
+      "sector": "Publicidade digital · Redes sociais",
+      "moeda": "USD",
+      "yahoo": "META"
+    },
+    {
+      "ticker": "GOOGL",
+      "nome": "Alphabet",
+      "sector": "Publicidade · Cloud · IA",
+      "moeda": "USD",
+      "yahoo": "GOOGL",
+      "xtb": [
+        "GOOGL.US"
+      ]
+    },
+    {
+      "ticker": "ASML",
+      "nome": "ASML Holding",
+      "sector": "Semicondutores (litografia)",
+      "moeda": "EUR",
+      "yahoo": "ASML.AS"
+    },
+    {
+      "ticker": "AMZN",
+      "nome": "Amazon",
+      "sector": "E-commerce · Cloud",
+      "moeda": "USD",
+      "yahoo": "AMZN"
+    },
+    {
+      "ticker": "MSFT",
+      "nome": "Microsoft",
+      "sector": "Software · Cloud",
+      "moeda": "USD",
+      "yahoo": "MSFT"
+    },
+    {
+      "ticker": "UBER",
+      "nome": "Uber Technologies",
+      "sector": "Mobilidade · Entregas",
+      "moeda": "USD",
+      "yahoo": "UBER"
+    },
+    {
+      "ticker": "MC",
+      "nome": "LVMH",
+      "sector": "Luxo",
+      "moeda": "EUR",
+      "yahoo": "MC.PA"
+    },
+    {
+      "ticker": "NFLX",
+      "nome": "Netflix",
+      "sector": "Streaming",
+      "moeda": "USD",
+      "yahoo": "NFLX",
+      "xtb": [
+        "NFC.DE"
+      ]
+    },
+    {
+      "ticker": "SPGI",
+      "nome": "S&P Global",
+      "sector": "Ratings · Dados financeiros",
+      "moeda": "USD",
+      "yahoo": "SPGI"
+    },
+    {
+      "ticker": "NVDA",
+      "nome": "NVIDIA",
+      "sector": "Semicondutores (chips de IA)",
+      "moeda": "USD",
+      "yahoo": "NVDA",
+      "xtb": [
+        "NVDA.US"
+      ]
+    },
+    {
+      "ticker": "MA",
+      "nome": "Mastercard",
+      "sector": "Pagamentos",
+      "moeda": "USD",
+      "yahoo": "MA"
+    },
+    {
+      "ticker": "FICO",
+      "nome": "Fair Isaac (FICO)",
+      "sector": "Credit scoring · Software",
+      "moeda": "USD",
+      "yahoo": "FICO"
+    },
+    {
+      "ticker": "ORCL",
+      "nome": "Oracle",
+      "sector": "Software · Cloud",
+      "moeda": "USD",
+      "yahoo": "ORCL"
+    },
+    {
+      "ticker": "ADBE",
+      "nome": "Adobe",
+      "sector": "Software criativo · IA",
+      "moeda": "USD",
+      "yahoo": "ADBE"
+    }
   ]
 }

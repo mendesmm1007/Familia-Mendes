@@ -867,6 +867,7 @@ function rdCelula(a) {
   }
   return peso + '<span class="rd-pill ' + p[1] + '">' + p[0] + '</span>';
 }
+function rdCelulaPer(a, ultimo) { return rdCelula(a) + (a && a.periodo && a.periodo !== ultimo ? '<div style="font-size:10px;color:var(--text-4);margin-top:2px;">' + rdPer(a.periodo) + '</div>' : ''); }
 
 function rdDetalhe(e, invs, ncol) {
   let h = '<tr class="rd-det"><td colspan="' + ncol + '"><div class="rd-det-grid">';
@@ -911,7 +912,7 @@ function rdMapa(d) {
     const c = e.cotacao;
     h += '<tr class="rd-l" id="rd-l-' + esc(e.ticker) + '" onclick="rdAbrir(\'' + esc(e.ticker) + '\')"><td><div class="rd-tk">' + esc(e.ticker) + '</div><div class="rd-nm">' + esc(e.nome) + '</div></td>' +
       '<td><div class="rd-p">' + rdPreco(c ? c.preco : null, e.moeda) + '</div>' + (c ? '<div style="font-size:10.5px;color:' + (c.variacao_dia_pct >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (c.variacao_dia_pct >= 0 ? '+' : '') + rdPc(c.variacao_dia_pct) + '</div>' : '') + '</td>' +
-      invs.map(i => '<td>' + rdCelula(e.por_investidor[i.id] && e.por_investidor[i.id].actual) + '</td>').join('') +
+      invs.map(i => '<td>' + rdCelulaPer(e.por_investidor[i.id] && e.por_investidor[i.id].actual, i.cartas[i.cartas.length - 1].periodo) + '</td>').join('') +
       '<td>' + (e.tu ? '<div class="rd-p">' + rdPc(e.tu.peso) + '</div><span class="rd-pill rd-neu">Tens</span>' : '<span class="rd-vazio">·</span>') + '</td>' +
       '<td>' + (e.observacao ? '<span class="rd-pill ' + ({zona_compra: 'rd-pos', abaixo_valor_justo: 'rd-avi', acima_valor_justo: 'rd-neg'}[e.observacao.estado] || 'rd-cin') + '">' +
         ({zona_compra: 'Zona compra', abaixo_valor_justo: 'Abaixo VJ', acima_valor_justo: 'Acima VJ'}[e.observacao.estado] || 'Sem cotação') + '</span>' : '<span class="rd-vazio">·</span>') + '</td></tr>';
