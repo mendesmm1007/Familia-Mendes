@@ -11,6 +11,7 @@
   <button class="tab-btn" onclick="switchTab('projecoes',this)">Projeções</button>
   <button class="tab-btn" onclick="switchTab('analise',this)">Análise</button>
   <button class="tab-btn" onclick="switchTab('observacao',this)">Acções em observação</button>
+  <button class="tab-btn" onclick="switchTab('radar',this)">Radar de investidores</button>
 </div>
 
 <div id="tabCarteira">
@@ -463,6 +464,61 @@
   <div id="obConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
 </div>
 
+<!-- Tab Radar de investidores -->
+<style>
+  .rd-sinais{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:16px;}
+  .rd-sinal{padding:12px 14px;border-left:3px solid var(--accent);cursor:pointer;}
+  .rd-sinal .tk{font-family:var(--font-display);font-weight:800;font-size:14px;}
+  .rd-sinal .tp{font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;}
+  .rd-sinal .tx{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;}
+  .rd-seg{display:inline-flex;background:var(--bg-tertiary);border-radius:10px;padding:3px;margin-bottom:14px;flex-wrap:wrap;}
+  .rd-seg button{border:0;background:none;color:var(--text-3);font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer;}
+  .rd-seg button.on{background:var(--bg-secondary, #fff);color:var(--text-1);box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .rd-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+  .rd-chip{border:1px solid var(--border);background:none;color:var(--text-3);font-size:11.5px;font-weight:600;padding:4px 11px;border-radius:999px;cursor:pointer;}
+  .rd-chip.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .rd-wrap{overflow-x:auto;}
+  .rd-tab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px;}
+  .rd-tab th{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .rd-tab td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  .rd-tab tr.rd-l{cursor:pointer;}
+  .rd-tab tr.rd-l:hover td{background:var(--bg-tertiary);}
+  .rd-tab:not(.rd-sub) th:first-child,.rd-tab:not(.rd-sub) tr.rd-l td:first-child{position:sticky;left:0;z-index:1;background:var(--bg-card);}
+  .rd-tab tr.rd-l:hover td:first-child{background:var(--bg-tertiary);}
+  .rd-tk{font-family:var(--font-display);font-weight:800;font-size:14px;}
+  .rd-nm{font-size:11px;color:var(--text-4);}
+  .rd-p{font-family:var(--font-display);font-weight:800;font-variant-numeric:tabular-nums;}
+  .rd-pill{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-top:3px;white-space:nowrap;}
+  .rd-pos{background:rgba(16,185,129,.14);color:var(--success);}
+  .rd-neu{background:rgba(99,102,241,.12);color:var(--accent);}
+  .rd-avi{background:rgba(245,158,11,.14);color:var(--warning);}
+  .rd-neg{background:rgba(244,63,94,.12);color:var(--danger);}
+  .rd-cin{background:var(--bg-tertiary);color:var(--text-4);}
+  .rd-vazio{color:var(--text-4);}
+  .rd-det td{background:var(--bg-tertiary);padding:14px 16px;}
+  .rd-det-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;}
+  .rd-h{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;margin:2px 0 6px;}
+  .rd-hist{font-size:12px;line-height:1.55;color:var(--text-2);padding:6px 0;border-top:1px solid var(--border);}
+  .rd-hist:first-of-type{border-top:none;}
+  .rd-inv{padding:18px 20px;margin-bottom:14px;}
+  .rd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0;}
+  .rd-kpi .l{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
+  .rd-kpi .v{font-family:var(--font-display);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .rd-bar{display:grid;grid-template-columns:64px 1fr 120px;gap:10px;align-items:center;font-size:12px;padding:4px 0;}
+  .rd-bar .t{position:relative;height:10px;background:var(--bg-tertiary);border-radius:5px;overflow:hidden;}
+  .rd-bar .t i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:5px;}
+  .rd-bar .t b{position:absolute;top:0;bottom:0;width:2px;background:var(--text-2);}
+  .rd-txt{font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .rd-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
+  .rd-q{font-size:12.5px;font-style:italic;color:var(--text-2);border-left:3px solid var(--border);padding:4px 0 4px 12px;margin:6px 0;}
+  .rd-tema{padding:16px 18px;margin-bottom:12px;}
+  .rd-voz{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.55;}
+  @media (max-width:640px){.rd-voz{grid-template-columns:1fr;gap:2px;}.rd-bar{grid-template-columns:52px 1fr 92px;}}
+</style>
+<div id="tabRadar" style="display:none;">
+  <div id="rdConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
@@ -700,7 +756,9 @@ function switchTab(tab, btn) {
   document.getElementById('tabProjecoes').style.display = tab === 'projecoes' ? '' : 'none';
   document.getElementById('tabAnalise').style.display = tab === 'analise' ? '' : 'none';
   document.getElementById('tabObservacao').style.display = tab === 'observacao' ? '' : 'none';
+  document.getElementById('tabRadar').style.display = tab === 'radar' ? '' : 'none';
   if (tab === 'observacao' && !observacaoCarregada) carregarObservacao();
+  if (tab === 'radar' && !radarDados) carregarRadar();
   if (tab === 'analise' && !analiseCarregada) carregarAnalise();
   if (tab === 'projecoes' && !projCalculado) {
     calcularProjecoes();
@@ -766,6 +824,178 @@ function renderObservacao(d) {
       '</div></div>';
     return h;
   }).join('');
+}
+
+// ── Radar de investidores ──
+let radarDados = null, radarVista = 'mapa', radarFiltro = 'todas', radarAberta = null;
+const RD_POSTURA = {
+  reforcar: ['Reforçar', 'rd-pos'], nova: ['Nova', 'rd-pos'], manter: ['Manter', 'rd-neu'], cautela: ['Cautela', 'rd-avi'],
+  reduzir: ['Reduziu', 'rd-avi'], vendida: ['Vendida', 'rd-neg'], estudo: ['Em estudo', 'rd-cin'],
+};
+const RD_TOM = {positivo: ['Menção +', 'rd-pos'], risco: ['Menção: risco', 'rd-neg'], neutro: ['Menção', 'rd-cin']};
+const RD_SINAL = {
+  divergencia: ['Divergência', 'var(--warning)'], saida_tens: ['Saída', 'var(--danger)'], zona_compra: ['Zona de compra', 'var(--success)'],
+  reforco_tens: ['Reforço', 'var(--success)'], cara_tens: ['Cara', 'var(--warning)'], risco_tens: ['Risco', 'var(--danger)'],
+  consenso_tens: ['Consenso', 'var(--accent)'], candidata: ['Candidata', 'var(--text-3)'],
+};
+const RD_POSTURA_TEMA = {
+  alerta: 'Alerta', contradicao: 'Mercado contraditório', oportunidade: 'Oportunidade', ceptico_do_alarmismo: 'Céptico do alarmismo',
+  ignorar_o_incontrolavel: 'Ignorar o incontrolável',
+};
+const rdPc = v => v == null ? '' : v.toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 2}) + '%';
+const rdPreco = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
+const rdPer = p => p ? p.replace(/^(\d{4})-T(\d)$/, '$2.º trim. $1') : '';
+
+function carregarRadar() {
+  radarDados = {};
+  fetch('/api/investimentos/radar').then(r => r.json()).then(d => { radarDados = d; renderRadar(); })
+    .catch(e => { radarDados = null; errorState('rdConteudo', e, carregarRadar, 'Não foi possível carregar o radar'); });
+}
+function rdVista(v) { radarVista = v; radarAberta = null; renderRadar(); }
+function rdFiltro(f) { radarFiltro = f; radarAberta = null; renderRadar(); }
+function rdAbrir(t, limpar) { if (limpar) radarFiltro = 'todas'; radarVista = 'mapa'; radarAberta = radarAberta === t ? null : t; renderRadar(); if (radarAberta) setTimeout(() => { const el = document.getElementById('rd-l-' + t); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 30); }
+
+function rdCelula(a) {
+  if (!a) return '<span class="rd-vazio">·</span>';
+  if (a.tipo === 'mencao') { const t = RD_TOM[a.tom] || RD_TOM.neutro; return '<span class="rd-pill ' + t[1] + '">' + t[0] + '</span>'; }
+  const p = RD_POSTURA[a.postura] || [a.postura, 'rd-cin'];
+  let peso = '';
+  if (a.tipo === 'posicao' && a.peso != null) {
+    let seta = '';
+    if (a.peso_anterior != null) seta = a.peso > a.peso_anterior + 0.5 ? ' <span style="color:var(--success);">▲</span>' : a.peso < a.peso_anterior - 0.5 ? ' <span style="color:var(--danger);">▼</span>' : '';
+    peso = '<div class="rd-p">' + rdPc(a.peso) + seta + '</div>';
+  }
+  return peso + '<span class="rd-pill ' + p[1] + '">' + p[0] + '</span>';
+}
+
+function rdDetalhe(e, invs, ncol) {
+  let h = '<tr class="rd-det"><td colspan="' + ncol + '"><div class="rd-det-grid">';
+  invs.forEach(inv => {
+    const v = e.por_investidor[inv.id];
+    if (!v) return;
+    h += '<div><div class="rd-h">' + esc(inv.nome) + '</div>' + v.historico.map(x => {
+      const lab = x.tipo === 'mencao' ? (RD_TOM[x.tom] || RD_TOM.neutro) : (RD_POSTURA[x.postura] || [x.postura, 'rd-cin']);
+      return '<div class="rd-hist"><b>' + rdPer(x.periodo) + '</b> <span class="rd-pill ' + lab[1] + '">' + lab[0] + '</span>' +
+        (x.peso ? ' <b>' + rdPc(x.peso) + '</b>' : '') + (x.peso_anterior != null ? ' <span style="color:var(--text-4);">(antes ' + rdPc(x.peso_anterior) + ')</span>' : '') +
+        '<br>' + esc(x.nota || '') + '</div>';
+    }).join('') + '</div>';
+  });
+  h += '<div>';
+  if (e.tu) h += '<div class="rd-h">Tu (XTB)</div><div class="rd-txt">' + rdPc(e.tu.peso) + ' da carteira · ' + fmtEurVal(e.tu.valor_eur) + ' · ' + (e.tu.lucro_pct >= 0 ? '+' : '') + rdPc(e.tu.lucro_pct) + ' desde a compra</div>';
+  else h += '<div class="rd-h">Tu (XTB)</div><div class="rd-txt" style="color:var(--text-4);">Sem posição.</div>';
+  if (e.observacao) h += '<div class="rd-h" style="margin-top:12px;">Ficha de observação</div><div class="rd-txt">Valor justo ' + rdPreco(e.observacao.valor_justo, e.moeda) +
+    (e.observacao.desconto_pct != null ? ' · desconto ' + rdPc(e.observacao.desconto_pct) : '') + '<br>' + esc(e.observacao.veredicto) +
+    ' <span style="color:var(--accent);cursor:pointer;" onclick="document.querySelectorAll(\'.tabs .tab-btn\')[4].click()">Abrir ficha</span></div>';
+  h += '</div></div></td></tr>';
+  return h;
+}
+
+function rdMapa(d) {
+  const invs = d.investidores;
+  const passa = e => {
+    const acts = Object.values(e.por_investidor).map(v => v.actual).filter(Boolean);
+    if (radarFiltro === 'tenho') return !!e.tu;
+    if (radarFiltro === 'reforcar') return acts.some(a => a.postura === 'reforcar' || a.postura === 'nova');
+    if (radarFiltro === 'alerta') return acts.some(a => a.tom === 'risco' || a.postura === 'cautela' || a.postura === 'vendida' || a.valor_intrinseco === 'acima');
+    return true;
+  };
+  const chips = [['todas', 'Todas'], ['tenho', 'Só as que tenho'], ['reforcar', 'A reforçar'], ['alerta', 'Com alertas']];
+  let h = '<div class="rd-chips">' + chips.map(c => '<button class="rd-chip' + (radarFiltro === c[0] ? ' on' : '') + '" onclick="rdFiltro(\'' + c[0] + '\')">' + c[1] + '</button>').join('') + '</div>';
+  const ncol = 4 + invs.length;
+  h += '<div class="card" style="padding:0;"><div class="rd-wrap"><table class="rd-tab"><thead><tr><th>Empresa</th><th>Cotação</th>' +
+    invs.map(i => '<th>' + esc(i.nome.split(' ')[0]) + ' <span style="font-weight:500;">· ' + rdPer(i.cartas[i.cartas.length - 1].periodo) + '</span></th>').join('') +
+    '<th>Tu</th><th>Ficha JF</th></tr></thead><tbody>';
+  const lista = d.empresas.filter(passa);
+  if (!lista.length) h += '<tr><td colspan="' + ncol + '" class="rd-vazio" style="padding:18px;">Nenhuma empresa neste filtro.</td></tr>';
+  lista.forEach(e => {
+    const c = e.cotacao;
+    h += '<tr class="rd-l" id="rd-l-' + esc(e.ticker) + '" onclick="rdAbrir(\'' + esc(e.ticker) + '\')"><td><div class="rd-tk">' + esc(e.ticker) + '</div><div class="rd-nm">' + esc(e.nome) + '</div></td>' +
+      '<td><div class="rd-p">' + rdPreco(c ? c.preco : null, e.moeda) + '</div>' + (c ? '<div style="font-size:10.5px;color:' + (c.variacao_dia_pct >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (c.variacao_dia_pct >= 0 ? '+' : '') + rdPc(c.variacao_dia_pct) + '</div>' : '') + '</td>' +
+      invs.map(i => '<td>' + rdCelula(e.por_investidor[i.id] && e.por_investidor[i.id].actual) + '</td>').join('') +
+      '<td>' + (e.tu ? '<div class="rd-p">' + rdPc(e.tu.peso) + '</div><span class="rd-pill rd-neu">Tens</span>' : '<span class="rd-vazio">·</span>') + '</td>' +
+      '<td>' + (e.observacao ? '<span class="rd-pill ' + ({zona_compra: 'rd-pos', abaixo_valor_justo: 'rd-avi', acima_valor_justo: 'rd-neg'}[e.observacao.estado] || 'rd-cin') + '">' +
+        ({zona_compra: 'Zona compra', abaixo_valor_justo: 'Abaixo VJ', acima_valor_justo: 'Acima VJ'}[e.observacao.estado] || 'Sem cotação') + '</span>' : '<span class="rd-vazio">·</span>') + '</td></tr>';
+    if (radarAberta === e.ticker) h += rdDetalhe(e, invs, ncol);
+  });
+  h += '</tbody></table></div></div>';
+  h += '<div style="font-size:11px;color:var(--text-4);margin:8px 4px 0;line-height:1.6;">Pesos na carteira de cada investidor na data da carta; ▲▼ face à carta anterior. "Tu" = peso na tua carteira XTB (' + fmtEurVal(d.carteira.valor_eur) + '). Clica numa empresa para ver a evolução da opinião de cada investidor.</div>';
+  return h;
+}
+
+function rdInvestidores(d) {
+  return d.investidores.map(inv => {
+    const sel = radarDados._carta && radarDados._carta[inv.id];
+    const c = inv.cartas.find(x => x.periodo === sel) || inv.cartas[inv.cartas.length - 1];
+    let h = '<div class="card rd-inv"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;">' +
+      '<div><div class="card-title">' + esc(inv.nome) + '</div><div style="font-size:11.5px;color:var(--text-4);">' + esc(inv.fonte) + '</div></div>' +
+      '<div class="rd-chips" style="margin:0;">' + inv.cartas.map(x => '<button class="rd-chip' + (x.periodo === c.periodo ? ' on' : '') + '" onclick="rdCarta(\'' + inv.id + '\',\'' + x.periodo + '\')">' + rdPer(x.periodo) + '</button>').join('') + '</div></div>' +
+      '<div class="rd-txt" style="margin-top:8px;color:var(--text-3);">' + esc(inv.estilo) + '</div>' +
+      '<div class="rd-h" style="margin-top:14px;">' + esc(c.titulo || '') + '</div><div class="rd-txt">' + esc(c.resumo || '') + '</div>';
+    const dp = c.desempenho;
+    if (dp) {
+      const k = (l, v, cor) => '<div class="rd-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div></div>';
+      h += '<div class="rd-kpis">' +
+        (dp.valor_usd != null ? k('Valor da carteira', rdPreco(dp.valor_usd, 'USD')) : '') +
+        (dp.ganho_pct != null ? k('Ganho total', '+' + rdPc(dp.ganho_pct), 'var(--success)') : '') +
+        (dp.tir_pct != null ? k('TIR', rdPc(dp.tir_pct)) : '') +
+        (dp.carteira_pct != null ? k('Carteira ' + esc(dp.periodo), rdPc(dp.carteira_pct), dp.carteira_pct >= 0 ? 'var(--success)' : 'var(--danger)') : '') +
+        (dp.sp500_pct != null ? k('S&P 500', rdPc(dp.sp500_pct)) : '') + '</div>' +
+        (dp.nota ? '<div style="font-size:11px;color:var(--text-4);margin-top:-4px;">' + esc(dp.nota) + '</div>' : '');
+    }
+    if (c.posicoes && c.posicoes.length) {
+      const max = Math.max(...c.posicoes.map(p => Math.max(p.peso || 0, p.peso_anterior || 0)), 1);
+      h += '<div class="rd-h" style="margin-top:14px;">Carteira' + (c.posicoes.some(p => p.peso_anterior != null) ? ' <span style="font-weight:500;text-transform:none;letter-spacing:0;">(traço = peso na carta anterior)</span>' : '') + '</div>' +
+        c.posicoes.map(p => {
+          const ps = RD_POSTURA[p.postura] || [p.postura, 'rd-cin'];
+          return '<div class="rd-bar" title="' + esc(p.nota || '') + '"><span style="cursor:pointer;" onclick="rdAbrir(\'' + esc(p.ticker) + '\', true)"><b>' + esc(p.ticker) + '</b></span>' +
+            '<div class="t"><i style="width:' + (p.peso / max * 100).toFixed(1) + '%;"></i>' + (p.peso_anterior != null ? '<b style="left:' + (p.peso_anterior / max * 100).toFixed(1) + '%;"></b>' : '') + '</div>' +
+            '<span style="text-align:right;white-space:nowrap;"><b class="rd-p">' + rdPc(p.peso) + '</b> <span class="rd-pill ' + ps[1] + '">' + ps[0] + '</span></span></div>';
+        }).join('');
+      if (c.liquidez_pct) h += '<div style="font-size:11px;color:var(--text-4);">Liquidez ' + rdPc(c.liquidez_pct) + '</div>';
+    }
+    if (c.categorias) {
+      h += '<div class="rd-h" style="margin-top:14px;">Carteira por categoria <span style="font-weight:500;text-transform:none;letter-spacing:0;">(a carta não identifica as empresas)</span></div>' +
+        '<div class="rd-wrap"><table class="rd-tab rd-sub" style="min-width:420px;"><thead><tr><th>Categoria</th><th>Empresas</th><th>Peso actual</th><th>Capital alocado no trimestre</th></tr></thead><tbody>' +
+        c.categorias.map(x => '<tr><td>' + esc(x.categoria) + '</td><td>' + x.empresas + '</td><td class="rd-p">' + x.peso + '%</td><td class="rd-p">' + x.alocado_trimestre + '%</td></tr>').join('') + '</tbody></table></div>';
+    }
+    if (c.mencoes && c.mencoes.length) h += '<div class="rd-h" style="margin-top:14px;">Empresas mencionadas</div>' + c.mencoes.map(m => {
+      const t = RD_TOM[m.tom] || RD_TOM.neutro;
+      return '<div class="rd-hist"><b style="cursor:pointer;" onclick="rdAbrir(\'' + esc(m.ticker) + '\', true)">' + esc(m.ticker) + '</b> <span class="rd-pill ' + t[1] + '">' + t[0] + '</span><br>' + esc(m.nota) + '</div>';
+    }).join('');
+    if (c.operacoes && c.operacoes.length) h += '<div class="rd-h" style="margin-top:14px;">Operações</div><div class="rd-wrap"><table class="rd-tab rd-sub" style="min-width:420px;"><tbody>' +
+      c.operacoes.map(o => '<tr><td>' + esc(o.data.split('-').reverse().join('/')) + '</td><td><span class="rd-pill ' + (o.tipo === 'compra' ? 'rd-pos' : 'rd-neg') + '">' + esc(o.tipo) + '</span></td><td><b>' + esc(o.ticker) + '</b></td><td class="rd-p">' + o.quantidade + ' × ' + rdPreco(o.preco, o.moeda) + '</td><td style="color:var(--text-4);">' + esc(o.nota || '') + '</td></tr>').join('') + '</tbody></table></div>';
+    if (c.saidas && c.saidas.length) h += '<div class="rd-h" style="margin-top:14px;">Saídas</div>' + c.saidas.map(s => '<div class="rd-hist"><b>' + esc(s.ticker) + '</b> ' + esc(s.nota) + '</div>').join('');
+    if (c.estudo && c.estudo.length) h += '<div class="rd-h" style="margin-top:14px;">Em estudo</div>' + c.estudo.map(s => '<div class="rd-hist"><b>' + esc(s.ticker) + '</b> ' + esc(s.nota) + '</div>').join('');
+    if (c.planos && c.planos.length) h += '<div class="rd-h" style="margin-top:14px;">Próximos passos</div><ul class="rd-list">' + c.planos.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>';
+    if (c.citacoes && c.citacoes.length) h += '<div class="rd-h" style="margin-top:14px;">Citações</div>' + c.citacoes.map(q => '<div class="rd-q">' + esc(q) + '</div>').join('');
+    h += '<div style="font-size:11px;color:var(--text-4);margin-top:12px;line-height:1.6;">' + esc(c.documento || '') + (c.compilado_em ? ' · compilado em ' + esc(c.compilado_em) : '') + '<br><b>' + esc(c.aviso || '') + '</b></div></div>';
+    return h;
+  }).join('');
+}
+function rdCarta(inv, per) { radarDados._carta = Object.assign({}, radarDados._carta, {[inv]: per}); renderRadar(); }
+
+function rdTemas(d) {
+  const lab = {consenso: ['Consenso', 'rd-pos'], divergencia: ['Divergência', 'rd-avi'], uma_voz: ['Uma voz', 'rd-cin']};
+  return d.temas.map(t => {
+    const l = lab[t.leitura];
+    return '<div class="card rd-tema"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;"><div class="card-title">' + esc(t.titulo) + '</div><span class="rd-pill ' + l[1] + '">' + l[0] + '</span></div>' +
+      t.vozes.map(v => '<div class="rd-voz"><div><b>' + esc(v.nome) + '</b><div style="font-size:10.5px;color:var(--text-4);">' + rdPer(v.periodo) + ' · ' + esc(RD_POSTURA_TEMA[v.postura] || v.postura) + '</div></div><div style="color:var(--text-2);">' + esc(v.resumo) + '</div></div>').join('') + '</div>';
+  }).join('');
+}
+
+function renderRadar() {
+  const d = radarDados;
+  if (!d || !d.empresas) return;
+  let h = '';
+  if (d.sinais.length) h += '<div class="rd-sinais">' + d.sinais.map(s => {
+    const t = RD_SINAL[s.tipo] || [s.tipo, 'var(--accent)'];
+    return '<div class="card rd-sinal" style="border-left-color:' + t[1] + ';" onclick="rdAbrir(\'' + esc(s.ticker) + '\', true)"><span class="tk">' + esc(s.ticker) + '</span><span class="tp" style="color:' + t[1] + ';">' + t[0] + '</span><div class="tx">' + esc(s.texto) + '</div></div>';
+  }).join('') + '</div>';
+  const vs = [['mapa', 'Mapa'], ['investidores', 'Investidores'], ['temas', 'Temas de mercado']];
+  h += '<div class="rd-seg">' + vs.map(v => '<button class="' + (radarVista === v[0] ? 'on' : '') + '" onclick="rdVista(\'' + v[0] + '\')">' + v[1] + '</button>').join('') + '</div>';
+  h += radarVista === 'mapa' ? rdMapa(d) : radarVista === 'investidores' ? rdInvestidores(d) : rdTemas(d);
+  h += '<div style="font-size:11px;color:var(--text-4);margin:14px 4px 8px;line-height:1.6;"><b>Resumos de cartas públicas de terceiros. Não constituem aconselhamento financeiro.</b> Novas cartas: ficheiros em docs/investidores carregados com scripts/investidores.py.</div>';
+  document.getElementById('rdConteudo').innerHTML = h;
 }
 
 // ── Análise por horizonte ──

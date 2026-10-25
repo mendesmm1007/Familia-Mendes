@@ -1,0 +1,49 @@
+{
+  "investidor": "fabio-cordeiro-ferreira",
+  "investidor_nome": "Fábio Cordeiro Ferreira",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "estilo": "Investidor-dono: negócios capital light, capex abaixo de 10% da receita, ROCE elevado e baixo endividamento (\"SWAN\"). Horizonte longo, círculo de competência.",
+  "periodo": "2026-T2",
+  "titulo": "Carta #2 - 2026",
+  "referencia": "2026-06-30",
+  "documento": "Carta aos investidores #2 de 2026 (21 pp.), lida a partir de gravação de ecrã",
+  "compilado_em": "2026-10-25",
+  "carteira_divulgada": false,
+  "resumo": "Carta sobre a IA vista pelo lado de quem paga a conta. Os hyperscalers estão a passar de negócios capital light para capital intensive (capex, dívida, aumentos de capital, layoffs), o que pede uma reavaliação do múltiplo. Os LLM tendem a commodity: o valor fica na infraestrutura, nas aplicações com dados proprietários e em quem controla a distribuição. O mercado é de escolha a dedo: não quer ficar de fora da IA nem ter exposição excessiva, e alocou o trimestre sobretudo fora do epicentro da IA.",
+  "categorias": [
+    {"categoria": "Tecnologia / IA", "empresas": 4, "peso": 56, "alocado_trimestre": 12},
+    {"categoria": "Financeiras", "empresas": 3, "peso": 24, "alocado_trimestre": 16},
+    {"categoria": "Plataformas", "empresas": 2, "peso": 13, "alocado_trimestre": 32},
+    {"categoria": "Industriais", "empresas": 1, "peso": 7, "alocado_trimestre": 41}
+  ],
+  "posicoes": [],
+  "mencoes": [
+    {"ticker": "GOOGL", "tom": "positivo", "nota": "Full stack (chips próprios, modelo, distribuição) e máquina de caixa (Search, Cloud, YouTube): pode baixar o preço do Gemini abaixo da rentabilidade de Anthropic e OpenAI. Contra: aumento de capital de 80 MM$ em Junho dilui os accionistas; dívida +108% em 5 anos."},
+    {"ticker": "AMZN", "tom": "positivo", "nota": "Das empresas com maior visão de longo prazo: nunca cedeu à pressão de distribuir dividendos. A AWS leva vantagem sobre a Microsoft pela neutralidade face aos modelos. P/OCF perto de mínimos recentes."},
+    {"ticker": "MSFT", "tom": "risco", "nota": "Cerca de 40% do RPO vem da OpenAI, que ainda não dá lucro: concentração e financiamento circular. P/OCF perto de mínimos recentes."},
+    {"ticker": "META", "tom": "risco", "nota": "Dívida +505% em 5 anos e ~13 500 despedimentos em 2025-26 para financiar a IA. P/OCF perto de mínimos recentes."},
+    {"ticker": "NVDA", "tom": "risco", "nota": "\"Vende as pás\". Mas a migração para modelos baratos (DeepSeek) traz deflação de preços na inferência: perspectiva bearish para a procura dos chips mais caros. Faz parte do financiamento circular."},
+    {"ticker": "ORCL", "tom": "risco", "nota": "Dívida a subir e financiamento circular com os criadores de LLM."},
+    {"ticker": "UBER", "tom": "neutro", "nota": "Relata-se que esgotou o orçamento anual de R&D em tokens de IA num só trimestre, com retorno abaixo do esperado: sinal de pushback ao investimento prematuro."}
+  ],
+  "operacoes": [],
+  "estudo": [],
+  "planos": [
+    "Manter a exposição à IA já construída, sem a aumentar.",
+    "Procurar negócios extraordinários fora do epicentro da IA que beneficiem dela (custos mais baixos, margens melhores)."
+  ],
+  "temas": [
+    {"tema": "ia_capex", "postura": "alerta", "resumo": "Os gigantes passam de capital light a capital intensive: menos retorno sobre o capital, custo de capital a subir. A pergunta é se o capex é de expansão ou de manutenção. Atenção à depreciação de chips a 4-6 anos quando ficam obsoletos em 2-3 (lucro inflacionado) e ao EBITDA."},
+    {"tema": "ia_disrupcao", "postura": "ceptico_do_alarmismo", "resumo": "A tese de que a IA disrompe tudo é amplificada e subestima a posição competitiva, os dados proprietários e as relações de cliente dos líderes, que serão beneficiários sem terem de financiar a IA."},
+    {"tema": "llm_commodity", "postura": "alerta", "resumo": "Os modelos tendem a commodity. O valor está em 3 camadas: infraestrutura neutra (picaretas), aplicação com dados e custos de mudança, e relação com o cliente. O ónus da prova está em quem fabrica modelos."},
+    {"tema": "financiamento_circular", "postura": "alerta", "resumo": "RPO concentrado em poucos clientes, contratos não 100% firmes e entradas no capital de quem assina os contratos (NVIDIA, Amazon, Alphabet, Microsoft). Faz lembrar os fornecedores de telecomunicações por volta de 2000."},
+    {"tema": "qualidade_fora_ia", "postura": "oportunidade", "resumo": "Mercado de escolha a dedo: o capital que corre para a IA sai da venda de excelentes empresas noutros sectores. O preço caiu, o valor ficou. Com crescimento dos lucros e expansão do múltiplo, a cotação descola."},
+    {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "O panorama macro não altera a estratégia numa vírgula. Volatilidade não é risco; risco é perda permanente de capital."},
+    {"tema": "ipos", "postura": "alerta", "resumo": "Os IPO gigantes (SpaceX feito; Anthropic e OpenAI a preparar) obrigam os fundos a vender outras posições para replicar os índices: pressão vendedora sem relação com os fundamentos."}
+  ],
+  "citacoes": [
+    "Uma tecnologia pode ser absolutamente revolucionária e, ao mesmo tempo, um péssimo investimento ao preço errado.",
+    "Uma grande história a qualquer preço é um péssimo negócio, ao passo que um grande negócio a um preço justo é o alicerce de uma fortuna construída devagar."
+  ],
+  "aviso": "Resumo de uma carta pública de terceiros. A carta não identifica as empresas da carteira, só categorias. Não constitui aconselhamento financeiro."
+}

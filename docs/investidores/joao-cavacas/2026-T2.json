@@ -1,0 +1,47 @@
+{
+  "investidor": "joao-cavacas",
+  "investidor_nome": "João Cavacas",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "estilo": "Carteira concentrada de ~9-10 empresas de qualidade, horizonte longo, reforços por custo de oportunidade.",
+  "periodo": "2026-T2",
+  "titulo": "Portfólio 2.º trimestre 2026",
+  "referencia": "2026-06-30",
+  "documento": "Carta aos investidores, 2.º trimestre de 2026 (36 pp.)",
+  "compilado_em": "2026-10-25",
+  "resumo": "Sem capital novo: a prioridade é a reserva de emergência (3 meses de despesas essenciais) e um fundo de maneio. Vendeu a LVMH com perda e usou o capital para reforçar a Uber e abrir posição na NVIDIA, em vez da Mastercard e da FICO que estudava. Carteira de 9 empresas mais equilibrada.",
+  "desempenho": {"periodo": "Desde o início", "valor_usd": 33529.83, "investido_usd": 20635.14, "ganho_usd": 15044.84, "ganho_pct": 72.9, "tir_pct": 20.47, "rendimento_passivo_pct": 0.34, "nota": "TIR de 31,9% nas posições actuais. O S&P 500 subiu 13,16% de 1/04 a 29/06."},
+  "posicoes": [
+    {"ticker": "ASML", "peso": 16.69, "postura": "manter", "conviccao": "maxima", "valor_intrinseco": "acima", "nota": "Tese intacta, ~180% de retorno acumulado. Está um pouco acima do valor intrínseco: não reforça, mas também não vende (só cortaria acima de 23-25%). Gestão transparente, sem vender sonhos."},
+    {"ticker": "GOOGL", "peso": 15.03, "postura": "manter", "conviccao": "alta", "nota": "Nada mudou. O full stack de IA mais completo: publicidade, modelos próprios, cloud, YouTube, Other Bets."},
+    {"ticker": "META", "peso": 14.62, "postura": "manter", "conviccao": "maxima", "nota": "Maior tese. O capex vai para o core business; a capacidade em excesso pode ser vendida a terceiros (a acção subiu 10% com a notícia). Risco: regulação de privacidade na Europa. Continua a preço interessante."},
+    {"ticker": "UBER", "peso": 14.61, "postura": "reforcar", "conviccao": "maxima", "valor_intrinseco": "muito_abaixo", "nota": "A mais subavaliada da carteira e o maior custo de oportunidade. Reforçada com o dinheiro da LVMH. O motor de crescimento são as entregas: vende conveniência."},
+    {"ticker": "AMZN", "peso": 13.20, "postura": "manter", "conviccao": "alta", "nota": "Nada mudou. Melhoria de eficiência e margens; IA na AWS."},
+    {"ticker": "MSFT", "peso": 11.54, "postura": "cautela", "conviccao": "media", "nota": "Vantagem inigualável na produtividade empresarial, mas ainda sem modelo de IA ao nível da Google, da Anthropic ou da OpenAI, e com reserva quanto à dependência da OpenAI. Atento aos resultados."},
+    {"ticker": "SPGI", "peso": 6.48, "postura": "manter", "conviccao": "alta", "nota": "Totalmente bullish. O spin-off da Mobility dá mais foco. Ficaria confortável a chegar aos 10%."},
+    {"ticker": "NFLX", "peso": 4.77, "postura": "reforcar", "conviccao": "alta", "valor_intrinseco": "abaixo", "nota": "Penalizada pelas aquisições falhadas (Warner), mas o negócio não mudou: disciplina da gestão. Falta-lhe IP próprio. Candidata a reforço com capital novo."},
+    {"ticker": "NVDA", "peso": 3.07, "postura": "reforcar", "conviccao": "alta", "valor_intrinseco": "abaixo", "nota": "Nova posição a ~210 $. Mesmo com projecções conservadoras, o valor intrínseco fica acima da cotação; não precisa de crescer 90% para justificar o preço. Moat: CUDA e ecossistema. Confortável com 10-15%."}
+  ],
+  "saidas": [
+    {"ticker": "MC", "nota": "Vendida a 470,90 € (-12,28%, -263 €). Ciclicidade e maturidade do luxo; dificilmente bate o objectivo de retorno. Uma a duas semanas depois subiu 10-12%."}
+  ],
+  "operacoes": [
+    {"data": "2026-05-20", "ticker": "MC", "tipo": "venda", "quantidade": 4, "preco": 470.90, "moeda": "EUR", "nota": "-12,28% (-263 €)"},
+    {"data": "2026-05-27", "ticker": "UBER", "tipo": "compra", "quantidade": 15, "preco": 70.61, "moeda": "USD"},
+    {"data": "2026-05-27", "ticker": "NVDA", "tipo": "compra", "quantidade": 5, "preco": 209.69, "moeda": "USD"}
+  ],
+  "estudo": [],
+  "planos": [
+    "Fechar primeiro a reserva de emergência da casa.",
+    "Capital novo vai para NVIDIA e Netflix, para construir posições mais consistentes."
+  ],
+  "temas": [
+    {"tema": "ia_capex", "postura": "contradicao", "resumo": "O software cai por medo da IA e quem investe em IA cai por medo de o investimento não compensar. O mercado diz duas coisas contraditórias."},
+    {"tema": "qualidade_fora_ia", "postura": "oportunidade", "resumo": "O dinheiro converge para tudo o que é IA (chips, memória, datacenters, energia); empresas excelentes mas menos mediáticas (Netflix, Uber) ficam com avaliações estúpidas."},
+    {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "Mercado a reagir de forma exagerada a tudo (Irão, IA). Manter a cabeça fria; esquecer o timing."}
+  ],
+  "citacoes": [
+    "Esqueçam os timings. Não vale a pena tentar adivinhar o timing do mercado, porque o mercado vai sempre pregar-nos uma rasteira.",
+    "O bambu cresceu 25 metros em cinco semanas, ou em cinco anos e cinco semanas?"
+  ],
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+}

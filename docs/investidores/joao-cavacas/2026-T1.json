@@ -1,0 +1,54 @@
+{
+  "investidor": "joao-cavacas",
+  "investidor_nome": "João Cavacas",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "estilo": "Carteira concentrada de ~9-10 empresas de qualidade, horizonte longo, reforços por custo de oportunidade.",
+  "periodo": "2026-T1",
+  "titulo": "Portfólio 1.º trimestre 2026",
+  "referencia": "2026-03-31",
+  "documento": "Carta aos investidores, 1.º trimestre de 2026 (34 pp.)",
+  "compilado_em": "2026-10-25",
+  "resumo": "Trimestre sem capital novo (compra de casa). Rebalanceou: vendeu 12 acções da Alphabet (perto de 25% da carteira e acima do valor intrínseco) para reforçar Uber e Netflix e abrir posição na S&P Global. Vendeu e recomprou LVMH, Uber e Netflix para realizar menos-valias. Inclinado a vender a LVMH.",
+  "desempenho": {"periodo": "Ano até 31/03/2026", "carteira_pct": -1.3, "sp500_pct": 0.38, "nota": "Retorno anualizado de longo prazo acima do mercado e do objectivo, segundo o autor."},
+  "posicoes": [
+    {"ticker": "META", "peso": 15.12, "peso_anterior": 15.39, "postura": "manter", "conviccao": "maxima", "ytd_pct": -4.33, "nota": "Maior posição e maior convicção. Anúncios mais eficientes com IA; gestão corrigiu o rumo do metaverso; investimento agressivo em infraestrutura e talento (Super Intelligence Labs)."},
+    {"ticker": "GOOGL", "peso": 13.41, "peso_anterior": 23.72, "postura": "reduzir", "conviccao": "alta", "ytd_pct": 2.24, "valor_intrinseco": "acima", "nota": "Vendeu 12 acções: pesava perto de 25% e estava acima do valor intrínseco. Decisão de custo de oportunidade, tese intacta (ecossistema)."},
+    {"ticker": "ASML", "peso": 13.02, "peso_anterior": 9.45, "postura": "manter", "conviccao": "alta", "ytd_pct": 34.19, "nota": "Peça crítica da IA, posição praticamente insubstituível. Valoriza a comunicação da gestão e o negócio de serviços (base instalada) com margens superiores."},
+    {"ticker": "AMZN", "peso": 12.65, "peso_anterior": 12.11, "postura": "manter", "conviccao": "alta", "ytd_pct": 1.64, "nota": "Nada mudou. Domínio em e-commerce e AWS, melhoria de margens, IA na AWS."},
+    {"ticker": "MSFT", "peso": 11.22, "peso_anterior": 14.09, "postura": "manter", "conviccao": "alta", "ytd_pct": -22.35, "nota": "Bullish, mas acompanha com cautela a forte ligação à OpenAI."},
+    {"ticker": "UBER", "peso": 10.80, "peso_anterior": 7.14, "postura": "reforcar", "conviccao": "alta", "ytd_pct": -5.52, "nota": "Convicção a subir. Agregador: os veículos autónomos ligam-se à plataforma que já tem procura e dados. Entregas como economia de conveniência."},
+    {"ticker": "MC", "peso": 6.80, "peso_anterior": 11.03, "postura": "reduzir", "conviccao": "baixa", "ytd_pct": -18.84, "nota": "Recomprou com posição menor. Inclinado a vender: dúvida de que bata o mercado (exposição à China, maturidade do luxo). Não é questão de qualidade."},
+    {"ticker": "NFLX", "peso": 6.44, "peso_anterior": 3.01, "postura": "reforcar", "conviccao": "alta", "ytd_pct": 21.56, "nota": "Reforçou durante a incerteza da Warner. Viu com bons olhos o negócio não avançar: gestão disciplinada."},
+    {"ticker": "SPGI", "peso": 6.38, "peso_anterior": null, "postura": "nova", "conviccao": "alta", "ytd_pct": -1.40, "nota": "Nova posição. Moat em ratings, dados, índices e workflows; a IA organiza dados mas não substitui a origem. Traz diversificação com qualidade."}
+  ],
+  "liquidez_pct": 4.18,
+  "operacoes": [
+    {"data": "2026-02-09", "ticker": "GOOGL", "tipo": "venda", "quantidade": 12, "preco": 322.00, "moeda": "USD"},
+    {"data": "2026-02-09", "ticker": "NFLX", "tipo": "venda", "quantidade": 11, "preco": 80.90, "moeda": "USD", "nota": "menos-valia fiscal"},
+    {"data": "2026-02-09", "ticker": "MC", "tipo": "venda", "quantidade": 5, "preco": 534.00, "moeda": "EUR", "nota": "menos-valia fiscal"},
+    {"data": "2026-02-09", "ticker": "UBER", "tipo": "venda", "quantidade": 30, "preco": 74.075, "moeda": "USD", "nota": "menos-valia fiscal"},
+    {"data": "2026-02-09", "ticker": "UBER", "tipo": "compra", "quantidade": 50, "preco": 74.00, "moeda": "USD"},
+    {"data": "2026-02-09", "ticker": "MC", "tipo": "compra", "quantidade": 4, "preco": 534.20, "moeda": "EUR"},
+    {"data": "2026-02-09", "ticker": "SPGI", "tipo": "compra", "quantidade": 5, "preco": 438.10, "moeda": "USD"},
+    {"data": "2026-02-09", "ticker": "NFLX", "tipo": "compra", "quantidade": 21, "preco": 80.255, "moeda": "USD"}
+  ],
+  "estudo": [
+    {"ticker": "MA", "nota": "No topo da lista: diversifica para pagamentos, moat forte. Pondera trocar a LVMH pela Mastercard."},
+    {"ticker": "FICO", "nota": "Ainda em estudo. Qualidade alta e preço que parece irracional após a queda; quer perceber a penalização do mercado."}
+  ],
+  "planos": [
+    "Decidir sobre a LVMH, com calma e sem impulso.",
+    "Avaliar a troca LVMH por Mastercard.",
+    "Estudar a fundo a FICO."
+  ],
+  "temas": [
+    {"tema": "ia_disrupcao", "postura": "ceptico_do_alarmismo", "resumo": "A IA não vai matar tudo. Separar ruído de relevância: S&P Global e Moody's têm dados proprietários; Salesforce e ServiceNow têm custos de mudança elevados."},
+    {"tema": "ia_capex", "postura": "contradicao", "resumo": "O mercado castiga os hyperscalers por investirem demais e o software por a IA ser poderosa demais. As duas leituras contradizem-se."},
+    {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "Conflito EUA-Irão e Ormuz (20% do petróleo) mexem com inflação e juros, mas não alteram a qualidade das empresas. Focar no que se controla."}
+  ],
+  "citacoes": [
+    "Muitas vezes, o mais difícil nos investimentos não é saber o que comprar. É conseguir não mexer.",
+    "Uma empresa de qualidade não deixa de o ser porque o petróleo subiu durante algumas semanas ou meses."
+  ],
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+}
