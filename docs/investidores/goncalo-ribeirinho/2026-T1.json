@@ -1,0 +1,128 @@
+{
+  "investidor": "goncalo-ribeirinho",
+  "investidor_nome": "Gonçalo Ribeirinho",
+  "fonte": "Jornada Financeira · Clube Finanças",
+  "estilo": "Carteira de 10 empresas de qualidade, horizonte de décadas (plano de 11%/ano com 500 €/mês). As decisões grandes só na revisão anual de Novembro-Dezembro, que junta optimização da carteira e fiscal.",
+  "periodo": "2026-T1",
+  "titulo": "Convicção em tempo de caos",
+  "referencia": "2026-03-31",
+  "documento": "Carta aos investidores, 1.º trimestre de 2026 (31 pp.), lida a partir de gravação de ecrã",
+  "compilado_em": "2026-10-25",
+  "resumo": "Primeiro relatório oficial da carteira. Percurso desde 2016: em 2020 dispersão (IWDA, ouro, cripto, iRobot); erros em 2021 (Brookfield Renewable, Alibaba); em 2023 o plano de investimentos com 2 filtros (é um activo de qualidade? a capitalização ajuda o objectivo?); em abril de 2025 investiu mais de 10 mil euros numa semana nas tarifas. No 1.º trimestre de 2026 entrou na Spotify, ficou com 10 posições e liquidez zero, e vendeu parte da Alphabet (de ~28% para ~15%). Abre 6 teses; Amazon, Alphabet, Microsoft e Mastercard ficam para a carta seguinte.",
+  "desempenho": {
+    "periodo": "31/03/2026",
+    "nota": "Liquidez 0,01%. S&P 500 -7% no trimestre, Nasdaq mais de -10% face aos máximos, software mais de -20%."
+  },
+  "posicoes": [
+    {
+      "ticker": "AMZN",
+      "peso": 16.17,
+      "peso_anterior": 16.29,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "nota": "Maior posição. Tese na carta seguinte."
+    },
+    {
+      "ticker": "GOOGL",
+      "peso": 14.64,
+      "peso_anterior": 22.54,
+      "postura": "reduzir",
+      "conviccao": "alta",
+      "valor_intrinseco": "acima",
+      "nota": "Venda parcial: chegou a ~28% da carteira, acima do valor intrínseco e com concentração excessiva. Reduziu para ~15% para realocar em posições mais atractivas. Tese na carta seguinte."
+    },
+    {
+      "ticker": "NFLX",
+      "peso": 11.67,
+      "peso_anterior": 4.05,
+      "postura": "reforcar",
+      "conviccao": "alta",
+      "nota": "A guerra do streaming foi ganha: churn de 2,5%, a última plataforma a ser cancelada. A batalha é pela atenção (Fortnite, TikTok, YouTube, sono) e ainda tem menos de 10% do tempo de TV. Free cash flow de 1,6 MM$ (2022) para ~9 MM$; já não é só média, é tecnologia com margens em expansão."
+    },
+    {
+      "ticker": "META",
+      "peso": 10.37,
+      "peso_anterior": 10.46,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Comprou em 2022 e ganhou mais de 600% em três anos (Conversions API contornou a Apple). O capex de 135 MM$ é soberania: não depender de iOS e Android; se o futuro falhar, as GPU servem o presente. A única big tech que já provou lucros reais com IA (anúncios gerados automaticamente)."
+    },
+    {
+      "ticker": "UBER",
+      "peso": 9.94,
+      "peso_anterior": 8.82,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "nota": "A tese que mais o entusiasma: a que espera dar maior rentabilidade a 5-7 anos. Lucro operacional de 2 MM$, FCF de ~5 MM$, recompras de 7 MM$. Asset-light e antifrágil. Uber One gasta 3x mais. Veículos autónomos são oportunidade: Waymo, Zoox e Tesla têm a tecnologia, a Uber tem a procura e a distribuição (12+ parceiros). Publicidade com margem ~100%."
+    },
+    {
+      "ticker": "MSFT",
+      "peso": 8.98,
+      "peso_anterior": 10.45,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Tese na carta seguinte."
+    },
+    {
+      "ticker": "MA",
+      "peso": 7.88,
+      "peso_anterior": 8.22,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Tese na carta seguinte."
+    },
+    {
+      "ticker": "SPOT",
+      "peso": 6.91,
+      "peso_anterior": null,
+      "postura": "nova",
+      "conviccao": "alta",
+      "nota": "Nova posição. Escapa ao tecto das editoras (~66% da receita em royalties) ao tornar-se a plataforma de áudio: podcasts e audiolivros com margens acima de 50% contra ~33% da música. 290 M de premium (90% da receita) e 460 M gratuitos como funil. Os dados de comportamento musical tornam-na defensável face à IA. Subidas de preço sem perder retenção (a acção subiu 21% num dia)."
+    },
+    {
+      "ticker": "BKNG",
+      "peso": 6.87,
+      "peso_anterior": 7.71,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "O fosso está na Europa: mais de 100 mil hotéis independentes dependem a 100% da Booking. Passou a merchant of record: recebe antes de pagar (capital de maneio negativo). Genius e voos (+37%) retêm clientes. A IA não a substitui: os hotéis não têm API, o scraping é caro, e ninguém assume chargebacks, fraude e regulação (a OpenAI recuou do checkout e a acção subiu 8%)."
+    },
+    {
+      "ticker": "ADBE",
+      "peso": 6.57,
+      "peso_anterior": 7.06,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "\"Potencial oportunidade de uma geração\": múltiplos historicamente baixos, 80% da receita de clientes empresariais integrados. A IA cria o primeiro rascunho mas falha nas micro-alterações que as marcas exigem. Integrou 25+ modelos (Gemini, Sora, Flux); o Firefly, treinado em conteúdo licenciado, dá protecção legal às empresas."
+    }
+  ],
+  "saidas": [],
+  "operacoes": [],
+  "estudo": [],
+  "planos": [
+    "Abrir as teses de Amazon, Alphabet, Microsoft e Mastercard na carta seguinte.",
+    "Manter o plano: comprar quando o mercado castiga por narrativa de medo."
+  ],
+  "temas": [
+    {
+      "tema": "ia_disrupcao",
+      "postura": "ceptico_do_alarmismo",
+      "resumo": "A narrativa passou de 'a IA vai enriquecer todos' para 'a IA vai destruir todos', sem passar pelo meio racional. As suas empresas têm infraestrutura, distribuição e propriedade intelectual difíceis de replicar; quando o mercado as castiga por medo, compra."
+    },
+    {
+      "tema": "geopolitica",
+      "postura": "ignorar_o_incontrolavel",
+      "resumo": "Guerra do Irão (Brent acima de 100 $), pior trimestre do S&P 500 em 4 anos. Desde a 2.ª Guerra o S&P perde em média menos de 1% no mês seguinte a grandes eventos e recupera mais de 3% em 6 meses. Montra com saldos."
+    },
+    {
+      "tema": "fiscalidade",
+      "postura": "optimizar",
+      "resumo": "Gerir sem liquidez: vender bem para voltar a comprar melhor, com custo de oportunidade, concentração saudável, valor intrínseco e optimização fiscal."
+    }
+  ],
+  "citacoes": [
+    "Quando o mundo está em caos e o teu portfólio está sem liquidez, é aí que descobres se és realmente um investidor ou apenas alguém que comprava quando sobrava dinheiro.",
+    "Primeiro cria-se a espinha dorsal. Só depois faz sentido falar de preservação."
+  ],
+  "aviso": "Resumo de uma carta pública de terceiros. Não constitui aconselhamento financeiro."
+}

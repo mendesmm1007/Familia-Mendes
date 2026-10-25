@@ -107,6 +107,20 @@
       "sector": "Software criativo · IA",
       "moeda": "USD",
       "yahoo": "ADBE"
+    },
+    {
+      "ticker": "SPOT",
+      "nome": "Spotify",
+      "sector": "Streaming de áudio",
+      "moeda": "USD",
+      "yahoo": "SPOT"
+    },
+    {
+      "ticker": "BKNG",
+      "nome": "Booking Holdings",
+      "sector": "Viagens online",
+      "moeda": "USD",
+      "yahoo": "BKNG"
     }
   ]
 }

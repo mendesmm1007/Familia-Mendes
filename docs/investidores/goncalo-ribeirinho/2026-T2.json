@@ -10,22 +10,94 @@
   "compilado_em": "2026-10-25",
   "carteira_divulgada": false,
   "resumo": "Estratégia para 5 anos. Não perseguir os vencedores da escassez (chips, semicondutores cíclicos) a múltiplos de perpetuidade. Concentrar nos donos da infraestrutura, da distribuição e da propriedade intelectual, para onde o valor migra quando o modelo vira commodity. Usar o medo do software de qualidade como janela. Teses abertas: Amazon, Alphabet, Microsoft e Mastercard, mais updates à Adobe (a perder mais de 25%) e à Netflix. A carteira chegou aos 70.000 $. Arrendou casa em vez de comprar: a diferença de mais de 700 €/mês vai para a carteira.",
-  "desempenho": {"periodo": "Junho 2026", "valor_usd": 70000, "nota": "~61.000 € (58.500 € no fecho de 2025; meta para 2026 entre 75.000 € e 80.000 €). Totalmente investido e sem liquidez durante a correcção do 1.º trimestre."},
+  "desempenho": {
+    "periodo": "Junho 2026",
+    "valor_usd": 70000,
+    "nota": "~61.000 € (58.500 € no fecho de 2025; meta para 2026 entre 75.000 € e 80.000 €). Totalmente investido e sem liquidez durante a correcção do 1.º trimestre."
+  },
   "posicoes": [
-    {"ticker": "AMZN", "peso": null, "postura": "manter", "conviccao": "maxima", "nota": "Maior posição. A maior empresa de robótica do mundo: mais de 1 milhão de robôs, 75% das operações a automatizar, -0,30 $ por item enviado. Líder em 5 indústrias (cloud, retalho online, logística, 2.º no streaming, 3.º em publicidade). Reinveste quase 100% do cash flow: o lucro está enterrado no futuro."},
-    {"ticker": "GOOGL", "peso": null, "postura": "manter", "conviccao": "alta", "nota": "2.ª posição. A única stack completa: TPU próprias (8.ª geração, -78% no custo de servir o Gemini), Cloud +63% com backlog de 460 MM$, 7 produtos com mais de 2 mil milhões de utilizadores, Gemini na Siri. Aumento de capital de ~85 MM$ com a Berkshire a entrar com 10 MM$: diluição abaixo de 2%. Vendeu parte no 1.º trimestre quando pesava 28% e estava acima do valor intrínseco."},
-    {"ticker": "NFLX", "peso": null, "postura": "reforcar", "conviccao": "alta", "nota": "3.ª posição, ainda em lucro. Caiu 24% no semestre e está 40% abaixo dos máximos, mas o negócio melhorou: receita +16%, margem acima de 30%, FCF de 12,5 MM$, publicidade a duplicar. A cerca de 25x os lucros. Quer reforçar: o mercado está a dar o desconto."},
-    {"ticker": "MSFT", "peso": null, "postura": "manter", "conviccao": "alta", "nota": "Oportunidade, não década perdida: caiu 23% no 1.º trimestre para múltiplos de 2022. Backlog de 625 MM$ (+110%), Azure +40%, negócio de IA a 37 MM$ anuais, ~27% da OpenAI (≈270 MM$ se o IPO for a 1 bilião). Risco real: o Copilot com 3-4% de penetração."},
-    {"ticker": "MA", "peso": null, "postura": "manter", "conviccao": "alta", "nota": "A portagem invisível da economia. Rede de dois lados em duopólio racional, migração do numerário, serviços de alta margem, recompras. Riscos a vigiar: regulação das comissões, pagamentos conta a conta, stablecoins (que está a abraçar). Aposta no comércio agêntico."},
-    {"ticker": "ADBE", "peso": null, "postura": "manter", "conviccao": "media", "nota": "Pior posição, a perder mais de 25%. A tese não quebrou: receita recorde de 6,62 MM$ (+13%), receita de IA triplicou (>500 M$), margens de ~45%, a 10-12x os lucros previstos, com recompras. Sinais amarelos: saída do CEO e do CFO, produto gratuito para alargar o funil, erosão no utilizador casual. Vende se a receita ou a IA estagnarem, ou se as margens cederem."},
-    {"ticker": "META", "peso": null, "postura": "manter", "conviccao": "alta", "nota": "Uma das 10 posições. Comprou forte em 2022, quando o mercado a dava como acabada. O capex é soberania e opcionalidade, não despesa."}
-  ],
-  "carteira_descrita": [
-    "3 das 10 posições ainda não identificadas nas cartas disponíveis (as 6 teses da carta do 1.º trimestre não estão aqui)."
+    {
+      "ticker": "AMZN",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "nota": "Maior posição. A maior empresa de robótica do mundo: mais de 1 milhão de robôs, 75% das operações a automatizar, -0,30 $ por item enviado. Líder em 5 indústrias (cloud, retalho online, logística, 2.º no streaming, 3.º em publicidade). Reinveste quase 100% do cash flow: o lucro está enterrado no futuro."
+    },
+    {
+      "ticker": "GOOGL",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "2.ª posição. A única stack completa: TPU próprias (8.ª geração, -78% no custo de servir o Gemini), Cloud +63% com backlog de 460 MM$, 7 produtos com mais de 2 mil milhões de utilizadores, Gemini na Siri. Aumento de capital de ~85 MM$ com a Berkshire a entrar com 10 MM$: diluição abaixo de 2%. Vendeu parte no 1.º trimestre quando pesava 28% e estava acima do valor intrínseco."
+    },
+    {
+      "ticker": "NFLX",
+      "peso": null,
+      "postura": "reforcar",
+      "conviccao": "alta",
+      "nota": "3.ª posição, ainda em lucro. Caiu 24% no semestre e está 40% abaixo dos máximos, mas o negócio melhorou: receita +16%, margem acima de 30%, FCF de 12,5 MM$, publicidade a duplicar. A cerca de 25x os lucros. Quer reforçar: o mercado está a dar o desconto."
+    },
+    {
+      "ticker": "MSFT",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Oportunidade, não década perdida: caiu 23% no 1.º trimestre para múltiplos de 2022. Backlog de 625 MM$ (+110%), Azure +40%, negócio de IA a 37 MM$ anuais, ~27% da OpenAI (≈270 MM$ se o IPO for a 1 bilião). Risco real: o Copilot com 3-4% de penetração."
+    },
+    {
+      "ticker": "MA",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "A portagem invisível da economia. Rede de dois lados em duopólio racional, migração do numerário, serviços de alta margem, recompras. Riscos a vigiar: regulação das comissões, pagamentos conta a conta, stablecoins (que está a abraçar). Aposta no comércio agêntico."
+    },
+    {
+      "ticker": "ADBE",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "media",
+      "nota": "Pior posição, a perder mais de 25%. A tese não quebrou: receita recorde de 6,62 MM$ (+13%), receita de IA triplicou (>500 M$), margens de ~45%, a 10-12x os lucros previstos, com recompras. Sinais amarelos: saída do CEO e do CFO, produto gratuito para alargar o funil, erosão no utilizador casual. Vende se a receita ou a IA estagnarem, ou se as margens cederem."
+    },
+    {
+      "ticker": "META",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Uma das 10 posições. Comprou forte em 2022, quando o mercado a dava como acabada. O capex é soberania e opcionalidade, não despesa."
+    },
+    {
+      "ticker": "UBER",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "nota": "A tese que mais o entusiasma (carta do 1.º trimestre). Sem alteração."
+    },
+    {
+      "ticker": "SPOT",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Entrou no 1.º trimestre. Sem alteração."
+    },
+    {
+      "ticker": "BKNG",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Fosso nos hotéis independentes europeus (carta do 1.º trimestre). Sem alteração."
+    }
   ],
   "mencoes": [
-    {"ticker": "NVDA", "tom": "risco", "nota": "Vencedora da fase da escassez. Semicondutores são cíclicos: o perigo é pagar múltiplos de perpetuidade sobre lucros de pico de ciclo. Admira, estuda, mas não é o centro da estratégia."},
-    {"ticker": "ASML", "tom": "risco", "nota": "Quase monopólio nas máquinas de litografia, mas na mesma lógica cíclica da fase da escassez."}
+    {
+      "ticker": "NVDA",
+      "tom": "risco",
+      "nota": "Vencedora da fase da escassez. Semicondutores são cíclicos: o perigo é pagar múltiplos de perpetuidade sobre lucros de pico de ciclo. Admira, estuda, mas não é o centro da estratégia."
+    },
+    {
+      "ticker": "ASML",
+      "tom": "risco",
+      "nota": "Quase monopólio nas máquinas de litografia, mas na mesma lógica cíclica da fase da escassez."
+    }
   ],
   "operacoes": [],
   "estudo": [],
@@ -35,17 +107,41 @@
     "Abrir as restantes teses nas cartas seguintes."
   ],
   "temas": [
-    {"tema": "ia_capex", "postura": "justifica_se", "resumo": "Capex de 180-190 MM$ na Alphabet e ~190 MM$ na Microsoft responde a procura já contratada (backlogs de 460 e 625 MM$). Com a procura acima da oferta, construir depressa é a decisão racional."},
-    {"tema": "ia_disrupcao", "postura": "caso_a_caso", "resumo": "O software está a ser castigado como se os agentes fossem substituir tudo. Para quem vende software fino, sem dados nem integração, a disrupção é real. Para os outros é um rerating: o múltiplo comprime enquanto os fundamentos compõem."},
-    {"tema": "llm_commodity", "postura": "alerta", "resumo": "Os modelos tornam-se parecidos: o valor migra para quem controla infraestrutura, distribuição e propriedade intelectual (Google, Microsoft, Amazon, Meta). O modelo pode ser commodity, a prateleira não."},
-    {"tema": "escassez_semis", "postura": "alerta", "resumo": "A escassez resolve-se sempre e os semicondutores são cíclicos. Nvidia e ASML têm vantagens duráveis, mas pagar perpetuidade sobre lucros de pico é perigoso. Nunca foram o centro da estratégia."},
-    {"tema": "concentracao_sp500", "postura": "alerta", "resumo": "10 empresas pesam ~40% do S&P 500 (27% em 2000) mas geram só ~31% dos lucros; a tecnologia está em 39%, acima do recorde de 2000. Quem compra o índice compra uma tese de IA com 500 nomes. Os ETF continuam a ser boa via, mas deve saber-se o que se possui."},
-    {"tema": "geopolitica", "postura": "ignorar_o_incontrolavel", "resumo": "Guerra e correcção de ~7% no S&P 500 no 1.º trimestre: ficou totalmente investido, não vendeu nada e deixou as empresas trabalhar."}
+    {
+      "tema": "ia_capex",
+      "postura": "justifica_se",
+      "resumo": "Capex de 180-190 MM$ na Alphabet e ~190 MM$ na Microsoft responde a procura já contratada (backlogs de 460 e 625 MM$). Com a procura acima da oferta, construir depressa é a decisão racional."
+    },
+    {
+      "tema": "ia_disrupcao",
+      "postura": "caso_a_caso",
+      "resumo": "O software está a ser castigado como se os agentes fossem substituir tudo. Para quem vende software fino, sem dados nem integração, a disrupção é real. Para os outros é um rerating: o múltiplo comprime enquanto os fundamentos compõem."
+    },
+    {
+      "tema": "llm_commodity",
+      "postura": "alerta",
+      "resumo": "Os modelos tornam-se parecidos: o valor migra para quem controla infraestrutura, distribuição e propriedade intelectual (Google, Microsoft, Amazon, Meta). O modelo pode ser commodity, a prateleira não."
+    },
+    {
+      "tema": "escassez_semis",
+      "postura": "alerta",
+      "resumo": "A escassez resolve-se sempre e os semicondutores são cíclicos. Nvidia e ASML têm vantagens duráveis, mas pagar perpetuidade sobre lucros de pico é perigoso. Nunca foram o centro da estratégia."
+    },
+    {
+      "tema": "concentracao_sp500",
+      "postura": "alerta",
+      "resumo": "10 empresas pesam ~40% do S&P 500 (27% em 2000) mas geram só ~31% dos lucros; a tecnologia está em 39%, acima do recorde de 2000. Quem compra o índice compra uma tese de IA com 500 nomes. Os ETF continuam a ser boa via, mas deve saber-se o que se possui."
+    },
+    {
+      "tema": "geopolitica",
+      "postura": "ignorar_o_incontrolavel",
+      "resumo": "Guerra e correcção de ~7% no S&P 500 no 1.º trimestre: ficou totalmente investido, não vendeu nada e deixou as empresas trabalhar."
+    }
   ],
   "citacoes": [
     "O risco não vem da volatilidade. O risco vem daquilo que têm dentro do portfólio.",
     "No curto prazo, o mercado vota com as emoções. No longo prazo, pesa os resultados. Eu estou aqui para a pesagem.",
     "A capitalização não recompensa quem faz mais. Recompensa quem repete melhor."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Os pesos de cada posição não são divulgados. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro."
 }

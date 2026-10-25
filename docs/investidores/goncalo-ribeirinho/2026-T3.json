@@ -66,11 +66,28 @@
       "postura": "manter",
       "conviccao": "alta",
       "nota": "Lançou o Muse (8/09): agente com computador virtual grátis. Está a comprar a posição de ser o sítio onde as transacções acontecem, pago com mais de 130 MM$ de investimento em IA. Só quem gera dezenas de MM$ de caixa por trimestre pode dar IA grátis sem anúncios."
+    },
+    {
+      "ticker": "UBER",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "maxima",
+      "nota": "A tese que mais o entusiasma (carta do 1.º trimestre). Sem alteração."
+    },
+    {
+      "ticker": "SPOT",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Entrou no 1.º trimestre. Sem alteração."
+    },
+    {
+      "ticker": "BKNG",
+      "peso": null,
+      "postura": "manter",
+      "conviccao": "alta",
+      "nota": "Plataforma de reservas que mantém a transacção dentro de casa, com mais de metade das noites vindas do programa de fidelidade: valor e cobrança no mesmo sítio."
     }
-  ],
-  "carteira_descrita": [
-    "Plataforma de reservas que mantém a transacção dentro de casa, com mais de metade das noites vindas do programa de fidelidade (não identificada nas cartas disponíveis).",
-    "3 das 10 posições continuam por identificar; 4 vivem, pelo menos em parte, de agregar oferta ou de publicidade."
   ],
   "mencoes": [
     {
@@ -128,5 +145,5 @@
     "Quem é dono do agente escolhe onde o valor é cobrado. Quem não é dono do agente fica à espera que o agente o escolha.",
     "As grandes empresas criam valor. Os bons investidores não o estragam. E o tempo trata do resto."
   ],
-  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados; 7 das 10 posições identificadas com a carta do 2.º trimestre. Não constitui aconselhamento financeiro."
+  "aviso": "Resumo de uma carta pública de terceiros. Os pesos não são divulgados nesta carta (ver a do 1.º trimestre). Não constitui aconselhamento financeiro."
 }
