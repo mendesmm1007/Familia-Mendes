@@ -62,3 +62,4 @@ htmlcov/
 
 # Supabase CLI (cache local)
 supabase/.temp/
+data/backups/

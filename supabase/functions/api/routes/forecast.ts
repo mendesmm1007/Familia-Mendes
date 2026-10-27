@@ -199,7 +199,7 @@ export async function subscricoes(): Promise<Response> {
     if (diffDias(hoje, r.ultimo_movimento) > 60) continue;
     if (r.valor_medio_centimos > 10000) continue;
     const cat = r.categoria_nome;
-    if (!['Subscrições', 'Telecomunicações', 'Lazer', null].includes(cat) && !r.categoria_fixa) continue;
+    if (!['Subscrições', 'Internet e tele', 'Lazer', null].includes(cat) && !r.categoria_fixa) continue;
     activas.push(r);
     totalMensal += r.valor_medio_centimos;
   }

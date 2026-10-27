@@ -18,7 +18,7 @@ def subscricoes_activas():
         if r['valor_medio_centimos'] > 10000:
             continue
         cat_nome = r.get('categoria_nome', '')
-        if cat_nome not in ('Subscrições', 'Telecomunicações', 'Lazer', None) and not r.get('categoria_fixa'):
+        if cat_nome not in ('Subscrições', 'Internet e tele', 'Lazer', None) and not r.get('categoria_fixa'):
             continue
         activas.append(r)
         total_mensal += r['valor_medio_centimos']

@@ -1081,8 +1081,8 @@ function aplicarPreset(preset) {
   limparFiltros();
   if (preset === 'saidas_variaveis') {
     document.getElementById('filterTipo').value = 'saida';
-    // categorias variáveis: Restaurantes, Lazer, Vestuário, Subscrições, Outros
-    const variaveis = ['Restaurantes','Lazer','Vestuário','Subscrições','Outros'];
+    // categorias variáveis: Restaurantes/Cafés, Lazer, Lojas Roupa, Subscrições, Outros
+    const variaveis = ['Restaurantes/Cafés','Lazer','Lojas Roupa','Subscrições','Outros'];
     const c = categorias.find(x => variaveis.includes(x.nome));
     // simplificação: aplica filtro Tipo=saida; chip de "variáveis" é informativa
     window._presetMsg = 'Saídas variáveis (visual + filtro tipo)';

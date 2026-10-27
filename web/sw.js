@@ -1,4 +1,4 @@
-const CACHE = 'fm-20261025205404';
+const CACHE = 'fm-20261027121029';
 const PRECACHE = ['/static/css/main.css', '/static/img/icons/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

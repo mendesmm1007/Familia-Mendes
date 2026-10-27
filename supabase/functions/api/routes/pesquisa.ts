@@ -22,7 +22,7 @@ Hoje: ${hoje}.
 Devolves SEMPRE este JSON, sem texto adicional:
 {"categoria_ids":[<int>],"tipo":"entrada"|"saida"|null,"data_inicio":"YYYY-MM-DD"|null,"data_fim":"YYYY-MM-DD"|null,"valor_min":<float>|null,"valor_max":<float>|null,"descricao_contains":"<texto>"|null,"conta":"<conta>"|null,"explicacao":"<frase curta>"}
 
-Regras: "alimentação" = Supermercado E Restaurantes; "fora de casa" reforça Restaurantes; "este mês" = mês corrente; "último trimestre" = 3 meses anteriores; "este ano" = ano corrente; valores em euros.`;
+Regras: "alimentação" = Alimentação E Restaurantes/Cafés; "fora de casa" reforça Restaurantes/Cafés; "este mês" = mês corrente; "último trimestre" = 3 meses anteriores; "este ano" = ano corrente; valores em euros.`;
 
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
