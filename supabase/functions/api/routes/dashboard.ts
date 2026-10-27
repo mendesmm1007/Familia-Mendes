@@ -3,6 +3,7 @@
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import {
   carregarCatIds,
   isEntradaReal,
@@ -113,7 +114,14 @@ export async function gastosCategoria(url: URL): Promise<Response> {
     cur.total += Math.abs(t.valor);
     porCat.set(nome, cur);
   }
-  const lista = [...porCat.values()].sort((a, b) => b.total - a.total);
+  const ce = await catsEmpregada();
+  const nEmp = ce ? mesesComEmpregada(inicio, fim) : 0;
+  if (ce && nEmp) {
+    for (const c of [ce.empregada, ce.levantamentos]) if (!porCat.has(c.nome)) porCat.set(c.nome, { nome: c.nome, cor: c.cor, total: 0 });
+    porCat.get(ce.empregada.nome)!.total += EMPREGADA_MENSAL_CENTIMOS * nEmp;
+    porCat.get(ce.levantamentos.nome)!.total -= EMPREGADA_MENSAL_CENTIMOS * nEmp;
+  }
+  const lista = [...porCat.values()].filter((r) => r.total !== 0).sort((a, b) => b.total - a.total);
   const totalGeral = lista.reduce((s, r) => s + r.total, 0);
   return json(lista.map((r) => ({
     nome: r.nome,

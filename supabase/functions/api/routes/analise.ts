@@ -6,6 +6,7 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroRotulo, mesFinanceiroBounds, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
 import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { radar as radarResp } from './radar.ts';
@@ -47,6 +48,13 @@ async function porMes() {
       const cam = t.camada ?? 3;
       m.camadas[cam] = (m.camadas[cam] ?? 0) + v;
       if (TAXAS.test(nome) || /\bJUROS\b/i.test(t.descricao)) m.taxas += v;
+    }
+  }
+  const ce = await catsEmpregada();
+  if (ce) {
+    for (const m of meses.values()) {
+      const [ini, fim] = mesFinanceiroBounds(m.ano_mes);
+      moverParaEmpregada(m.categorias, ce.levantamentos.nome, ce.empregada.nome, EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(ini, fim));
     }
   }
   return { trans, meses: [...meses.values()].sort((a, b) => a.ano_mes.localeCompare(b.ano_mes)) };

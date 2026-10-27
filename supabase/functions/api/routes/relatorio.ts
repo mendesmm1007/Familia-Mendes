@@ -5,6 +5,7 @@ import { sql } from '../../_shared/db.ts';
 import { json } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroAnterior, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import { savingsRate, maslow, dadosAnomalias } from './financas.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
 import { subscricoes as subscricoesResp, latteFactor as latteFactorResp } from './forecast.ts';
@@ -34,6 +35,8 @@ async function gastosPorCategoria(anoMes: string): Promise<Map<number, number>> 
     if (t.estado_transferencia === 'pendente') continue;
     out.set(t.categoria_id, (out.get(t.categoria_id) ?? 0) + (-t.valor));
   }
+  const ce = await catsEmpregada();
+  if (ce) moverParaEmpregada(out, ce.levantamentos.id, ce.empregada.id, EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(ini, fim));
   return out;
 }
 

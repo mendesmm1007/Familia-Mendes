@@ -5,6 +5,7 @@ import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.
 import { dadosAnomalias } from './financas.ts';
 import { calcRecorrencias } from './forecast.ts';
 import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
@@ -32,6 +33,8 @@ async function construirContexto(anoMes: string) {
     const nome = t.cat_nome ?? 'Sem categoria';
     porCat.set(nome, (porCat.get(nome) ?? 0) + Math.abs(t.valor));
   }
+  const ce = await catsEmpregada();
+  if (ce) moverParaEmpregada(porCat, ce.levantamentos.nome, ce.empregada.nome, EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(ini, fim));
   const topCategorias = [...porCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nome, c]) => ({ nome, valor: c / 100 }));
 
   const anom = await dadosAnomalias(6);

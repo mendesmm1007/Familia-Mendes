@@ -614,7 +614,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   const saldoActualizado = await registarSaldoExtrato(conta, saldoFinal, dataSaldo, imp.id);
 
   // Auto-categorização (cache + Claude) das que ficaram sem categoria
-  const relatorioCat = await categorizarTransacoesPendentes(importadas);
+  const relatorioCat = await categorizarTransacoesPendentes(importadas, novas.map((n) => n.id));
 
   for (const n of novas) {
     await emit('transacao_importada', {

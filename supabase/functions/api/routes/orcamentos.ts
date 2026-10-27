@@ -3,6 +3,7 @@ import { sql } from '../../_shared/db.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { centimosToEur, eurToCentimos } from '../../_shared/money.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import { emit } from '../../_shared/event_store.ts';
 
 function estadoSemaforo(pct: number): string {
@@ -29,6 +30,8 @@ export async function dadosConsumoMes(anoMes: string): Promise<any> {
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     GROUP BY t.categoria_id`;
   const gastos = new Map(gastosRows.map((g) => [g.categoria_id, g.soma]));
+  const ce = await catsEmpregada();
+  if (ce) moverParaEmpregada(gastos, ce.levantamentos.id, ce.empregada.id, -EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(inicio, fim));
   // Mes sem orcamentos definidos herda os do ultimo mes definido (antes ficava sem semaforo).
   const [ref] = await sql<{ ano_mes: string }[]>`
     SELECT MAX(ano_mes) AS ano_mes FROM orcamentos_categoria WHERE ano_mes <= ${anoMes}`;
@@ -102,6 +105,19 @@ export async function sugerir(url: URL): Promise<Response> {
       AND t.data >= ${desde} AND t.data < ${ate} AND t.valor < 0
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     GROUP BY c.id`;
+  const ce = await catsEmpregada();
+  const nEmp = ce ? mesesComEmpregada(desde, ate) : 0;
+  if (ce && nEmp) {
+    let emp = linhas.find((l) => l.id === ce.empregada.id);
+    if (!emp) {
+      const [c] = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE id = ${ce.empregada.id}`;
+      emp = { ...c, soma: 0 };
+      linhas.push(emp);
+    }
+    emp.soma += EMPREGADA_MENSAL_CENTIMOS * nEmp;
+    const lev = linhas.find((l) => l.id === ce.levantamentos.id);
+    if (lev) lev.soma -= EMPREGADA_MENSAL_CENTIMOS * nEmp;
+  }
   const sugestoes = [];
   for (const c of linhas) {
     const mediaCent = Math.trunc(c.soma / meses);

@@ -90,14 +90,21 @@ async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sen
 }
 
 // deno-lint-ignore no-explicit-any
-export async function categorizarTransacoesPendentes(limite = 1000): Promise<any> {
+// `soIds`: restringe aos movimentos indicados (ex.: os acabados de importar), para nao
+// reclassificar os que o utilizador deixou de proposito sem categoria.
+export async function categorizarTransacoesPendentes(limite = 1000, soIds: number[] | null = null): Promise<any> {
   const cats = await sql<CatRow[]>`SELECT id, nome, tipo FROM categorias`;
   const catOutros = cats.find((c) => c.nome === 'Outros' && c.tipo === 'saida')?.id ?? null;
   // catOutros pode ser null: nesse caso `categoria_id = NULL` nunca dá match, equivale a só IS NULL.
-  const pendentes = await sql<{ id: number; descricao: string; valor: number }[]>`
-    SELECT id, descricao, valor::int AS valor FROM transacoes
-    WHERE categoria_id IS NULL OR categoria_id = ${catOutros}
-    LIMIT ${limite}`;
+  const pendentes = soIds === null
+    ? await sql<{ id: number; descricao: string; valor: number }[]>`
+      SELECT id, descricao, valor::int AS valor FROM transacoes
+      WHERE categoria_id IS NULL OR categoria_id = ${catOutros}
+      LIMIT ${limite}`
+    : await sql<{ id: number; descricao: string; valor: number }[]>`
+      SELECT id, descricao, valor::int AS valor FROM transacoes
+      WHERE (categoria_id IS NULL OR categoria_id = ${catOutros}) AND id = ANY(${soIds}::int[])
+      LIMIT ${limite}`;
   // Uma categoria so serve se o tipo bater com o sentido do movimento (ha nomes repetidos,
   // ex.: "Outros" de entrada e de saida). Categorias de sistema servem nos dois sentidos.
   const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação', 'Empréstimos']);

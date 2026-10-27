@@ -4,6 +4,7 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
 import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
 
@@ -284,6 +285,8 @@ export async function resumoMes(anoMes: string): Promise<Response> {
     WHERE data >= ${i3} AND data < ${inicioMes} AND valor < 0 GROUP BY categoria_id`;
   const media3m = new Map<number | null, number>();
   for (const r of rows3m) media3m.set(r.categoria_id, -(r.s ?? 0) / 3);
+  const ce = await catsEmpregada();
+  if (ce) moverParaEmpregada(media3m, ce.levantamentos.id, ce.empregada.id, EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(i3, inicioMes) / 3);
 
   // Top 3 comerciantes por categoria
   const trans = await sql<{ categoria_id: number | null; valor: number; descricao: string }[]>`
@@ -302,6 +305,8 @@ export async function resumoMes(anoMes: string): Promise<Response> {
       .map(([k, v]) => ({ comerciante: k ? (k.charAt(0).toUpperCase() + k.slice(1)).slice(0, 35) : '(sem nome)', valor: centimosToEur(v) }));
     topPorCat.set(cid, top);
   }
+  const nEmp = ce ? mesesComEmpregada(inicioMes, fimMes) : 0;
+  if (ce && nEmp) topPorCat.set(ce.empregada.id, [{ comerciante: 'Numerário (valor fixo mensal)', valor: centimosToEur(EMPREGADA_MENSAL_CENTIMOS * nEmp) }]);
 
   const cats = await sql<{ id: number; camada_maslow: number; peso_hedonico: number }[]>`SELECT id, camada_maslow, peso_hedonico FROM categorias`;
   const catsById = new Map(cats.map((c) => [c.id, c]));
