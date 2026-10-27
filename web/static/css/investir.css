@@ -12,6 +12,43 @@
   .an-row:first-child{border-top:none;}
   .an-list{margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
   .an-list li{margin:3px 0;}
+  .bd-dist{padding:16px 20px;margin-bottom:14px;}
+  .bd-dist-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .bd-dist-h b{font-family:var(--font-display);font-size:17px;font-variant-numeric:tabular-nums;}
+  .bd-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin:12px 0 8px;}
+  .bd-bar .seg,.bd-leg i.seg{background:var(--success);} .bd-bar .opo,.bd-leg i.opo{background:var(--accent-secondary);} .bd-bar .cre,.bd-leg i.cre{background:var(--accent);}
+  .bd-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--text-3);}
+  .bd-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;}
+  .bd-leg b{color:var(--text-1);font-variant-numeric:tabular-nums;}
+  .bd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px;align-items:start;}
+  @media (max-width:1100px){.bd-grid{grid-template-columns:1fr;}}
+  .bd-card{padding:18px 20px;border-top:3px solid var(--accent);}
+  .bd-card.seg{border-top-color:var(--success);} .bd-card.opo{border-top-color:var(--accent-secondary);}
+  .bd-k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
+  .bd-t{font-family:var(--font-display);font-size:17px;font-weight:700;margin-top:4px;}
+  .bd-s{font-size:11.5px;color:var(--text-4);margin-top:2px;}
+  .bd-v{font-family:var(--font-display);font-size:24px;font-weight:800;margin-top:12px;font-variant-numeric:tabular-nums;}
+  .bd-v span{font-size:13px;font-weight:500;color:var(--text-4);}
+  .bd-q{font-size:11px;color:var(--text-4);margin-top:5px;}
+  .bd-meter{height:8px;border-radius:4px;background:var(--bg-tertiary);overflow:hidden;margin-top:10px;}
+  .bd-meter i{display:block;height:100%;background:var(--success);border-radius:4px;}
+  .bd-tranches{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;}
+  .bd-tranches span{font-size:10.5px;text-align:center;padding:5px 2px;border-radius:5px;background:var(--accent-dim);color:var(--accent-ink);font-weight:600;font-variant-numeric:tabular-nums;}
+  .bd-tranches span.usada{background:var(--bg-tertiary);color:var(--text-4);text-decoration:line-through;}
+  .bd-next{margin-top:14px;padding:11px 13px;border-radius:var(--radius-md);font-size:12.5px;line-height:1.55;color:var(--text-2);background:var(--accent-dim);}
+  .bd-next.avi{background:var(--warning-dim);} .bd-next.pos{background:var(--success-dim);}
+  .bd-nl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--text-3);margin-bottom:3px;}
+  .bd-onde{font-size:12px;line-height:1.55;color:var(--text-2);margin-top:12px;}
+  .bd-regra{font-size:11.5px;line-height:1.55;color:var(--text-4);margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);}
+  .bd-lims{margin-top:12px;}
+  .bd-lim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 52px 58px;gap:8px;align-items:center;font-size:12px;padding:4px 0;font-variant-numeric:tabular-nums;}
+  .bd-lim>span:first-child{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bd-lim .rl-bar{margin:0;background:var(--bg-tertiary);}
+  .bd-lim b{text-align:right;} .bd-lim .q{font-size:10.5px;color:var(--text-4);text-align:right;}
+  .bd-sc{padding:8px 0;border-top:1px solid var(--border);}
+  .bd-sc-h{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .bd-sc-h .q{color:var(--text-4);}
+  .bd-sc-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:11px;color:var(--text-4);margin-top:3px;font-variant-numeric:tabular-nums;}
   .pl-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:stretch;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:14px;}
   .pl-k{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-4);font-weight:700;}
   .pl-tt{font-family:var(--font-display);font-size:18px;font-weight:700;line-height:1.35;margin-top:4px;}

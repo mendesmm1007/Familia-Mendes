@@ -32,7 +32,7 @@
   </div>
 </div>
 
-<!-- Situacao de partida e horizontes -->
+<!-- Situacao de partida e baldes do plano -->
 <div id="obSituacao"></div>
 
 <!-- FIRE -->
@@ -710,7 +710,7 @@ function preencherValorInicial(patrimonio) {
 let planoParams = null;
 obterAnalise().then(d => {
   document.getElementById('obProjPlano').innerHTML = plProjeccao(d) || '';
-  document.getElementById('obSituacao').innerHTML = anSituacaoHorizontes(d);
+  document.getElementById('obSituacao').innerHTML = anSituacaoBaldes(d);
   if (d.plano) {
     planoParams = d.plano.plano;
     document.getElementById('projMensal').value = planoParams.aportes.mensal;

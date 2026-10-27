@@ -1,5 +1,5 @@
 // Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
-// investimentos por horizonte (perfil moderado). Gastos/rendimentos pela regra partilhada.
+// investimentos pelos baldes do plano. Gastos/rendimentos pela regra partilhada.
 import { liquidezPropria } from '../../_shared/liquidez.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
@@ -212,18 +212,17 @@ export async function otimizacao(): Promise<Response> {
   });
 }
 
-// ── Analise de investimentos por horizonte (perfil moderado) ──
+// ── Analise de investimentos: baldes do plano (seguranca, oportunidades, crescimento) ──
 // Pressupostos nominais anuais (medias historicas de longo prazo, nao garantidas).
 const CLASSES = {
   liquidez: { retorno: 0.02, vol: 0.0 },
   obrigacoes: { retorno: 0.03, vol: 0.05 },
   accoes: { retorno: 0.07, vol: 0.16 },
 };
-const CARTEIRAS = {
-  curto: { nome: 'Curto prazo (até 1 ano)', liquidez: 1, obrigacoes: 0, accoes: 0 },
-  medio: { nome: 'Médio prazo (1 a 5 anos)', liquidez: 0.1, obrigacoes: 0.5, accoes: 0.4 },
-  longo: { nome: 'Longo prazo (15+ anos)', liquidez: 0, obrigacoes: 0.2, accoes: 0.8 },
-};
+// Carteira modelo de longo prazo: referencia para a distancia ao retorno alvo do plano.
+const MODELO = { liquidez: 0, obrigacoes: 0.2, accoes: 0.8 };
+// Volatilidade da carteira real: nucleo como accoes globais; satelite (individuais e tematicos) mais concentrado.
+const VOL_NUCLEO = 0.16, VOL_SATELITE = 0.28, CORR_NS = 0.8;
 const INFLACAO = 0.02;
 
 // Exposicao aproximada a tecnologia por activo (look-through dos indices).
@@ -253,7 +252,7 @@ function mulberry32(seed: number) {
   };
 }
 
-function simular(inicial: number, mensal: number, anos: number, retorno: number, vol: number, caminhos = 2000) {
+function simular(inicial: number, mensal: number, anos: number, retorno: number, vol: number, caminhos = 2000, alvo = 0) {
   const rnd = mulberry32(42);
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-12)) * Math.cos(2 * Math.PI * rnd());
   const mu = Math.log(1 + retorno) / 12 - (vol * vol) / 24, sig = vol / Math.sqrt(12);
@@ -270,6 +269,7 @@ function simular(inicial: number, mensal: number, anos: number, retorno: number,
   return {
     anos, aportado: Math.round(aportado), p10: Math.round(q(0.1)), p50: Math.round(q(0.5)), p90: Math.round(q(0.9)),
     p50_real: Math.round(q(0.5) / deflator), prob_perda: r1(finais.filter((v) => v < aportado).length / finais.length * 100),
+    prob_alvo: alvo > 0 ? r1(finais.filter((v) => v >= alvo).length / finais.length * 100) : null,
   };
 }
 
@@ -416,6 +416,60 @@ function realocacao(
   };
 }
 
+// Os tres baldes do plano: seguranca (fundo de emergencia), oportunidades (reserva do credito)
+// e crescimento (carteira XTB ate ao ano alvo, com a volatilidade da composicao real).
+function baldesPlano(
+  // deno-lint-ignore no-explicit-any
+  plano: any, b: { alvoFe: number; origemFe: string; reserva: number; xtbCash: number; mediaPoupanca: number },
+  // deno-lint-ignore no-explicit-any
+  liquidez: number, carteiraValor: number, satelitePct: number, rl: any,
+) {
+  if (!plano) return null;
+  const o = plano.objectivo, ap = plano.aportes, al = plano.alocacao, rs = plano.reserva, cr = plano.credito;
+  // Pela regra do plano, o que a poupanca nao cobre dos aportes sai do fundo de emergencia.
+  const defice = Math.max(0, ap.mensal - Math.max(0, b.mediaPoupanca));
+  const seguranca = {
+    hoje: r2(Math.min(liquidez, b.alvoFe)), liquidez: r2(liquidez), alvo: r2(b.alvoFe), origem_alvo: b.origemFe,
+    falta: r2(Math.max(0, b.alvoFe - liquidez)), pct: b.alvoFe > 0 ? r1(Math.min(100, liquidez / b.alvoFe * 100)) : 100,
+    xtb_cash: r2(b.xtbCash), poupanca_mensal: r2(b.mediaPoupanca), saida_mensal: r2(defice),
+    meses_aportes: defice > 0 ? Math.floor(liquidez / defice) : null, regra: ap.fonte_defice,
+    onde: 'Conta remunerada ou depósito com mobilização antecipada, em euros. Nada em acções.',
+  };
+
+  // deno-lint-ignore no-explicit-any
+  const prox = (rl?.satelite ?? []).find((f: any) => !f.tens);
+  const oportunidades = rs ? {
+    hoje: r2(b.reserva), inicial: r2(rs.montante_inicial), usado: r2(Math.max(0, rs.montante_inicial - b.reserva)),
+    tranche: r2(rs.montante_inicial * rs.max_por_oportunidade_pct / 100), max_pct: rs.max_por_oportunidade_pct,
+    taxa_credito: cr?.taxa_pct ?? null, custo_mensal: cr ? r2(b.reserva * cr.taxa_pct / 100 / 12) : null,
+    elegiveis: rl?.reserva?.elegiveis ?? [],
+    proxima: prox ? { ticker: prox.ticker, nome: prox.nome, queda_pct: prox.queda_pct, bloqueio: prox.bloqueio } : null,
+    bolsa: rs.bolsa, imobiliario: rs.imobiliario, regra: rs.regra,
+  } : null;
+
+  const n = o.ano_alvo - Number(hojeISO().slice(0, 4));
+  const ws = Math.max(0, Math.min(1, satelitePct / 100)), wn = 1 - ws;
+  const vol = Math.sqrt((wn * VOL_NUCLEO) ** 2 + (ws * VOL_SATELITE) ** 2 + 2 * CORR_NS * wn * ws * VOL_NUCLEO * VOL_SATELITE);
+  const deflator = Math.pow(1 + o.inflacao, n), alvoNominal = o.despesa_mensal_alvo * 12 * deflator / o.taxa_retirada;
+  const cenario = (nome: string, r: number) => {
+    const s = simular(carteiraValor, ap.mensal, n, r, vol, 2000, alvoNominal);
+    const mensal = (v: number) => Math.round(v / deflator * o.taxa_retirada / 12);
+    return { nome, retorno: r1(r * 100), aportado: s.aportado, p10: s.p10, p50: s.p50, p90: s.p90,
+      mensal_p10: mensal(s.p10), mensal_p50: mensal(s.p50), mensal_p90: mensal(s.p90), prob_alvo: s.prob_alvo };
+  };
+  const P = rl?.proposta;
+  const crescimento = {
+    hoje: r2(carteiraValor), aporte_mensal: ap.mensal, aporte_anual_minimo: ap.anual_minimo, anos: n, ano_alvo: o.ano_alvo, idade_alvo: o.idade_alvo,
+    alvo_capital: Math.round(alvoNominal), alvo_mensal: o.despesa_mensal_alvo, vol: r1(vol * 100), queda_tolerada: plano.perfil?.queda_maxima_tolerada_pct ?? null,
+    nucleo_pct: r1(100 - satelitePct), nucleo_min: al.nucleo_min_pct, satelite_pct: r1(satelitePct), satelite_max: al.satelite_max_pct,
+    limites: rl?.estado ?? [],
+    destino: P && P.necessario > 0 ? { composicao: P.composicao, necessario: P.necessario, meses: P.meses } : null,
+    cenarios: [cenario('Retorno alvo do plano', o.retorno_alvo), cenario('Média histórica das acções globais', CLASSES.accoes.retorno)],
+    onde: al.nucleo,
+  };
+  return { seguranca, oportunidades, crescimento };
+}
+
 // Temas do Radar e as posicoes da carteira XTB que tocam (ETF tematicos incluidos).
 const TEMA_ATIVOS: Record<string, string[]> = {
   escassez_semis: ['NVDA.US', 'SEC0.DE', 'XAIX.DE', 'GOAI.DE'],
@@ -517,37 +571,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   const alvoFe = b.alvoFe;
   const faltaFe = Math.max(0, alvoFe - liquidez);
   const excesso = Math.max(0, liquidez - alvoFe);
-  const poupMensal = Math.max(0, b.mediaPoupanca);
-  // Pressuposto: com o fundo completo, 1/3 da poupanca mensal para o medio prazo e 2/3 para o longo.
-  const mensalFe = faltaFe > 0 ? poupMensal : 0;
-  const mesesParaFe = faltaFe > 0 && poupMensal > 0 ? Math.ceil(faltaFe / poupMensal) : 0;
-  const mensalMedio = faltaFe > 0 ? 0 : poupMensal / 3;
-  const mensalLongo = faltaFe > 0 ? 0 : poupMensal * 2 / 3;
-
-  const pm = carteiraParams(CARTEIRAS.medio), pl = carteiraParams(CARTEIRAS.longo);
-  const horizontes = [
-    {
-      chave: 'curto', ...CARTEIRAS.curto, retorno_esperado: r1(CLASSES.liquidez.retorno * 100), volatilidade: 0,
-      montante_actual: r2(Math.min(liquidez, alvoFe)), alvo: r2(alvoFe), origem_alvo: b.origemFe, despesa_essencial: r2(b.essencial), falta: r2(faltaFe), meses_para_completar: mesesParaFe,
-      contribuicao_mensal: r2(mensalFe),
-      onde: 'Depósito a prazo com mobilização antecipada, conta remunerada (Trade Republic) ou fundo monetário em euros. Nada em acções.',
-      projeccao: [simular(Math.min(liquidez, alvoFe), mensalFe, 1, CLASSES.liquidez.retorno, 0, 1)],
-    },
-    {
-      chave: 'medio', ...CARTEIRAS.medio, retorno_esperado: r1(pm.retorno * 100), volatilidade: r1(pm.vol * 100),
-      montante_actual: r2(excesso * 0.4), contribuicao_mensal: r2(mensalMedio),
-      onde: '50% obrigações de curta/média duração em euros (ETF de dívida pública zona euro ou certificados do Tesouro), 40% ETF de acções global, 10% liquidez.',
-      projeccao: [3, 5].map((a) => simular(excesso * 0.4, mensalMedio, a, pm.retorno, pm.vol)),
-      cenario: mensalMedio > 0 ? null : { mensal: 200, projeccao: [3, 5].map((a) => simular(excesso * 0.4, 200, a, pm.retorno, pm.vol)) },
-    },
-    {
-      chave: 'longo', ...CARTEIRAS.longo, retorno_esperado: r1(pl.retorno * 100), volatilidade: r1(pl.vol * 100),
-      montante_actual: r2(carteiraValor + excesso * 0.6), contribuicao_mensal: r2(mensalLongo),
-      onde: '80% acções globais diversificadas (MSCI World/ACWI, acumulação), 20% obrigações globais com cobertura cambial. Temáticos e acções individuais até 10% cada.',
-      projeccao: [15, 25].map((a) => simular(carteiraValor + excesso * 0.6, mensalLongo, a, pl.retorno, pl.vol)),
-      cenario: mensalLongo > 0 ? null : { mensal: 400, projeccao: [15, 25].map((a) => simular(carteiraValor + excesso * 0.6, 400, a, pl.retorno, pl.vol)) },
-    },
-  ];
+  const pl = carteiraParams(MODELO);
 
   const ctx = contextoAnalises(rd, pesos, pesoGrupo('individual'), b.mediaPoupanca);
   const [pl0] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`;
@@ -555,6 +579,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   try { planoObj = JSON.parse(pl0?.payload_json ?? 'null'); } catch { /* plano invalido */ }
   const planoV = await verificarPlano(planoObj, pesos, techPct, carteiraValor, b.xtbCash, faltaFe, pl.retorno);
   const realoc = realocacao(planoObj, pesos, px?.ativos ?? [], b.xtbCash, faltaFe, rd);
+  const baldes = baldesPlano(planoObj, b, liquidez, carteiraValor, 100 - pesoGrupo('nucleo'), realoc);
   const alertas: string[] = [];
   if (faltaFe > 0) alertas.push(`Fundo de emergência incompleto: faltam ${r2(faltaFe)} € para 6 meses de despesa (${r2(alvoFe)} €). Prioridade antes de investir mais.`);
   if (b.mediaPoupanca <= 0) alertas.push(`Poupança média negativa nos últimos ${b.completos.length} meses (${r2(b.mediaPoupanca)} €/mês): as despesas superaram os rendimentos e não há margem para novas entradas. As projecções usam só o capital actual.`);
@@ -579,11 +604,11 @@ export async function analiseInvestimentos(): Promise<Response> {
   if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (crédito): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
 
   return json({
-    perfil: 'moderado',
+    perfil: planoObj?.perfil?.descricao ? 'moderado-agressivo' : 'moderado',
     pressupostos: {
-      classes: CLASSES, inflacao: INFLACAO, simulacoes: 2000,
-      nota: 'Retornos nominais anuais esperados com base em médias históricas de longo prazo. Não são garantidos.',
-      divisao_poupanca: 'Com o fundo de emergência completo: 1/3 da poupança mensal para o médio prazo, 2/3 para o longo prazo. Liquidez em excesso: 40% médio, 60% longo.',
+      classes: CLASSES, inflacao: planoObj?.objectivo?.inflacao ?? INFLACAO, simulacoes: 2000,
+      vol_nucleo: VOL_NUCLEO, vol_satelite: VOL_SATELITE,
+      nota: 'Retornos nominais anuais; o de 7% é a média histórica de longo prazo das acções globais. Não são garantidos.',
     },
     situacao: {
       media_entradas: r2(b.mediaEntradas), media_saidas: r2(b.mediaSaidas), poupanca_mensal: r2(b.mediaPoupanca),
@@ -596,7 +621,7 @@ export async function analiseInvestimentos(): Promise<Response> {
       individual_pct: pesoGrupo('individual'), tech_estimado_pct: techPct,
       posicoes_efectivas: hhi > 0 ? r1(1 / hhi) : 0,
     },
-    horizontes, alertas, sugestoes,
+    baldes, alertas, sugestoes,
     plano: planoV, realocacao: realoc,
     posicoes_contexto: ctx.posicoes, candidatas: ctx.candidatas, condicao_candidatas: ctx.condicao_candidatas, temas_carteira: ctx.temas,
     aviso: 'Análise automática com base nos dados da app e em pressupostos genéricos. Não constitui aconselhamento financeiro personalizado nem recomendação de produtos.',

@@ -124,7 +124,7 @@
 
     <div class="page-body">
       
-<link rel="stylesheet" href="/static/css/investir.css?v=20261027121029">
+<link rel="stylesheet" href="/static/css/investir.css?v=20261027211518">
 
 <!-- Projeccao unica do objectivo (plano de investimento) -->
 <div id="obProjPlano"><div class="card" style="padding:18px 20px;margin-bottom:14px;color:var(--text-4);font-size:12.5px;">A calcular a projecção do objectivo…</div></div>
@@ -152,7 +152,7 @@
   </div>
 </div>
 
-<!-- Situacao de partida e horizontes -->
+<!-- Situacao de partida e baldes do plano -->
 <div id="obSituacao"></div>
 
 <!-- FIRE -->
@@ -717,7 +717,7 @@ function apiFetch(url, opts) {
 </script>
 
 
-<script src="/static/js/investir.js?v=20261027121029"></script>
+<script src="/static/js/investir.js?v=20261027211518"></script>
 <script>
 let fireChart = null;
 // ── Fundo de Emergência ──
@@ -1180,7 +1180,7 @@ function preencherValorInicial(patrimonio) {
 let planoParams = null;
 obterAnalise().then(d => {
   document.getElementById('obProjPlano').innerHTML = plProjeccao(d) || '';
-  document.getElementById('obSituacao').innerHTML = anSituacaoHorizontes(d);
+  document.getElementById('obSituacao').innerHTML = anSituacaoBaldes(d);
   if (d.plano) {
     planoParams = d.plano.plano;
     document.getElementById('projMensal').value = planoParams.aportes.mensal;

@@ -1,5 +1,5 @@
 // Partilhado por Investimentos, Objectivo e Pesquisa: fichas de observacao, Radar de investidores,
-// painel lateral, plano de investimento, realocacao e situacao/horizontes.
+// painel lateral, plano de investimento, realocacao e situacao/baldes do plano.
 // ── Acções em observação ──
 let observacaoCarregada = false;
 function carregarObservacao() {
@@ -572,42 +572,87 @@ function renderRealocacao(d) {
   document.getElementById('anConteudo').innerHTML = h;
 }
 
-// Objectivo: situacao de partida e horizontes curto/medio/longo.
-function anSituacaoHorizontes(d) {
-  const e = v => fmtEurVal(v);
-  const s = d.situacao, c = d.carteira;
+// Objectivo: situacao de partida e os tres baldes do plano (seguranca, oportunidades, crescimento).
+function anSituacaoBaldes(d) {
+  const e = v => fmtEurVal(v), pc = v => String(v).replace('.', ',') + '%';
+  const s = d.situacao, B = d.baldes;
   const kpi = (l, v, sub, cor) => '<div class="an-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
   let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;border-left:3px solid var(--accent);">' +
-    '<div class="card-title" style="margin-bottom:12px;">Situação de partida <span style="font-size:11px;color:var(--text-4);font-weight:500;">· perfil moderado · média de ' + s.base_meses.length + ' meses completos</span></div><div class="an-kpis">' +
+    '<div class="card-title" style="margin-bottom:12px;">Situação de partida <span style="font-size:11px;color:var(--text-4);font-weight:500;">· média de ' + s.base_meses.length + ' meses completos</span></div><div class="an-kpis">' +
     kpi('Rendimento médio', e(s.media_entradas), 'por mês') +
     kpi('Despesa média', e(s.media_saidas), 'por mês') +
     kpi('Poupança média', e(s.poupanca_mensal), s.taxa_poupanca != null ? s.taxa_poupanca.toFixed(1) + '% do rendimento' : '', s.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
     kpi('Liquidez própria', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
-    (s.reserva_oportunidades > 0 ? kpi('Reserva para oportunidades', e(s.reserva_oportunidades), 'capital de crédito (BPI) · fora das projecções', 'var(--accent-secondary)') : '') +
     '</div></div>';
+  if (!B) return h;
+  const S = B.seguranca, O = B.oportunidades, C = B.crescimento;
 
-  const coresCl = {liquidez: '#22d3ee', obrigacoes: '#6366f1', accoes: '#10b981'};
-  const proj = p => '<div class="an-row"><span>' + p.anos + (p.anos === 1 ? ' ano' : ' anos') + ' <span style="color:var(--text-4);">· aportado ' + e(p.aportado) + '</span></span><span><b>' + e(p.p50) + '</b></span></div>' +
-    (p.p10 !== p.p90 ? '<div style="font-size:10.5px;color:var(--text-4);margin:-2px 0 4px;">pessimista ' + e(p.p10) + ' · optimista ' + e(p.p90) + ' · real ' + e(p.p50_real) + ' · prob. perda ' + p.prob_perda + '%</div>' : '');
-  h += '<div class="an-grid" style="margin-bottom:14px;">' + d.horizontes.map(hz => {
-    let b = '<div class="card" style="padding:16px 18px;"><div class="card-title">' + esc(hz.nome) + '</div>' +
-      '<div style="font-size:11px;color:var(--text-4);margin-top:2px;">retorno esperado ' + hz.retorno_esperado + '%/ano' + (hz.volatilidade ? ' · volatilidade ' + hz.volatilidade + '%' : '') + '</div>' +
-      '<div class="an-alloc">' + ['liquidez', 'obrigacoes', 'accoes'].filter(k => hz[k] > 0).map(k => '<span style="width:' + hz[k] * 100 + '%;background:' + coresCl[k] + ';"></span>').join('') + '</div>' +
-      '<div style="font-size:10.5px;color:var(--text-3);">' + ['liquidez', 'obrigacoes', 'accoes'].filter(k => hz[k] > 0).map(k => '<span style="color:' + coresCl[k] + ';">■</span> ' + {liquidez: 'Liquidez', obrigacoes: 'Obrigações', accoes: 'Acções'}[k] + ' ' + Math.round(hz[k] * 100) + '%').join(' · ') + '</div>' +
-      '<div class="an-h">Montante e entradas</div>' +
-      '<div class="an-row"><span>Hoje</span><b>' + e(hz.montante_actual) + '</b></div>' +
-      (hz.alvo != null ? '<div class="an-row"><span>Objectivo <span style="color:var(--text-4);font-size:10.5px;">(' + esc(hz.origem_alvo) + ')</span></span><b>' + e(hz.alvo) + '</b></div>' +
-        '<div class="an-row"><span>Falta</span><b style="color:' + (hz.falta > 0 ? 'var(--warning)' : 'var(--success)') + ';">' + e(hz.falta) + '</b></div>' : '') +
-      '<div class="an-row"><span>Entrada mensal sugerida</span><b>' + e(hz.contribuicao_mensal) + '</b></div>' +
-      (hz.projeccao.some(p => p.aportado > 0) ? '<div class="an-h">Projecção (mediana)</div>' + hz.projeccao.map(proj).join('') : '<div style="font-size:11.5px;color:var(--text-4);margin-top:8px;">Sem capital nem entradas para projectar.</div>');
-    if (hz.cenario) b += '<div class="an-h">Cenário: ' + e(hz.cenario.mensal) + '/mês</div>' + hz.cenario.projeccao.map(proj).join('');
-    b += '<div class="an-h">Onde</div><div style="font-size:12px;color:var(--text-2);line-height:1.55;">' + esc(hz.onde) + '</div></div>';
-    return b;
-  }).join('') + '</div>';
+  const partes = [['seg', 'Segurança', S.liquidez], ['opo', 'Oportunidades', O ? O.hoje : 0], ['cre', 'Crescimento', C.hoje]].filter(x => x[2] > 0);
+  const tot = partes.reduce((t, x) => t + x[2], 0);
+  h += '<div class="card bd-dist"><div class="bd-dist-h"><span class="card-title">Capital por balde do plano</span><b>' + e(tot) + '</b></div>' +
+    '<div class="bd-bar">' + partes.map(x => '<span class="' + x[0] + '" style="width:' + (x[2] / tot * 100).toFixed(1) + '%;"></span>').join('') + '</div>' +
+    '<div class="bd-leg">' + partes.map(x => '<span><i class="' + x[0] + '"></i>' + x[1] + ' <b>' + e(x[2]) + '</b> · ' + Math.round(x[2] / tot * 100) + '%</span>').join('') + '</div></div>';
 
-  const cl = d.pressupostos.classes;
-  const pc = x => +(x * 100).toFixed(1);
-  h += '<div style="font-size:11px;color:var(--text-4);line-height:1.6;padding:0 4px 8px;">Pressupostos: liquidez ' + pc(cl.liquidez.retorno) + '%, obrigações ' + pc(cl.obrigacoes.retorno) + '% (vol. ' + pc(cl.obrigacoes.vol) + '%), acções ' + pc(cl.accoes.retorno) + '% (vol. ' + pc(cl.accoes.vol) + '%), inflação ' + pc(d.pressupostos.inflacao) + '%, ' + d.pressupostos.simulacoes + ' simulações Monte Carlo. ' +
-    esc(d.pressupostos.divisao_poupanca) + ' ' + esc(d.pressupostos.nota) + '<br><b>' + esc(d.aviso) + '</b></div>';
+  const card = (cls, n, titulo, sub, corpo) => '<div class="card bd-card ' + cls + '"><div class="bd-k">' + n + '</div><div class="bd-t">' + titulo + '</div><div class="bd-s">' + sub + '</div>' + corpo + '</div>';
+  const row = (l, v, cor) => '<div class="an-row"><span>' + l + '</span><b' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</b></div>';
+  const passo = (tom, txt) => '<div class="bd-next ' + tom + '"><div class="bd-nl">Próximo passo</div>' + txt + '</div>';
+  const regra = txt => '<div class="bd-regra"><b>Regra do plano.</b> ' + esc(txt) + '</div>';
+
+  // 1. Seguranca
+  let ps;
+  if (S.falta > 0 && S.poupanca_mensal <= 0) ps = passo('avi', 'Faltam <b>' + e(S.falta) + '</b> e a poupança média é negativa (' + e(S.poupanca_mensal) + '/mês): o fundo não se repõe sozinho e os aportes saem daqui. ' +
+    (S.meses_aportes != null ? 'Ao ritmo actual, a liquidez paga <b>' + S.meses_aportes + ' meses</b> de aportes. ' : '') + 'Prioridade: repor a poupança positiva.');
+  else if (S.falta > 0) ps = passo('avi', 'Faltam <b>' + e(S.falta) + '</b>: cerca de <b>' + Math.ceil(S.falta / S.poupanca_mensal) + ' meses</b> de poupança ao ritmo actual.');
+  else ps = passo('pos', 'Fundo completo. ' + (S.liquidez > S.alvo ? 'Os ' + e(S.liquidez - S.alvo) + ' acima do alvo podem reforçar o crescimento.' : ''));
+  const b1 = card('seg', '1 · Segurança', 'Fundo de emergência', 'Bancos e saldo parado na XTB, sem a reserva BPI',
+    '<div class="bd-v">' + e(S.hoje) + '<span> de ' + e(S.alvo) + '</span></div>' +
+    '<div class="bd-meter"><i style="width:' + S.pct + '%;"></i></div><div class="bd-q">' + pc(S.pct) + ' · ' + esc(S.origem_alvo) + '</div>' +
+    '<div style="margin-top:12px;">' + row('Falta', e(S.falta), S.falta > 0 ? 'var(--warning)' : 'var(--success)') +
+      row('Poupança média', e(S.poupanca_mensal) + '/mês', S.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
+      (S.saida_mensal > 0 ? row('Sai para aportes', e(S.saida_mensal) + '/mês', 'var(--warning)') : '') +
+      (S.xtb_cash > 0 ? row('Do qual parado na XTB', e(S.xtb_cash)) : '') + '</div>' +
+    ps + '<div class="bd-onde"><b>Onde.</b> ' + esc(S.onde) + '</div>' + regra(S.regra));
+
+  // 2. Oportunidades
+  let b2 = '';
+  if (O) {
+    const po = O.elegiveis.length
+      ? passo('pos', 'Elegíveis agora: <b>' + O.elegiveis.map(esc).join(', ') + '</b>. Até ' + e(O.tranche) + ' por oportunidade, com o destino escrito antes da ordem.')
+      : passo('neu', 'Nenhuma oportunidade cumpre as regras: a reserva fica parada.' + (O.proxima ? ' A mais próxima é <b>' + esc(O.proxima.nome) + '</b>, que precisa de cair ' + pc(O.proxima.queda_pct) + (O.proxima.bloqueio ? ' (e o limite de tecnologia bloqueia hoje)' : '') + '.' : ''));
+    b2 = card('opo', '2 · Oportunidades', 'Reserva do crédito', 'Conta BPI · capital emprestado a ' + pc(O.taxa_credito),
+      '<div class="bd-v">' + e(O.hoje) + '</div>' +
+      '<div class="bd-tranches">' + Array.from({length: Math.round(100 / O.max_pct)}, (_, i) => '<span' + ((i + 1) * O.tranche <= O.usado + 0.01 ? ' class="usada"' : '') + '>' + e(O.tranche) + '</span>').join('') + '</div>' +
+      '<div class="bd-q">' + Math.round(100 / O.max_pct) + ' tranches de máx. ' + O.max_pct + '% · ' + (O.usado > 0 ? e(O.usado) + ' já usados' : 'nenhuma usada') + '</div>' +
+      '<div style="margin-top:12px;">' + row('Juros do montante parado', '≈ ' + e(O.custo_mensal) + '/mês', 'var(--warning)') + '</div>' +
+      po +
+      '<div class="bd-onde"><b>Bolsa.</b> ' + esc(O.bolsa) + '</div><div class="bd-onde"><b>Imobiliário.</b> ' + esc(O.imobiliario) + '</div>' +
+      '<div class="bd-regra"><b>Para a revisão anual (fora do plano actual).</b> Enquanto espera, guardar a reserva numa conta remunerada ou depósito com mobilização imediata reduz o custo do crédito sem perder disponibilidade.</div>');
+  }
+
+  // 3. Crescimento
+  const L = (C.limites || []).filter(x => x.nome !== 'Satélite');
+  const pcr = C.destino
+    ? passo('neu', 'Os próximos <b>' + C.destino.meses + (C.destino.meses === 1 ? ' mês' : ' meses') + '</b> de aportes (' + e(C.destino.necessario) + ') vão só para o núcleo: ' + C.destino.composicao.map(c => c.pct + '% ' + esc(c.nome)).join(' + ') + ', até cumprir os limites sem vender.')
+    : passo('pos', e(C.aporte_mensal) + '/mês no núcleo. O satélite só recebe quando uma ficha cumpre as regras de entrada.');
+  const sc = c => '<div class="bd-sc"><div class="bd-sc-h"><span>' + esc(c.nome) + ' <span class="q">· ' + pc(c.retorno) + '/ano</span></span><b>' + e(c.p50) + '</b></div>' +
+    '<div class="bd-sc-f"><span>cobre <b>' + e(c.mensal_p50) + '/mês</b> · intervalo ' + e(c.mensal_p10) + ' a ' + e(c.mensal_p90) + '/mês</span><span>prob. de atingir o alvo <b style="color:' + (c.prob_alvo >= 50 ? 'var(--success)' : c.prob_alvo >= 20 ? 'var(--warning)' : 'var(--danger)') + ';">' + pc(c.prob_alvo) + '</b></span></div></div>';
+  const lim = (nome, v, limite, min) => {
+    const ok = min ? v >= limite : v <= limite, esc_ = Math.max(limite * 1.4, v, 1);
+    return '<div class="bd-lim"><span>' + nome + '</span><div class="rl-bar"><i style="width:' + Math.min(100, v / esc_ * 100).toFixed(1) + '%;background:' + (ok ? 'var(--success)' : 'var(--danger)') + ';"></i><b style="left:' + (limite / esc_ * 100).toFixed(1) + '%;"></b></div>' +
+      '<b style="color:' + (ok ? 'var(--success)' : 'var(--danger)') + ';">' + pc(v) + '</b><span class="q">' + (min ? 'mín. ' : 'máx. ') + limite + '%</span></div>';
+  };
+  const b3 = card('cre', '3 · Crescimento', 'Carteira até ' + C.ano_alvo, 'XTB · ' + e(C.aporte_mensal) + '/mês (mín. ' + e(C.aporte_anual_minimo) + '/ano) durante ' + C.anos + ' anos',
+    '<div class="bd-v">' + e(C.hoje) + '</div>' +
+    '<div class="bd-lims">' + lim('Núcleo', C.nucleo_pct, C.nucleo_min, true) + lim('Satélite', C.satelite_pct, C.satelite_max) +
+      L.map(x => lim(esc(x.nome.replace('Tema: ', '')), x.actual, x.limite)).join('') + '</div>' +
+    pcr +
+    '<div class="an-h">Em ' + C.ano_alvo + ' (mediana) · alvo ' + e(C.alvo_capital) + ' para ' + e(C.alvo_mensal) + '/mês</div>' + C.cenarios.map(sc).join('') +
+    '<div class="bd-onde"><b>Onde.</b> ' + esc(C.onde) + '</div>' +
+    regra('Queda tolerada de ' + C.queda_tolerada + '% sem vender. Com a composição actual, a volatilidade estimada é de ' + pc(C.vol) + '/ano.'));
+
+  h += '<div class="bd-grid">' + b1 + b2 + b3 + '</div>';
+  const P = d.pressupostos;
+  h += '<div style="font-size:11px;color:var(--text-4);line-height:1.6;padding:0 4px 8px;">Crescimento: ' + P.simulacoes + ' simulações Monte Carlo com os aportes do plano até ' + C.ano_alvo + '. Volatilidade pela composição actual (núcleo ' + pc(Math.round(P.vol_nucleo * 100)) + ', satélite ' + pc(Math.round(P.vol_satelite * 100)) + '). Intervalo entre os percentis 10 e 90; "cobre" = retirada de 4%/ano a preços de hoje (inflação ' + pc(+(P.inflacao * 100).toFixed(1)) + '). ' +
+    esc(P.nota) + '<br><b>' + esc(d.aviso) + '</b></div>';
   return h;
 }
