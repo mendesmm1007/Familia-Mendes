@@ -10,11 +10,6 @@
   .fh-card .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
   .fh-card .v{font-family:var(--font-display);font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.15;}
   .fh-card .s{font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.45;}
-  .fh-acao{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--border);font-size:13px;}
-  .fh-acao:first-of-type{border-top:0;}
-  .fh-acao .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px;}
-  .fh-acao .q{font-size:11.5px;color:var(--text-4);margin-top:2px;}
-  .fh-acao a{font-size:12px;font-weight:600;color:var(--accent-ink);text-decoration:none;white-space:nowrap;}
   .fh-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;}
   .fh-mes{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;}
   .fh-mes:first-of-type{border-top:0;}
@@ -187,10 +182,6 @@
 
 <!-- ═══ Resumo ═══ -->
 <div id="tabResumo">
-  <div class="card" style="padding:18px 20px;margin-bottom:14px;border-left:3px solid var(--warning);" id="fhResolverCard">
-    <div class="card-title">A resolver</div>
-    <div id="fhResolver"><div style="font-size:12.5px;color:var(--text-4);padding:8px 0;">A verificar…</div></div>
-  </div>
 <!-- Mês actual: burn rate + projecção + categorias -->
 <div class="card" style="margin-bottom:14px;padding:18px 22px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.04));border-left:3px solid var(--accent);" id="mesActualCard">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-bottom:14px;">
@@ -714,27 +705,6 @@ fetch('/api/calendario-debitos?dias=30').then(r => r.json()).then(d => {
   document.getElementById('fhProx').textContent = fmtEurVal(d.total);
   document.getElementById('fhProxSub').textContent = d.eventos.length + (d.eventos.length === 1 ? ' débito previsto' : ' débitos previstos');
 }).catch(() => {});
-
-// ── A resolver: o que precisa de accao (extractos, transferencias, facturas, anomalias) ──
-Promise.all([
-  fetch('/api/reconciliacao/saude').then(r => r.json()).catch(() => null),
-  fetch('/api/transferencias/pendentes').then(r => r.json()).catch(() => []),
-  fetch('/api/cartoes/pendentes').then(r => r.json()).catch(() => ({})),
-  fetch('/api/anomalias').then(r => r.json()).catch(() => []),
-]).then(([saude, trf, cart, anom]) => {
-  const itens = [];
-  (saude && saude.problemas || []).forEach(p => itens.push({cor: p.estado === 'vermelho' ? 'var(--danger)' : 'var(--warning)', t: p.mensagem, q: 'Reconciliação com os extractos', acao: '<a href="#" onclick="abrirReconciliacaoModal();return false;">Ver detalhe</a>'}));
-  if (trf && trf.length) itens.push({cor: 'var(--warning)', t: trf.length + (trf.length > 1 ? ' transferências' : ' transferência') + ' entre contas próprias por confirmar', q: 'Até confirmar, ficam fora dos totais', acao: '<a href="/importar#transferenciasDetails">Confirmar</a>'});
-  Object.values(cart || {}).forEach(c => (c.facturas_pendentes || []).forEach(f => itens.push({cor: 'var(--danger)', t: c.descritivo + ': factura de ' + fmtEurVal(f.valor) + ' por pagar', q: 'débito ' + (f.data_debito ? fmtData(f.data_debito) : 'sem data'), acao: ''})));
-  (anom || []).filter(a => a.severidade === 'alta').slice(0, 3).forEach(a => itens.push({cor: 'var(--warning)', t: a.categoria_nome + ': +' + fmtEurVal(a.delta_eur) + ' acima do habitual', q: 'Anomalia de gasto neste mês', acao: '<a href="#" onclick="finTab(\'movimentos\');return false;">Ver movimentos</a>'}));
-  const el = document.getElementById('fhResolver');
-  if (!itens.length) {
-    document.getElementById('fhResolverCard').style.borderLeftColor = 'var(--success)';
-    el.innerHTML = '<div style="font-size:13px;color:var(--success);padding:8px 0;">Nada por resolver: extractos em dia, sem transferências nem facturas pendentes.</div>';
-    return;
-  }
-  el.innerHTML = itens.map(i => '<div class="fh-acao"><span class="n" style="background:' + i.cor + ';">!</span><span><b>' + esc(i.t) + '</b><div class="q">' + esc(i.q) + '</div></span>' + (i.acao || '<span></span>') + '</div>').join('');
-});
 
 // ── Cartões em uso (Fase 3) ──
 fetch('/api/cartoes/pendentes').then(r=>r.json()).then(d => {

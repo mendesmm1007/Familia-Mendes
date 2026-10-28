@@ -155,7 +155,7 @@ data/financas.db                 SQLite local (NÃO no git)
 
 | URL | Função |
 |---|---|
-| `/` | **Finanças** (início): 4 cartões fixos (liquidez própria, reserva BPI, último mês fechado, próximos 30 dias) + sub-abas **Resumo** (A resolver, mês actual, débitos, últimos meses, cartões) · **Movimentos** (pesquisa IA, filtros, vistas, edição) · **Orçamento** (limites, subscrições, latte factor) · **Relatório** (mensal, narrativa, Maslow/H-U, optimização). `/financas`, `/orcamentos` e `/relatorio-mensal` redireccionam para a sub-aba |
+| `/` | **Finanças** (início): 4 cartões fixos (liquidez própria, reserva BPI, último mês fechado, próximos 30 dias) + sub-abas **Resumo** (mês actual, débitos, últimos meses, cartões) · **Movimentos** (pesquisa IA, filtros, vistas, edição) · **Orçamento** (limites, subscrições, latte factor) · **Relatório** (mensal, narrativa, Maslow/H-U, optimização). `/financas`, `/orcamentos` e `/relatorio-mensal` redireccionam para a sub-aba |
 | `/patrimonio` | **Património · Onde estou**: património líquido, composição, evolução, contas (BPI = reserva para oportunidades), bens e dívidas (`/portfolio` redirecciona) |
 | `/objetivos` | **Objectivo · Para onde vou**: projecção única do plano, fundo de emergência, situação de partida e horizontes, FIRE, cenários a longo prazo (Monte Carlo) |
 | `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução) · Plano (regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |
