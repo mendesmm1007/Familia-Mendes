@@ -267,7 +267,8 @@ function garantirPeriodoImportacoes(): Promise<void> {
 }
 
 export async function hashConteudo(texto: string): Promise<string> {
-  return 'txt:' + await sha256(new TextEncoder().encode(texto.replace(/\s+/g, ' ').trim()));
+  // 60 hex para caber em importacoes.hash_ficheiro varchar(64) com o prefixo.
+  return 'txt:' + (await sha256(new TextEncoder().encode(texto.replace(/\s+/g, ' ').trim()))).slice(0, 60);
 }
 
 // Formatos vistos: "Período Extrato 15/07/2026 - 17/08/2026" (Santander credito),
