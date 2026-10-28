@@ -189,6 +189,7 @@
 .cat-inline-dropdown { position:absolute; top:100%; left:0; background:var(--bg-card); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow-md); padding:4px; max-height:280px; overflow-y:auto; z-index:50; min-width:180px; }
 .cat-inline-dropdown button { display:block; width:100%; text-align:left; padding:5px 10px; background:none; border:none; color:var(--text-1); cursor:pointer; font-size:11.5px; border-radius:4px; }
 .cat-inline-dropdown button:hover { background:var(--bg-glass); }
+.cat-inline-dropdown.abre-cima { top:auto; bottom:100%; }
 
 #bulkBar.show { display:flex !important; }
 
@@ -1903,6 +1904,15 @@ function abrirDropdownCat(ev, transId) {
   ).join('');
   target.style.position = 'relative';
   target.appendChild(dd);
+  const r = target.getBoundingClientRect();
+  const espacoBaixo = window.innerHeight - r.bottom - 8;
+  const espacoCima = r.top - 8;
+  if (espacoBaixo < Math.min(dd.scrollHeight, 280) && espacoCima > espacoBaixo) {
+    dd.classList.add('abre-cima');
+    dd.style.maxHeight = Math.min(280, espacoCima) + 'px';
+  } else {
+    dd.style.maxHeight = Math.min(280, Math.max(espacoBaixo, 120)) + 'px';
+  }
   dropdownAberto = dd;
   setTimeout(() => document.addEventListener('click', fecharDropdown, {once:true}), 100);
 }
