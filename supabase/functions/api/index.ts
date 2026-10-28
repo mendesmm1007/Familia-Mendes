@@ -302,6 +302,7 @@ Deno.serve(async (req) => {
     return erro('Endpoint não encontrado (ou ainda não migrado para Edge Functions)', 404);
   } catch (e) {
     console.error('Erro na Edge Function:', e);
-    return erro('Erro interno do servidor', 500);
+    // A causa vai na resposta: os logs da Edge Function nao estao a mao de quem ve o toast.
+    return erro(`Erro interno do servidor: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300), 500);
   }
 });
