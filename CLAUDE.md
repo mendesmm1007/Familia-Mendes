@@ -63,8 +63,9 @@ git push origin main
 #   -> Vercel faz auto-deploy do frontend (web/)
 #   -> GitHub Action faz deploy das Edge Functions (em mudanças a supabase/functions/**)
 
-# Deploy manual da Edge Function (se necessário)
-SUPABASE_ACCESS_TOKEN=<sbp_...> npx --yes supabase@latest functions deploy api --project-ref rwavodxbzxwvfyoxwqqn
+# Deploy manual da Edge Function: o GitHub Action nao publica desde Out/2026 (secret por actualizar).
+# O token (permissao edge_functions_write) esta no .env. Confirmar depois com /api/_health (actualizar a versao em index.ts).
+set -a; source .env; set +a; npx --yes supabase@latest functions deploy api --project-ref rwavodxbzxwvfyoxwqqn --yes
 
 # Push c/ token (se necessário)
 git push https://mendesmm1007:GHP_TOKEN@github.com/mendesmm1007/Familia-Mendes.git main
