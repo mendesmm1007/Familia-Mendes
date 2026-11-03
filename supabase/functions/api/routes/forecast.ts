@@ -4,7 +4,7 @@ import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
-import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
+import { carregarCatIds, isEntradaReal, CAT_OPERACOES_CAPITAL } from '../../_shared/regras.ts';
 export { normalizarDescritivo };
 
 // ── helpers de data (UTC, strings YYYY-MM-DD) ──
@@ -42,6 +42,7 @@ export async function calcRecorrencias(meses = 6): Promise<any[]> {
   const desde = addDias(hojeISO(), -meses * 31);
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
+  const catCap = await catId(CAT_OPERACOES_CAPITAL);
   const trans = await sql<RecTrans[]>`
     SELECT t.valor, t.data, t.descricao, t.categoria_id, t.estado_transferencia,
            c.nome AS cat_nome, c.fixa AS cat_fixa
@@ -49,6 +50,7 @@ export async function calcRecorrencias(meses = 6): Promise<any[]> {
     WHERE t.data >= ${desde} AND t.valor < 0
       AND t.categoria_id IS DISTINCT FROM ${catTi}
       AND t.categoria_id IS DISTINCT FROM ${catCred}
+      AND t.categoria_id IS DISTINCT FROM ${catCap}
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     ORDER BY t.data
   `;
@@ -118,7 +120,7 @@ export async function forecastMes(): Promise<Response> {
   const catCred = await catId('Créditos');
 
   const isSaida = (t: { valor: number; categoria_id: number | null; estado_transferencia?: string | null }) =>
-    t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente';
+    t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.categoria_id !== ids.operacoesCapital && t.estado_transferencia !== 'pendente';
 
   const ids = await carregarCatIds();
   const trans = await sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null }[]>`
@@ -232,7 +234,7 @@ export async function latteFactor(url: URL): Promise<Response> {
     SELECT t.valor, t.data, t.descricao, c.nome AS cat_nome
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${desde} AND t.valor < 0 AND t.valor >= ${-valorMax}
-      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Transferências para Terceiros'))
+      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Transferências para Terceiros', 'Operações de Capital'))
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
   `;
   const grupos = new Map<string, LatteRow[]>();

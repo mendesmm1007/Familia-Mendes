@@ -62,6 +62,8 @@ def _is_entrada_real(t, cat_ti_id):
         return False
     if _is_transferencia_nao_resolvida(t):
         return False
+    if _is_operacao_capital(t):
+        return False
     # Em contas CC, valores positivos são pagamentos ao cartão (não é rendimento)
     # Exceção: devoluções/cashback (categoria Reembolsos)
     if t.conta in CONTAS_CARTAO_CREDITO:
@@ -88,7 +90,15 @@ def _is_saida_real(t, cat_ti_id):
     cat_creditos_id = _get_cat_id('Créditos')
     if cat_creditos_id and t.categoria_id == cat_creditos_id:
         return False
+    if _is_operacao_capital(t):
+        return False
     return True
+
+
+def _is_operacao_capital(t):
+    """Operacoes de capital (imovel, amortizacao antecipada, divida a familiares) ficam fora do resultado corrente."""
+    cat_id = _get_cat_id('Operações de Capital')
+    return bool(cat_id) and t.categoria_id == cat_id
 
 
 # ── Categorias ──────────────────────────────────────

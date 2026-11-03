@@ -129,7 +129,9 @@ data/financas.db                 SQLite local (NÃO no git)
   - Cartão Bankinter: débito a 20 do mês seguinte = total exacto das compras **processadas** no mês anterior (`CARTOES BKCF - DEB. MENSAL`), ou pagamento antecipado do que já está processado (`PAG. ANTECIPADO`). Facturas construídas por mês de processamento (`transacoes.data_processamento`), cada pagamento verificado ao cêntimo.
   - Os dois lados de cada pagamento ficam emparelhados (`transferencia_par_id`), ambos em `Créditos`. A factura N é paga pelos pagamentos entre o fecho N e o seguinte; depois do último extracto do cartão contam os pagamentos "em trânsito"; o que fica por pagar e transita para a factura seguinte segue o estado dela.
 - **Reconciliação**: 3 invariantes contabilísticas como guard rails (Σ pagamentos ≤ Σ utilizações; saldo+movimentos==saldo_actual; pagamentos==facturas_pagas)
-- **Categorias sistema** (`sistema=True`): não apagar/renomear. São: `Transferências Internas`, `Créditos`, `Reembolsos`, `Comissões Bancárias`, `Imposto Selo Cartão`, `Ajuste de Reconciliação`, `Empréstimos`, `Transferências para Terceiros`
+- **Categorias sistema** (`sistema=True`): não apagar/renomear. São: `Transferências Internas`, `Créditos`, `Reembolsos`, `Comissões Bancárias`, `Imposto Selo Cartão`, `Ajuste de Reconciliação`, `Empréstimos`, `Transferências para Terceiros`, `Operações de Capital`
+- **Operações de Capital**: venda/compra de imóvel, amortização antecipada, dívida a familiares. Excluídas de entradas e saídas (`regras.ts` `isEntradaReal`/`isSaidaReal`) e das médias; o relatório mostra-as à parte.
+- **Relatório mensal** (`routes/relatorio.ts`): séries desde `MEDIA_DESDE` (2026-06), alvo de poupança `TAXA_POUPANCA_ALVO` (30%), base por defeito média 6M. Transferências para XTB/BPI/Trade Republic contam como poupança (destino), não despesa; o investido vem dos depósitos do extracto XTB (`movimentos_corretora`).
 - **Salário**: SÓ entra na conta `santander`. Entradas noutras contas com nome próprio (ALEXANDRE/REFOCO/REFIRVO) = TI; com outros nomes = `Transferências` (entradas) ou `Transferências para Terceiros` (saídas)
 - **Mapeamento descritivo→cartão** (em `cartoes.py`): `31005126737670011` → `credito_santander`; `CARTOES BKCF` → `bankinter_cc`
 
@@ -155,7 +157,7 @@ data/financas.db                 SQLite local (NÃO no git)
 
 | URL | Função |
 |---|---|
-| `/` | **Finanças** (início): 4 cartões fixos (liquidez própria, reserva BPI, último mês fechado, próximos 30 dias) + sub-abas **Resumo** (mês actual, débitos, últimos meses, cartões) · **Movimentos** (pesquisa IA, filtros, vistas, edição) · **Orçamento** (limites, subscrições, latte factor) · **Relatório** (mensal, narrativa, Maslow/H-U, optimização). `/financas`, `/orcamentos` e `/relatorio-mensal` redireccionam para a sub-aba |
+| `/` | **Finanças** (início): 4 cartões fixos (liquidez própria, reserva BPI, último mês fechado, próximos 30 dias) + sub-abas **Resumo** (mês actual, débitos, últimos meses, cartões) · **Movimentos** (pesquisa IA, filtros, vistas, edição) · **Orçamento** (limites, subscrições, latte factor) · **Relatório** (analítico em 12 secções: resultados vs média, rácios, ponte da poupança, mapa de desvios, preço vs volume, ritmo, comerciantes, recorrentes, oportunidades, projecção, qualidade). `/financas`, `/orcamentos` e `/relatorio-mensal` redireccionam para a sub-aba |
 | `/patrimonio` | **Património · Onde estou**: património líquido, composição, evolução, contas (BPI = reserva para oportunidades), bens e dívidas (`/portfolio` redirecciona) |
 | `/objetivos` | **Objectivo · Para onde vou**: projecção única do plano, fundo de emergência, situação de partida e horizontes, FIRE, cenários a longo prazo (Monte Carlo) |
 | `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução) · Plano (regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |

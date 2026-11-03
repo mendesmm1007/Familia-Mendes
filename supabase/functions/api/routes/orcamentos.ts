@@ -26,7 +26,7 @@ export async function dadosConsumoMes(anoMes: string): Promise<any> {
   const gastosRows = await sql<{ categoria_id: number | null; soma: number }[]>`
     SELECT t.categoria_id, SUM(t.valor)::int AS soma FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${inicio} AND t.data < ${fim} AND t.valor < 0
-      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos'))
+      AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Operações de Capital'))
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     GROUP BY t.categoria_id`;
   const gastos = new Map(gastosRows.map((g) => [g.categoria_id, g.soma]));
@@ -101,7 +101,7 @@ export async function sugerir(url: URL): Promise<Response> {
   const linhas = await sql<(CatRow & { soma: number })[]>`
     SELECT c.id, c.nome, c.cor, c.icone, c.fixa, -COALESCE(SUM(t.valor), 0)::int AS soma
     FROM categorias c JOIN transacoes t ON t.categoria_id = c.id
-    WHERE c.tipo = 'saida' AND c.nome NOT IN ('Transferências Internas', 'Créditos')
+    WHERE c.tipo = 'saida' AND c.nome NOT IN ('Transferências Internas', 'Créditos', 'Operações de Capital')
       AND t.data >= ${desde} AND t.data < ${ate} AND t.valor < 0
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
     GROUP BY c.id`;

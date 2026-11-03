@@ -6,7 +6,7 @@ import { centimosToEur } from '../../_shared/money.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 import { dadosConsumoMes } from './orcamentos.ts';
-import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
+import { carregarCatIds, isEntradaReal, isSaidaReal, CAT_OPERACOES_CAPITAL } from '../../_shared/regras.ts';
 
 interface TRow { valor: number; categoria_id: number | null; descricao: string; estado_transferencia: string | null }
 interface CatFull {
@@ -31,7 +31,7 @@ async function calcularPeriodo(inicio: string, fim: string, catTi: number | null
   `, carregarCatIds()]);
   // Pagamentos recebidos nas contas de cartao nao sao rendimento (regra partilhada).
   const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
-  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const saidas = -trans.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
   const poupanca = entradas - saidas;
   const taxa = entradas > 0 ? poupanca / entradas * 100 : null;
   return {
@@ -121,7 +121,7 @@ export async function maslow(url: URL): Promise<Response> {
     const cat = catsById.get(t.categoria_id as number);
     if (!cat) continue;
     // Pagamentos de cartao: as compras ja contam quando sao feitas no cartao.
-    if (cat.id === catTi || cat.id === ids.creditos) continue;
+    if (cat.id === catTi || cat.id === ids.creditos || cat.id === ids.operacoesCapital) continue;
     const camada = cat.camada_maslow || 3;
     const valorAbs = -t.valor;
     const c = getC(camada);
@@ -206,6 +206,7 @@ export async function anomalias(url: URL): Promise<Response> {
 export async function dadosAnomalias(meses = 6): Promise<any[]> {
   const catTi = await catId('Transferências Internas');
   const catCred = await catId('Créditos');
+  const catCap = await catId(CAT_OPERACOES_CAPITAL);
 
   const ymActual = mesFinanceiroRotulo(hojeISO());
   let cursor = ymActual;
@@ -220,7 +221,7 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
 
   const gastos = new Map<number, Map<string, number>>();
   for (const t of trans) {
-    if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred) continue;
+    if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred || t.categoria_id === catCap) continue;
     if (t.estado_transferencia === 'pendente') continue;
     const ym = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));
     let porMes = gastos.get(t.categoria_id);
@@ -258,7 +259,7 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
 }
 
 // ── Resumo enriquecido de categorias do mês (porto de api_categorias_resumo_mes) ──
-const EXCLUIR_RESUMO = ['Transferências Internas', 'Créditos', 'Transferências para Terceiros', 'Reembolsos', 'Ajuste de Reconciliação'];
+const EXCLUIR_RESUMO = ['Transferências Internas', 'Créditos', 'Transferências para Terceiros', 'Reembolsos', 'Ajuste de Reconciliação', CAT_OPERACOES_CAPITAL];
 
 export async function resumoMes(anoMes: string): Promise<Response> {
   const catsExcl = (await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ANY(${EXCLUIR_RESUMO})`).map((c) => c.id);

@@ -107,7 +107,7 @@ export async function categorizarTransacoesPendentes(limite = 1000, soIds: numbe
       LIMIT ${limite}`;
   // Uma categoria so serve se o tipo bater com o sentido do movimento (ha nomes repetidos,
   // ex.: "Outros" de entrada e de saida). Categorias de sistema servem nos dois sentidos.
-  const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação', 'Empréstimos']);
+  const SISTEMA = new Set(['Transferências Internas', 'Créditos', 'Reembolsos', 'Ajuste de Reconciliação', 'Empréstimos', 'Operações de Capital']);
   const porId = new Map(cats.map((c) => [c.id, c]));
   const sentido = (v: number) => (v < 0 ? 'saida' : 'entrada');
   const ajustar = (catId: number | null, v: number): number | null => {

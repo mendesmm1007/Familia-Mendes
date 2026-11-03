@@ -4,7 +4,7 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { dadosAnomalias } from './financas.ts';
 import { calcRecorrencias } from './forecast.ts';
-import { carregarCatIds, isEntradaReal } from '../../_shared/regras.ts';
+import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
 import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
 
 const MODEL = 'claude-haiku-4-5-20251001';
@@ -24,12 +24,12 @@ async function construirContexto(anoMes: string) {
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${ini} AND t.data < ${fim}`;
   const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
-  const saidas = -trans.filter((t) => t.valor < 0 && t.categoria_id !== catTi && t.categoria_id !== catCred && t.estado_transferencia !== 'pendente').reduce((s, t) => s + t.valor, 0);
+  const saidas = -trans.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
   const taxa = entradas > 0 ? Math.round((entradas - saidas) / entradas * 1000) / 10 : null;
 
   const porCat = new Map<string, number>();
   for (const t of trans) {
-    if (t.valor >= 0 || t.categoria_id === catTi || t.categoria_id === catCred) continue;
+    if (t.valor >= 0 || t.categoria_id === catTi || t.categoria_id === catCred || t.categoria_id === ids.operacoesCapital) continue;
     const nome = t.cat_nome ?? 'Sem categoria';
     porCat.set(nome, (porCat.get(nome) ?? 0) + Math.abs(t.valor));
   }

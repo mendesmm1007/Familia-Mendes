@@ -93,11 +93,11 @@ export async function resumoMeses(): Promise<Response> {
 }
 
 
-// Base comum: ultimos 6 meses completos com movimentos.
-async function base() {
+// Base comum: ultimos 6 meses completos com movimentos (opcionalmente so a partir de `desde`).
+async function base(desde = '') {
   const { trans, meses } = await porMes();
   const actual = mesActual();
-  const completos = meses.filter((m) => m.ano_mes < actual && m.n > 0 && !m.incompleto).slice(-6);
+  const completos = meses.filter((m) => m.ano_mes < actual && m.ano_mes >= desde && m.n > 0 && !m.incompleto).slice(-6);
   const n = completos.length || 1;
   const mediaSaidas = completos.reduce((s, m) => s + m.saidas, 0) / n / 100;
   const mediaEntradas = completos.reduce((s, m) => s + m.entradas, 0) / n / 100;
@@ -125,8 +125,8 @@ async function base() {
 }
 
 // ── Dados de optimizacao ──
-export async function otimizacao(): Promise<Response> {
-  const b = await base();
+export async function otimizacao(desde = ''): Promise<Response> {
+  const b = await base(desde);
   const { completos, trans } = b;
   const n = completos.length || 1;
   const desde12 = new Date(Date.now() - 365 * 86400000);

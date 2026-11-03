@@ -19,6 +19,7 @@ CATEGORIAS_SISTEMA = [
     {'nome': 'Imposto Selo Cartão',     'tipo': 'saida',   'cor': '#7f1d1d', 'icone': '🏛️'},
     {'nome': 'Ajuste de Reconciliação', 'tipo': 'saida',   'cor': '#475569', 'icone': '⚖️'},
     {'nome': 'Transferências para Terceiros', 'tipo': 'saida', 'cor': '#0f172a', 'icone': '↗️'},
+    {'nome': 'Operações de Capital',    'tipo': 'saida',   'cor': '#475569', 'icone': '🏛️'},
 ]
 
 

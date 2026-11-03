@@ -1,181 +1,272 @@
-// Relatório financeiro mensal — porto de relatorio_mensal.py.
-// Compõe os serviços já portados (savings_rate, maslow, orçamento, anomalias,
-// subscrições, latte factor, narrativa, investimentos XTB) num único payload.
+// Relatorio mensal analitico. Devolve series mensais desde MEDIA_DESDE (o cliente calcula a base
+// escolhida: media 3M, 6M ou mes anterior), o destino da poupanca, o ritmo diario, comerciantes,
+// transaccoes atipicas, recorrentes, custos financeiros, oportunidades, projeccao e qualidade dos dados.
 import { sql } from '../../_shared/db.ts';
-import { json } from '../../_shared/http.ts';
-import { mesFinanceiroBounds, mesFinanceiroAnterior, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
-import { centimosToEur } from '../../_shared/money.ts';
-import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaEmpregada } from '../../_shared/empregada.ts';
-import { savingsRate, maslow, dadosAnomalias } from './financas.ts';
-import { dadosConsumoMes } from './orcamentos.ts';
-import { subscricoes as subscricoesResp, latteFactor as latteFactorResp } from './forecast.ts';
-import { precos as precosXtb } from './investimentos.ts';
+import { json, hojeISO } from '../../_shared/http.ts';
+import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroSeguinte, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
+import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
+import { normalizarDescritivo } from '../../_shared/texto.ts';
+import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada } from '../../_shared/empregada.ts';
+import { liquidezPropria } from '../../_shared/liquidez.ts';
+import { maslow } from './financas.ts';
+import { subscricoes as subscricoesResp, calcRecorrencias } from './forecast.ts';
 import { narrativaMes } from './narrativa.ts';
+import { otimizacao } from './analise.ts';
 
-async function catId(nome: string): Promise<number | null> {
-  const r = await sql<{ id: number }[]>`SELECT id FROM categorias WHERE nome = ${nome} LIMIT 1`;
-  return r[0]?.id ?? null;
+// Antes de Junho/2026 os dados nao sao comparaveis (extractos incompletos, outra estrutura de gastos).
+export const MEDIA_DESDE = '2026-06';
+export const TAXA_POUPANCA_ALVO = 30;
+
+// Destino da poupanca: a Trade Republic e o BPI sao reserva; o investido vem do extracto da XTB.
+const CONTAS_RESERVA = ['bpi', 'trade_republic'];
+const CONTAS_ORDEM = ['santander', 'bankinter'];
+const XTB_DESCRITIVO = '50422508-';
+const BLOCOS: Record<number, string> = {
+  1: 'Essencial', 2: 'Necessidades correntes', 3: 'Estilo de vida', 4: 'Negócio e investimento', 5: 'Dívida e custos financeiros',
+};
+const DIVIDA = ['Crédito Casa', 'Empréstimos'];
+const TAXAS = /^(Comissões Bancárias|Imposto Selo Cartão)$/;
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const eur = (c: number) => r2(c / 100);
+const isoDe = (d: Date) => new Date(d).toISOString().slice(0, 10);
+const nDia = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000);
+
+interface Tx {
+  id: number; data: Date; valor: number; conta: string; descricao: string;
+  categoria_id: number | null; estado_transferencia: string | null;
 }
-
-function deltaPct(actual: number, prev: number): number | null {
-  if (!prev) return null;
-  return Math.round((actual - prev) / Math.abs(prev) * 1000) / 10;
-}
-
-async function gastosPorCategoria(anoMes: string): Promise<Map<number, number>> {
-  const [ini, fim] = mesFinanceiroBounds(anoMes);
-  const catTi = await catId('Transferências Internas');
-  const catCred = await catId('Créditos');
-  const trans = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, estado_transferencia FROM transacoes
-    WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
-  const out = new Map<number, number>();
-  for (const t of trans) {
-    if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred) continue;
-    if (t.estado_transferencia === 'pendente') continue;
-    out.set(t.categoria_id, (out.get(t.categoria_id) ?? 0) + (-t.valor));
-  }
-  const ce = await catsEmpregada();
-  if (ce) moverParaEmpregada(out, ce.levantamentos.id, ce.empregada.id, EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(ini, fim));
-  return out;
-}
-
-// deno-lint-ignore no-explicit-any
-async function rankingCategorias(anoMes: string, mesAnterior: string, top = 8): Promise<any[]> {
-  const cats = await sql<{ id: number; nome: string; cor: string }[]>`SELECT id, nome, cor FROM categorias`;
-  const catsById = new Map(cats.map((c) => [c.id, c]));
-  const actual = await gastosPorCategoria(anoMes);
-  const anterior = await gastosPorCategoria(mesAnterior);
-
-  // deno-lint-ignore no-explicit-any
-  const itens: any[] = [];
-  for (const [catIdN, cent] of actual) {
-    const cat = catsById.get(catIdN);
-    if (!cat || cent <= 0) continue;
-    itens.push({
-      categoria_id: catIdN, nome: cat.nome, cor: cat.cor,
-      valor: centimosToEur(cent),
-      delta_pct: deltaPct(cent, anterior.get(catIdN) ?? 0),
-    });
-  }
-  itens.sort((a, b) => b.valor - a.valor);
-  const topItens = itens.slice(0, top);
-  const maior = topItens[0]?.valor ?? 0;
-  for (const it of topItens) it.pct_do_maior = maior > 0 ? Math.round(it.valor / maior * 1000) / 10 : 0;
-  return topItens;
-}
-
-// deno-lint-ignore no-explicit-any
-async function transacoesRecentes(anoMes: string, limite = 12): Promise<any[]> {
-  const [ini, fim] = mesFinanceiroBounds(anoMes);
-  const catTi = await catId('Transferências Internas');
-  const catCred = await catId('Créditos');
-  const trans = await sql<{
-    data: Date; descricao: string; valor: number; categoria_id: number | null;
-    estado_transferencia: string | null; cat_nome: string | null; cat_cor: string | null;
-  }[]>`
-    SELECT t.data, t.descricao, t.valor, t.categoria_id, t.estado_transferencia,
-           c.nome AS cat_nome, c.cor AS cat_cor
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
-    WHERE t.data >= ${ini} AND t.data < ${fim} AND t.valor < 0
-    ORDER BY t.data DESC, t.id DESC LIMIT ${limite * 4}`;
-  // deno-lint-ignore no-explicit-any
-  const out: any[] = [];
-  for (const t of trans) {
-    if (t.categoria_id === null || t.categoria_id === catTi || t.categoria_id === catCred) continue;
-    if (t.estado_transferencia === 'pendente') continue;
-    out.push({
-      data: new Date(t.data).toISOString().slice(0, 10),
-      descricao: t.descricao, valor: centimosToEur(t.valor),
-      categoria_nome: t.cat_nome, categoria_cor: t.cat_cor,
-    });
-    if (out.length >= limite) break;
-  }
-  return out;
-}
-
-async function contasECartoes(anoMes: string) {
-  const [ini, fim] = mesFinanceiroBounds(anoMes);
-  const saldos = await sql<{ conta: string; saldo_centimos: number; tipo: string; descritivo: string | null }[]>`
-    SELECT conta, saldo_centimos, tipo, descritivo FROM saldos_conta`;
-
-  const contas = saldos.filter((s) => s.tipo === 'asset')
-    .map((s) => ({ conta: s.conta, descritivo: s.descritivo ?? s.conta, saldo: centimosToEur(s.saldo_centimos) }))
-    .sort((a, b) => b.saldo - a.saldo);
-
-  // deno-lint-ignore no-explicit-any
-  const cartoes: any[] = [];
-  for (const s of saldos.filter((x) => x.tipo === 'credit')) {
-    const [fact] = await sql<{ valor_centimos: number; estado: string }[]>`
-      SELECT valor_centimos, estado FROM facturas_cartao
-      WHERE cartao = ${s.conta} AND data_fecho >= ${ini} AND data_fecho < ${fim}
-      ORDER BY data_fecho DESC LIMIT 1`;
-    cartoes.push({
-      cartao: s.conta, descritivo: s.descritivo ?? s.conta,
-      valor: fact ? centimosToEur(fact.valor_centimos) : null,
-      estado: fact ? fact.estado : 'sem_fatura',
-    });
-  }
-  return { contas, cartoes };
-}
+interface Cat { id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null }
+interface Serie { v: number[]; n: number[] }
 
 export async function relatorioMensal(anoMes: string): Promise<Response> {
-  const mesAnterior = mesFinanceiroAnterior(anoMes);
+  const hoje = hojeISO();
+  const actual = mesFinanceiroRotulo(hoje);
+  const meses: string[] = [];
+  for (let m = anoMes < MEDIA_DESDE ? anoMes : MEDIA_DESDE; m <= anoMes; m = mesFinanceiroSeguinte(m)) meses.push(m);
+  const N = meses.length, S = N - 1;
+  const bounds = meses.map((m) => mesFinanceiroBounds(m));
+  const [ini0] = bounds[0];
+  const [iniSel, fimSel] = bounds[S];
+  const idx = new Map(meses.map((m, i) => [m, i]));
+  const zeros = () => new Array(N).fill(0);
+  const mesDe = (d: Date) => idx.get(mesFinanceiroRotulo(isoDe(d)));
 
-  const srAtual = await (await savingsRate(new URL(`http://x/?periodo=${anoMes}`))).json();
-  const srAnterior = await (await savingsRate(new URL(`http://x/?periodo=${mesAnterior}`))).json();
-  const maslowData = await (await maslow(new URL(`http://x/?mes=${anoMes}`))).json();
-  const narr = await (await narrativaMes(new URL(`http://x/?mes=${anoMes}`))).json();
-  const orcamento = await dadosConsumoMes(anoMes);
-  const categorias = await rankingCategorias(anoMes, mesAnterior);
+  const [trans, cats, ids, ce, depXtb] = await Promise.all([
+    sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia FROM transacoes
+      WHERE data >= ${ini0} AND data < ${fimSel} ORDER BY data, id`,
+    sql<Cat[]>`SELECT id, nome, cor, camada_maslow, fixa FROM categorias`,
+    carregarCatIds(),
+    catsEmpregada(),
+    sql<{ data: Date; valor: number }[]>`SELECT data, valor::float AS valor FROM movimentos_corretora
+      WHERE tipo = 'deposito' AND moeda = 'EUR' AND data >= ${ini0} AND data < ${fimSel}`,
+  ]);
+  const catById = new Map(cats.map((c) => [c.id, c]));
 
-  let xtb: Record<string, unknown> = { disponivel: false, valor_investido: 0, valor_atual: 0, saldo_disponivel: 0, total: 0 };
-  try {
-    const precosData = await (await precosXtb()).json();
-    xtb = {
-      disponivel: true,
-      valor_investido: precosData.totais.valor_investido,
-      valor_atual: precosData.totais.valor_atual,
-      saldo_disponivel: precosData.saldos.total_eur,
-      total: precosData.patrimonio_total,
+  const rend = new Map<string, number[]>();
+  const desp = new Map<number | null, Serie>();
+  const serieDe = (id: number | null) => desp.get(id) ?? desp.set(id, { v: zeros(), n: zeros() }).get(id)!;
+  const capital = { entradas: zeros(), saidas: zeros() };
+  const capitalMov: { data: string; descricao: string; conta: string; valor: number }[] = [];
+  const investido = zeros(), reserva = zeros(), xtbBanco = zeros(), taxasMes = zeros();
+  const nDias = bounds.map(([a, b]) => nDia(b) - nDia(a));
+  const diario = meses.map((_, i) => ({ fixo: new Array(nDias[i]).fill(0), variavel: new Array(nDias[i]).fill(0) }));
+  const semana = meses.map(() => new Array(7).fill(0));
+  const comerc = new Map<string, { nome: string; cat: number | null } & Serie>();
+  const taxasLista = new Map<string, { descricao: string; total: number; n: number }>();
+  const saidasSel: { data: string; descricao: string; categoria_id: number | null; valor: number }[] = [];
+  const qual = { total: 0, sem_categoria: 0, pendentes: 0 };
+
+  for (const t of trans) {
+    const i = mesDe(t.data);
+    if (i === undefined) continue;
+    if (i === S) {
+      qual.total++;
+      if (t.categoria_id == null) qual.sem_categoria++;
+      if (t.estado_transferencia === 'pendente') qual.pendentes++;
+    }
+    if (ids.operacoesCapital && t.categoria_id === ids.operacoesCapital) {
+      if (t.valor > 0) capital.entradas[i] += t.valor; else capital.saidas[i] += -t.valor;
+      if (i === S) capitalMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
+      continue;
+    }
+    if (t.categoria_id === ids.transferenciasInternas && t.estado_transferencia !== 'pendente') {
+      if (CONTAS_RESERVA.includes(t.conta)) reserva[i] += t.valor;
+      if (t.valor < 0 && CONTAS_ORDEM.includes(t.conta) && (t.descricao ?? '').includes(XTB_DESCRITIVO)) xtbBanco[i] += -t.valor;
+      continue;
+    }
+    if (isEntradaReal(t, ids)) {
+      const nome = catById.get(t.categoria_id as number)?.nome ?? 'Sem categoria';
+      (rend.get(nome) ?? rend.set(nome, zeros()).get(nome)!)[i] += t.valor;
+      continue;
+    }
+    if (!isSaidaReal(t, ids)) continue;
+    const v = -t.valor, cat = catById.get(t.categoria_id as number);
+    const s = serieDe(t.categoria_id);
+    s.v[i] += v; s.n[i] += 1;
+    if (TAXAS.test(cat?.nome ?? '') || /\bJUROS\b/i.test(t.descricao)) {
+      taxasMes[i] += v;
+      const k = normalizarDescritivo(t.descricao) || t.descricao;
+      const g = taxasLista.get(k) ?? taxasLista.set(k, { descricao: t.descricao, total: 0, n: 0 }).get(k)!;
+      g.total += v; g.n += 1;
+    }
+    const d = nDia(isoDe(t.data)) - nDia(bounds[i][0]);
+    if (d >= 0 && d < nDias[i]) {
+      if (cat?.fixa) diario[i].fixo[d] += v;
+      else { diario[i].variavel[d] += v; semana[i][(new Date(t.data).getUTCDay() + 6) % 7] += v; }
+    }
+    const norm = normalizarDescritivo(t.descricao) || t.descricao;
+    const c = comerc.get(norm) ?? comerc.set(norm, { nome: t.descricao, cat: t.categoria_id, v: zeros(), n: zeros() }).get(norm)!;
+    c.v[i] += v; c.n[i] += 1;
+    if (i === S) saidasSel.push({ data: isoDe(t.data), descricao: t.descricao, categoria_id: t.categoria_id, valor: v });
+  }
+  for (const d of depXtb) {
+    const i = mesDe(d.data);
+    if (i !== undefined) investido[i] += Math.round(Number(d.valor) * 100);
+  }
+  // Empregada paga em numerario: valor fixo mensal passa dos Levantamentos para a Empregada.
+  if (ce) bounds.forEach(([a, b], i) => {
+    const val = EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(a, b);
+    if (!val) return;
+    serieDe(ce.empregada.id).v[i] += val;
+    serieDe(ce.levantamentos.id).v[i] -= val;
+  });
+
+  const nomeCat = (id: number | null) => (id != null ? catById.get(id)?.nome : null) ?? 'Sem categoria';
+  const categorias = [...desp.entries()].map(([id, s]) => {
+    const c = id != null ? catById.get(id) : undefined;
+    const camada = c?.camada_maslow || 3;
+    return {
+      id, nome: c?.nome ?? 'Sem categoria', cor: c?.cor ?? '#94a3b8', camada, bloco: BLOCOS[camada] ?? BLOCOS[3],
+      fixa: Boolean(c?.fixa), divida: DIVIDA.includes(c?.nome ?? ''), valores: s.v.map(eur), n: s.n,
     };
-  } catch { /* cotações indisponíveis — mantém xtb.disponivel = false */ }
+  }).filter((c) => c.valores.some((v) => Math.abs(v) >= 0.01))
+    .sort((a, b) => a.camada - b.camada || b.valores[S] - a.valores[S]);
 
-  const anomaliasTop = (await dadosAnomalias(6)).slice(0, 3);
+  // Base para atipicas: meses completos anteriores ao seleccionado (ate 6).
+  const baseIdx = meses.map((m, i) => ({ m, i })).filter((x) => x.i < S && x.m < actual).slice(-6).map((x) => x.i);
+  const atipicas: { tipo: string; data: string | null; descricao: string; categoria: string; valor: number; sinal: string; peso: number }[] = [];
+  if (baseIdx.length) {
+    for (const t of saidasSel) {
+      const c = t.categoria_id != null ? catById.get(t.categoria_id) : undefined;
+      if (c?.fixa) continue;
+      const s = desp.get(t.categoria_id);
+      const n = s ? baseIdx.reduce((a, i) => a + s.n[i], 0) : 0;
+      if (!s || n < 3) continue;
+      const ticket = baseIdx.reduce((a, i) => a + s.v[i], 0) / n;
+      if (t.valor >= 3000 && t.valor >= 2 * ticket) {
+        atipicas.push({ tipo: 'valor', data: t.data, descricao: t.descricao, categoria: nomeCat(t.categoria_id), valor: eur(t.valor),
+          sinal: `${(t.valor / ticket).toFixed(1).replace('.', ',')}× o ticket médio`, peso: t.valor / ticket });
+      }
+    }
+    for (const c of comerc.values()) {
+      const media = baseIdx.reduce((a, i) => a + c.n[i], 0) / baseIdx.length;
+      if (c.n[S] >= 4 && c.n[S] >= 2 * Math.max(media, 1)) {
+        atipicas.push({ tipo: 'frequencia', data: null, descricao: c.nome, categoria: nomeCat(c.cat), valor: eur(c.v[S]),
+          sinal: `${c.n[S]} vezes (média ${media.toFixed(1).replace('.', ',')})`, peso: c.n[S] / Math.max(media, 0.5) });
+      }
+    }
+    atipicas.sort((a, b) => b.peso - a.peso);
+  }
+
+  const comerciantes = [...comerc.values()].filter((c) => c.v[S] > 0).sort((a, b) => b.v[S] - a.v[S]).slice(0, 10)
+    .map((c) => ({ nome: c.nome, categoria: nomeCat(c.cat), valores: c.v.map(eur), n: c.n }));
+
+  // Recorrentes activas, com variacao de preco e inicio recente (pela serie desde MEDIA_DESDE).
   const subs = await (await subscricoesResp()).json();
-  const latte = await (await latteFactorResp(new URL('http://x/?meses=3'))).json();
-  const { contas, cartoes } = await contasECartoes(anoMes);
-  const transacoesRec = await transacoesRecentes(anoMes);
+  const historico = new Map<string, { data: string; v: number }[]>();
+  for (const t of trans) {
+    if (t.valor >= 0) continue;
+    const k = normalizarDescritivo(t.descricao);
+    (historico.get(k) ?? historico.set(k, []).get(k)!).push({ data: isoDe(t.data), v: -t.valor });
+  }
+  const recentes = mesFinanceiroBounds(meses[Math.max(0, N - 3)])[0];
+  const recorrentes = (subs.activas?.lista ?? []).map((r: { descritivo: string; norm: string; valor_medio: number; categoria_nome: string | null; ultimo_movimento: string }) => {
+    const h = historico.get(r.norm) ?? [];
+    const ult = h.at(-1), ant = h.at(-2);
+    let estado = '', antes: number | null = null, desde: string | null = null;
+    if (ult && ant && ult.v > ant.v * 1.01) { estado = 'subiu'; antes = eur(ant.v); }
+    else if (h.length && h[0].data >= recentes && meses[0] < recentes) { estado = 'recente'; desde = h[0].data; }
+    return { descritivo: r.descritivo, categoria: r.categoria_nome, valor: ult ? eur(ult.v) : r.valor_medio, ultimo: r.ultimo_movimento, estado, antes, desde };
+  });
 
-  const kpis = {
-    entradas: srAtual.entradas,
-    entradas_delta_pct: deltaPct(srAtual.entradas_centimos, srAnterior.entradas_centimos),
-    saidas: srAtual.saidas,
-    saidas_delta_pct: deltaPct(srAtual.saidas_centimos, srAnterior.saidas_centimos),
-    poupanca: srAtual.poupanca,
-    poupanca_delta_pct: deltaPct(srAtual.poupanca_centimos, srAnterior.poupanca_centimos),
-    taxa: srAtual.taxa,
-    taxa_delta_pp: (srAtual.taxa != null && srAnterior.taxa != null)
-      ? Math.round((srAtual.taxa - srAnterior.taxa) * 10) / 10 : null,
-  };
+  // Proximo mes: debitos recorrentes com data prevista dentro dele.
+  const prox = mesFinanceiroSeguinte(anoMes);
+  const [iniP, fimP] = mesFinanceiroBounds(prox);
+  const debitos = prox >= actual
+    ? (await calcRecorrencias(6)).filter((r) => r.proxima_ocorrencia >= iniP && r.proxima_ocorrencia < fimP
+        && (r.categoria_fixa || r.categoria_nome === 'Subscrições') && r.valor_medio >= 1)
+      .map((r) => ({ data: r.proxima_ocorrencia, descritivo: r.descritivo, categoria: r.categoria_nome, valor: r.valor_medio }))
+      .sort((a, b) => a.data.localeCompare(b.data))
+    : [];
+
+  // Qualidade: % dos dias do mes cobertos pelos extractos de cada conta.
+  const fimCob = fimSel < hoje ? fimSel : hoje;
+  const [imps, facturas, [obj]] = await Promise.all([
+    sql<{ banco: string; ini: string; fim: string }[]>`
+      SELECT banco, to_char(periodo_inicio, 'YYYY-MM-DD') AS ini, to_char(periodo_fim, 'YYYY-MM-DD') AS fim FROM importacoes
+      WHERE periodo_inicio IS NOT NULL AND COALESCE(tipo, '') <> 'xtb'`,
+    sql<{ cartao: string; estado: string; valor_centimos: number }[]>`
+      SELECT cartao, estado, valor_centimos FROM facturas_cartao WHERE data_fecho >= ${iniSel} AND data_fecho < ${fimSel} ORDER BY cartao`,
+    sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fundo_emergencia'`,
+  ]);
+  // So contas com extracto recente (acaba ate 45 dias antes do inicio do mes, ou depois): as fechadas nao contam.
+  const limiteActivas = nDia(iniSel) - 45;
+  const activas = [...new Set(imps.filter((p) => nDia(p.fim) >= limiteActivas).map((p) => p.banco))].sort();
+  const cobertura = activas.map((banco) => {
+    const dias = new Set<number>();
+    for (const p of imps.filter((x) => x.banco === banco)) for (let d = nDia(p.ini); d <= nDia(p.fim); d++) dias.add(d);
+    let cob = 0, total = 0;
+    for (let d = nDia(iniSel); d < nDia(fimCob); d++) { total++; if (dias.has(d)) cob++; }
+    return { conta: banco, pct: total ? Math.round(cob / total * 100) : null };
+  });
+
+  let feObjetivo: { meses: number; despesa_mensal: number } | null = null;
+  try {
+    const o = JSON.parse(obj?.payload_json ?? '{}');
+    if (Number(o.meses) > 0 && Number(o.despesa_mensal) > 0) feObjetivo = { meses: Number(o.meses), despesa_mensal: Number(o.despesa_mensal) };
+  } catch { /* objectivo invalido: o cliente usa a despesa essencial */ }
+
+  const [liq, mas, narr, otim] = await Promise.all([
+    liquidezPropria(),
+    maslow(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()),
+    narrativaMes(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()).catch(() => ({})),
+    otimizacao(MEDIA_DESDE).then((r) => r.json()),
+  ]);
 
   return json({
     ano_mes: anoMes,
-    periodo_label: labelMesFinanceiroPt(anoMes),
-    mes_anterior: mesAnterior,
-    kpis,
-    narrativa: narr.texto ?? null,
-    orcamento,
+    label: labelMesFinanceiroPt(anoMes),
+    periodo: { inicio: iniSel, fim: isoDe(new Date(Date.parse(fimSel + 'T00:00:00Z') - 86400000)) },
+    dias: nDias[S],
+    parcial: anoMes >= actual,
+    media_desde: MEDIA_DESDE,
+    alvo_taxa: TAXA_POUPANCA_ALVO,
+    meses,
+    meses_base: meses.filter((m, i) => i < S && m < actual),
+    rendimentos: [...rend.entries()].map(([nome, v]) => ({ nome, valores: v.map(eur) }))
+      .filter((r) => r.valores.some((v) => v !== 0)).sort((a, b) => b.valores[S] - a.valores[S]),
     categorias,
-    maslow: maslowData,
-    alertas: {
-      anomalias: anomaliasTop,
-      subscricoes: subs.activas,
-      latte_factor: { lista: latte.lista.slice(0, 3), impacto_total_30y: latte.impacto_total_30y },
+    capital: { entradas: capital.entradas.map(eur), saidas: capital.saidas.map(eur), movimentos: capitalMov },
+    destino: { investido: investido.map(eur), reserva: reserva.map(eur), xtb_banco: xtbBanco.map(eur) },
+    diario: diario.map((d) => ({ fixo: d.fixo.map(eur), variavel: d.variavel.map(eur) })),
+    semana: semana.map((s) => s.map(eur)),
+    comerciantes,
+    atipicas: atipicas.slice(0, 8),
+    recorrentes,
+    recorrentes_esquecidas: (subs.esquecidas ?? []).length,
+    custos_financeiros: {
+      mensal: taxasMes.map(eur),
+      lista: [...taxasLista.values()].sort((a, b) => b.total - a.total).slice(0, 8)
+        .map((g) => ({ descricao: g.descricao, total: eur(g.total), n: g.n })),
     },
-    contas,
-    cartoes,
-    xtb,
-    transacoes_recentes: transacoesRec,
+    oportunidades: { medidas: otim.medidas ?? [], potencial_anual: otim.potencial_anual ?? 0, base_meses: otim.base_meses ?? [] },
+    proximo: { ano_mes: prox, label: labelMesFinanceiroPt(prox), debitos },
+    indicadores: { liquidez_propria: liq.propria, fe_objetivo: feObjetivo, racio_hu: mas.racio_hu ?? null },
+    qualidade: {
+      cobertura, movimentos: qual.total, sem_categoria: qual.sem_categoria, transferencias_pendentes: qual.pendentes,
+      facturas: facturas.map((f) => ({ cartao: f.cartao, estado: f.estado, valor: eur(f.valor_centimos) })),
+    },
+    narrativa: narr.texto ?? null,
   });
 }

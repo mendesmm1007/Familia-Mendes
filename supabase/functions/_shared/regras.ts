@@ -22,13 +22,18 @@ export interface CatIds {
   reembolsos: number | null;
   creditos: number | null;
   emprestimos: number | null;
+  operacoesCapital: number | null;
 }
+
+// Operacoes de capital (venda/compra de imovel, amortizacao antecipada, divida a familiares):
+// nao sao rendimento nem despesa corrente; o relatorio mostra-as numa linha a parte.
+export const CAT_OPERACOES_CAPITAL = 'Operações de Capital';
 
 // Carrega de uma vez os ids das categorias necessarias as regras.
 export async function carregarCatIds(): Promise<CatIds> {
   const rows = await sql<{ id: number; nome: string }[]>`
     SELECT id, nome FROM categorias
-    WHERE nome IN ('Transferências Internas', 'Reembolsos', 'Créditos', 'Empréstimos')
+    WHERE nome IN ('Transferências Internas', 'Reembolsos', 'Créditos', 'Empréstimos', ${CAT_OPERACOES_CAPITAL})
   `;
   const byNome = new Map(rows.map((r) => [r.nome, r.id]));
   return {
@@ -36,6 +41,7 @@ export async function carregarCatIds(): Promise<CatIds> {
     reembolsos: byNome.get('Reembolsos') ?? null,
     creditos: byNome.get('Créditos') ?? null,
     emprestimos: byNome.get('Empréstimos') ?? null,
+    operacoesCapital: byNome.get(CAT_OPERACOES_CAPITAL) ?? null,
   };
 }
 
@@ -52,6 +58,7 @@ export function isEntradaReal(t: TransRow, ids: CatIds): boolean {
   if (t.valor <= 0) return false;
   if (t.categoria_id === ids.transferenciasInternas) return false;
   if (ids.emprestimos && t.categoria_id === ids.emprestimos) return false;
+  if (ids.operacoesCapital && t.categoria_id === ids.operacoesCapital) return false;
   if (isTransferenciaNaoResolvida(t)) return false;
   if (CONTAS_CARTAO_CREDITO.has(t.conta)) {
     if (ids.reembolsos && t.categoria_id === ids.reembolsos) return true;
@@ -67,5 +74,6 @@ export function isSaidaReal(t: TransRow, ids: CatIds): boolean {
   if (t.categoria_id === ids.transferenciasInternas) return false;
   if (isTransferenciaNaoResolvida(t)) return false;
   if (ids.creditos && t.categoria_id === ids.creditos) return false;
+  if (ids.operacoesCapital && t.categoria_id === ids.operacoesCapital) return false;
   return true;
 }

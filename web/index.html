@@ -202,86 +202,109 @@
 }
 
 
-  .rm-grid{display:grid;grid-template-columns:260px 1fr;gap:14px;align-items:start;}
-  .rm-main{display:flex;flex-direction:column;gap:14px;min-width:0;}
-  .rm-side{position:sticky;top:14px;min-width:0;}
-  @media (max-width:900px){.rm-grid{grid-template-columns:1fr;} .rm-side{position:static;}}
-
-  .rm-ring{width:118px;height:118px;border-radius:50%;margin:4px auto 6px;display:flex;align-items:center;justify-content:center;}
-  .rm-ring i{width:90px;height:90px;border-radius:50%;background:var(--bg-card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal;}
-  .rm-ring .n{font-family:var(--font-display);font-size:19px;font-weight:800;}
-  .rm-ring .l{font-size:9px;color:var(--text-4);text-transform:uppercase;letter-spacing:.06em;margin-top:2px;text-align:center;}
-
-  .rm-kpi-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 0;border-top:1px solid var(--border);}
-  .rm-kpi-row .n{font-weight:700;font-variant-numeric:tabular-nums;}
-  .rm-delta{font-size:10px;font-weight:700;margin-left:6px;}
-  .rm-delta.up{color:var(--success);} .rm-delta.down{color:var(--danger);} .rm-delta.flat{color:var(--text-4);}
-
-  .rm-h3{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:16px 0 8px;}
-  .rm-side .rm-h3:first-child{margin-top:2px;}
-
-  .rm-maslow-bar{display:flex;height:15px;border-radius:5px;overflow:hidden;gap:2px;}
-  .rm-hu{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:9px 11px;background:var(--bg-tertiary);border-radius:8px;font-size:11px;}
-  .rm-hu .v{font-family:var(--font-display);font-weight:800;font-size:14px;}
-
-  .rm-chip{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:11.5px;padding:5px 0;}
-  .rm-chip.invest{margin-top:3px;padding-top:10px;border-top:1px dashed var(--border);}
-  .rm-chip .sub{display:block;font-size:9.5px;color:var(--text-4);font-weight:400;margin-top:1px;}
-  .rm-chip .val{flex:none;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;}
-
-  .rm-tile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-  .rm-tile{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:11px 13px;}
-  .rm-tile .nm{font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:6px;}
-  .rm-tile .bar{height:5px;background:var(--bg-primary);border-radius:3px;margin-top:8px;overflow:hidden;}
-  .rm-tile .bar i{display:block;height:100%;border-radius:3px;}
-  .rm-tile .meta{font-size:10.5px;color:var(--text-4);margin-top:6px;font-variant-numeric:tabular-nums;}
-
-  .rm-cat-row{display:grid;grid-template-columns:140px 1fr 68px 60px;align-items:center;gap:12px;padding:7px 0;}
-  .rm-cat-track{height:8px;background:var(--bg-tertiary);border-radius:3px;overflow:hidden;}
-  .rm-cat-fill{height:100%;background:var(--accent);border-radius:3px;}
-  .rm-cat-val{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;}
-  .rm-cat-delta{font-size:11px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;}
-
-  .rm-alerts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-  .rm-alert{background:var(--bg-tertiary);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:10px;padding:12px 14px;}
-  .rm-alert.danger{border-left-color:var(--danger);}
-  .rm-alert.neutral{border-left-color:var(--border);}
-  .rm-alert .k{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);margin-bottom:6px;}
-  .rm-alert .h{font-size:13px;font-weight:700;line-height:1.35;}
-  .rm-alert .b{font-size:11px;color:var(--text-3);margin-top:5px;line-height:1.5;}
-  .rm-alert .num{font-family:var(--font-display);font-size:16px;font-weight:800;margin-top:3px;}
-
-  @media (max-width:640px){.rm-tile-grid,.rm-alerts{grid-template-columns:1fr;}}
-
-  @media (max-width:480px){
-    .rm-cat-row{grid-template-columns:1fr auto auto;grid-template-areas:"name val delta" "track track track";row-gap:4px;}
-    .rm-cat-row > *:nth-child(1){grid-area:name;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .rm-cat-row > *:nth-child(2){grid-area:track;align-self:center;}
-    .rm-cat-row > *:nth-child(3){grid-area:val;}
-    .rm-cat-row > *:nth-child(4){grid-area:delta;}
-    .rm-chip > *:first-child{min-width:0;}
-  }
-
+  /* Relatorio mensal analitico (sub-aba Relatorio) */
+  #tabRelatorio{--ra-b1:var(--accent-secondary);--ra-b2:#8B7FB8;--ra-b3:var(--accent);--ra-b4:var(--success);--ra-b5:var(--danger);}
+  .ra-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;}
+  .ra-bar h2{font-family:var(--font-display);font-size:20px;font-weight:800;margin:0;}
+  .ra-bar .per{font-size:12px;color:var(--text-4);font-weight:500;margin-left:6px;}
+  .ra-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--text-3);}
+  .ra-seg{display:flex;background:var(--bg-tertiary);padding:3px;border-radius:8px;gap:2px;}
+  .ra-seg button{font:inherit;font-size:12px;font-weight:600;border:none;background:none;color:var(--text-3);padding:5px 10px;border-radius:6px;cursor:pointer;}
+  .ra-seg button.on{background:var(--bg-card);color:var(--text-1);box-shadow:var(--shadow-sm);}
+  .ra-toc{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;}
+  .ra-toc a{font-size:11.5px;color:var(--text-3);text-decoration:none;border:1px solid var(--border);padding:3px 9px;border-radius:99px;}
+  .ra-toc a:hover{color:var(--text-1);border-color:var(--border-hover);}
+  .ra-sec{margin:22px 0 0;scroll-margin-top:70px;}
+  .ra-sh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;}
+  .ra-sh .k{font-size:11px;font-weight:700;color:var(--accent-light);letter-spacing:.06em;}
+  .ra-sh h3{font-size:15px;font-weight:700;margin:0;}
+  .ra-sh p{margin:0;font-size:12px;color:var(--text-4);flex-basis:100%;max-width:95ch;}
+  .ra-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;min-width:0;}
+  .ra-ct{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .ra-ct span{font-size:11.5px;color:var(--text-4);font-weight:500;}
+  .ra-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+  .ra-g32{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;}
+  .ra-ok{color:var(--success);} .ra-bad{color:var(--danger);} .ra-warn{color:var(--warning);} .ra-mute{color:var(--text-4);}
+  .ra-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap;}
+  .ra-pill.ra-ok{background:var(--success-dim);} .ra-pill.ra-bad{background:var(--danger-dim);} .ra-pill.ra-warn{background:var(--warning-dim);} .ra-pill.ra-mute{background:var(--bg-tertiary);}
+  .ra-verdict{font-size:14.5px;line-height:1.65;color:var(--text-2);margin:0 0 14px;max-width:100ch;}
+  .ra-verdict b{color:var(--text-1);}
+  .ra-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;}
+  .ra-kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:12px 14px 10px;display:grid;gap:2px;min-width:0;}
+  .ra-kpi .l{font-size:11.5px;color:var(--text-3);}
+  .ra-kpi .v{font-family:var(--font-display);font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .ra-kpi .d,.ra-kpi .b{font-size:11px;font-variant-numeric:tabular-nums;}
+  .ra-kpi .b{color:var(--text-4);}
+  .ra-kpi svg{width:100%;height:28px;margin-top:4px;display:block;}
+  .ra-tw{overflow-x:auto;}
+  .ra-t{border-collapse:collapse;width:100%;font-size:12.5px;}
+  .ra-t th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-4);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .ra-t td{padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  .ra-t .n{text-align:right;font-variant-numeric:tabular-nums;}
+  .ra-t tr.g td{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--text-3);background:var(--bg-tertiary);border-bottom:none;padding-top:5px;padding-bottom:5px;}
+  .ra-t tr.sub td{font-weight:700;}
+  .ra-t tr.tot td{font-weight:700;font-size:13px;border-top:2px solid var(--text-4);}
+  .ra-t tr.res td{font-weight:700;font-size:13.5px;background:var(--accent-dim);border-bottom:none;}
+  .ra-t td.ind{padding-left:20px;}
+  .ra-t td.wrap{white-space:normal;min-width:200px;}
+  .ra-t svg.sp{width:72px;height:18px;vertical-align:middle;display:inline-block;}
+  .ra-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;}
+  .ra-sub{font-size:11px;color:var(--text-4);white-space:normal;}
+  .ra-ratios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  .ra-ratio{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:grid;gap:4px;min-width:0;}
+  .ra-ratio .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;}
+  .ra-ratio .l{font-size:12px;color:var(--text-3);}
+  .ra-ratio .v{font-family:var(--font-display);font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .ra-ratio .s{font-size:11px;color:var(--text-4);}
+  .ra-gauge{position:relative;height:6px;background:var(--bg-tertiary);border-radius:99px;margin:6px 0 2px;}
+  .ra-gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;}
+  .ra-gauge b{position:absolute;top:-4px;width:2px;height:14px;background:var(--text-1);border-radius:1px;}
+  .ra-gauge u{position:absolute;top:-2px;width:2px;height:10px;background:var(--text-4);border-radius:1px;}
+  .ra-chart{width:100%;height:auto;display:block;}
+  .ra-chart text{font-family:var(--font-body);font-variant-numeric:tabular-nums;}
+  .ra-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--text-3);margin-top:8px;}
+  .ra-legend i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:3px;border-radius:2px;}
+  .ra-hm td{text-align:right;font-variant-numeric:tabular-nums;font-size:11.5px;padding:5px 7px;border-bottom:2px solid var(--bg-card);}
+  .ra-hm th{text-align:right;}
+  .ra-hm td.nm,.ra-hm th:first-child{text-align:left;position:sticky;left:0;background:var(--bg-card);font-weight:600;font-size:12px;}
+  .ra-hm td.cur{outline:2px solid var(--text-1);outline-offset:-2px;font-weight:700;}
+  .ra-hm td.st{color:var(--text-3);background:var(--bg-card);}
+  .ra-hm-legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-4);margin-top:8px;flex-wrap:wrap;}
+  .ra-hm-legend .sw{display:inline-block;width:22px;height:12px;border-radius:2px;}
+  .ra-pv{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:120px;height:10px;}
+  .ra-pv div{position:relative;background:var(--bg-tertiary);}
+  .ra-pv i{position:absolute;top:0;bottom:0;}
+  .ra-ins{font-size:12.5px;color:var(--text-2);border-left:3px solid var(--accent);padding:6px 0 6px 12px;margin-top:12px;}
+  .ra-ins b{color:var(--text-1);}
+  .ra-sum{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:12px;}
+  .ra-sum div{display:grid;}
+  .ra-sum .l{font-size:11.5px;color:var(--text-3);}
+  .ra-sum .v{font-family:var(--font-display);font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .ra-fold{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;margin-top:10px;}
+  .ra-fold summary{cursor:pointer;padding:13px 18px;font-weight:700;font-size:13px;list-style:none;display:flex;justify-content:space-between;gap:10px;}
+  .ra-fold summary::-webkit-details-marker{display:none;}
+  .ra-fold summary::after{content:'+';color:var(--text-4);}
+  .ra-fold[open] summary::after{content:'−';}
+  .ra-fold .body{padding:0 18px 16px;font-size:13px;color:var(--text-2);line-height:1.65;}
+  .ra-dq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
+  .ra-dq > div{display:grid;gap:2px;align-content:start;}
+  .ra-dq .l{font-size:11.5px;color:var(--text-3);}
+  .ra-dq .v{font-size:16px;font-weight:700;}
+  .ra-vazio{font-size:12px;color:var(--text-4);padding:6px 0;}
   .rm-meses td,.rm-meses th{padding:8px 12px;white-space:nowrap;font-variant-numeric:tabular-nums;}
   .rm-meses td.n,.rm-meses th.n{text-align:right;}
   .rm-meses tr.sel td{background:var(--bg-tertiary);font-weight:700;}
   .rm-meses tbody tr{cursor:pointer;}
-  .rm-medida{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border);}
-  .rm-medida:first-child{border-top:none;}
-  .rm-medida .t{font-size:13px;font-weight:700;}
-  .rm-medida .d{font-size:11.5px;color:var(--text-3);margin-top:3px;line-height:1.5;}
-  .rm-medida .v{flex:none;font-family:var(--font-display);font-weight:800;color:var(--success);white-space:nowrap;}
-  .rm-opt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
-  @media (max-width:900px){.rm-opt-grid{grid-template-columns:1fr;}}
+  @media (max-width:1100px){.ra-kpis{grid-template-columns:repeat(3,minmax(0,1fr));} .ra-ratios{grid-template-columns:repeat(2,minmax(0,1fr));} .ra-g2,.ra-g32{grid-template-columns:minmax(0,1fr);}}
+  @media (max-width:560px){.ra-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} .ra-ratios,.ra-dq{grid-template-columns:minmax(0,1fr);} .ra-kpi .v{font-size:17px;}}
 
   @media print{
     .no-print, .sidebar, .top-bar, .sidebar-overlay, .toast-container{display:none!important;}
     .main-content{margin:0!important;}
     .page-body{padding:0!important;}
     body{background:#fff!important;}
-    .rm-grid{grid-template-columns:220px 1fr!important;}
-    .rm-side{position:static!important;}
-    .card{break-inside:avoid;}
+    .ra-card,.ra-kpi,.ra-ratio{break-inside:avoid;}
+    .ra-fold{display:none;}
   }
 
 </style>
@@ -652,114 +675,124 @@
 <!-- ═══ Relatório ═══ -->
 <div id="tabRelatorio" style="display:none;">
 
-
-<div class="card no-print" style="padding:16px 20px;margin-bottom:14px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
-    <select class="form-control" id="mesSelect" onchange="loadRelatorio()" style="width:auto;padding:6px 28px 6px 10px;font-weight:700;"></select>
-    <button class="btn btn-primary btn-sm" onclick="window.print()">
-      <i data-lucide="download" style="width:13px;height:13px;"></i> Descarregar PDF
-    </button>
-  </div>
-</div>
-
-<div class="card" style="padding:20px 24px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-left:3px solid var(--accent);">
-  <div>
-    <div style="font-family:var(--font-display);font-size:22px;font-weight:800;" id="rmTitulo">—</div>
-    <div style="font-size:12.5px;color:var(--text-3);margin-top:2px;" id="rmPeriodo">A carregar…</div>
-  </div>
-  <div style="text-align:right;font-size:11px;color:var(--text-4);">
-    Família Mendes<br>Gerado em <span id="rmGerado">—</span>
-  </div>
-</div>
-
-<div class="card no-print" style="padding:0;overflow:hidden;margin-bottom:14px;">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;padding:18px 20px 6px;">
-    <span class="card-title">Todos os meses</span>
-    <span style="font-size:11px;color:var(--text-4);" id="rmMesesHint">A carregar…</span>
-  </div>
-  <div class="table-wrap">
-    <table class="rm-meses">
-      <thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Poupança</th><th class="n">Taxa</th><th class="n">Comissões</th><th>Maior categoria</th></tr></thead>
-      <tbody id="rmMeses"></tbody>
-      <tfoot id="rmMesesTot"></tfoot>
-    </table>
-  </div>
-</div>
-
-<div class="rm-grid">
-
-  <!-- ═══ Coluna lateral ═══ -->
-  <div class="rm-side card" style="padding:18px 18px 20px;">
-    <div class="rm-ring" id="rmRing"><i><span class="n" id="rmRingN">—</span><span class="l">poupança</span></i></div>
-
-    <div>
-      <div class="rm-kpi-row" style="border-top:none;"><span style="color:var(--text-3);">Entradas</span><span><span class="n" id="rmEntradas">—</span><span class="rm-delta" id="rmEntradasDelta"></span></span></div>
-      <div class="rm-kpi-row"><span style="color:var(--text-3);">Saídas</span><span><span class="n" id="rmSaidas">—</span><span class="rm-delta" id="rmSaidasDelta"></span></span></div>
-      <div class="rm-kpi-row"><span style="color:var(--text-3);">Poupança</span><span><span class="n" id="rmPoupanca">—</span><span class="rm-delta" id="rmPoupancaDelta"></span></span></div>
-    </div>
-
-    <div class="rm-h3">Pirâmide Maslow</div>
-    <div class="rm-maslow-bar" id="rmMaslowBar"></div>
-    <div class="rm-hu">
-      <span style="color:var(--text-3);">Rácio H/U <span style="color:var(--text-4);">(ideal 15–25%)</span></span>
-      <span class="v" id="rmHU">—</span>
-    </div>
-
-    <div class="rm-h3">Contas</div>
-    <div id="rmContas"></div>
-  </div>
-
-  <!-- ═══ Coluna principal ═══ -->
-  <div class="rm-main">
-
-    <div class="card" style="padding:18px 20px;border-left:3px solid #22d3ee;">
-      <div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#22d3ee;font-weight:700;margin-bottom:8px;">Leitura automática · Claude</div>
-      <p id="rmNarrativa" style="font-size:14px;line-height:1.65;color:var(--text-2);margin:0;">A carregar…</p>
-    </div>
-
-
-    <div class="card" style="padding:18px 20px;">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
-        <span class="card-title">Onde foi o dinheiro</span>
-        <span style="font-size:11px;color:var(--text-4);" id="rmCatHint"></span>
+<div class="ra-card">
+  <div class="ra-bar">
+    <h2><span id="rmTitulo">—</span><span class="per" id="rmPeriodo">A carregar…</span></h2>
+    <div class="ra-ctrl no-print">
+      <select class="form-control" id="mesSelect" onchange="loadRelatorio()" style="width:auto;padding:5px 28px 5px 10px;font-weight:700;"></select>
+      <span>Comparar com</span>
+      <div class="ra-seg" id="raBase" role="group" aria-label="Base de comparação">
+        <button type="button" data-b="m3" onclick="raSetBase('m3')">Média 3M</button>
+        <button type="button" data-b="m6" onclick="raSetBase('m6')" class="on">Média 6M</button>
+        <button type="button" data-b="prev" onclick="raSetBase('prev')">Mês anterior</button>
       </div>
-      <div id="rmCategorias"></div>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()"><i data-lucide="download" style="width:13px;height:13px;"></i> PDF</button>
     </div>
-
-    <div class="card" style="padding:18px 20px;">
-      <div class="card-title" style="margin-bottom:12px;">Alertas</div>
-      <div class="rm-alerts" id="rmAlertas"></div>
-    </div>
-
-
-
   </div>
+  <nav class="ra-toc no-print" aria-label="Secções do relatório">
+    <a href="#ra1">1 Sumário</a><a href="#ra2">2 Resultados</a><a href="#ra3">3 Rácios</a><a href="#ra4">4 Ponte da poupança</a>
+    <a href="#ra5">5 Mapa de desvios</a><a href="#ra6">6 Preço vs volume</a><a href="#ra7">7 Ritmo de gasto</a><a href="#ra8">8 Comerciantes</a>
+    <a href="#ra9">9 Recorrentes</a><a href="#ra10">10 Oportunidades</a><a href="#ra11">11 Próximo mês</a><a href="#ra12">12 Qualidade</a>
+  </nav>
 </div>
 
-<div class="card" style="padding:18px 20px;margin-top:14px;" id="rmOptCard">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-    <span class="card-title">Optimização</span>
-    <span style="font-size:11px;color:var(--text-4);" id="rmOptHint">A carregar…</span>
+<section class="ra-sec" id="ra1">
+  <div class="ra-sh"><span class="k">1</span><h3>Sumário executivo</h3></div>
+  <p class="ra-verdict" id="raVerdict">A carregar…</p>
+  <div class="ra-kpis" id="raKpis"></div>
+</section>
+
+<section class="ra-sec" id="ra2">
+  <div class="ra-sh"><span class="k">2</span><h3>Demonstração de resultados</h3>
+    <p>Cada rubrica comparada com a base. O z-score mede quantos desvios-padrão o mês se afasta da base (precisa de 3 meses): acima de 1,5 merece atenção, acima de 2 é atípico. Transferências para a XTB, BPI e Trade Republic são poupança, não despesa.</p></div>
+  <div class="ra-card"><div class="ra-tw"><table class="ra-t" id="raPl"></table></div></div>
+</section>
+
+<section class="ra-sec" id="ra3">
+  <div class="ra-sh"><span class="k">3</span><h3>Rácios e indicadores</h3>
+    <p>Traço escuro: o mês. Traço cinzento: a base. A zona colorida vai até ao limite de referência.</p></div>
+  <div class="ra-ratios" id="raRatios"></div>
+</section>
+
+<section class="ra-sec" id="ra4">
+  <div class="ra-sh"><span class="k">4</span><h3>Ponte da poupança</h3>
+    <p>O que explica a diferença entre a poupança da base e a do mês. Verde aumentou a poupança, vermelho reduziu-a.</p></div>
+  <div class="ra-card"><svg class="ra-chart" id="raWf" role="img" aria-label="Cascata da poupança"></svg><div class="ra-ins" id="raWfIns"></div></div>
+</section>
+
+<section class="ra-sec" id="ra5">
+  <div class="ra-sh"><span class="k">5</span><h3>Mapa de desvios</h3>
+    <p id="raHmNota">Cada célula tem a cor do desvio face à média da própria categoria. O CV (coeficiente de variação) mede a volatilidade: acima de 30% é difícil de orçamentar.</p></div>
+  <div class="ra-card"><div class="ra-tw"><table class="ra-t ra-hm" id="raHm"></table></div>
+    <div class="ra-hm-legend"><span>Abaixo da média</span><span class="sw" style="background:color-mix(in srgb, var(--success) 55%, var(--bg-card))"></span><span class="sw" style="background:color-mix(in srgb, var(--success) 25%, var(--bg-card))"></span><span class="sw" style="background:var(--bg-tertiary)"></span><span class="sw" style="background:color-mix(in srgb, var(--danger) 25%, var(--bg-card))"></span><span class="sw" style="background:color-mix(in srgb, var(--danger) 55%, var(--bg-card))"></span><span>Acima da média</span><span style="margin-left:10px;">Contorno = mês em análise</span></div>
   </div>
-  <div class="rm-opt-grid">
-    <div>
-      <div class="rm-h3" style="margin-top:0;">Medidas por impacto anual</div>
-      <div id="rmMedidas"></div>
-    </div>
-    <div>
-      <div class="rm-h3" style="margin-top:0;">Discricionário (média mensal)</div>
-      <div id="rmDisc"></div>
-      <div class="rm-h3">Subiram no último mês</div>
-      <div id="rmSubidas"></div>
-    </div>
-    <div>
-      <div class="rm-h3" style="margin-top:0;">Recorrentes activas</div>
-      <div id="rmSubs"></div>
-      <div class="rm-h3">Comissões e impostos (12 meses)</div>
-      <div id="rmTaxas"></div>
-    </div>
+</section>
+
+<section class="ra-sec" id="ra6">
+  <div class="ra-sh"><span class="k">6</span><h3>Efeito preço vs volume</h3>
+    <p>Separa o desvio das categorias variáveis em volume (comprou mais vezes) e preço (cada compra saiu mais cara). Diz qual alavanca usar.</p></div>
+  <div class="ra-card"><div class="ra-tw"><table class="ra-t" id="raPv"></table></div><div class="ra-ins" id="raPvIns"></div></div>
+</section>
+
+<section class="ra-sec" id="ra7">
+  <div class="ra-sh"><span class="k">7</span><h3>Ritmo de gasto</h3></div>
+  <div class="ra-g32">
+    <div class="ra-card"><div class="ra-ct">Gasto acumulado ao longo do mês<span id="raCumHint"></span></div>
+      <svg class="ra-chart" id="raCum" role="img" aria-label="Gasto acumulado diário"></svg>
+      <div class="ra-legend"><span><i style="background:var(--accent)"></i>Mês</span><span><i style="background:var(--text-4)"></i>Base</span></div></div>
+    <div class="ra-card"><div class="ra-ct">Gasto variável por dia da semana<span>% do variável</span></div>
+      <svg class="ra-chart" id="raDow" role="img" aria-label="Distribuição por dia da semana"></svg>
+      <div class="ra-legend"><span><i style="background:var(--accent)"></i>Mês</span><span><i style="background:var(--text-4)"></i>Base</span></div>
+      <div class="ra-ins" id="raDowIns"></div></div>
   </div>
-</div>
+</section>
+
+<section class="ra-sec" id="ra8">
+  <div class="ra-sh"><span class="k">8</span><h3>Comerciantes e movimentos fora do padrão</h3></div>
+  <div class="ra-g2">
+    <div class="ra-card"><div class="ra-ct">Maiores comerciantes<span id="raMerchHint"></span></div><div class="ra-tw"><table class="ra-t" id="raMerch"></table></div></div>
+    <div class="ra-card"><div class="ra-ct">Fora do padrão<span>valor ou frequência acima de 2× a base</span></div><div class="ra-tw"><table class="ra-t" id="raOut"></table></div></div>
+  </div>
+</section>
+
+<section class="ra-sec" id="ra9">
+  <div class="ra-sh"><span class="k">9</span><h3>Recorrentes e custos financeiros</h3></div>
+  <div class="ra-g2">
+    <div class="ra-card"><div class="ra-ct">Débitos recorrentes activos<span id="raRecHint"></span></div><div class="ra-tw"><table class="ra-t" id="raRec"></table></div></div>
+    <div class="ra-card"><div class="ra-ct">Comissões, juros e imposto do selo<span id="raFinHint"></span></div><svg class="ra-chart" id="raFinC" role="img" aria-label="Custos financeiros por mês"></svg><div class="ra-tw" style="margin-top:8px;"><table class="ra-t" id="raFinT"></table></div></div>
+  </div>
+</section>
+
+<section class="ra-sec" id="ra10">
+  <div class="ra-sh"><span class="k">10</span><h3>Oportunidades de melhoria</h3>
+    <p id="raOppNota"></p></div>
+  <div class="ra-card"><div class="ra-sum" id="raOppSum"></div><div class="ra-tw"><table class="ra-t" id="raOpp"></table></div></div>
+</section>
+
+<section class="ra-sec" id="ra11">
+  <div class="ra-sh"><span class="k">11</span><h3 id="raProjTit">Projecção do mês seguinte</h3>
+    <p>Rendimentos, fixos e variáveis à média de 6 meses (desde Junho).</p></div>
+  <div class="ra-g32">
+    <div class="ra-card"><div class="ra-tw"><table class="ra-t" id="raProj"></table></div></div>
+    <div class="ra-card"><div class="ra-ct">Débitos fixos previstos<span id="raDebHint"></span></div><div class="ra-tw"><table class="ra-t" id="raDeb"></table></div></div>
+  </div>
+</section>
+
+<section class="ra-sec" id="ra12">
+  <div class="ra-sh"><span class="k">12</span><h3>Qualidade dos dados e leitura</h3></div>
+  <div class="ra-card"><div class="ra-dq" id="raDq"></div></div>
+  <div id="raCapital"></div>
+  <details class="ra-fold"><summary>Leitura automática · Claude</summary><div class="body" id="rmNarrativa">A carregar…</div></details>
+  <details class="ra-fold no-print"><summary>Histórico dos meses <span style="font-weight:500;font-size:11.5px;color:var(--text-4);" id="rmMesesHint"></span></summary>
+    <div class="ra-tw" style="padding:0 8px 12px;">
+      <table class="ra-t rm-meses">
+        <thead><tr><th>Mês</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Poupança</th><th class="n">Taxa</th><th class="n">Comissões</th><th>Maior categoria</th></tr></thead>
+        <tbody id="rmMeses"></tbody>
+        <tfoot id="rmMesesTot"></tfoot>
+      </table>
+    </div>
+  </details>
+</section>
 
 </div>
 
@@ -2149,11 +2182,80 @@ fetch('/api/subscricoes').then(r=>r.json()).then(d => {
 }
 
 // ═══ Relatório ═══
+// O backend devolve séries mensais desde Junho/2026; a base (média 3M, 6M ou mês anterior),
+// os z-scores, a ponte da poupança e os rácios calculam-se aqui.
 
 (function() {
   const sel = document.getElementById('mesSelect');
   Periodo.gerarOpcoesMesFinanceiro(sel, {desde: -2, ate: 13});
 })();
+
+const RA_BLOCOS = ['Essencial', 'Necessidades correntes', 'Estilo de vida', 'Negócio e investimento', 'Dívida e custos financeiros'];
+const RA_COR = {'Essencial': 'var(--ra-b1)', 'Necessidades correntes': 'var(--ra-b2)', 'Estilo de vida': 'var(--ra-b3)', 'Negócio e investimento': 'var(--ra-b4)', 'Dívida e custos financeiros': 'var(--ra-b5)'};
+let RA = null, RA_D = null, RA_BASE = 'm6';
+
+const raN0 = new Intl.NumberFormat('pt-PT', {maximumFractionDigits: 0, useGrouping: 'always'});
+const raN1 = new Intl.NumberFormat('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always'});
+const raN2 = new Intl.NumberFormat('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always'});
+const raEur = (v, dec) => (dec ? raN2.format(v || 0) : raN0.format(Math.round(v || 0) || 0)) + ' €';
+const raNum = v => raN0.format(Math.round(v || 0) || 0);
+const raSg = (v, dec) => { const r = dec ? Math.round(v * 10) / 10 : Math.round(v); return (r > 0 ? '+' : '') + (dec ? raN1.format(r) : raN0.format(r || 0)); };
+const raPct = (v, dec = 1) => v == null || !isFinite(v) ? '—' : (dec ? raN1.format(v) : raN0.format(Math.round(v))) + '%';
+const raSum = a => a.reduce((s, x) => s + x, 0);
+const raMean = a => a.length ? raSum(a) / a.length : null;
+const raSd = a => { if (a.length < 3) return null; const m = raMean(a); return Math.sqrt(raSum(a.map(x => (x - m) ** 2)) / (a.length - 1)); };
+const raMesCurto = ym => Periodo.labelMesFinanceiroPt(ym).split(' (')[0];
+const raAbrev = ym => raMesCurto(ym).slice(0, 3);
+
+function raSpark(a, w, h, opt) {
+  opt = opt || {};
+  const mn = Math.min(...a, opt.base ?? Infinity), mx = Math.max(...a, opt.base ?? -Infinity), r = mx - mn || 1, p = 3;
+  const X = i => a.length > 1 ? p + i * (w - 2 * p) / (a.length - 1) : w / 2, Y = v => h - p - (v - mn) / r * (h - 2 * p);
+  let s = '<svg class="' + (opt.cls || '') + '" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">';
+  if (opt.base != null) s += '<line x1="0" x2="' + w + '" y1="' + Y(opt.base) + '" y2="' + Y(opt.base) + '" stroke="var(--text-4)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>';
+  s += '<polyline fill="none" stroke="var(--text-3)" stroke-width="1.5" vector-effect="non-scaling-stroke" points="' + a.map((v, i) => X(i) + ',' + Y(v)).join(' ') + '"/>';
+  return s + '<circle cx="' + X(a.length - 1) + '" cy="' + Y(a[a.length - 1]) + '" r="2.5" fill="var(--accent)"/></svg>';
+}
+const raCls = (d, badUp) => Math.abs(d) < 0.5 ? 'ra-mute' : ((badUp == null) ? '' : (badUp ? d > 0 : d < 0) ? 'ra-bad' : 'ra-ok');
+function raZPill(z, badUp) {
+  if (z == null || !isFinite(z)) return '<span class="ra-mute">—</span>';
+  const a = Math.abs(z), bad = badUp == null ? null : (badUp ? z > 0 : z < 0);
+  const cls = a >= 2 ? (bad == null ? 'ra-warn' : bad ? 'ra-bad' : 'ra-ok') : a >= 1.5 ? 'ra-warn' : 'ra-mute';
+  return '<span class="ra-pill ' + cls + '">' + raSg(z, 1) + '</span>';
+}
+
+function raDerivar(d) {
+  const N = d.meses.length, S = N - 1, z = () => new Array(N).fill(0);
+  const add = (a, b) => a.map((x, i) => x + b[i]);
+  const inc = d.rendimentos.reduce((a, r) => add(a, r.valores), z());
+  const exp = d.categorias.reduce((a, c) => add(a, c.valores), z());
+  const blocos = {};
+  d.categorias.forEach(c => { blocos[c.bloco] = add(blocos[c.bloco] || z(), c.valores); });
+  const nec = add(blocos['Essencial'] || z(), blocos['Necessidades correntes'] || z());
+  const est = blocos['Estilo de vida'] || z();
+  const fix = d.categorias.filter(c => c.fixa).reduce((a, c) => add(a, c.valores), z());
+  const div = d.categorias.filter(c => c.divida).reduce((a, c) => add(a, c.valores), z());
+  const poup = inc.map((x, i) => x - exp[i]);
+  const taxa = poup.map((p, i) => inc[i] ? p / inc[i] * 100 : 0);
+  const liq = poup.map((p, i) => p - d.destino.investido[i] - d.destino.reserva[i]);
+  return {N, S, inc, exp, blocos, nec, est, fix, div, poup, taxa, liq};
+}
+
+function raBaseIdx(d, b) {
+  const idx = d.meses_base.map(m => d.meses.indexOf(m));
+  return b === 'prev' ? idx.slice(-1) : idx.slice(b === 'm3' ? -3 : -6);
+}
+function raBaseLabel(d, bi) {
+  if (!bi.length) return 'sem base';
+  if (bi.length === 1) return raMesCurto(d.meses[bi[0]]);
+  return 'média ' + bi.length + 'M (' + raAbrev(d.meses[bi[0]]) + '–' + raAbrev(d.meses[bi[bi.length - 1]]) + ')';
+}
+
+function raSetBase(b) {
+  RA_BASE = b;
+  document.querySelectorAll('#raBase button').forEach(x => x.classList.toggle('on', x.dataset.b === b));
+  if (RA) raRender();
+}
 
 let rmMesSel = null;
 function loadResumoMeses() {
@@ -2165,22 +2267,21 @@ function loadResumoMeses() {
     futuros.forEach(o => sel.appendChild(o));
     d.meses.forEach(m => { const o = document.createElement('option'); o.value = m.ano_mes; o.textContent = Periodo.labelMesFinanceiroPt(m.ano_mes); sel.appendChild(o); });
     sel.value = actual;
-    const corT = t => t == null ? 'var(--text-4)' : (t >= 15 ? 'var(--success)' : (t >= 0 ? 'var(--warning)' : 'var(--danger)'));
+    const corT = t => t == null ? 'var(--text-4)' : (t >= 30 ? 'var(--success)' : (t >= 0 ? 'var(--warning)' : 'var(--danger)'));
     document.getElementById('rmMeses').innerHTML = d.meses.map(m =>
-      '<tr data-m="' + m.ano_mes + '" onclick="abrirMes(\'' + m.ano_mes + '\')"><td>' + esc(Periodo.labelMesFinanceiroPt(m.ano_mes).split(' (')[0]) + (m.parcial ? ' <span style="font-size:10px;color:var(--text-4);">(em curso)</span>' : '') + (m.incompleto ? ' <span style="font-size:10px;color:var(--text-4);" title="Começa antes do primeiro extracto das contas à ordem">(dados incompletos)</span>' : '') + '</td>' +
-      '<td class="n">' + fmtEurVal(m.entradas) + '</td><td class="n">' + fmtEurVal(m.saidas) + '</td>' +
-      '<td class="n" style="color:' + (m.poupanca >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtEurVal(m.poupanca) + '</td>' +
-      '<td class="n" style="color:' + corT(m.taxa) + ';font-weight:700;">' + (m.taxa != null ? m.taxa.toFixed(1) + '%' : '—') + '</td>' +
-      '<td class="n">' + fmtEurVal(m.taxas_bancarias) + '</td>' +
-      '<td>' + (m.top_categorias[0] ? esc(m.top_categorias[0].nome) + ' <span style="color:var(--text-4);">' + fmtEurVal(m.top_categorias[0].valor) + '</span>' : '—') + '</td></tr>'
+      '<tr data-m="' + m.ano_mes + '" onclick="abrirMes(\'' + m.ano_mes + '\')"><td>' + esc(raMesCurto(m.ano_mes)) + (m.parcial ? ' <span class="ra-mute" style="font-size:10px;">(em curso)</span>' : '') + (m.incompleto ? ' <span class="ra-mute" style="font-size:10px;">(dados incompletos)</span>' : '') + '</td>' +
+      '<td class="n">' + raEur(m.entradas) + '</td><td class="n">' + raEur(m.saidas) + '</td>' +
+      '<td class="n ' + (m.poupanca >= 0 ? 'ra-ok' : 'ra-bad') + '">' + raEur(m.poupanca) + '</td>' +
+      '<td class="n" style="color:' + corT(m.taxa) + ';font-weight:700;">' + raPct(m.taxa) + '</td>' +
+      '<td class="n">' + raEur(m.taxas_bancarias) + '</td>' +
+      '<td>' + (m.top_categorias[0] ? esc(m.top_categorias[0].nome) + ' <span class="ra-mute">' + raEur(m.top_categorias[0].valor) + '</span>' : '—') + '</td></tr>'
     ).join('');
     const t = d.totais;
-    document.getElementById('rmMesesTot').innerHTML = '<tr style="font-weight:700;border-top:2px solid var(--border);"><td>Média (' + t.meses_completos + ' meses completos)</td>' +
-      '<td class="n">' + fmtEurVal(t.media_entradas) + '</td><td class="n">' + fmtEurVal(t.media_saidas) + '</td>' +
-      '<td class="n" style="color:' + (t.media_poupanca >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + fmtEurVal(t.media_poupanca) + '</td>' +
-      '<td class="n" style="color:' + corT(t.taxa_media) + ';">' + (t.taxa_media != null ? t.taxa_media.toFixed(1) + '%' : '—') + '</td>' +
-      '<td class="n">' + fmtEurVal(t.taxas_bancarias) + '</td><td style="color:var(--text-4);">total comissões</td></tr>';
-    document.getElementById('rmMesesHint').textContent = d.meses.length + ' meses · toca numa linha para abrir o relatório';
+    document.getElementById('rmMesesTot').innerHTML = '<tr class="tot"><td>Média (' + t.meses_completos + ' meses completos)</td>' +
+      '<td class="n">' + raEur(t.media_entradas) + '</td><td class="n">' + raEur(t.media_saidas) + '</td>' +
+      '<td class="n">' + raEur(t.media_poupanca) + '</td><td class="n">' + raPct(t.taxa_media) + '</td>' +
+      '<td class="n">' + raEur(t.taxas_bancarias) + '</td><td class="ra-mute">total comissões</td></tr>';
+    document.getElementById('rmMesesHint').textContent = d.meses.length + ' meses · toca numa linha para abrir';
     marcarMes();
   });
 }
@@ -2193,153 +2294,336 @@ function marcarMes() {
   const ym = document.getElementById('mesSelect').value;
   document.querySelectorAll('#rmMeses tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.m === ym));
 }
-
-function loadOtimizacao() {
-  fetch('/api/otimizacao').then(r => r.json()).then(d => {
-    document.getElementById('rmOptHint').textContent = 'base: ' + d.base_meses.length + ' meses completos · potencial ' + fmtEurVal(d.potencial_anual) + '/ano';
-    const linha = (t, v, extra) => '<div class="rm-chip"><span style="color:var(--text-3);min-width:0;">' + t + (extra ? '<span class="sub">' + extra + '</span>' : '') + '</span><span class="val">' + v + '</span></div>';
-    document.getElementById('rmMedidas').innerHTML = d.medidas.map(m =>
-      '<div class="rm-medida"><div><div class="t">' + esc(m.titulo) + '</div><div class="d">' + esc(m.detalhe) + '</div></div>' +
-      '<div class="v">' + (m.poupanca_anual > 0 ? fmtEurVal(m.poupanca_anual) + '<span style="font-size:10px;color:var(--text-4);font-weight:600;">/ano</span>' : '') + '</div></div>'
-    ).join('') || '<div style="font-size:11.5px;color:var(--text-4);">Sem medidas sugeridas.</div>';
-    document.getElementById('rmDisc').innerHTML = d.discricionario.lista.map(c => linha(esc(c.nome), fmtEurVal(c.media_mensal))).join('') +
-      linha('<b>Total</b>', '<b>' + fmtEurVal(d.discricionario.media_mensal) + '</b>', 'cortar ' + d.discricionario.corte_pct + '% = ' + fmtEurVal(d.discricionario.poupanca_anual) + '/ano');
-    document.getElementById('rmSubidas').innerHTML = d.subidas.map(c => linha(esc(c.nome), '+' + fmtEurVal(c.diferenca), fmtEurVal(c.ultimo) + ' vs média ' + fmtEurVal(c.media))).join('')
-      || '<div style="font-size:11.5px;color:var(--text-4);">Nenhuma categoria acima de 30% da média.</div>';
-    document.getElementById('rmSubs').innerHTML = d.subscricoes.lista.map(s => linha(esc(s.descritivo.slice(0, 34)), fmtEurVal(s.valor_medio), esc(s.categoria || '') + ' · último ' + s.ultimo)).join('') +
-      linha('<b>Total</b>', '<b>' + fmtEurVal(d.subscricoes.custo_mensal) + '/mês</b>', fmtEurVal(d.subscricoes.custo_anual) + '/ano');
-    document.getElementById('rmTaxas').innerHTML = d.taxas.lista.map(t => linha(esc(t.descricao.slice(0, 34)), fmtEurVal(t.total), t.ocorrencias + '×')).join('') +
-      linha('<b>Total</b>', '<b>' + fmtEurVal(d.taxas.total_12m) + '</b>');
-  });
-}
 loadResumoMeses();
-loadOtimizacao();
-
-function corSemaforo(estado) {
-  return {verde:'#10b981', amarelo:'#f59e0b', vermelho:'#f43f5e', sem_orcamento:'#475569'}[estado] || '#94a3b8';
-}
-
-function deltaHtml(pct, invertido) {
-  if (pct == null) return '';
-  const bom = invertido ? pct <= 0 : pct >= 0;
-  const cls = pct === 0 ? 'flat' : (bom ? 'up' : 'down');
-  const seta = pct === 0 ? '' : (pct > 0 ? '▲' : '▼');
-  return '<span class="rm-delta ' + cls + '">' + seta + ' ' + (pct > 0 ? '+' : '') + pct.toFixed(1) + '%</span>';
-}
 
 function loadRelatorio() {
   const ym = document.getElementById('mesSelect').value;
   document.getElementById('rmPeriodo').textContent = 'A carregar…';
-  fetch('/api/relatorio-mensal/' + ym).then(r => r.json()).then(renderRelatorio);
+  fetch('/api/relatorio-mensal/' + ym).then(r => r.json()).then(renderRelatorio).catch(() => {
+    document.getElementById('rmPeriodo').textContent = 'Não foi possível carregar o relatório.';
+  });
   marcarMes();
 }
 
 function renderRelatorio(d) {
-  document.getElementById('rmTitulo').textContent = Periodo.labelMesFinanceiroPt(d.ano_mes).split(' (')[0];
-  document.getElementById('rmPeriodo').textContent = d.periodo_label;
-  document.getElementById('rmGerado').textContent = new Date().toLocaleString('pt-PT', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
-
-  // KPIs + anel de poupança
-  const k = d.kpis;
-  document.getElementById('rmEntradas').textContent = fmtEurVal(k.entradas);
-  document.getElementById('rmEntradasDelta').innerHTML = deltaHtml(k.entradas_delta_pct, false);
-  document.getElementById('rmSaidas').textContent = fmtEurVal(k.saidas);
-  document.getElementById('rmSaidasDelta').innerHTML = deltaHtml(k.saidas_delta_pct, true);
-  document.getElementById('rmPoupanca').textContent = fmtEurVal(k.poupanca);
-  document.getElementById('rmPoupancaDelta').innerHTML = deltaHtml(k.poupanca_delta_pct, false);
-
-  const taxa = k.taxa;
-  document.getElementById('rmRingN').textContent = taxa != null ? taxa.toFixed(1) + '%' : '—';
-  const corTaxa = taxa == null ? 'var(--text-4)' : (taxa >= 15 ? 'var(--success)' : (taxa >= 0 ? 'var(--warning)' : 'var(--danger)'));
-  const pctRing = Math.max(0, Math.min(100, taxa || 0));
-  document.getElementById('rmRing').style.background = 'conic-gradient(' + corTaxa + ' 0 ' + pctRing + '%, var(--bg-tertiary) 0)';
-
-  // Narrativa
+  if (!d || !d.meses) { document.getElementById('rmPeriodo').textContent = (d && d.erro) || 'Sem dados.'; return; }
+  RA = d; RA_D = raDerivar(d);
+  document.getElementById('rmTitulo').textContent = raMesCurto(d.ano_mes);
+  document.getElementById('rmPeriodo').textContent = d.periodo.inicio.split('-').reverse().join('/') + ' a ' + d.periodo.fim.split('-').reverse().join('/') + ' · ' + d.dias + ' dias' + (d.parcial ? ' · em curso' : '');
   document.getElementById('rmNarrativa').textContent = d.narrativa || 'Narrativa indisponível para este mês.';
-
-  // Maslow
-  const cores = {1:'#dc2626',2:'#f59e0b',3:'#fbbf24',4:'#10b981',5:'#7c3aed'};
-  document.getElementById('rmMaslowBar').innerHTML = d.maslow.camadas.map(c =>
-    '<span style="width:' + Math.max(c.pct_saidas, 0.5) + '%;background:' + (cores[c.camada] || '#94a3b8') + ';" title="' + c.nome + ': ' + c.pct_saidas + '%"></span>'
-  ).join('');
-  const hu = d.maslow.racio_hu;
-  document.getElementById('rmHU').textContent = hu.racio_pct != null ? hu.racio_pct + '%' : '—';
-  document.getElementById('rmHU').style.color = hu.estado === 'equilibrado' ? 'var(--success)' : (hu.estado === 'sem_dados' ? 'var(--text-4)' : 'var(--warning)');
-
-  // Contas + XTB
-  let contasHtml = d.contas.map(c =>
-    '<div class="rm-chip"><span style="color:var(--text-3);">' + esc(c.descritivo) + '</span><span class="val">' + fmtEurVal(c.saldo) + '</span></div>'
-  ).join('');
-  if (d.xtb.disponivel) {
-    contasHtml += '<div class="rm-chip invest"><span style="color:var(--text-3);">XTB (carteira)<span class="sub">' + fmtEurVal(d.xtb.valor_atual) + ' investido + ' + fmtEurVal(d.xtb.saldo_disponivel) + ' disponível</span></span><span class="val">' + fmtEurVal(d.xtb.total) + '</span></div>';
-  } else {
-    contasHtml += '<div class="rm-chip invest"><span style="color:var(--text-4);">XTB (carteira)<span class="sub">cotações indisponíveis agora</span></span><span class="val">—</span></div>';
-  }
-  document.getElementById('rmContas').innerHTML = contasHtml || '<div style="font-size:11.5px;color:var(--text-4);">Sem contas registadas.</div>';
-
-  // Orçamento (top 6 por desvio)
-  const orcTop = d.orcamento.categorias.slice(0, 6);
-  (document.getElementById('rmOrcHint') || {}).textContent = orcTop.length + ' de ' + d.orcamento.categorias.length + ' categorias';
-  (document.getElementById('rmOrcamento') || {}).innerHTML = orcTop.map(c => {
-    const cor = corSemaforo(c.estado);
-    const pctTxt = c.pct != null ? c.pct.toFixed(0) + '%' : '—';
-    const barW = Math.min(c.pct || 0, 100);
-    return '<div class="rm-tile"><div class="nm"><span>' + esc(c.categoria_nome) + '</span><span style="color:' + cor + ';">' + pctTxt + '</span></div>' +
-      '<div class="bar"><i style="width:' + barW + '%;background:' + cor + ';"></i></div>' +
-      '<div class="meta">' + fmtEurVal(c.gasto) + (c.limite > 0 ? ' / ' + fmtEurVal(c.limite) : ' · sem orçamento') + '</div></div>';
-  }).join('') || '<div style="font-size:11.5px;color:var(--text-4);">Sem orçamentos definidos.</div>';
-
-  // Categorias (ranking)
-  document.getElementById('rmCatHint').textContent = 'top ' + d.categorias.length + ' vs ' + d.mes_anterior;
-  document.getElementById('rmCategorias').innerHTML = d.categorias.map(c => {
-    const deltaTxt = c.delta_pct == null ? '<span style="color:var(--text-4);">novo</span>' :
-      '<span style="color:' + (c.delta_pct > 20 ? 'var(--warning)' : 'var(--text-4)') + ';">' + (c.delta_pct > 0 ? '+' : '') + c.delta_pct.toFixed(1) + '%</span>';
-    return '<div class="rm-cat-row"><div style="font-size:12.5px;font-weight:600;">' + esc(c.nome) + '</div>' +
-      '<div class="rm-cat-track"><div class="rm-cat-fill" style="width:' + c.pct_do_maior + '%;background:' + c.cor + ';"></div></div>' +
-      '<div class="rm-cat-val">' + fmtEurVal(c.valor) + '</div><div class="rm-cat-delta">' + deltaTxt + '</div></div>';
-  }).join('') || '<div style="font-size:11.5px;color:var(--text-4);padding:8px 0;">Sem despesas categorizadas este mês.</div>';
-
-  // Alertas
-  const al = d.alertas;
-  const cards = [];
-  if (al.anomalias.length) {
-    const a = al.anomalias[0];
-    cards.push('<div class="rm-alert danger"><div class="k">Anomalia</div><div class="h">' + esc(a.categoria_nome) + ' fora do padrão</div>' +
-      '<div class="num">' + fmtEurVal(a.gasto_actual) + '</div><div class="b">Média 6M: ' + fmtEurVal(a.media) + ' (z ' + (a.z_score > 0 ? '+' : '') + a.z_score.toFixed(1) + ')</div></div>');
-  } else {
-    cards.push('<div class="rm-alert neutral"><div class="k">Anomalias</div><div class="h">Sem gastos fora do padrão</div><div class="b">Nenhuma categoria desviou-se significativamente da média.</div></div>');
-  }
-  const subs = al.subscricoes;
-  cards.push('<div class="rm-alert"><div class="k">Subscrições</div><div class="h">' + subs.total_subscricoes + ' activas — ' + fmtEurVal(subs.custo_mensal_estimado) + '/mês</div>' +
-    '<div class="b">' + (subs.lista[0] ? esc(subs.lista[0].descritivo) + ' é a mais cara (' + fmtEurVal(subs.lista[0].valor_medio) + '/mês)' : 'Sem subscrições detectadas.') + '</div></div>');
-  const lf = al.latte_factor;
-  if (lf.lista.length) {
-    const f = lf.lista[0];
-    cards.push('<div class="rm-alert"><div class="k">Latte Factor</div><div class="h">' + esc(f.descritivo) + '</div>' +
-      '<div class="num">' + fmtEurVal(f.custo_mensal) + '/mês</div><div class="b">' + f.ocorrencias + ' ocorrências · 30 anos (7%): ≈' + fmtEurVal(f.projeccao_30y) + '</div></div>');
-  } else {
-    cards.push('<div class="rm-alert neutral"><div class="k">Latte Factor</div><div class="h">Sem micro-compras recorrentes</div><div class="b">Nenhum padrão de gasto pequeno e frequente detectado.</div></div>');
-  }
-  document.getElementById('rmAlertas').innerHTML = cards.join('');
-
-  // Cartões
-  (document.getElementById('rmCartoes') || {}).innerHTML = d.cartoes.map(c => {
-    const badges = {paga:['badge-up','Paga'], parcialmente_paga:['badge-down','Parcial'], aberta:['badge-down','Por pagar'], fechada:['badge-down','Por pagar'], sem_fatura:['','—']};
-    const [cls, txt] = badges[c.estado] || ['', c.estado];
-    return '<tr><td style="padding:9px 20px;">' + esc(c.descritivo) + '</td>' +
-      '<td style="padding:9px 20px;text-align:right;">' + (c.valor != null ? fmtEurVal(c.valor) : '—') + '</td>' +
-      '<td style="padding:9px 20px;text-align:right;" class="' + cls + '">' + txt + '</td></tr>';
-  }).join('') || '<tr><td colspan="3" style="padding:20px;text-align:center;color:var(--text-4);">Sem cartões registados.</td></tr>';
-
-  // Transações recentes
-  (document.getElementById('rmTransacoes') || {}).innerHTML = d.transacoes_recentes.map(t =>
-    '<tr><td style="padding:8px 20px;color:var(--text-4);">' + fmtData(t.data) + '</td>' +
-    '<td style="padding:8px 20px;">' + esc(t.descricao) + '</td>' +
-    '<td style="padding:8px 20px;"><span style="background:' + (t.categoria_cor || '#94a3b8') + '22;color:' + (t.categoria_cor || '#94a3b8') + ';padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:600;">' + esc(t.categoria_nome || 'Sem categoria') + '</span></td>' +
-    '<td style="padding:8px 20px;text-align:right;font-variant-numeric:tabular-nums;">' + fmtEurVal(t.valor) + '</td></tr>'
-  ).join('') || '<tr><td colspan="4" style="padding:20px;text-align:center;color:var(--text-4);">Sem transacções neste mês.</td></tr>';
-
+  raRender();
   lucide.createIcons();
+}
+
+function raRender() {
+  const d = RA, D = RA_D, S = D.S, bi = raBaseIdx(d, RA_BASE), bl = raBaseLabel(d, bi);
+  const temBase = bi.length > 0;
+  const base = a => temBase ? raMean(bi.map(i => a[i])) : null;
+  const zOf = a => { const arr = bi.map(i => a[i]); const s = raSd(arr); return s ? (a[S] - raMean(arr)) / s : null; };
+  const R = D.inc[S], alvo = d.alvo_taxa;
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+  // ── Drivers da ponte (também usados no veredicto) ──
+  const drivers = temBase ? d.categorias.map(c => ({n: c.nome, d: base(c.valores) - c.valores[S]})).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)) : [];
+  const dRend = temBase ? R - base(D.inc) : 0;
+  const pior = drivers.slice().sort((a, b) => a.d - b.d)[0], melhor = drivers.slice().sort((a, b) => b.d - a.d)[0];
+  const atipicasCat = bi.length >= 3 ? d.categorias.filter(c => { const z = zOf(c.valores); return z != null && Math.abs(z) >= 2 && Math.abs(c.valores[S] - base(c.valores)) >= 100; })
+    .sort((a, b) => Math.abs(b.valores[S] - base(b.valores)) - Math.abs(a.valores[S] - base(a.valores))).slice(0, 4) : [];
+
+  // ── 1. Sumário ──
+  const bp = base(D.poup), bInc = base(D.inc), bt = temBase && bInc ? bp / bInc * 100 : null;
+  const inv = d.destino.investido[S], res = d.destino.reserva[S];
+  let v = 'Poupança de <b class="' + (D.poup[S] >= 0 ? 'ra-ok' : 'ra-bad') + '">' + raEur(D.poup[S]) + '</b> (' + raPct(D.taxa[S]) + ' do rendimento; alvo ' + alvo + '%)';
+  if (temBase) v += ', <b class="' + (D.poup[S] >= bp ? 'ra-ok' : 'ra-bad') + '">' + raSg(D.poup[S] - bp) + ' €</b> face à ' + bl + ' (' + raPct(bt) + ')';
+  v += '. ';
+  if (temBase && pior && melhor) v += 'O maior contributo positivo foi <b>' + esc(melhor.n) + '</b> (' + raSg(melhor.d) + ' €) e o maior desvio negativo foi <b>' + esc(pior.n) + '</b> (' + raSg(pior.d) + ' €). ';
+  if (atipicasCat.length) v += 'Fora do padrão (|z| ≥ 2 e mais de 100 € de desvio): <b>' + atipicasCat.map(c => esc(c.nome) + ' (' + raSg(c.valores[S] - base(c.valores)) + ' €)').join(', ') + '</b>. ';
+  if (inv > 0 || res !== 0) {
+    v += 'Foram para investimento <b>' + raEur(inv) + '</b>' + (res ? ' e para reserva <b>' + raEur(res) + '</b>' : '') + '. ';
+    if (D.liq[S] < -1) v += D.poup[S] < 0
+      ? 'Com a poupança negativa, o mês consumiu <b class="ra-warn">' + raEur(-D.liq[S]) + '</b> de liquidez acumulada (défice mais o que foi investido). '
+      : '<b class="ra-warn">' + raEur(-D.liq[S]) + '</b> do que foi investido saiu de liquidez acumulada, não da poupança do mês. ';
+  }
+  const cap = d.capital.entradas[S] + d.capital.saidas[S];
+  if (cap > 0) v += 'Ficaram fora do resultado <b>' + raEur(d.capital.entradas[S]) + '</b> de entradas e <b>' + raEur(d.capital.saidas[S]) + '</b> de saídas de operações de capital (secção 12).';
+  set('raVerdict', v);
+
+  const K = [
+    ['Rendimentos', D.inc, false, 'eur'], ['Despesas', D.exp, true, 'eur'], ['Poupança', D.poup, false, 'eur'],
+    ['Taxa de poupança', D.taxa, false, 'pct'], ['Necessidades', D.nec, true, 'eur'], ['Estilo de vida', D.est, true, 'eur'],
+  ];
+  set('raKpis', K.map(([l, a, badUp, t]) => {
+    const b = t === 'pct' ? bt : base(a), dd = b == null ? null : a[S] - b;
+    const dTxt = dd == null ? '' : t === 'pct' ? raSg(dd, 1) + ' pp' : raSg(dd) + ' €' + (Math.abs(b) >= 100 ? ' · ' + raSg(dd / Math.abs(b) * 100, 1) + '%' : '');
+    const extra = t === 'pct' ? ' <span class="ra-pill ' + (a[S] >= alvo ? 'ra-ok' : 'ra-bad') + '">alvo ' + alvo + '%</span>' : '';
+    return '<div class="ra-kpi"><span class="l">' + l + extra + '</span><span class="v">' + (t === 'pct' ? raPct(a[S]) : raEur(a[S])) + '</span>' +
+      '<span class="d ' + (dd == null ? '' : raCls(dd, badUp)) + '">' + (dTxt || '&nbsp;') + '</span><span class="b">' + (b == null ? 'sem base' : bl + ': ' + (t === 'pct' ? raPct(b) : raEur(b))) + '</span>' +
+      raSpark(a, 160, 28, {base: b}) + '</div>';
+  }).join(''));
+
+  // ── 2. Demonstração de resultados ──
+  const row = (nome, a, badUp, cls, ind, semZ) => {
+    const b = base(a), dd = b == null ? null : a[S] - b, z = semZ ? null : zOf(a);
+    return '<tr class="' + (cls || '') + '"><td class="' + (ind ? 'ind' : '') + '">' + nome + '</td><td class="n">' + raEur(a[S]) + '</td>' +
+      '<td class="n ra-mute">' + (b == null ? '—' : raEur(b)) + '</td>' +
+      '<td class="n ' + (dd == null ? '' : raCls(dd, badUp)) + '">' + (dd == null ? '' : raSg(dd)) + '</td>' +
+      '<td class="n ' + (dd == null ? '' : raCls(dd, badUp)) + '">' + (dd == null || Math.abs(b) < 100 ? '' : raSg(dd / Math.abs(b) * 100, 1) + '%') + '</td>' +
+      '<td class="n">' + (semZ ? '' : raZPill(z, badUp)) + '</td><td class="n ra-mute">' + (R ? raPct(a[S] / R * 100) : '—') + '</td>' +
+      '<td class="n">' + (D.N > 1 ? raSpark(a, 72, 18, {cls: 'sp'}) : '') + '</td></tr>';
+  };
+  let h = '<thead><tr><th>Rubrica</th><th class="n">' + esc(raMesCurto(d.ano_mes)) + '</th><th class="n">' + esc(bl) + '</th><th class="n">Δ €</th><th class="n">Δ %</th><th class="n">z</th><th class="n">% rend.</th><th class="n">Desde ' + esc(raAbrev(d.meses[0])) + '</th></tr></thead><tbody>';
+  h += '<tr class="g"><td colspan="8">Rendimentos</td></tr>';
+  const rendGrandes = d.rendimentos.filter(r => Math.max(...r.valores) >= 50);
+  const rendPeq = d.rendimentos.filter(r => Math.max(...r.valores) < 50);
+  rendGrandes.forEach(r => { h += row(esc(r.nome), r.valores, false, '', true); });
+  if (rendPeq.length) h += row('Outros rendimentos <span class="ra-sub">(' + rendPeq.map(r => esc(r.nome)).join(', ') + ')</span>', rendPeq.reduce((a, r) => a.map((x, i) => x + r.valores[i]), new Array(D.N).fill(0)), false, '', true);
+  h += row('Total rendimentos', D.inc, false, 'sub');
+  RA_BLOCOS.forEach(bn => {
+    const cats = d.categorias.filter(c => c.bloco === bn);
+    if (!cats.length) return;
+    h += '<tr class="g"><td colspan="8"><span class="ra-dot" style="background:' + RA_COR[bn] + '"></span>' + bn + '</td></tr>';
+    cats.filter(c => Math.abs(c.valores[S]) >= 0.5 || Math.abs(base(c.valores) || 0) >= 0.5)
+      .forEach(c => { h += row(esc(c.nome) + (c.fixa ? ' <span class="ra-sub">fixa</span>' : ''), c.valores, true, '', true); });
+    h += row('Subtotal', D.blocos[bn], true, 'sub');
+  });
+  h += row('Total despesas', D.exp, true, 'tot');
+  h += row('Resultado (poupança)', D.poup, false, 'res');
+  const btx = bt, dtx = btx == null ? null : D.taxa[S] - btx;
+  h += '<tr class="sub"><td>Taxa de poupança <span class="ra-sub">alvo ' + alvo + '%</span></td><td class="n ' + (D.taxa[S] >= alvo ? 'ra-ok' : 'ra-bad') + '">' + raPct(D.taxa[S]) + '</td><td class="n ra-mute">' + raPct(btx) + '</td><td class="n ' + (dtx == null ? '' : raCls(dtx, false)) + '">' + (dtx == null ? '' : raSg(dtx, 1) + ' pp') + '</td><td colspan="4"></td></tr>';
+  h += '<tr class="g"><td colspan="8">Destino da poupança</td></tr>';
+  h += row('Investido (XTB)', d.destino.investido, null, '', true, true);
+  h += row('Reserva (BPI e Trade Republic)', d.destino.reserva, null, '', true, true);
+  h += row('Ficou à ordem <span class="ra-sub">(negativo = saiu de liquidez anterior)</span>', D.liq, null, '', true, true);
+  if (d.capital.entradas.some(x => x) || d.capital.saidas.some(x => x)) {
+    h += '<tr class="g"><td colspan="8">Operações de capital (fora do resultado)</td></tr>';
+    h += row('Entradas de capital', d.capital.entradas, null, '', true, true);
+    h += row('Saídas de capital', d.capital.saidas, null, '', true, true);
+  }
+  set('raPl', h + '</tbody>');
+
+  // ── 3. Rácios ──
+  const despRef = (d.indicadores.fe_objetivo && d.indicadores.fe_objetivo.despesa_mensal) || base(D.nec) || D.nec[S];
+  const feAlvo = (d.indicadores.fe_objetivo && d.indicadores.fe_objetivo.meses) || 6;
+  const feMeses = despRef ? d.indicadores.liquidez_propria / despRef : null;
+  const hu = d.indicadores.racio_hu ? d.indicadores.racio_hu.racio_pct : null;
+  const rb = a => temBase && bInc ? base(a) / bInc * 100 : null;
+  const RT = [
+    ['Taxa de poupança', D.taxa[S], bt, alvo, 50, 'min', 'alvo ≥ ' + alvo + '%', '%'],
+    ['Necessidades / rendimento', R ? D.nec[S] / R * 100 : null, rb(D.nec), 50, 90, 'max', '≤ 50% (essencial + correntes)', '%'],
+    ['Estilo de vida / rendimento', R ? D.est[S] / R * 100 : null, rb(D.est), 20, 50, 'max', '≤ 20% para poupar ' + alvo + '%', '%'],
+    ['Esforço de dívida', R ? D.div[S] / R * 100 : null, rb(D.div), 35, 60, 'max', '≤ 35% · limite BdP 50%', '%'],
+    ['Custos fixos / rendimento', R ? D.fix[S] / R * 100 : null, rb(D.fix), 50, 90, 'max', '≤ 50% (categorias fixas)', '%'],
+    ['Fundo de emergência', feMeses, null, feAlvo, Math.max(feAlvo * 1.5, (feMeses || 0) * 1.1), 'min', 'alvo ' + feAlvo + ' meses · liquidez própria ' + raEur(d.indicadores.liquidez_propria), ' meses'],
+    ['Rácio H/U', hu, null, 25, 60, 'band', 'ideal 15 a 25% (hedónico / utilitário)', '%'],
+    ['Gasto médio diário', D.exp[S] / d.dias, temBase ? base(D.exp) / d.dias : null, temBase ? base(D.exp) / d.dias : null, (temBase ? base(D.exp) / d.dias : D.exp[S] / d.dias) * 1.6, 'max', temBase ? 'referência: ' + bl : 'sem base', ' €/dia'],
+  ];
+  set('raRatios', RT.map(([l, val, b, lim, scale, mode, ref, u]) => {
+    if (val == null || !isFinite(val)) return '<div class="ra-ratio"><div class="top"><span class="l">' + l + '</span></div><span class="v ra-mute">—</span><span class="s">' + ref + '</span></div>';
+    let cls = 'ra-mute', txt = 'Sem referência';
+    if (lim != null) {
+      const ok = mode === 'min' ? val >= lim : mode === 'max' ? val <= lim : (val >= 15 && val <= 25);
+      const perto = mode === 'min' ? val >= lim * 0.85 : mode === 'max' ? val <= lim * 1.08 : (val >= 10 && val <= 30);
+      cls = ok ? 'ra-ok' : perto ? 'ra-warn' : 'ra-bad'; txt = ok ? 'Dentro' : perto ? 'Perto' : 'Fora';
+    }
+    const P = x => Math.max(0, Math.min(100, x / scale * 100));
+    const fv = x => u === '%' ? raPct(x) : raN1.format(x) + u;
+    const zona = lim == null ? '' : mode === 'band' ? '<i style="left:' + P(15) + '%;width:' + (P(25) - P(15)) + '%;background:color-mix(in srgb, var(--success) 25%, var(--bg-tertiary))"></i>'
+      : '<i style="width:' + P(lim) + '%;background:color-mix(in srgb, var(--' + (mode === 'min' ? 'danger' : 'success') + ') 22%, var(--bg-tertiary))"></i>';
+    return '<div class="ra-ratio"><div class="top"><span class="l">' + l + '</span><span class="ra-pill ' + cls + '">' + txt + '</span></div>' +
+      '<span class="v">' + fv(val) + '</span><div class="ra-gauge">' + zona + (b != null ? '<u style="left:calc(' + P(b) + '% - 1px)"></u>' : '') + '<b style="left:calc(' + P(val) + '% - 1px)"></b></div>' +
+      '<span class="s">' + ref + (b != null && l !== 'Gasto médio diário' ? ' · ' + bl + ' ' + fv(b) : '') + '</span></div>';
+  }).join(''));
+
+  // ── 4. Ponte da poupança ──
+  if (!temBase) {
+    set('raWf', ''); set('raWfIns', 'Sem meses anteriores desde ' + raMesCurto(d.media_desde) + ' para comparar.');
+  } else {
+    const top = drivers.slice(0, 6), outras = raSum(drivers.slice(6).map(x => x.d));
+    const steps = [{n: 'Poupança base', v: bp, t: 1}, {n: 'Rendimentos', v: dRend}].concat(top.map(x => ({n: x.n, v: x.d})), [{n: 'Outras categorias', v: outras}, {n: 'Poupança ' + raAbrev(d.ano_mes), v: D.poup[S], t: 1}]);
+    let cum = 0, lo = 0, hi = 0;
+    steps.forEach(s => { if (s.t) cum = s.v; else cum += s.v; lo = Math.min(lo, cum, s.t ? s.v : lo); hi = Math.max(hi, cum); });
+    const W = 960, H = 300, T = 30, Bt = 54, span = (hi - lo) || 1, sc = x => T + (H - T - Bt) * (1 - (x - (lo - span * 0.04)) / (span * 1.12));
+    const bw = W / steps.length;
+    let o = '<line x1="0" x2="' + W + '" y1="' + sc(0) + '" y2="' + sc(0) + '" stroke="var(--text-4)" stroke-width="1"/>';
+    cum = 0;
+    steps.forEach((s, i) => {
+      const x = i * bw + 8, w = bw - 16; let a, b, f;
+      if (s.t) { a = 0; b = s.v; cum = s.v; f = i ? 'var(--accent)' : 'var(--text-4)'; } else { a = cum; b = cum + s.v; cum = b; f = s.v >= 0 ? 'var(--success)' : 'var(--danger)'; }
+      const y1 = sc(Math.max(a, b)), y2 = sc(Math.min(a, b));
+      o += '<rect x="' + x + '" y="' + y1 + '" width="' + w + '" height="' + Math.max(y2 - y1, 2) + '" rx="3" fill="' + f + '"/>';
+      if (i < steps.length - 1) o += '<line x1="' + (x + w) + '" x2="' + (x + bw + 8) + '" y1="' + sc(cum) + '" y2="' + sc(cum) + '" stroke="var(--text-4)" stroke-dasharray="2 2"/>';
+      const lab = s.t ? raNum(s.v) : raSg(s.v), ly = (s.t ? (s.v >= 0 ? y1 - 7 : y2 + 14) : (s.v >= 0 ? y1 - 7 : y2 + 14));
+      o += '<text x="' + (x + w / 2) + '" y="' + ly + '" text-anchor="middle" font-size="12" font-weight="700" fill="' + (s.t ? 'var(--text-1)' : f) + '">' + lab + '</text>';
+      const nome = s.n.length > 26 ? s.n.slice(0, 25) + '…' : s.n, wd = nome.split(' '), half = Math.ceil(wd.length / 2);
+      const l1 = wd.length > 1 ? wd.slice(0, half).join(' ') : nome, l2 = wd.length > 1 ? wd.slice(half).join(' ') : '';
+      o += '<text x="' + (x + w / 2) + '" y="' + (H - Bt + 20) + '" text-anchor="middle" font-size="11" fill="var(--text-3)">' + esc(l1) + '</text>';
+      if (l2) o += '<text x="' + (x + w / 2) + '" y="' + (H - Bt + 34) + '" text-anchor="middle" font-size="11" fill="var(--text-3)">' + esc(l2) + '</text>';
+    });
+    const svg = document.getElementById('raWf'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = o;
+    const neg = drivers.filter(x => x.d < 0), sNeg = raSum(neg.map(x => x.d)), sPos = raSum(drivers.filter(x => x.d > 0).map(x => x.d));
+    set('raWfIns', 'Base: ' + esc(bl) + '. As categorias que pioraram somam <b>' + raEur(sNeg) + '</b>' + (pior && sNeg ? ' e só <b>' + esc(pior.n) + '</b> explica ' + raPct(pior.d / sNeg * 100, 0) + ' desse valor' : '') + '. As que melhoraram somam <b>' + raSg(sPos) + ' €</b> e os rendimentos variaram ' + raSg(dRend) + ' €.');
+  }
+
+  // ── 5. Mapa de desvios ──
+  const mesesHm = d.meses.map((m, i) => i);
+  let hm = '<thead><tr><th>Categoria</th>' + d.meses.map(m => '<th>' + esc(raAbrev(m)) + '</th>').join('') + '<th>Média</th><th>CV</th></tr></thead><tbody>';
+  const cel = (x, m, s, i) => {
+    const z = s ? (x - m) / s : 0, a = Math.min(Math.abs(z) / 2.5, 1) * 60;
+    const bg = Math.abs(z) < 0.5 ? 'var(--bg-tertiary)' : 'color-mix(in srgb, var(--' + (z > 0 ? 'danger' : 'success') + ') ' + a.toFixed(0) + '%, var(--bg-card))';
+    return '<td class="' + (i === S ? 'cur' : '') + '" style="background:' + bg + '" title="z ' + raN1.format(z) + '">' + raNum(x) + '</td>';
+  };
+  RA_BLOCOS.forEach(bn => {
+    const cats = d.categorias.filter(c => c.bloco === bn && raMean(c.valores) >= 5);
+    if (!cats.length) return;
+    hm += '<tr class="g"><td class="nm" style="background:var(--bg-tertiary)" colspan="' + (D.N + 3) + '"><span class="ra-dot" style="background:' + RA_COR[bn] + '"></span>' + bn + '</td></tr>';
+    cats.forEach(c => {
+      const arr = mesesHm.map(i => c.valores[i]), m = raMean(arr), s = raSd(arr) || (arr.length === 2 ? Math.abs(arr[0] - arr[1]) / Math.SQRT2 : 0);
+      hm += '<tr><td class="nm">' + esc(c.nome) + '</td>' + c.valores.map((x, i) => cel(x, m, s, i)).join('') + '<td class="st">' + raNum(m) + '</td><td class="st ' + (m && s / m > 0.3 ? 'ra-warn' : '') + '">' + (m ? raPct(s / m * 100, 0) : '—') + '</td></tr>';
+    });
+  });
+  const mT = raMean(D.exp), sT = raSd(D.exp) || 0;
+  hm += '<tr><td class="nm" style="font-weight:700;">Total despesas</td>' + D.exp.map((x, i) => cel(x, mT, sT, i)).join('') + '<td class="st">' + raNum(mT) + '</td><td class="st">' + (mT ? raPct(sT / mT * 100, 0) : '—') + '</td></tr>';
+  set('raHm', hm + '</tbody>');
+  document.getElementById('raHmNota').textContent = 'Meses desde ' + raMesCurto(d.media_desde) + '. Cada célula tem a cor do desvio face à média da própria categoria nesses meses. O CV (coeficiente de variação) mede a volatilidade: acima de 30% é difícil de orçamentar.';
+
+  // ── 6. Preço vs volume ──
+  const PV = temBase ? d.categorias.filter(c => !c.fixa).map(c => {
+    const q0 = base(c.n), v0 = base(c.valores), nB = raSum(bi.map(i => c.n[i]));
+    if (nB < 3 || !c.n[S] || !q0) return null;
+    const p0 = raSum(bi.map(i => c.valores[i])) / nB, q1 = c.n[S], v1 = c.valores[S], p1 = v1 / q1;
+    return {n: c.nome, q0, p0, q1, p1, d: v1 - v0, vol: (q1 - q0) * p0, pre: (p1 - p0) * q1};
+  }).filter(Boolean).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 7) : [];
+  if (!PV.length) { set('raPv', ''); set('raPvIns', 'Sem dados suficientes na base para separar preço e volume.'); }
+  else {
+    const mxE = Math.max(...PV.map(x => Math.max(Math.abs(x.vol), Math.abs(x.pre)))) || 1;
+    const bar = e => '<div><i style="' + (e >= 0 ? 'left:0' : 'right:0') + ';width:' + (Math.abs(e) / mxE * 100) + '%;background:var(--' + (e > 0 ? 'danger' : 'success') + ')"></i></div>';
+    set('raPv', '<thead><tr><th>Categoria</th><th class="n">Base: nº × ticket</th><th class="n">Mês: nº × ticket</th><th class="n">Δ total</th><th class="n">Volume</th><th class="n">Preço</th><th>Peso</th><th>Leitura</th></tr></thead><tbody>' +
+      PV.map(x => {
+        const lead = Math.abs(x.vol) >= Math.abs(x.pre) ? (x.vol > 0 ? 'Mais vezes' : 'Menos vezes') : (x.pre > 0 ? 'Mais caro por compra' : 'Mais barato por compra');
+        return '<tr><td>' + esc(x.n) + '</td><td class="n ra-mute">' + raN1.format(x.q0) + ' × ' + raEur(x.p0, 1) + '</td><td class="n">' + x.q1 + ' × ' + raEur(x.p1, 1) + '</td>' +
+          '<td class="n ' + raCls(x.d, true) + '" style="font-weight:700;">' + raSg(x.d) + ' €</td><td class="n ' + raCls(x.vol, true) + '">' + raSg(x.vol) + ' €</td><td class="n ' + raCls(x.pre, true) + '">' + raSg(x.pre) + ' €</td>' +
+          '<td><div class="ra-pv" title="volume | preço">' + bar(x.vol) + bar(x.pre) + '</div></td><td>' + lead + '</td></tr>';
+      }).join('') + '</tbody>');
+    const t0 = PV[0], tot = Math.abs(t0.vol) + Math.abs(t0.pre) || 1, porVol = Math.abs(t0.vol) >= Math.abs(t0.pre);
+    set('raPvIns', '<b>' + esc(t0.n) + '</b>: ' + raPct((porVol ? Math.abs(t0.vol) : Math.abs(t0.pre)) / tot * 100, 0) + ' do desvio vem ' + (porVol ? 'do número de compras (' + t0.q1 + ' vs ' + raN1.format(t0.q0) + '). A alavanca é a frequência.' : 'do valor por compra (' + raEur(t0.p1, 1) + ' vs ' + raEur(t0.p0, 1) + '). A alavanca é onde e o quê se compra.'));
+  }
+
+  // ── 7. Ritmo de gasto ──
+  const totDia = i => d.diario[i].fixo.map((x, k) => x + d.diario[i].variavel[k]);
+  const cumA = a => { let s = 0; return a.map(x => s += x); };
+  const cc = cumA(totDia(S)), nD = cc.length;
+  const cbs = bi.map(i => cumA(totDia(i)));
+  const cb = temBase ? Array.from({length: nD}, (_, k) => raMean(cbs.map(c => c[Math.min(k, c.length - 1)]))) : [];
+  const hojeK = d.parcial ? Math.min(nD, Math.round((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(d.periodo.inicio)) / 86400000) + 1) : nD;
+  const ccV = cc.slice(0, Math.max(1, hojeK));
+  {
+    const W = 640, H = 240, l = 48, r = 24, t = 14, bm = 26, mx = Math.max(cc[nD - 1], cb.length ? cb[nD - 1] : 0, 1) * 1.06;
+    const X = k => l + k * (W - l - r) / Math.max(nD - 1, 1), Y = val => t + (H - t - bm) * (1 - val / mx);
+    const passo = mx > 6000 ? 2000 : mx > 3000 ? 1000 : 500;
+    let o = '';
+    for (let g = 0; g < mx; g += passo) o += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="var(--border)"/><text x="' + (l - 6) + '" y="' + (Y(g) + 4) + '" text-anchor="end" font-size="10" fill="var(--text-4)">' + raNum(g) + '</text>';
+    [0, 4, 9, 14, 19, 24, nD - 1].filter((k, i, a) => k < nD && a.indexOf(k) === i).forEach(k => { o += '<text x="' + X(k) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="var(--text-4)">dia ' + (k + 1) + '</text>'; });
+    if (cb.length) o += '<polyline fill="none" stroke="var(--text-4)" stroke-width="2" stroke-dasharray="5 4" points="' + cb.map((v2, k) => X(k) + ',' + Y(v2)).join(' ') + '"/>';
+    o += '<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="' + ccV.map((v2, k) => X(k) + ',' + Y(v2)).join(' ') + '"/>';
+    const kf = ccV.length - 1;
+    o += '<circle cx="' + X(kf) + '" cy="' + Y(ccV[kf]) + '" r="4" fill="var(--accent)"/><text x="' + (X(kf) - 8) + '" y="' + (Y(ccV[kf]) - 9) + '" text-anchor="end" font-size="11" font-weight="700" fill="var(--text-1)">' + raEur(ccV[kf]) + '</text>';
+    const km = Math.min(14, kf);
+    if (cb.length && km > 2) o += '<line x1="' + X(km) + '" x2="' + X(km) + '" y1="' + Y(cc[km]) + '" y2="' + Y(cb[km]) + '" stroke="var(--text-3)"/><text x="' + (X(km) + 6) + '" y="' + ((Y(cc[km]) + Y(cb[km])) / 2 + 4) + '" font-size="11" fill="var(--text-2)">' + raSg(cc[km] - cb[km]) + ' € ao dia ' + (km + 1) + '</text>';
+    const svg = document.getElementById('raCum'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = o;
+    const metade = arr => arr.findIndex(x => x >= arr[arr.length - 1] / 2) + 1;
+    document.getElementById('raCumHint').textContent = d.parcial ? 'mês em curso' : 'metade do gasto ao dia ' + metade(cc) + (cb.length ? ' (base: dia ' + metade(cb) + ')' : '');
+  }
+  {
+    const pct = a => { const s = raSum(a) || 1; return a.map(x => x / s * 100); };
+    const dc = pct(d.semana[S]), db = temBase ? pct(bi.reduce((a, i) => a.map((x, k) => x + d.semana[i][k]), [0, 0, 0, 0, 0, 0, 0])) : null;
+    const DN = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], W = 360, H = 200, pl = 8, bm = 22, t = 18;
+    const mx = Math.max(...dc, ...(db || [0])) * 1.15 || 1, gw = (W - pl * 2) / 7;
+    let o = '';
+    DN.forEach((n, i) => {
+      const x = pl + i * gw, hC = (H - t - bm) * dc[i] / mx;
+      if (db) { const hB = (H - t - bm) * db[i] / mx; o += '<rect x="' + (x + 6) + '" y="' + (H - bm - hB) + '" width="' + (gw / 2 - 7) + '" height="' + hB + '" rx="2" fill="var(--text-4)" opacity=".55"/>'; }
+      o += '<rect x="' + (x + gw / 2 + 1) + '" y="' + (H - bm - hC) + '" width="' + (gw / 2 - 7) + '" height="' + hC + '" rx="2" fill="var(--accent)"/>';
+      o += '<text x="' + (x + gw / 2 + 1 + (gw / 2 - 7) / 2) + '" y="' + (H - bm - hC - 4) + '" text-anchor="middle" font-size="10" fill="var(--text-2)">' + raNum(dc[i]) + '</text>';
+      o += '<text x="' + (x + gw / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="var(--text-3)">' + n + '</text>';
+    });
+    const svg = document.getElementById('raDow'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = o;
+    const fdsC = dc[4] + dc[5] + dc[6];
+    set('raDowIns', 'Sexta a domingo: <b>' + raPct(fdsC, 0) + '</b> do gasto variável' + (db ? ' (base ' + raPct(db[4] + db[5] + db[6], 0) + ')' : '') + '. Gasto variável do mês: ' + raEur(raSum(d.semana[S])) + '.');
+  }
+
+  // ── 8. Comerciantes e fora do padrão ──
+  document.getElementById('raMerchHint').textContent = temBase ? 'vs ' + bl : '';
+  set('raMerch', '<thead><tr><th>Comerciante</th><th class="n">Nº</th><th class="n">Mês</th><th class="n">Base</th><th class="n">Δ</th></tr></thead><tbody>' +
+    d.comerciantes.map(c => {
+      const b = base(c.valores), dd = b == null ? null : c.valores[S] - b;
+      return '<tr><td style="white-space:normal;min-width:180px;">' + esc(c.nome.slice(0, 48)) + '<div class="ra-sub">' + esc(c.categoria) + '</div></td><td class="n">' + c.n[S] + '</td><td class="n">' + raEur(c.valores[S]) + '</td>' +
+        '<td class="n ra-mute">' + (b == null ? '—' : raEur(b)) + '</td><td class="n ' + (dd == null ? '' : raCls(dd, true)) + '" style="font-weight:700;">' + (dd == null ? '' : raSg(dd)) + '</td></tr>';
+    }).join('') + '</tbody>');
+  set('raOut', d.atipicas.length ? '<thead><tr><th>Data</th><th>Movimento</th><th class="n">Valor</th><th>Sinal</th></tr></thead><tbody>' +
+    d.atipicas.map(a => '<tr><td class="ra-mute">' + (a.data ? a.data.slice(8, 10) + '/' + a.data.slice(5, 7) : 'mês') + '</td><td style="white-space:normal;min-width:180px;">' + esc(a.descricao.slice(0, 48)) + '<div class="ra-sub">' + esc(a.categoria) + '</div></td>' +
+      '<td class="n" style="font-weight:600;">' + raEur(a.valor, 1) + '</td><td><span class="ra-pill ' + (a.peso >= 5 ? 'ra-bad' : 'ra-warn') + '">' + esc(a.sinal) + '</span></td></tr>').join('') + '</tbody>'
+    : '<tbody><tr><td class="ra-vazio">Nada fora do padrão face aos meses anteriores.</td></tr></tbody>');
+
+  // ── 9. Recorrentes e custos financeiros ──
+  const totRec = raSum(d.recorrentes.map(r => r.valor));
+  document.getElementById('raRecHint').textContent = raEur(totRec, 1) + '/mês · ' + raEur(totRec * 12) + '/ano' + (d.recorrentes_esquecidas ? ' · ' + d.recorrentes_esquecidas + ' sem débito há 3+ meses' : '');
+  set('raRec', '<thead><tr><th>Débito</th><th class="n">€/mês</th><th class="n">€/ano</th><th>Estado</th></tr></thead><tbody>' +
+    d.recorrentes.map(r => {
+      const est = r.estado === 'subiu' ? '<span class="ra-pill ra-warn">Subiu de ' + raEur(r.antes, 1) + '</span>' : r.estado === 'recente' ? '<span class="ra-pill ra-bad">Nova desde ' + r.desde.slice(8, 10) + '/' + r.desde.slice(5, 7) + '</span>' : '<span class="ra-mute">Estável</span>';
+      return '<tr><td style="white-space:normal;min-width:170px;">' + esc(r.descritivo.slice(0, 44)) + '<div class="ra-sub">' + esc(r.categoria || 'Sem categoria') + '</div></td><td class="n">' + raEur(r.valor, 1) + '</td><td class="n ra-mute">' + raEur(r.valor * 12) + '</td><td>' + est + '</td></tr>';
+    }).join('') + '</tbody>');
+  {
+    const fin = d.custos_financeiros.mensal, W = 360, H = 120, mx = Math.max(...fin, 1) * 1.2, gw = W / fin.length;
+    let o = '';
+    fin.forEach((x, i) => { const hh = (H - 34) * x / mx; o += '<rect x="' + (i * gw + 6) + '" y="' + (H - 18 - hh) + '" width="' + (gw - 12) + '" height="' + hh + '" rx="2" fill="' + (i === S ? 'var(--accent)' : 'var(--text-4)') + '"' + (i === S ? '' : ' opacity=".5"') + '/><text x="' + (i * gw + gw / 2) + '" y="' + (H - 18 - hh - 4) + '" text-anchor="middle" font-size="10" fill="var(--text-2)">' + raNum(x) + '</text><text x="' + (i * gw + gw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="10" fill="var(--text-4)">' + esc(raAbrev(d.meses[i])) + '</text>'; });
+    const svg = document.getElementById('raFinC'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = o;
+    document.getElementById('raFinHint').textContent = raEur(raSum(fin)) + ' desde ' + raMesCurto(d.meses[0]);
+    set('raFinT', '<thead><tr><th>Origem</th><th class="n">Total</th><th class="n">Nº</th></tr></thead><tbody>' +
+      d.custos_financeiros.lista.map(g => '<tr><td style="white-space:normal;">' + esc(g.descricao.slice(0, 48)) + '</td><td class="n">' + raEur(g.total, 1) + '</td><td class="n ra-mute">' + g.n + '</td></tr>').join('') + '</tbody>');
+  }
+
+  // ── 10. Oportunidades ──
+  const op = d.oportunidades, bM = op.base_meses || [];
+  const mInc = base(D.inc), mPoup = base(D.poup);
+  const alvoPoup = mInc != null ? mInc * alvo / 100 : null, falta = alvoPoup != null ? alvoPoup - mPoup : null;
+  const pot = op.potencial_anual / 12;
+  document.getElementById('raOppNota').textContent = 'Medidas ordenadas por impacto anual, calculadas sobre ' + bM.length + ' meses completos desde ' + raMesCurto(d.media_desde) + ', não sobre um mês isolado.';
+  set('raOppSum', (falta != null ? '<div><span class="l">Para chegar aos ' + alvo + '% (' + esc(bl) + ')</span><span class="v ' + (falta > 0 ? 'ra-bad' : 'ra-ok') + '">' + (falta > 0 ? 'faltam ' + raEur(falta) + '/mês' : 'alvo cumprido') + '</span></div>' : '') +
+    '<div><span class="l">Potencial das medidas</span><span class="v ra-ok">' + raEur(op.potencial_anual) + '/ano</span></div>' +
+    '<div><span class="l">Por mês</span><span class="v">' + raEur(pot) + '</span></div>' +
+    (mInc ? '<div><span class="l">Taxa de poupança com as medidas</span><span class="v">' + raPct(mPoup / mInc * 100) + ' → ' + raPct((mPoup + pot) / mInc * 100) + '</span></div>' : ''));
+  set('raOpp', '<thead><tr><th>#</th><th>Medida</th><th>Evidência</th><th class="n">€/mês</th><th class="n">€/ano</th></tr></thead><tbody>' +
+    op.medidas.map((m, i) => '<tr><td class="ra-mute">' + (i + 1) + '</td><td style="font-weight:600;white-space:normal;min-width:160px;">' + esc(m.titulo) + '</td><td class="wrap ra-mute">' + esc(m.detalhe) + '</td>' +
+      '<td class="n">' + (m.poupanca_anual > 0 ? raEur(m.poupanca_anual / 12) : '—') + '</td><td class="n ra-ok" style="font-weight:700;">' + (m.poupanca_anual > 0 ? raEur(m.poupanca_anual) : '—') + '</td></tr>').join('') + '</tbody>');
+
+  // ── 11. Projecção ──
+  const bi6 = raBaseIdx(d, 'm6'), b6 = a => bi6.length ? raMean(bi6.map(i => a[i])) : null;
+  const eIn = b6(D.inc), eFx = b6(D.fix), eVar = eIn == null ? null : b6(D.exp) - eFx, eP = eIn == null ? null : eIn - eFx - eVar;
+  document.getElementById('raProjTit').textContent = 'Projecção para ' + raMesCurto(d.proximo.ano_mes);
+  set('raProj', eIn == null ? '<tbody><tr><td class="ra-vazio">Sem meses suficientes para projectar.</td></tr></tbody>' :
+    '<thead><tr><th>Rubrica</th><th class="n">Previsto</th><th>Base de cálculo</th></tr></thead><tbody>' +
+    '<tr><td>Rendimentos</td><td class="n">' + raEur(eIn) + '</td><td class="ra-mute wrap">média 6M desde ' + raAbrev(d.media_desde) + '</td></tr>' +
+    '<tr><td>Despesas fixas</td><td class="n">' + raEur(-eFx) + '</td><td class="ra-mute wrap">categorias fixas, média 6M (o Crédito Casa só sai se já não houver débito)</td></tr>' +
+    '<tr><td>Despesas variáveis</td><td class="n">' + raEur(-eVar) + '</td><td class="ra-mute wrap">restantes categorias, média 6M</td></tr>' +
+    '<tr class="res"><td>Poupança prevista</td><td class="n">' + raEur(eP) + '</td><td>' + raPct(eIn ? eP / eIn * 100 : null) + ' · <span class="' + (eP >= eIn * alvo / 100 ? 'ra-ok' : 'ra-bad') + '">' + raSg(eP - eIn * alvo / 100) + ' € face aos ' + alvo + '% (' + raEur(eIn * alvo / 100) + ')</span></td></tr></tbody>');
+  const deb = d.proximo.debitos;
+  document.getElementById('raDebHint').textContent = deb.length ? raEur(raSum(deb.map(x => x.valor))) + ' em ' + deb.length + ' débitos' : '';
+  set('raDeb', deb.length ? '<thead><tr><th>Data</th><th>Débito</th><th class="n">Valor</th></tr></thead><tbody>' +
+    deb.map(x => '<tr><td class="ra-mute">' + x.data.slice(8, 10) + '/' + x.data.slice(5, 7) + '</td><td style="white-space:normal;">' + esc(x.descritivo.slice(0, 40)) + '<div class="ra-sub">' + esc(x.categoria || '') + '</div></td><td class="n">' + raEur(x.valor, 1) + '</td></tr>').join('') + '</tbody>'
+    : '<tbody><tr><td class="ra-vazio">' + (d.proximo.ano_mes < Periodo.mesFinanceiroRotulo(new Date()) ? 'Mês já passado.' : 'Sem débitos fixos detectados.') + '</td></tr></tbody>');
+
+  // ── 12. Qualidade ──
+  const q = d.qualidade, catPct = q.movimentos ? (q.movimentos - q.sem_categoria) / q.movimentos * 100 : 100;
+  const xtbDif = d.destino.investido[S] - d.destino.xtb_banco[S];
+  const nomeConta = c => (typeof CONTAS_NOMES !== 'undefined' && CONTAS_NOMES[c]) || c;
+  set('raDq',
+    '<div><span class="l">Cobertura de extractos</span>' + q.cobertura.map(c => '<span><span class="ra-pill ' + (c.pct >= 97 ? 'ra-ok' : c.pct >= 70 ? 'ra-warn' : 'ra-bad') + '">' + (c.pct == null ? '—' : c.pct + '%') + '</span> <span style="font-size:12px;">' + esc(nomeConta(c.conta)) + '</span></span>').join('') + '</div>' +
+    '<div><span class="l">Movimentos categorizados</span><span class="v ' + (catPct >= 99 ? 'ra-ok' : 'ra-warn') + '">' + raPct(catPct) + '</span><span class="ra-sub">' + q.sem_categoria + ' de ' + q.movimentos + ' por categorizar</span></div>' +
+    '<div><span class="l">Transferências por emparelhar</span><span class="v ' + (q.transferencias_pendentes ? 'ra-warn' : 'ra-ok') + '">' + q.transferencias_pendentes + '</span><span class="ra-sub">ficam fora dos totais até serem confirmadas</span></div>' +
+    '<div><span class="l">Investido vs bancos</span><span class="v ' + (Math.abs(xtbDif) < 1 ? 'ra-ok' : 'ra-warn') + '">' + (Math.abs(xtbDif) < 1 ? 'Bate' : raSg(xtbDif) + ' €') + '</span><span class="ra-sub">depósitos no extracto da XTB ' + raEur(d.destino.investido[S]) + ' · transferências nos bancos ' + raEur(d.destino.xtb_banco[S]) + '</span>' +
+      (q.facturas.length ? '<span class="ra-sub" style="margin-top:6px;">Facturas de cartão: ' + q.facturas.map(f => esc(nomeConta(f.cartao)) + ' ' + raEur(f.valor) + ' (' + esc(f.estado.replace('_', ' ')) + ')').join(' · ') + '</span>' : '') + '</div>');
+  set('raCapital', d.capital.movimentos.length ? '<div class="ra-card" style="margin-top:10px;"><div class="ra-ct">Operações de capital do mês<span>fora dos rendimentos, despesas e médias</span></div><div class="ra-tw"><table class="ra-t"><tbody>' +
+    d.capital.movimentos.map(m => '<tr><td class="ra-mute">' + m.data.slice(8, 10) + '/' + m.data.slice(5, 7) + '</td><td style="white-space:normal;">' + esc(m.descricao) + '<div class="ra-sub">' + esc(nomeConta(m.conta)) + '</div></td><td class="n ' + (m.valor >= 0 ? 'ra-ok' : '') + '" style="font-weight:600;">' + raEur(m.valor, 1) + '</td></tr>').join('') + '</tbody></table></div></div>' : '');
 }
 
 
