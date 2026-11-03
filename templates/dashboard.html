@@ -1829,14 +1829,20 @@ loadResumoMeses();
 function loadRelatorio() {
   const ym = document.getElementById('mesSelect').value;
   document.getElementById('rmPeriodo').textContent = 'A carregar…';
-  fetch('/api/relatorio-mensal/' + ym).then(r => r.json()).then(renderRelatorio).catch(() => {
-    document.getElementById('rmPeriodo').textContent = 'Não foi possível carregar o relatório.';
-  });
+  fetch('/api/relatorio-mensal/' + ym).then(r => r.json().catch(() => ({erro: 'Resposta inválida do servidor (HTTP ' + r.status + ').'})))
+    .then(renderRelatorio).catch(e => {
+      document.getElementById('rmPeriodo').textContent = 'Não foi possível carregar o relatório: ' + (e && e.message ? e.message : 'erro de rede') + '.';
+    });
   marcarMes();
 }
 
 function renderRelatorio(d) {
-  if (!d || !d.meses) { document.getElementById('rmPeriodo').textContent = (d && d.erro) || 'Sem dados.'; return; }
+  if (!d || !d.meses) {
+    // Sem 'meses' e sem erro = o backend ainda devolve o formato antigo (Edge Function por actualizar).
+    document.getElementById('rmPeriodo').textContent = (d && d.erro) ? 'Erro: ' + d.erro : 'O servidor ainda não tem a versão nova do relatório (Edge Function por actualizar).';
+    document.getElementById('raVerdict').textContent = '';
+    return;
+  }
   RA = d; RA_D = raDerivar(d);
   document.getElementById('rmTitulo').textContent = raMesCurto(d.ano_mes);
   document.getElementById('rmPeriodo').textContent = d.periodo.inicio.split('-').reverse().join('/') + ' a ' + d.periodo.fim.split('-').reverse().join('/') + ' · ' + d.dias + ' dias' + (d.parcial ? ' · em curso' : '');
