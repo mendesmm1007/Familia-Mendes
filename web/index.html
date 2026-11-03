@@ -2598,18 +2598,23 @@ function raRender() {
 
   // ── 11. Projecção ──
   const bi6 = raBaseIdx(d, 'm6'), b6 = a => bi6.length ? raMean(bi6.map(i => a[i])) : null;
-  const eIn = b6(D.inc), eFx = b6(D.fix), eVar = eIn == null ? null : b6(D.exp) - eFx, eP = eIn == null ? null : eIn - eFx - eVar;
+  // Prestações de contratos novos (ex.: crédito habitação transferido) substituem a média da categoria.
+  const ajustes = (d.proximo.ajustes || []).map(a => ({...a, cat: d.categorias.find(c => c.nome === a.categoria)}));
+  const eFxMedia = b6(D.fix);
+  const eFx = eFxMedia == null ? null : eFxMedia + raSum(ajustes.map(a => a.valor - (a.cat && a.cat.fixa ? b6(a.cat.valores) : 0)));
+  const eIn = b6(D.inc), eVar = eIn == null ? null : b6(D.exp) - eFxMedia, eP = eIn == null ? null : eIn - eFx - eVar;
+  const notaAj = ajustes.map(a => esc(a.categoria) + ' ' + raEur(a.valor) + (a.origem === 'previsto' ? ' (prestação prevista do crédito novo)' : ' (débito real de ' + raMesCurto(a.mes) + ')')).join('; ');
   document.getElementById('raProjTit').textContent = 'Projecção para ' + raMesCurto(d.proximo.ano_mes);
   set('raProj', eIn == null ? '<tbody><tr><td class="ra-vazio">Sem meses suficientes para projectar.</td></tr></tbody>' :
     '<thead><tr><th>Rubrica</th><th class="n">Previsto</th><th>Base de cálculo</th></tr></thead><tbody>' +
     '<tr><td>Rendimentos</td><td class="n">' + raEur(eIn) + '</td><td class="ra-mute wrap">média 6M desde ' + raAbrev(d.media_desde) + '</td></tr>' +
-    '<tr><td>Despesas fixas</td><td class="n">' + raEur(-eFx) + '</td><td class="ra-mute wrap">categorias fixas, média 6M (o Crédito Casa só sai se já não houver débito)</td></tr>' +
+    '<tr><td>Despesas fixas</td><td class="n">' + raEur(-eFx) + '</td><td class="ra-mute wrap">categorias fixas, média 6M' + (notaAj ? '; ' + notaAj : '') + '</td></tr>' +
     '<tr><td>Despesas variáveis</td><td class="n">' + raEur(-eVar) + '</td><td class="ra-mute wrap">restantes categorias, média 6M</td></tr>' +
     '<tr class="res"><td>Poupança prevista</td><td class="n">' + raEur(eP) + '</td><td>' + raPct(eIn ? eP / eIn * 100 : null) + ' · <span class="' + (eP >= eIn * alvo / 100 ? 'ra-ok' : 'ra-bad') + '">' + raSg(eP - eIn * alvo / 100) + ' € face aos ' + alvo + '% (' + raEur(eIn * alvo / 100) + ')</span></td></tr></tbody>');
-  const deb = d.proximo.debitos;
+  const deb = ajustes.filter(a => a.origem === 'previsto').map(a => ({data: '', descritivo: a.categoria + ' (crédito novo, a confirmar)', categoria: 'prestação prevista', valor: a.valor})).concat(d.proximo.debitos);
   document.getElementById('raDebHint').textContent = deb.length ? raEur(raSum(deb.map(x => x.valor))) + ' em ' + deb.length + ' débitos' : '';
   set('raDeb', deb.length ? '<thead><tr><th>Data</th><th>Débito</th><th class="n">Valor</th></tr></thead><tbody>' +
-    deb.map(x => '<tr><td class="ra-mute">' + x.data.slice(8, 10) + '/' + x.data.slice(5, 7) + '</td><td style="white-space:normal;">' + esc(x.descritivo.slice(0, 40)) + '<div class="ra-sub">' + esc(x.categoria || '') + '</div></td><td class="n">' + raEur(x.valor, 1) + '</td></tr>').join('') + '</tbody>'
+    deb.map(x => '<tr><td class="ra-mute">' + (x.data ? x.data.slice(8, 10) + '/' + x.data.slice(5, 7) : '—') + '</td><td style="white-space:normal;">' + esc(x.descritivo.slice(0, 40)) + '<div class="ra-sub">' + esc(x.categoria || '') + '</div></td><td class="n">' + raEur(x.valor, 1) + '</td></tr>').join('') + '</tbody>'
     : '<tbody><tr><td class="ra-vazio">' + (d.proximo.ano_mes < Periodo.mesFinanceiroRotulo(new Date()) ? 'Mês já passado.' : 'Sem débitos fixos detectados.') + '</td></tr></tbody>');
 
   // ── 12. Qualidade ──

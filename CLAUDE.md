@@ -43,6 +43,9 @@ AUTH_DISABLED=1 python run.py    # http://127.0.0.1:5050
 # Dev local apontado a Postgres remoto
 DATABASE_URL='postgresql://...' AUTH_DISABLED=1 python run.py
 
+# Relatorio mensal no Flask local: corre o codigo da Edge Function via Deno
+# (app/services/edge_local.py -> scripts/edge_local.ts). Precisa do Deno e do Postgres.
+
 # Dev seguro contra o Postgres de producao: sem scheduler nem seeds de arranque,
 # BD so de leitura (DevReadOnlyError) e so em 127.0.0.1 (app/dev_safety.py)
 DATABASE_URL='postgresql://...' AUTH_DISABLED=1 DISABLE_BACKGROUND_JOBS=1 DEV_DB_READ_ONLY=1 HOST=127.0.0.1 python run.py
@@ -131,7 +134,7 @@ data/financas.db                 SQLite local (NÃO no git)
 - **Reconciliação**: 3 invariantes contabilísticas como guard rails (Σ pagamentos ≤ Σ utilizações; saldo+movimentos==saldo_actual; pagamentos==facturas_pagas)
 - **Categorias sistema** (`sistema=True`): não apagar/renomear. São: `Transferências Internas`, `Créditos`, `Reembolsos`, `Comissões Bancárias`, `Imposto Selo Cartão`, `Ajuste de Reconciliação`, `Empréstimos`, `Transferências para Terceiros`, `Operações de Capital`
 - **Operações de Capital**: venda/compra de imóvel, amortização antecipada, dívida a familiares. Excluídas de entradas e saídas (`regras.ts` `isEntradaReal`/`isSaidaReal`) e das médias; o relatório mostra-as à parte.
-- **Relatório mensal** (`routes/relatorio.ts`): séries desde `MEDIA_DESDE` (2026-06), alvo de poupança `TAXA_POUPANCA_ALVO` (30%), base por defeito média 6M. Transferências para XTB/BPI/Trade Republic contam como poupança (destino), não despesa; o investido vem dos depósitos do extracto XTB (`movimentos_corretora`).
+- **Relatório mensal** (`routes/relatorio.ts`): séries desde `MEDIA_DESDE` (2026-06), alvo de poupança `TAXA_POUPANCA_ALVO` (30%), base por defeito média 6M. Transferências para XTB/BPI/Trade Republic contam como poupança (destino), não despesa; o investido vem dos depósitos do extracto XTB (`movimentos_corretora`). Prestação do crédito habitação novo (transferido em Out/2026): `PRESTACOES_PREVISTAS` (1.068 €) até ao primeiro débito real.
 - **Salário**: SÓ entra na conta `santander`. Entradas noutras contas com nome próprio (ALEXANDRE/REFOCO/REFIRVO) = TI; com outros nomes = `Transferências` (entradas) ou `Transferências para Terceiros` (saídas)
 - **Mapeamento descritivo→cartão** (em `cartoes.py`): `31005126737670011` → `credito_santander`; `CARTOES BKCF` → `bankinter_cc`
 

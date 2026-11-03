@@ -25,6 +25,9 @@ const BLOCOS: Record<number, string> = {
   1: 'Essencial', 2: 'Necessidades correntes', 3: 'Estilo de vida', 4: 'Negócio e investimento', 5: 'Dívida e custos financeiros',
 };
 const DIVIDA = ['Crédito Casa', 'Empréstimos'];
+// Credito habitacao transferido em Out/2026: o contrato antigo (Santander ...183096) foi liquidado.
+// Ate aparecer o primeiro debito do contrato novo, a projeccao usa a prestacao indicada.
+const PRESTACOES_PREVISTAS = [{ categoria: 'Crédito Casa', valor: 1068, desde: '2026-10-15', contratoAntigo: '317896183096' }];
 const TAXAS = /^(Comissões Bancárias|Imposto Selo Cartão)$/;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -200,6 +203,18 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
       .sort((a, b) => a.data.localeCompare(b.data))
     : [];
 
+  // Prestacoes de contratos novos: valor previsto ate ao primeiro debito real.
+  const projecaoAjustes = await Promise.all(PRESTACOES_PREVISTAS.map(async (p) => {
+    const debitos = await sql<{ data: Date; valor: number; descricao: string }[]>`
+      SELECT t.data, t.valor, t.descricao FROM transacoes t JOIN categorias c ON c.id = t.categoria_id
+      WHERE c.nome = ${p.categoria} AND t.valor < 0 AND t.data >= ${p.desde} ORDER BY t.data`;
+    const novos = debitos.filter((t) => !(t.descricao ?? '').includes(p.contratoAntigo));
+    if (!novos.length) return { categoria: p.categoria, valor: p.valor, origem: 'previsto' };
+    const ultimoMes = mesFinanceiroRotulo(isoDe(novos[novos.length - 1].data));
+    const doMes = debitos.filter((t) => mesFinanceiroRotulo(isoDe(t.data)) === ultimoMes);
+    return { categoria: p.categoria, valor: eur(-doMes.reduce((a, t) => a + t.valor, 0)), origem: 'real', mes: ultimoMes };
+  }));
+
   // Qualidade: % dos dias do mes cobertos pelos extractos de cada conta.
   const fimCob = fimSel < hoje ? fimSel : hoje;
   const [imps, facturas, [obj]] = await Promise.all([
@@ -261,7 +276,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
         .map((g) => ({ descricao: g.descricao, total: eur(g.total), n: g.n })),
     },
     oportunidades: { medidas: otim.medidas ?? [], potencial_anual: otim.potencial_anual ?? 0, base_meses: otim.base_meses ?? [] },
-    proximo: { ano_mes: prox, label: labelMesFinanceiroPt(prox), debitos },
+    proximo: { ano_mes: prox, label: labelMesFinanceiroPt(prox), debitos, ajustes: projecaoAjustes },
     indicadores: { liquidez_propria: liq.propria, fe_objetivo: feObjetivo, racio_hu: mas.racio_hu ?? null },
     qualidade: {
       cobertura, movimentos: qual.total, sem_categoria: qual.sem_categoria, transferencias_pendentes: qual.pendentes,

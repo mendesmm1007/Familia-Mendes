@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 from flask import Blueprint, request, jsonify, Response
 import hashlib
+import re
 import logging
 from ..models import (
     db, Categoria, Transacao, Ativo, TransacaoInvestimento,
@@ -2598,10 +2599,21 @@ def api_narrativa_mes():
     return jsonify(gerar_narrativa(ano_mes, forcar=forcar))
 
 
+# O relatorio mensal corre o codigo da Edge Function (ver services/edge_local.py).
+@bp.route('/relatorio-mensal/resumo', methods=['GET'])
+def api_relatorio_mensal_resumo():
+    from ..services.edge_local import chamar
+    payload, status = chamar('relatorio-mensal/resumo')
+    return jsonify(payload), status
+
+
 @bp.route('/relatorio-mensal/<ano_mes>', methods=['GET'])
 def api_relatorio_mensal(ano_mes):
-    from ..services.relatorio_mensal import gerar_relatorio_mensal
-    return jsonify(gerar_relatorio_mensal(ano_mes))
+    from ..services.edge_local import chamar
+    if not re.fullmatch(r'\d{4}-\d{2}', ano_mes):
+        return jsonify({'erro': 'Mês inválido (formato AAAA-MM).'}), 400
+    payload, status = chamar(f'relatorio-mensal/{ano_mes}')
+    return jsonify(payload), status
 
 
 @bp.route('/pesquisa/semantica', methods=['POST'])

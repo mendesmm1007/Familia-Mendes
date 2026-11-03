@@ -1,0 +1,17 @@
+// Ponte do Flask local para o codigo da Edge Function: corre a rota pedida e escreve o JSON
+// no stdout. O relatorio mensal so existe em TypeScript; assim o Flask nao duplica a logica.
+// Uso: deno run -A scripts/edge_local.ts relatorio-mensal/2026-10
+import { relatorioMensal } from '../supabase/functions/api/routes/relatorio.ts';
+import { resumoMeses } from '../supabase/functions/api/routes/analise.ts';
+
+const seg = (Deno.args[0] ?? '').split('/').filter(Boolean);
+let resp: Response | null = null;
+if (seg[0] === 'relatorio-mensal' && seg[1] === 'resumo') resp = await resumoMeses();
+else if (seg[0] === 'relatorio-mensal' && /^\d{4}-\d{2}$/.test(seg[1] ?? '')) resp = await relatorioMensal(seg[1]);
+
+if (!resp) {
+  await Deno.stdout.write(new TextEncoder().encode(JSON.stringify({ erro: `rota nao suportada: ${seg.join('/')}` })));
+  Deno.exit(2);
+}
+await Deno.stdout.write(new TextEncoder().encode(await resp.text()));
+Deno.exit(resp.ok ? 0 : 1);
