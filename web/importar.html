@@ -287,6 +287,22 @@
   </div>
 </details>
 
+<!-- Transferências para pessoas sem motivo (opcional) -->
+<details class="imp-details" id="terceirosDetails" ontoggle="if(this.open && !terceirosCarregados) loadTerceiros();">
+  <summary>
+    <i data-lucide="users" style="width:16px;height:16px;"></i>
+    <span>Transferências para pessoas sem motivo</span>
+    <span style="font-size:11px;color:var(--text-4);font-weight:400;margin-left:auto;" id="terceirosCount"></span>
+  </summary>
+  <div class="imp-details-body">
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:14px;line-height:1.5;">
+      Opcional. Indica para que foi cada transferência (prenda, festa, viagem...) e ela passa para essa categoria.
+      O que não classificares fica em "Transferências para Terceiros".
+    </div>
+    <div id="terceirosList"></div>
+  </div>
+</details>
+
 <!-- Histórico de importações -->
 <details class="imp-details">
   <summary>
@@ -1391,6 +1407,66 @@ if (window.location.hash === '#transferenciasDetails') {
   det.scrollIntoView({behavior: 'smooth'});
 }
 
+// ── Transferências para pessoas sem motivo (opcional) ──
+let terceirosCarregados = false;
+const NAO_MOTIVO = ['Transferências Internas', 'Créditos', 'Empréstimos', 'Operações de Capital', 'Transferências para Terceiros'];
+
+function opcoesMotivo(rotulo) {
+  const cats = categorias.filter(c => c.tipo === 'saida' && !NAO_MOTIVO.includes(c.nome));
+  const grupos = [...new Set(cats.map(c => c.grupo || 'Outros'))];
+  return '<option value="">' + rotulo + '</option>' + grupos.map(g =>
+    '<optgroup label="' + esc(g) + '">' + cats.filter(c => (c.grupo || 'Outros') === g)
+      .map(c => '<option value="' + c.id + '">' + esc(c.nome) + '</option>').join('') + '</optgroup>').join('');
+}
+
+function contarTerceiros() {
+  fetch('/api/transferencias/terceiros').then(r => r.json()).then(d => {
+    document.getElementById('terceirosCount').textContent = d.n ? d.n + ' · ' + fmtEurVal(-d.total) : '';
+  }).catch(() => {});
+}
+
+function loadTerceiros() {
+  terceirosCarregados = true;
+  const cats = categorias.length ? Promise.resolve() : fetch('/api/categorias').then(r => r.json()).then(c => { categorias = c; });
+  cats.then(() => fetch('/api/transferencias/terceiros')).then(r => r.json()).then(d => {
+    document.getElementById('terceirosCount').textContent = d.n ? d.n + ' · ' + fmtEurVal(-d.total) : '';
+    const el = document.getElementById('terceirosList');
+    if (!d.n) { el.innerHTML = '<div class="empty-state" style="padding:18px;"><div class="empty-title">Todas as transferências têm motivo</div></div>'; return; }
+    const optTodos = opcoesMotivo('Motivo para todos...'), optUm = opcoesMotivo('Motivo...');
+    el.innerHTML = d.grupos.map((g, gi) => {
+      const ids = g.movimentos.map(m => m.id).join(',');
+      return '<div style="padding:12px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;">' +
+          '<div style="font-size:12.5px;color:var(--text-1);font-weight:600;">' + esc(g.nome) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-3);">' + g.movimentos.length + ' mov · <b style="color:var(--danger);">' + fmtEurVal(g.total) + '</b></div>' +
+        '</div>' +
+        (g.movimentos.length > 1 ? '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
+          '<select id="motG' + gi + '" style="font-size:12px;padding:4px 6px;max-width:100%;">' + optTodos + '</select>' +
+          '<button class="btn btn-ghost btn-sm" onclick="aplicarMotivo([' + ids + '], document.getElementById(\'motG' + gi + '\').value)">Aplicar a todos</button></div>' : '') +
+        '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">' + g.movimentos.map(m =>
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;">' +
+            '<span style="color:var(--text-4);min-width:72px;">' + fmtData(m.data) + '</span>' +
+            '<span style="min-width:72px;text-align:right;" class="val-neg">' + fmtEurVal(m.valor) + '</span>' +
+            '<span style="color:var(--text-3);flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(m.descricao) + '">' + esc(m.notas || m.descricao) + '</span>' +
+            '<select style="font-size:12px;padding:3px 6px;max-width:100%;" onchange="aplicarMotivo([' + m.id + '], this.value)">' + optUm + '</select>' +
+          '</div>').join('') + '</div>' +
+      '</div>';
+    }).join('');
+  }).catch(() => { document.getElementById('terceirosList').innerHTML = '<div class="empty-state" style="padding:18px;"><div class="empty-title">Não foi possível carregar</div></div>'; });
+}
+
+function aplicarMotivo(ids, categoriaId) {
+  if (!categoriaId) { showToast('Escolhe o motivo.', 'warning'); return; }
+  fetch('/api/transferencias/terceiros/motivo', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ids, categoria_id: parseInt(categoriaId)}),
+  }).then(r => r.json()).then(d => {
+    if (d.erro) { showToast(d.erro, 'error'); return; }
+    showToast(d.alteradas + (d.alteradas === 1 ? ' transferência classificada' : ' transferências classificadas'));
+    loadTerceiros();
+  }).catch(() => showToast('Erro ao guardar.', 'error'));
+}
+contarTerceiros();
 loadExtratosEmFalta();
 loadHistorico();
 lucide.createIcons();

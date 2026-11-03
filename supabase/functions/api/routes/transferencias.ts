@@ -11,6 +11,7 @@
 import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
 import { emit } from '../../_shared/event_store.ts';
+import { editar } from './transacoes.ts';
 
 export const CONTAS_PROPRIAS = ['santander', 'bankinter', 'trade_republic', 'bpi'];
 const TOLERANCIA_CENTIMOS = 5;
@@ -249,4 +250,52 @@ export async function pendentes(): Promise<Response> {
     });
   }
   return json(resultado);
+}
+
+// ── Transferencias para pessoas sem motivo ──
+// Ficam em "Transferências para Terceiros" ate o utilizador indicar o motivo (Prendas, Festas...).
+// Opcional: nada muda se a lista for ignorada. Nao se aprende regra pelo nome da pessoa.
+const CAT_TERCEIROS = 'Transferências para Terceiros';
+const NAO_MOTIVO = ['Transferências Internas', 'Créditos', 'Empréstimos', 'Operações de Capital', CAT_TERCEIROS];
+
+export function destinatario(descricao: string): string {
+  const d = (descricao ?? '').replace(/\s+/g, ' ').trim();
+  if (/XXXXX/i.test(d) || /MBWAY ENVIADA/i.test(d)) return 'MB Way (destinatário oculto)';
+  const m = d.match(/P\/\s*(.+)$/i);
+  if (!m) return d.replace(/[*\d-]{4,}.*$/, '').trim() || d;
+  return m[1].split(/-E\d|-\d{5,}| - /i)[0].trim().toUpperCase();
+}
+
+export async function terceirosSemMotivo(): Promise<Response> {
+  const rows = await sql<{ id: number; data: Date; descricao: string; valor: number; conta: string; notas: string | null }[]>`
+    SELECT t.id, t.data, t.descricao, t.valor, t.conta, t.notas FROM transacoes t JOIN categorias c ON c.id = t.categoria_id
+    WHERE c.nome = ${CAT_TERCEIROS} AND t.valor < 0 ORDER BY t.data DESC`;
+  // Chave pelas 3 primeiras palavras: o mesmo nome aparece truncado de formas diferentes.
+  const grupos = new Map<string, { nome: string; movimentos: { id: number; data: string; descricao: string; valor: number; conta: string; notas: string | null }[] }>();
+  for (const t of rows) {
+    const nome = destinatario(t.descricao);
+    const k = nome.split(' ').slice(0, 3).join(' ');
+    const g = grupos.get(k) ?? grupos.set(k, { nome, movimentos: [] }).get(k)!;
+    if (nome.length > g.nome.length) g.nome = nome;
+    g.movimentos.push({ id: t.id, data: new Date(t.data).toISOString().slice(0, 10), descricao: t.descricao, valor: t.valor / 100, conta: t.conta, notas: t.notas });
+  }
+  const lista = [...grupos.values()].map((g) => ({ ...g, total: Math.round(g.movimentos.reduce((a, x) => a + x.valor, 0) * 100) / 100 }))
+    .sort((a, b) => a.total - b.total);
+  return json({ n: rows.length, total: Math.round(rows.reduce((a, t) => a + t.valor, 0)) / 100, grupos: lista });
+}
+
+export async function motivoTerceiros(body: Record<string, unknown>): Promise<Response> {
+  const ids = Array.isArray(body.ids) ? body.ids.map(Number).filter(Number.isInteger) : [];
+  const catId = Number(body.categoria_id);
+  if (!ids.length || !catId) return erro('ids e categoria_id obrigatorios');
+  const [cat] = await sql<{ nome: string; tipo: string }[]>`SELECT nome, tipo FROM categorias WHERE id = ${catId}`;
+  if (!cat || cat.tipo !== 'saida' || NAO_MOTIVO.includes(cat.nome)) return erro('Categoria invalida para motivo');
+  const alvo = await sql<{ id: number }[]>`
+    SELECT t.id FROM transacoes t JOIN categorias c ON c.id = t.categoria_id
+    WHERE t.id = ANY(${ids}) AND c.nome = ${CAT_TERCEIROS} AND t.valor < 0`;
+  for (const t of alvo) {
+    const r = await editar(t.id, { categoria_id: catId });
+    if (!r.ok) return erro(`Falhou a transaccao ${t.id}`, 500);
+  }
+  return json({ ok: true, alteradas: alvo.length });
 }

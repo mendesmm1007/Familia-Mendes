@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-03-grupos-categorias' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-03-motivo-terceiros' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -151,6 +151,8 @@ Deno.serve(async (req) => {
       if (seg[1] === 'pairing' && seg[2] === 'automatico' && m === 'POST') return await trf.pairingAutomatico();
       if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await trf.pairingManual(await body(req));
       if (seg[1] === 'rejeitar' && m === 'POST') return await trf.rejeitar(await body(req));
+      if (seg[1] === 'terceiros' && seg.length === 2 && m === 'GET') return await trf.terceirosSemMotivo();
+      if (seg[1] === 'terceiros' && seg[2] === 'motivo' && m === 'POST') return await trf.motivoTerceiros(await body(req));
     }
 
     // ── Importação (IA) — inclui aliases dos caminhos antigos do frontend ──

@@ -53,6 +53,7 @@ REGRAS:
 - "AUCHAN ENERGY" é sempre combustível -> "Gasóleo"
 - Nespresso (máquina do trabalho) -> "Café no trabalho"; Uber Eats, Glovo, Bolt Food -> "Take-away"
 - Zippy, Toys R Us e lojas de criança -> "Roupa e brinquedos (filhos)"
+- Facebook Ads ("FACEBK") e Canva -> "Maternidade Descomplicada"; Twilio -> "Somnium Properties"
 - Se incerto com confiança <40, usa "Outros"
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
