@@ -118,6 +118,7 @@ def criar_categoria():
         tipo=data['tipo'],
         cor=data.get('cor', '#6366f1'),
         icone=data.get('icone', '📦'),
+        grupo=(data.get('grupo') or '').strip()[:40] or None,
     )
     db.session.add(cat)
     db.session.commit()
@@ -133,6 +134,8 @@ def editar_categoria(cat_id):
     cat.nome = data.get('nome', cat.nome)
     cat.cor = data.get('cor', cat.cor)
     cat.icone = data.get('icone', cat.icone)
+    if 'grupo' in data:
+        cat.grupo = (data.get('grupo') or '').strip()[:40] or None
     db.session.commit()
     return jsonify(cat.to_dict())
 

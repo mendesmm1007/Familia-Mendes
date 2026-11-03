@@ -12,6 +12,7 @@ interface CatRow {
   fixa: boolean;
   camada_maslow: number;
   peso_hedonico: number;
+  grupo: string | null;
 }
 
 function toDict(c: CatRow) {
@@ -25,12 +26,18 @@ function toDict(c: CatRow) {
     fixa: Boolean(c.fixa),
     camada_maslow: c.camada_maslow,
     peso_hedonico: c.peso_hedonico,
+    grupo: c.grupo ?? null,
   };
+}
+
+function grupoDe(v: unknown): string | null {
+  const g = typeof v === 'string' ? v.trim() : '';
+  return g ? g.slice(0, 40) : null;
 }
 
 export async function listar(): Promise<Response> {
   const cats = await sql<CatRow[]>`
-    SELECT * FROM categorias ORDER BY tipo, nome
+    SELECT * FROM categorias ORDER BY tipo, grupo NULLS LAST, nome
   `;
   return json(cats.map(toDict));
 }
@@ -38,10 +45,10 @@ export async function listar(): Promise<Response> {
 export async function criar(body: Record<string, unknown>): Promise<Response> {
   if (!body.nome || !body.tipo) return erro('nome e tipo obrigatorios');
   const [cat] = await sql<CatRow[]>`
-    INSERT INTO categorias (nome, tipo, cor, icone, sistema, fixa, camada_maslow, peso_hedonico)
+    INSERT INTO categorias (nome, tipo, cor, icone, sistema, fixa, camada_maslow, peso_hedonico, grupo)
     VALUES (${body.nome as string}, ${body.tipo as string},
             ${(body.cor as string) ?? '#6366f1'}, ${(body.icone as string) ?? '📦'},
-            false, false, 3, 0.5)
+            false, false, 3, 0.5, ${grupoDe(body.grupo)})
     RETURNING *
   `;
   return json(toDict(cat), 201);
@@ -60,7 +67,8 @@ export async function editar(
     UPDATE categorias SET
       nome = ${(body.nome as string) ?? cat.nome},
       cor = ${(body.cor as string) ?? cat.cor},
-      icone = ${(body.icone as string) ?? cat.icone}
+      icone = ${(body.icone as string) ?? cat.icone},
+      grupo = ${'grupo' in body ? grupoDe(body.grupo) : cat.grupo}
     WHERE id = ${id}
     RETURNING *
   `;

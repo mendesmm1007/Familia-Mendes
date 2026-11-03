@@ -16,6 +16,7 @@ class Categoria(db.Model):
     fixa = db.Column(db.Boolean, default=False, nullable=False)
     camada_maslow = db.Column(db.Integer, nullable=False, default=3)  # 1-5
     peso_hedonico = db.Column(db.Float, nullable=False, default=0.5)  # 0=utilitário, 1=hedónico
+    grupo = db.Column(db.String(40), nullable=True)
     criada_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relação definida em Transacao com lazy='joined' para evitar N+1 queries.
@@ -32,6 +33,7 @@ class Categoria(db.Model):
             'fixa': bool(self.fixa),
             'camada_maslow': self.camada_maslow,
             'peso_hedonico': self.peso_hedonico,
+            'grupo': self.grupo,
         }
 
 

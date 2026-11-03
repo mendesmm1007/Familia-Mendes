@@ -83,7 +83,6 @@
 
 
   /* Relatorio mensal analitico (sub-aba Relatorio) */
-  #tabRelatorio{--ra-b1:var(--accent-secondary);--ra-b2:#8B7FB8;--ra-b3:var(--accent);--ra-b4:var(--success);--ra-b5:var(--danger);}
   .ra-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;}
   .ra-bar h2{font-family:var(--font-display);font-size:20px;font-weight:800;margin:0;}
   .ra-bar .per{font-size:12px;color:var(--text-4);font-weight:500;margin-left:6px;}
@@ -128,7 +127,6 @@
   .ra-t td.ind{padding-left:20px;}
   .ra-t td.wrap{white-space:normal;min-width:200px;}
   .ra-t svg.sp{width:72px;height:18px;vertical-align:middle;display:inline-block;}
-  .ra-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;}
   .ra-sub{font-size:11px;color:var(--text-4);white-space:normal;}
   .ra-ratios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
   .ra-ratio{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:grid;gap:4px;min-width:0;}
@@ -1720,8 +1718,6 @@ fetch('/api/subscricoes').then(r=>r.json()).then(d => {
   Periodo.gerarOpcoesMesFinanceiro(sel, {desde: -2, ate: 13});
 })();
 
-const RA_BLOCOS = ['Essencial', 'Necessidades correntes', 'Estilo de vida', 'Negócio e investimento', 'Dívida e custos financeiros'];
-const RA_COR = {'Essencial': 'var(--ra-b1)', 'Necessidades correntes': 'var(--ra-b2)', 'Estilo de vida': 'var(--ra-b3)', 'Negócio e investimento': 'var(--ra-b4)', 'Dívida e custos financeiros': 'var(--ra-b5)'};
 let RA = null, RA_D = null, RA_BASE = 'm6';
 
 const raN0 = new Intl.NumberFormat('pt-PT', {maximumFractionDigits: 0, useGrouping: 'always'});
@@ -1752,6 +1748,17 @@ function raZPill(z, badUp) {
   const a = Math.abs(z), bad = badUp == null ? null : (badUp ? z > 0 : z < 0);
   const cls = a >= 2 ? (bad == null ? 'ra-warn' : bad ? 'ra-bad' : 'ra-ok') : a >= 1.5 ? 'ra-warn' : 'ra-mute';
   return '<span class="ra-pill ' + cls + '">' + raSg(z, 1) + '</span>';
+}
+
+// Grupos de apresentacao (categorias.grupo); os blocos (camada Maslow) ficam para os racios.
+const RA_GRUPOS = ['Habitação', 'Alimentação', 'Transporte', 'Filhos', 'Pessoal', 'Estilo de vida', 'Subscrições', 'Somnium', 'Financeiro', 'Outros'];
+function raGrupos(d) {
+  const nomes = [...new Set(d.categorias.map(c => c.grupo || 'Outros'))]
+    .sort((a, b) => (RA_GRUPOS.indexOf(a) + 1 || 99) - (RA_GRUPOS.indexOf(b) + 1 || 99));
+  return nomes.map(nome => {
+    const cats = d.categorias.filter(c => (c.grupo || 'Outros') === nome).sort((a, b) => raMean(b.valores) - raMean(a.valores));
+    return {nome, cats, total: cats.reduce((a, c) => a.map((x, i) => x + c.valores[i]), new Array(d.meses.length).fill(0))};
+  });
 }
 
 function raDerivar(d) {
@@ -1914,13 +1921,11 @@ function raRender() {
   rendGrandes.forEach(r => { h += row(esc(r.nome), r.valores, false, '', true); });
   if (rendPeq.length) h += row('Outros rendimentos <span class="ra-sub">(' + rendPeq.map(r => esc(r.nome)).join(', ') + ')</span>', rendPeq.reduce((a, r) => a.map((x, i) => x + r.valores[i]), new Array(D.N).fill(0)), false, '', true);
   h += row('Total rendimentos', D.inc, false, 'sub');
-  RA_BLOCOS.forEach(bn => {
-    const cats = d.categorias.filter(c => c.bloco === bn);
-    if (!cats.length) return;
-    h += '<tr class="g"><td colspan="8"><span class="ra-dot" style="background:' + RA_COR[bn] + '"></span>' + bn + '</td></tr>';
-    cats.filter(c => Math.abs(c.valores[S]) >= 0.5 || Math.abs(base(c.valores) || 0) >= 0.5)
+  raGrupos(d).forEach(g => {
+    h += '<tr class="g"><td colspan="8">' + esc(g.nome) + '</td></tr>';
+    g.cats.filter(c => Math.abs(c.valores[S]) >= 0.5 || Math.abs(base(c.valores) || 0) >= 0.5)
       .forEach(c => { h += row(esc(c.nome) + (c.fixa ? ' <span class="ra-sub">fixa</span>' : ''), c.valores, true, '', true); });
-    h += row('Subtotal', D.blocos[bn], true, 'sub');
+    h += row('Subtotal', g.total, true, 'sub');
   });
   h += row('Total despesas', D.exp, true, 'tot');
   h += row('Resultado (poupança)', D.poup, false, 'res');
@@ -2008,10 +2013,10 @@ function raRender() {
     const bg = Math.abs(z) < 0.5 ? 'var(--bg-tertiary)' : 'color-mix(in srgb, var(--' + (z > 0 ? 'danger' : 'success') + ') ' + a.toFixed(0) + '%, var(--bg-card))';
     return '<td class="' + (i === S ? 'cur' : '') + '" style="background:' + bg + '" title="z ' + raN1.format(z) + '">' + raNum(x) + '</td>';
   };
-  RA_BLOCOS.forEach(bn => {
-    const cats = d.categorias.filter(c => c.bloco === bn && raMean(c.valores) >= 5);
+  raGrupos(d).forEach(g => {
+    const cats = g.cats.filter(c => raMean(c.valores) >= 5);
     if (!cats.length) return;
-    hm += '<tr class="g"><td class="nm" style="background:var(--bg-tertiary)" colspan="' + (D.N + 3) + '"><span class="ra-dot" style="background:' + RA_COR[bn] + '"></span>' + bn + '</td></tr>';
+    hm += '<tr class="g"><td class="nm" style="background:var(--bg-tertiary)" colspan="' + (D.N + 3) + '">' + esc(g.nome) + '</td></tr>';
     cats.forEach(c => {
       const arr = mesesHm.map(i => c.valores[i]), m = raMean(arr), s = raSd(arr) || (arr.length === 2 ? Math.abs(arr[0] - arr[1]) / Math.SQRT2 : 0);
       hm += '<tr><td class="nm">' + esc(c.nome) + '</td>' + c.valores.map((x, i) => cel(x, m, s, i)).join('') + '<td class="st">' + raNum(m) + '</td><td class="st ' + (m && s / m > 0.3 ? 'ra-warn' : '') + '">' + (m ? raPct(s / m * 100, 0) : '—') + '</td></tr>';

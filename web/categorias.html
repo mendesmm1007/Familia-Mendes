@@ -171,6 +171,11 @@
         <input type="text" class="form-control" id="catNome" placeholder="Ex: Ginásio">
       </div>
       <div class="form-group">
+        <label class="form-label">Grupo</label>
+        <input type="text" class="form-control" id="catGrupo" list="gruposLista" placeholder="Ex: Transporte" maxlength="40">
+        <datalist id="gruposLista"></datalist>
+      </div>
+      <div class="form-group">
         <label class="form-label">Cor</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;" id="corPicker"></div>
       </div>
@@ -537,6 +542,7 @@ function apiFetch(url, opts) {
 <script>
 const CORES = ['#10b981','#6366f1','#f43f5e','#f59e0b','#22d3ee','#8b5cf6','#ec4899','#14b8a6','#ef4444','#a855f7','#fbbf24','#475569'];
 let corSelecionada = '#6366f1';
+let CATS = [];
 
 function renderCorPicker() {
   const el = document.getElementById('corPicker');
@@ -559,23 +565,29 @@ function renderCategorias(cats, tipo) {
     lucide.createIcons();
     return;
   }
-  el.innerHTML = filtradas.map(c => `
+  const grupos = [...new Set(filtradas.map(c => c.grupo || 'Sem grupo'))];
+  el.innerHTML = grupos.map(g => `
+    <div style="font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);margin:8px 2px 0;">${esc(g)}</div>
+    ${filtradas.filter(c => (c.grupo || 'Sem grupo') === g).map(c => `
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;background:var(--bg-tertiary);border-radius:var(--radius-md);border:1px solid var(--border);">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <span style="width:10px;height:10px;border-radius:50%;background:${c.cor};flex-shrink:0;"></span>
-        <span style="font-size:14px;font-weight:500;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;">${c.nome}</span>
+        <span style="font-size:14px;font-weight:500;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;">${esc(c.nome)}</span>
       </div>
       <div style="display:flex;gap:4px;flex-shrink:0;">
-        <button class="btn btn-ghost btn-icon btn-sm" onclick="editarCategoria(${c.id},'${c.nome}','${c.cor}','${c.tipo}')" title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
+        <button class="btn btn-ghost btn-icon btn-sm" onclick="editarCategoria(${c.id})" title="Editar"><i data-lucide="pencil" style="width:13px;height:13px;"></i></button>
         <button class="btn btn-ghost btn-icon btn-sm" onclick="apagarCategoria(${c.id})" title="Apagar"><i data-lucide="trash-2" style="width:13px;height:13px;color:var(--danger);"></i></button>
       </div>
-    </div>
+    </div>`).join('')}
   `).join('');
   lucide.createIcons();
 }
 
 function loadCategorias() {
   fetch('/api/categorias').then(r=>r.json()).then(cats => {
+    CATS = cats;
+    document.getElementById('gruposLista').innerHTML = [...new Set(cats.map(c => c.grupo).filter(Boolean))].sort()
+      .map(g => '<option value="' + esc(g) + '">').join('');
     renderCategorias(cats, 'saida');
     renderCategorias(cats, 'entrada');
   });
@@ -586,18 +598,22 @@ function openModal(tipo) {
   document.getElementById('editTipo').value = tipo;
   document.getElementById('modalTitle').textContent = 'Nova Categoria de ' + (tipo === 'saida' ? 'Saída' : 'Entrada');
   document.getElementById('catNome').value = '';
+  document.getElementById('catGrupo').value = '';
   corSelecionada = '#6366f1';
   renderCorPicker();
   document.getElementById('modalOverlay').classList.add('show');
 }
 function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
 
-function editarCategoria(id, nome, cor, tipo) {
+function editarCategoria(id) {
+  const c = CATS.find(x => x.id === id);
+  if (!c) return;
   document.getElementById('editId').value = id;
-  document.getElementById('editTipo').value = tipo;
+  document.getElementById('editTipo').value = c.tipo;
   document.getElementById('modalTitle').textContent = 'Editar Categoria';
-  document.getElementById('catNome').value = nome;
-  corSelecionada = cor;
+  document.getElementById('catNome').value = c.nome;
+  document.getElementById('catGrupo').value = c.grupo || '';
+  corSelecionada = c.cor;
   renderCorPicker();
   document.getElementById('modalOverlay').classList.add('show');
 }
@@ -608,6 +624,7 @@ function guardarCategoria() {
     nome: document.getElementById('catNome').value,
     tipo: document.getElementById('editTipo').value,
     cor: corSelecionada,
+    grupo: document.getElementById('catGrupo').value.trim(),
   };
 
   if (!payload.nome) { showToast('Indica um nome.', 'warning'); return; }

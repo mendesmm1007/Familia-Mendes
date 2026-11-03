@@ -39,7 +39,7 @@ interface Tx {
   id: number; data: Date; valor: number; conta: string; descricao: string;
   categoria_id: number | null; estado_transferencia: string | null;
 }
-interface Cat { id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null }
+interface Cat { id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null; grupo: string | null }
 interface Serie { v: number[]; n: number[] }
 
 export async function relatorioMensal(anoMes: string): Promise<Response> {
@@ -58,7 +58,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   const [trans, cats, ids, ce, depXtb] = await Promise.all([
     sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia FROM transacoes
       WHERE data >= ${ini0} AND data < ${fimSel} ORDER BY data, id`,
-    sql<Cat[]>`SELECT id, nome, cor, camada_maslow, fixa FROM categorias`,
+    sql<Cat[]>`SELECT id, nome, cor, camada_maslow, fixa, grupo FROM categorias`,
     carregarCatIds(),
     catsEmpregada(),
     sql<{ data: Date; valor: number }[]>`SELECT data, valor::float AS valor FROM movimentos_corretora
@@ -140,7 +140,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     const c = id != null ? catById.get(id) : undefined;
     const camada = c?.camada_maslow || 3;
     return {
-      id, nome: c?.nome ?? 'Sem categoria', cor: c?.cor ?? '#94a3b8', camada, bloco: BLOCOS[camada] ?? BLOCOS[3],
+      id, nome: c?.nome ?? 'Sem categoria', cor: c?.cor ?? '#94a3b8', camada, bloco: BLOCOS[camada] ?? BLOCOS[3], grupo: c?.grupo ?? 'Outros',
       fixa: Boolean(c?.fixa), divida: DIVIDA.includes(c?.nome ?? ''), valores: s.v.map(eur), n: s.n,
     };
   }).filter((c) => c.valores.some((v) => Math.abs(v) >= 0.01))

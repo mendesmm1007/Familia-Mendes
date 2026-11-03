@@ -49,7 +49,10 @@ REGRAS:
 - Salário, ordenado, vencimento -> "Salário"
 - Créditos da Segurança Social (TRF CRED SEPA+ SEGURANÇA SOCIAL, entrada) -> "Salário" (subsídio que substitui o salário)
 - Depósitos na XTB (descritivo começa por "50422508-") -> "Transferências Internas"
-- Capital de um empréstimo recebido ("UTILIZACAO DE CAPITAL") -> "Empréstimos"; imposto do selo sobre essa utilização ("SELO S/ UTILIZACAO CAPITAL") -> "Comissões Bancárias"
+- Capital de um empréstimo recebido ("UTILIZACAO DE CAPITAL") -> "Empréstimos"; imposto do selo sobre essa utilização ("SELO S/ UTILIZACAO CAPITAL") e custos de abertura ou transferência de crédito habitação -> "Operações de Capital"
+- "AUCHAN ENERGY" é sempre combustível -> "Gasóleo"
+- Nespresso (máquina do trabalho) -> "Café no trabalho"; Uber Eats, Glovo, Bolt Food -> "Take-away"
+- Zippy, Toys R Us e lojas de criança -> "Roupa e brinquedos (filhos)"
 - Se incerto com confiança <40, usa "Outros"
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
