@@ -36,7 +36,7 @@ Variáveis dev (`.env`): `DATABASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
 
 ```bash
 # Dev local (sem auth, com SQLite)
-cd "/Users/alexandremendes/Desktop/Claude Code/Gestao"
+cd "/Users/alexandremendes/Desktop/APS CLaude code/Gestao"
 source .venv/bin/activate
 AUTH_DISABLED=1 python run.py    # http://127.0.0.1:5050
 
