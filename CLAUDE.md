@@ -1,6 +1,6 @@
 # Família Mendes — Gestão Financeira
 
-App de gestão financeira pessoal/familiar (Alexandre Mendes + Sara). **Produção: Supabase Edge Functions (backend) + Vercel (frontend estático), código em GitHub privado.** Render descontinuado (Junho/2026). BD em Supabase Postgres.
+App de gestão financeira pessoal/familiar (Alexandre Mendes + Ana, contas em conjunto). **Produção: Supabase Edge Functions (backend) + Vercel (frontend estático), código em GitHub privado.** Render descontinuado (Junho/2026). BD em Supabase Postgres.
 
 ## Stack
 
