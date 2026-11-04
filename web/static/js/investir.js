@@ -370,7 +370,7 @@ function renderPlano(d) {
 
   h += '<div class="pl-grid">' +
     '<div class="card pl-card"><div class="card-title">Alocação e risco</div><div class="pl-tags">' +
-      '<span>Núcleo ≥ ' + al.nucleo_min_pct + '%</span><span>Satélite ≤ ' + al.satelite_max_pct + '%</span><span>Empresa ≤ ' + al.max_por_empresa_pct + '%</span><span>Tema ≤ ' + al.max_por_tema_pct + '%</span><span>Tecnologia ≤ ' + al.tecnologia_max_pct + '%</span><span>Queda tolerada ' + p.perfil.queda_maxima_tolerada_pct + '%</span></div>' +
+      (al.nucleo_max_pct != null ? '<span>Núcleo ≤ ' + al.nucleo_max_pct + '%</span><span>Acções ~' + al.satelite_alvo_pct + '% · máx. ' + al.max_empresas + ' empresas</span>' : '<span>Núcleo ≥ ' + al.nucleo_min_pct + '%</span><span>Satélite ≤ ' + al.satelite_max_pct + '%</span>') + '<span>Empresa ≤ ' + al.max_por_empresa_pct + '%' + (al.empresa_por_transparencia ? ' por transparência' : '') + '</span><span>Tema ≤ ' + al.max_por_tema_pct + '%</span><span>Tecnologia ≤ ' + al.tecnologia_max_pct + '%</span><span>Queda tolerada ' + p.perfil.queda_maxima_tolerada_pct + '%</span></div>' +
       '<div class="pl-txt"><b>Núcleo.</b> ' + esc(al.nucleo) + '</div><div class="pl-txt"><b>Satélite.</b> ' + esc(al.satelite) + '</div><div class="pl-txt">' + esc(p.perfil.descricao) + '</div></div>' +
     '<div class="card pl-card"><div class="card-title">Aportes</div><div class="pl-tags"><span>' + e(p.aportes.mensal) + '/mês</span><span>mín. ' + e(p.aportes.anual_minimo) + '/ano</span></div>' +
       '<div class="pl-txt">' + esc(p.aportes.regra) + '</div><div class="pl-txt"><b>Destino.</b> ' + esc(p.aportes.destino) + '</div>' +
@@ -462,8 +462,14 @@ function anRealocacao(d) {
       '<div class="rl-lim-f">máx. ' + x.limite + '%' + (x.excesso_eur > 0 ? ' · ' + e(x.excesso_eur) + ' acima do limite' : '') + '</div></div>';
   }).join('') + '</div>';
 
-  const P = R.proposta;
-  if (P && P.necessario > 0) {
+  const P = R.proposta, F = R.fases;
+  if (F) {
+    const pa = R.proximo_aporte;
+    h += passo(1, F.fase === 1 ? 'Fase 1: aportes 100% em acções individuais' : 'Fase 2: ' + F.divisao.nucleo + '% S&P 500 · ' + F.divisao.individuais + '% acções individuais',
+      '<div class="rl-txt">' + (F.fase === 1 ? 'O núcleo está em <b>' + pc(F.nucleo_pct) + '</b> (máx. ' + F.nucleo_max + '%). Faltam <b>' + e(F.necessario_fase1) + '</b> em acções individuais para descer a ' + F.nucleo_max + '%: cerca de <b>' + F.meses_fase1 + (F.meses_fase1 === 1 ? ' mês' : ' meses') + '</b> de aportes de ' + e(F.aporte_mes) + '. ' : '') +
+      (F.tech_acima ? 'Com a tecnologia acima do limite, só entram empresas fora da tecnologia. ' : '') + '</div>' +
+      '<div class="rl-txt"><b>Próximo aporte (' + e(pa.valor) + '):</b> ' + (pa.liquidez ? esc(pa.nota) : 'elegíveis ' + pa.destino.map(esc).join(', ') + '.') + '</div>');
+  } else if (P && P.necessario > 0) {
     h += passo(1, 'Próximos aportes: só núcleo, ' + P.composicao.map(c => c.pct + '% ' + esc(c.nome) + ' (' + esc(c.ticker.replace(/\.(DE|NL)$/, '')) + ')').join(' + '),
       '<div class="rl-txt">São precisos <b>' + e(P.necessario) + '</b> de dinheiro novo para cumprir os limites: <b>' + P.meses + (P.meses === 1 ? ' mês' : ' meses') + '</b> de aportes de ' + e(R.mensal) + '. ' +
       'Depois: tecnologia ' + pc(P.depois.tecnologia) + ', ' + P.depois.temas.map(t => esc(t.nome) + ' ' + pc(t.pct)).join(', ') + ', satélite ' + pc(P.depois.satelite) + '.</div>' +
@@ -559,8 +565,11 @@ function renderRealocacao(d) {
     const corG = {nucleo: '#10b981', tematico: '#f59e0b', individual: '#f43f5e'};
     const nomeG = {nucleo: 'Núcleo diversificado', tematico: 'Temático tech/semis', individual: 'Acção individual'};
     h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:10px;">Carteira XTB: diversificação</div><div class="an-kpis" style="margin-bottom:12px;">' +
-      kpi('Núcleo', c.nucleo_pct + '%', 'plano: mín. ' + lim.nucleo_min_pct + '%', c.nucleo_pct >= lim.nucleo_min_pct ? 'var(--success)' : 'var(--danger)') +
-      kpi('Satélite', sat + '%', 'temáticos ' + c.tematico_pct + '% · individuais ' + c.individual_pct + '% · máx. ' + lim.satelite_max_pct + '%', sat <= lim.satelite_max_pct ? 'var(--success)' : 'var(--danger)') +
+      (lim.nucleo_max_pct != null
+        ? kpi('Núcleo', c.nucleo_pct + '%', 'plano: máx. ' + lim.nucleo_max_pct + '%', c.nucleo_pct <= lim.nucleo_max_pct ? 'var(--success)' : 'var(--danger)') +
+          kpi('Acções individuais', c.individual_pct + '%', 'alvo ~' + lim.satelite_alvo_pct + '% · temáticos ' + c.tematico_pct + '% (sem aportes)', c.individual_pct >= lim.satelite_alvo_pct * 0.95 ? 'var(--success)' : 'var(--warning)')
+        : kpi('Núcleo', c.nucleo_pct + '%', 'plano: mín. ' + lim.nucleo_min_pct + '%', c.nucleo_pct >= lim.nucleo_min_pct ? 'var(--success)' : 'var(--danger)') +
+          kpi('Satélite', sat + '%', 'temáticos ' + c.tematico_pct + '% · individuais ' + c.individual_pct + '% · máx. ' + lim.satelite_max_pct + '%', sat <= lim.satelite_max_pct ? 'var(--success)' : 'var(--danger)')) +
       kpi('Tecnologia (est.)', c.tech_estimado_pct + '%', 'plano: máx. ' + lim.tecnologia_max_pct + '% · MSCI World ~27%', c.tech_estimado_pct <= lim.tecnologia_max_pct ? 'var(--success)' : 'var(--danger)') +
       kpi('Posições efectivas', String(c.posicoes_efectivas), 'diversificação real da carteira') + '</div>' +
       c.posicoes.map(p => '<div class="an-row"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="color:' + corG[p.grupo] + ';">■</span> ' + esc(p.nome) + ' <span style="color:var(--text-4);font-size:10.5px;">' + nomeG[p.grupo] + '</span></span><span style="white-space:nowrap;">' + e(p.valor) + ' <b style="display:inline-block;min-width:44px;text-align:right;">' + p.peso.toFixed(1) + '%</b></span></div>').join('') + '</div>';

@@ -5,22 +5,12 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { obterFechosDiarios, yahooSymbol } from '../../_shared/market_data.ts';
 import { calcular, eOferta, type Mov, type Serie } from '../../_shared/desempenho.ts';
 import { PERFIL_ATIVO } from './analise.ts';
+import { EMPRESA, PESOS_ETF } from '../../_shared/transparencia.ts';
 
 const BENCH: Record<string, { nome: string; yahoo: string }> = {
   msci_world: { nome: 'MSCI World', yahoo: 'EUNL.DE' },
   sp500: { nome: 'S&P 500', yahoo: 'SXR8.DE' },
 };
-
-// Peso aproximado (%) das maiores empresas dentro de cada ETF. Estimativa a rever na revisao anual.
-export const PESOS_ETF: Record<string, Record<string, number>> = {
-  'SXR8.DE': { Nvidia: 7.5, Apple: 6.5, Microsoft: 6.0, Alphabet: 4.0, Amazon: 3.8, Meta: 2.8, Netflix: 0.9 },
-  'EUNL.DE': { Nvidia: 5.4, Apple: 4.7, Microsoft: 4.3, Alphabet: 2.9, Amazon: 2.7, Meta: 2.0, Netflix: 0.6 },
-  'VVSM.DE': { Nvidia: 20 },
-  'SEC0.DE': { Nvidia: 12 },
-  'XAIX.DE': { Nvidia: 4, Alphabet: 4, Microsoft: 4, Meta: 4, Apple: 3 },
-  'GOAI.DE': { Nvidia: 3, Alphabet: 2, Microsoft: 2 },
-};
-const EMPRESA: Record<string, string> = { 'NVDA.US': 'Nvidia', 'GOOGL.US': 'Alphabet', 'NFC.DE': 'Netflix', 'AAPL.US': 'Apple', 'MSFT.US': 'Microsoft', 'AMZN.US': 'Amazon', 'META.US': 'Meta' };
 
 interface Ativo { id: number; ticker: string; nome: string; moeda: string; yahoo_ticker: string | null }
 

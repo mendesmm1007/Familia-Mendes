@@ -9,6 +9,7 @@ import { creditoValido, plano, resumo, saldoNoMes, type Credito, type DetalhesCr
 import { lerBens } from './bens.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { PERFIL_ATIVO } from './analise.ts';
+import { porTransparencia } from '../../_shared/transparencia.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -121,13 +122,23 @@ export async function balanco(): Promise<Response> {
   const limites: { nome: string; regra: string; valor: number; limite: number; tipo: 'min' | 'max'; nota?: string }[] = [];
   if (al && carteira > 0) {
     const satelite = posicoes.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.valor, 0);
-    limites.push({ nome: 'Núcleo', regra: `mínimo ${al.nucleo_min_pct}%`, valor: pct(carteira - satelite), limite: al.nucleo_min_pct, tipo: 'min' });
-    limites.push({ nome: 'Satélite', regra: `máximo ${al.satelite_max_pct}%`, valor: pct(satelite), limite: al.satelite_max_pct, tipo: 'max' });
+    if (al.nucleo_max_pct != null) {
+      limites.push({ nome: 'Núcleo', regra: `máximo ${al.nucleo_max_pct}%`, valor: pct(carteira - satelite), limite: al.nucleo_max_pct, tipo: 'max' });
+    } else {
+      limites.push({ nome: 'Núcleo', regra: `mínimo ${al.nucleo_min_pct}%`, valor: pct(carteira - satelite), limite: al.nucleo_min_pct, tipo: 'min' });
+      limites.push({ nome: 'Satélite', regra: `máximo ${al.satelite_max_pct}%`, valor: pct(satelite), limite: al.satelite_max_pct, tipo: 'max' });
+    }
     for (const t of Object.values(al.temas ?? {}) as { nome: string; ativos: string[] }[]) {
       limites.push({ nome: `Tema ${t.nome}`, regra: `máximo ${al.max_por_tema_pct}%`, valor: pct(posicoes.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.valor, 0)), limite: al.max_por_tema_pct, tipo: 'max' });
     }
-    const maior = posicoes.filter((p) => p.grupo === 'individual').sort((a, b) => b.valor - a.valor)[0];
-    if (maior) limites.push({ nome: maior.nome, regra: `apara acima de 12% · máximo ${al.max_por_empresa_pct}% na compra`, valor: pct(maior.valor), limite: 12, tipo: 'max' });
+    if (al.empresa_por_transparencia) {
+      const tr = porTransparencia(Object.fromEntries(posicoes.map((p) => [p.ticker, p.valor / carteira * 100])));
+      const [emp, x] = Object.entries(tr).sort((a, b) => b[1].total - a[1].total)[0] ?? [];
+      if (emp && x) limites.push({ nome: `${emp} por transparência`, regra: `máximo ${al.max_por_empresa_pct}% · directa ${Math.round(x.directa * 10) / 10}%`, valor: Math.round(x.total * 10) / 10, limite: al.max_por_empresa_pct, tipo: 'max' });
+    } else {
+      const maior = posicoes.filter((p) => p.grupo === 'individual').sort((a, b) => b.valor - a.valor)[0];
+      if (maior) limites.push({ nome: maior.nome, regra: `apara acima de 12% · máximo ${al.max_por_empresa_pct}% na compra`, valor: pct(maior.valor), limite: 12, tipo: 'max' });
+    }
     limites.push({ nome: 'Tecnologia (estimada)', regra: `máximo ${al.tecnologia_max_pct}%`, valor: pct(posicoes.reduce((s, p) => s + p.valor * p.tech, 0)), limite: al.tecnologia_max_pct, tipo: 'max' });
   }
   const foraDoLimite = limites.filter((l) => l.tipo === 'max' ? l.valor > l.limite : l.valor < l.limite);
@@ -295,7 +306,7 @@ export async function balanco(): Promise<Response> {
     carteira: {
       valor: r2(carteira), custo: r2(carteiraCusto), ganho: r2(carteira - carteiraCusto), limites,
       aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, aporte_depois: Number(planoInv?.aportes?.mensal ?? 0) || null,
-      proximo_aporte: foraDoLimite.length ? 'Núcleo (MSCI World)' : 'O que estiver mais abaixo do alvo',
+      proximo_aporte: al.nucleo_max_pct != null ? (pct(carteira - posicoes.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.valor, 0)) > al.nucleo_max_pct ? 'Acções individuais (fase 1)' : `${al.nucleo_max_pct}% S&P 500 · ${100 - al.nucleo_max_pct}% acções`) : foraDoLimite.length ? 'Núcleo (MSCI World)' : 'O que estiver mais abaixo do alvo',
     },
     casa: {
       imoveis, veiculos, divida: r2(dividaImoveis),

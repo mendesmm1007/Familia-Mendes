@@ -1,43 +1,71 @@
 {
   "titulo": "Plano de investimento",
-  "versao": 1,
-  "aprovado_em": "2026-10-25",
-  "proxima_revisao": "2026-11",
+  "versao": 2,
+  "aprovado_em": "2026-11-04",
+  "proxima_revisao": "2027-11",
   "principio": "As decisões seguem este plano, não as notícias, o Radar ou a cotação do dia. Qualquer compra ou venda fora destas regras espera pela revisão anual.",
   "objectivo": {
     "descricao": "Aos 45 anos (2041), ter a despesa mensal de 3.000 € (a preços de hoje) coberta pelos investimentos.",
-    "idade_actual": 30, "idade_alvo": 45, "ano_actual": 2026, "ano_alvo": 2041,
-    "despesa_mensal_alvo": 3000, "taxa_retirada": 0.04, "inflacao": 0.025, "retorno_alvo": 0.14
+    "idade_actual": 30,
+    "idade_alvo": 45,
+    "ano_actual": 2026,
+    "ano_alvo": 2041,
+    "despesa_mensal_alvo": 3000,
+    "taxa_retirada": 0.04,
+    "inflacao": 0.025,
+    "retorno_alvo": 0.14
   },
   "perfil": {
     "queda_maxima_tolerada_pct": 40,
     "descricao": "Moderado-agressivo: aceita quedas até 40% sem vender. A carteira é limitada para que uma crise grave fique perto deste valor."
   },
   "alocacao": {
-    "nucleo_min_pct": 50,
-    "satelite_max_pct": 50,
+    "estilo": "Quality growth: empresas de qualidade com crescimento.",
+    "nucleo_max_pct": 40,
+    "satelite_alvo_pct": 60,
+    "max_empresas": 8,
     "max_por_empresa_pct": 10,
+    "empresa_por_transparencia": true,
+    "apara_acima_pct": 12,
     "max_por_tema_pct": 25,
     "tecnologia_max_pct": 50,
-    "nucleo": "ETF globais diversificados de acumulação (MSCI World/ACWI, S&P 500, Europa), domiciliados na Irlanda, TER abaixo de 0,25%.",
-    "satelite": "Acções individuais com ficha de análise e ETF temáticos. Máximo de 10 empresas individuais.",
+    "nucleo_aportes": [
+      "SXR8.DE"
+    ],
+    "nucleo": "S&P 500 (SXR8, acumulação, domiciliado na Irlanda), até 40% da carteira. Os outros ETF globais (EUNL, EXUS, IMAE) ficam como estão, sem aportes, e contam para o núcleo.",
+    "satelite": "Acções individuais quality growth, até 8 empresas, cada uma com ficha de análise e valor justo. Tecnologia até 50%; o resto em negócios estáveis de qualidade fora da tecnologia (consumo, saúde, pagamentos, industriais). Os ETF temáticos ficam como estão, sem aportes.",
     "temas": {
-      "semis_ia": {"nome": "Semicondutores e IA", "ativos": ["NVDA.US", "SEC0.DE", "VVSM.DE", "XAIX.DE", "GOAI.DE"]}
+      "semis_ia": {
+        "nome": "Semicondutores e IA",
+        "ativos": [
+          "NVDA.US",
+          "SEC0.DE",
+          "VVSM.DE",
+          "XAIX.DE",
+          "GOAI.DE"
+        ]
+      }
     },
-    "transicao": "Os limites que hoje são ultrapassados corrigem-se com os aportes (só para o que está abaixo do alvo), sem vender. Prazo: revisão anual de 2027."
+    "transicao": "Os limites que hoje são ultrapassados corrigem-se só com aportes, sem vender. As vendas ficam para a revisão anual."
   },
   "aportes": {
     "mensal": 1000,
     "anual_minimo": 12000,
-    "regra": "1.000 € todos os meses, mesmo em meses com rendimento insuficiente. O que conta é o mínimo de 12.000 € por ano.",
+    "temporario": {
+      "mensal": 1900,
+      "ate": "2027-03",
+      "fonte": "licença parental da Ana"
+    },
+    "regra": "1.900 € por mês até Mar/2027 e 1.000 € depois, mesmo em meses com rendimento insuficiente. O que conta é o mínimo de 12.000 € por ano.",
     "fonte_defice": "Fundo de emergência: nos meses em que o rendimento não chega, os 1.000 € saem do fundo de emergência.",
-    "destino": "Cada aporte vai para o que estiver mais abaixo do alvo: primeiro o núcleo até cumprir os limites de tecnologia e de tema; o satélite só recebe quando há uma compra que cumpre as regras de entrada."
+    "destino": "Fase 1: 100% em acções individuais até o núcleo descer a 40%. Fase 2: 40% S&P 500 e 60% acções individuais. Enquanto a tecnologia estiver acima de 50%, só empresas fora da tecnologia. Empresas acima de 10% por transparência não recebem.",
+    "sem_compra": "Se nenhuma ficha cumprir as regras de entrada, o aporte fica em liquidez na XTB (reserva para bolsa) até aparecer uma."
   },
   "entrada": [
     "Só se compra uma empresa com ficha de análise e valor justo actualizado (até 12 meses).",
     "Posição nova: preço na zona de compra da ficha (pelo menos 30% abaixo do valor justo).",
     "Reforço de posição existente: preço abaixo do valor justo e tese intacta.",
-    "Depois da compra, a empresa fica até 10% da carteira, o tema até 25%, a tecnologia até 50% e o satélite até 50%.",
+    "Depois da compra, a empresa fica até 10% da carteira (contando o que vem dentro dos ETF), o tema até 25%, a tecnologia até 50% e a carteira até 8 empresas.",
     "O Radar de investidores informa, não decide: uma opinião de terceiros nunca é razão suficiente.",
     "Espera de 72 horas entre a decisão e a ordem, com a razão da compra escrita numa frase."
   ],
@@ -54,11 +82,30 @@
     "imobiliario": "Só com análise do negócio feita antes e retorno esperado claramente acima do custo do crédito (2,85%).",
     "regra": "Cada utilização é decidida com o destino definido antes de mexer no dinheiro, e regista-se."
   },
-  "credito": {"total": 304000, "taxa_pct": 2.85, "taxa_fixa_ate": "2029-10"},
+  "credito": {
+    "total": 304000,
+    "taxa_pct": 2.85,
+    "taxa_fixa_ate": "2029-10"
+  },
   "comportamento": [
     "Queda da carteira de 25% ou mais: não vender; rever as teses uma a uma.",
     "Nunca comprar no próprio dia de uma notícia ou de uma subida forte.",
     "Uma decisão fora do plano espera pela revisão anual."
   ],
-  "revisao": "Anual, em Novembro-Dezembro: alocação, teses, limites, fiscalidade e progresso para o objectivo. Este plano só muda na revisão anual."
+  "revisao": "Anual, em Novembro-Dezembro: alocação, teses, limites, fiscalidade e progresso para o objectivo. Este plano só muda na revisão anual.",
+  "historico": [
+    {
+      "versao": 1,
+      "aprovado_em": "2026-10-25"
+    },
+    {
+      "versao": 2,
+      "aprovado_em": "2026-11-04",
+      "motivo": "Revisão anual: núcleo só S&P 500 até 40%, satélite em acções individuais quality growth (máx. 8), limite por empresa contado por transparência."
+    }
+  ],
+  "benchmarks": [
+    "MSCI World (EUNL)",
+    "S&P 500 (SXR8)"
+  ]
 }

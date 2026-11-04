@@ -10,6 +10,7 @@ import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaE
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { radar as radarResp } from './radar.ts';
+import { porTransparencia, RADAR_EMPRESA } from '../../_shared/transparencia.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -277,10 +278,23 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
   const estado = (v: number, lim: number, max = true) => max ? (v > lim ? 'viola' : v > lim * 0.9 ? 'aviso' : 'ok') : (v < lim ? 'viola' : v < lim * 1.05 ? 'aviso' : 'ok');
   const pt = (n: number) => n.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
   const v: { regra: string; valor: string; limite: string; estado: string; nota?: string }[] = [];
-  v.push({ regra: 'Núcleo (ETF globais)', valor: `${pt(r1(100 - satelite))}%`, limite: `mín. ${al.nucleo_min_pct}%`, estado: estado(100 - satelite, al.nucleo_min_pct, false) });
-  v.push({ regra: 'Satélite (individuais e temáticos)', valor: `${pt(satelite)}%`, limite: `máx. ${al.satelite_max_pct}%`, estado: estado(satelite, al.satelite_max_pct) });
-  for (const p of pesos.filter((x) => x.grupo === 'individual').sort((a, b) => b.peso - a.peso)) {
-    v.push({ regra: `Empresa: ${p.nome}`, valor: `${pt(p.peso)}%`, limite: `máx. ${al.max_por_empresa_pct}%`, estado: estado(p.peso, al.max_por_empresa_pct) });
+  const individual = r1(pesos.filter((p) => p.grupo === 'individual').reduce((s, p) => s + p.peso, 0));
+  if (al.nucleo_max_pct != null) {
+    v.push({ regra: 'Núcleo (S&P 500 e ETF globais)', valor: `${pt(r1(100 - satelite))}%`, limite: `máx. ${al.nucleo_max_pct}%`, estado: estado(100 - satelite, al.nucleo_max_pct) });
+    v.push({ regra: 'Acções individuais', valor: `${pt(individual)}%`, limite: `alvo ${al.satelite_alvo_pct}%`, estado: individual >= al.satelite_alvo_pct * 0.95 ? 'ok' : 'aviso', nota: 'sobe com os aportes da fase 1' });
+  } else {
+    v.push({ regra: 'Núcleo (ETF globais)', valor: `${pt(r1(100 - satelite))}%`, limite: `mín. ${al.nucleo_min_pct}%`, estado: estado(100 - satelite, al.nucleo_min_pct, false) });
+    v.push({ regra: 'Satélite (individuais e temáticos)', valor: `${pt(satelite)}%`, limite: `máx. ${al.satelite_max_pct}%`, estado: estado(satelite, al.satelite_max_pct) });
+  }
+  if (al.empresa_por_transparencia) {
+    const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.peso])));
+    for (const [emp, x] of Object.entries(tr).filter(([, x]) => x.directa > 0 || x.total >= al.max_por_empresa_pct * 0.5).sort((a, b) => b[1].total - a[1].total)) {
+      v.push({ regra: `Empresa: ${emp}`, valor: `${pt(r1(x.total))}%`, limite: `máx. ${al.max_por_empresa_pct}% por transparência`, estado: estado(x.total, al.max_por_empresa_pct), nota: `directa ${pt(r1(x.directa))}% · o resto vem de dentro dos ETF` });
+    }
+  } else {
+    for (const p of pesos.filter((x) => x.grupo === 'individual').sort((a, b) => b.peso - a.peso)) {
+      v.push({ regra: `Empresa: ${p.nome}`, valor: `${pt(p.peso)}%`, limite: `máx. ${al.max_por_empresa_pct}%`, estado: estado(p.peso, al.max_por_empresa_pct) });
+    }
   }
   for (const t of Object.values(al.temas ?? {}) as { nome: string; ativos: string[] }[]) {
     const pesoTema = r1(pesos.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.peso, 0));
@@ -288,7 +302,8 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
   }
   v.push({ regra: 'Tecnologia (estimada)', valor: `${pt(techPct)}%`, limite: `máx. ${al.tecnologia_max_pct}%`, estado: estado(techPct, al.tecnologia_max_pct) });
   const nInd = pesos.filter((p) => p.grupo === 'individual').length;
-  v.push({ regra: 'Número de empresas individuais', valor: String(nInd), limite: 'máx. 10', estado: nInd > 10 ? 'viola' : 'ok' });
+  const maxEmp = al.max_empresas ?? 10;
+  v.push({ regra: 'Número de empresas individuais', valor: String(nInd), limite: `máx. ${maxEmp}`, estado: nInd > maxEmp ? 'viola' : nInd === maxEmp ? 'aviso' : 'ok' });
 
   const ano = Number(hojeISO().slice(0, 4)), mes = Number(hojeISO().slice(5, 7));
   const [dep] = await sql<{ s: number; ult: string | null }[]>`
@@ -343,6 +358,10 @@ function realocacao(
   const S = temas.map((t) => ({ nome: t.nome, valor: pesos.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.valor, 0) }));
   const Lt = al.tecnologia_max_pct / 100, Ltema = al.max_por_tema_pct / 100;
   const satelite = pesos.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.valor, 0);
+  const nucleoV = V - satelite;
+  const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.valor / V * 100])));
+  const hojeYm = hojeISO().slice(0, 7), temp = plano.aportes.temporario;
+  const aporteMes = temp && hojeYm <= temp.ate ? temp.mensal : mensal;
 
   // Dinheiro novo num destino com exposicao t a tecnologia para cumprir os limites de tecnologia e de tema.
   const precisa = (t: number) => {
@@ -363,11 +382,23 @@ function realocacao(
     depois: { tecnologia: r1((T + tMix * xMix) / (V + xMix) * 100), temas: S.map((x) => ({ nome: x.nome, pct: r1(x.valor / (V + xMix) * 100) })), satelite: r1(satelite / (V + xMix) * 100) },
   } : null;
   const usarCaixa = proposta && proposta.necessario > 0 ? Math.min(xtbCash, proposta.necessario) : 0;
+  // Plano v2: fase 1 (nucleo acima do maximo) = 100% accoes individuais; fase 2 = divisao nucleo/individuais.
+  const fases = al.nucleo_max_pct != null ? (() => {
+    const lim = al.nucleo_max_pct / 100, falta = Math.max(0, nucleoV / lim - V);
+    return {
+      fase: nucleoV / V > lim ? 1 : 2, nucleo_pct: r1(nucleoV / V * 100), nucleo_max: al.nucleo_max_pct,
+      necessario_fase1: Math.round(falta), meses_fase1: aporteMes > 0 ? Math.ceil(falta / aporteMes) : null,
+      divisao: { nucleo: al.nucleo_max_pct, individuais: 100 - al.nucleo_max_pct }, nucleo_aportes: al.nucleo_aportes ?? ['SXR8.DE'],
+      aporte_mes: aporteMes, tech_acima: T / V > Lt,
+    };
+  })() : null;
 
   const estado = [
     { nome: 'Tecnologia', actual: r1(T / V * 100), limite: al.tecnologia_max_pct, excesso_eur: Math.max(0, Math.round(T - Lt * V)) },
     ...S.map((x) => ({ nome: `Tema: ${x.nome}`, actual: r1(x.valor / V * 100), limite: al.max_por_tema_pct, excesso_eur: Math.max(0, Math.round(x.valor - Ltema * V)) })),
-    { nome: 'Satélite', actual: r1(satelite / V * 100), limite: al.satelite_max_pct, excesso_eur: Math.max(0, Math.round(satelite - al.satelite_max_pct / 100 * V)) },
+    al.nucleo_max_pct != null
+      ? { nome: 'Núcleo', actual: r1(nucleoV / V * 100), limite: al.nucleo_max_pct, excesso_eur: Math.max(0, Math.round(nucleoV - al.nucleo_max_pct / 100 * V)) }
+      : { nome: 'Satélite', actual: r1(satelite / V * 100), limite: al.satelite_max_pct, excesso_eur: Math.max(0, Math.round(satelite - al.satelite_max_pct / 100 * V)) },
   ];
 
   // Revisao anual: perdas a realizar (compensam mais-valias no mesmo ano), posicoes acima de 12%, residuais.
@@ -379,6 +410,14 @@ function realocacao(
   const acima12 = pesos.filter((p) => p.grupo === 'individual' && p.peso > 12).map((p) => ({ ticker: p.ticker, nome: p.nome, peso: p.peso }));
   const residuais = pesos.filter((p) => p.peso < 0.5).map((p) => ({ ticker: p.ticker, nome: p.nome, valor: p.valor, peso: p.peso }));
 
+  // Bloqueios de uma ficha: tecnologia acima do maximo (so entram empresas fora da tecnologia) e
+  // empresa ja no limite contando o que vem dentro dos ETF.
+  const bloqueioFicha = (tk: string): string | null => {
+    const emp = RADAR_EMPRESA[tk], x = emp ? tr[emp] : null;
+    if (al.empresa_por_transparencia && x && x.total >= al.max_por_empresa_pct) return `${emp} já tem ${r1(x.total).toLocaleString('pt-PT')}% por transparência (máx. ${al.max_por_empresa_pct}%)`;
+    if (TECH_EMPRESAS.has(tk) && T / V > Lt) return `tecnologia em ${r1(T / V * 100).toLocaleString('pt-PT')}% (máx. ${al.tecnologia_max_pct}%): por agora só empresas fora da tecnologia`;
+    return null;
+  };
   // Satelite: fichas com valor justo e o preco a que entram (zona de compra) ou podem ser reforcadas.
   // deno-lint-ignore no-explicit-any
   const fichas = (rd?.empresas ?? []).filter((e: any) => e.observacao?.valor_justo && e.cotacao?.preco).map((e: any) => {
@@ -386,7 +425,7 @@ function realocacao(
     const alvo = e.tu ? vj : zona;
     return { ticker: e.ticker, nome: e.nome, moeda: e.moeda, preco, valor_justo: vj, preco_entrada: r2(alvo), tens: !!e.tu,
       regra: e.tu ? 'reforço abaixo do valor justo' : 'posição nova na zona de compra', queda_pct: r1(Math.max(0, (1 - alvo / preco) * 100)), cumpre: preco <= alvo,
-      bloqueio: TECH_EMPRESAS.has(e.ticker) && T / V > Lt ? `tecnologia em ${r1(T / V * 100).toLocaleString('pt-PT')}% (máx. ${al.tecnologia_max_pct}%): só depois de os aportes no núcleo corrigirem o limite` : null };
+      bloqueio: bloqueioFicha(e.ticker) };
   // deno-lint-ignore no-explicit-any
   }).sort((a: any, b: any) => a.queda_pct - b.queda_pct);
   // deno-lint-ignore no-explicit-any
@@ -400,9 +439,18 @@ function realocacao(
   }).filter((x: any) => x.tens || x.favor >= 2).sort((a: any, b: any) => Number(b.tens) - Number(a.tens) || b.favor - a.favor);
 
   const tranche = plano.reserva ? r2(plano.reserva.montante_inicial * plano.reserva.max_por_oportunidade_pct / 100) : null;
+  // deno-lint-ignore no-explicit-any
+  const elegiveis = fichas.filter((f: any) => f.cumpre && !f.bloqueio);
   return {
-    estado, destinos, proposta, mensal,
-    caixa_xtb: { disponivel: r2(xtbCash), usar: r2(usarCaixa), fe_falta_depois: r2(faltaFe) },
+    estado, destinos, proposta: fases ? null : proposta, fases, mensal: aporteMes,
+    proximo_aporte: fases ? {
+      valor: aporteMes,
+      // deno-lint-ignore no-explicit-any
+      destino: elegiveis.length ? elegiveis.map((f: any) => f.ticker) : [],
+      liquidez: elegiveis.length === 0,
+      nota: elegiveis.length ? null : (plano.aportes.sem_compra ?? 'Sem compra possível: o aporte fica em liquidez.'),
+    } : null,
+    caixa_xtb: { disponivel: r2(xtbCash), usar: r2(fases ? 0 : usarCaixa), fe_falta_depois: r2(faltaFe) },
     revisao: { perdas, ganhos_latentes: ganhos, acima12, residuais },
     // deno-lint-ignore no-explicit-any
     satelite: fichas, sem_ficha: semFicha, reserva: { tranche, elegiveis: fichas.filter((f: any) => !f.tens && f.cumpre && !f.bloqueio).map((f: any) => f.ticker) },
