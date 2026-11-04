@@ -2249,8 +2249,21 @@ def api_cartoes_pairing_auto():
 
 @bp.route('/dashboard/liquidez', methods=['GET'])
 def api_dashboard_liquidez():
+    import json as _json
     from ..services.cartoes import liquidez_real
-    return jsonify(liquidez_real())
+    d = liquidez_real()
+    # Mesmas regras do Patrimonio (supabase/functions/_shared/liquidez.ts): chao de emergencia no BPI e
+    # liquidez propria; o resto do BPI (ate aos emprestimos) e a liquidez da XTB sao reserva.
+    obj = Objetivo.query.filter_by(chave='patrimonio_config').first()
+    cfg = _json.loads(obj.payload_json) if obj else {}
+    contas = cfg.get('contas_reserva') or ['bpi']
+    saldo_res = sum(centimos_to_eur(c.saldo_centimos) for c in SaldoConta.query.filter(SaldoConta.conta.in_(contas), SaldoConta.tipo == 'asset').all())
+    emprestimos = sum(centimos_to_eur(b.valor_centimos) for b in Bem.query.filter_by(grupo='passivo', categoria='emprestimo').all())
+    chao = max(0.0, min(float(cfg.get('chao_emergencia', 18000)), saldo_res))
+    banco = max(0.0, min(saldo_res - chao, emprestimos))
+    bolsa = float(sum(s.saldo for s in SaldoCorretora.query.filter_by(moeda='EUR').all()))
+    d['reserva'] = {'total': round(banco + bolsa, 2), 'banco': round(banco, 2), 'bolsa': round(bolsa, 2), 'chao': round(chao, 2)}
+    return jsonify(d)
 
 
 # ── Transferências entre contas próprias ───────────────
