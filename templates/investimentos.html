@@ -12,229 +12,112 @@
 </div>
 
 <div id="tabCarteira">
-<!-- KPIs -->
-<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:24px;">
-  <div class="kpi-card" style="--kpi-color:#fbbf24;--kpi-bg:rgba(251,191,36,0.12);">
-    <div class="kpi-header"><span class="kpi-label">Valor da Carteira</span><div class="kpi-icon"><i data-lucide="briefcase" style="width:16px;height:16px;"></i></div></div>
-    <div class="kpi-value" id="kpiValorAtual">—</div>
-    <div class="kpi-sub" id="kpiValorSub">A carregar...</div>
+<style>
+  .cx-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:12px;}
+  .cx-kpi{padding:14px 16px;}
+  .cx-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:700;}
+  .cx-v{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 2px;letter-spacing:-.01em;}
+  .cx-v small{font-size:12px;color:var(--text-3);font-weight:600;}
+  .cx-sub{font-size:12px;color:var(--text-3);}
+  .cx-strip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:12px;color:var(--text-2);padding:10px 16px;margin-bottom:16px;font-variant-numeric:tabular-nums;}
+  .cx-strip b{color:var(--text-1);}
+  .cx-sec{padding:18px 20px;margin-bottom:16px;}
+  .cx-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;margin-bottom:16px;}
+  .cx-grid2 > .cx-sec{margin-bottom:0;}
+  .cx-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .cx-head > span{font-size:11.5px;color:var(--text-3);}
+  .cx-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;}
+  .cx-row .q{font-size:11.5px;color:var(--text-3);}
+  .cx-wrap{overflow-x:auto;}
+  .cx-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .cx-table th{text-align:left;font-size:11px;color:var(--text-3);font-weight:600;padding:6px 8px 6px 0;white-space:nowrap;}
+  .cx-table td{padding:9px 8px 9px 0;border-top:1px solid var(--border);}
+  .cx-table .r{text-align:right;}
+  .cx-table tr.grp td{background:var(--bg-tertiary);border-top:1px solid var(--border-hover);font-weight:700;}
+  .cx-table tr.t td{border-top:1px solid var(--border-hover);font-weight:700;}
+  .cx-table td.hm{font-size:12px;}
+  .cx-chip{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-left:6px;background:var(--bg-tertiary);color:var(--text-3);}
+  .cx-chip.ap{background:var(--accent-dim);color:var(--accent-ink);}
+  .cx-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 10px;background:var(--bg-tertiary);}
+  .cx-stack i{display:block;height:100%;}
+  .cx-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-2);}
+  .cx-leg span{display:inline-flex;align-items:center;gap:5px;}
+  .cx-leg b{width:8px;height:8px;border-radius:2px;display:inline-block;}
+  .cx-alert{font-size:12.5px;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.45;}
+  .cx-alert.gold{background:var(--accent-dim);color:var(--text-1);}
+  .cx-alert.dash{border:1px dashed var(--border-hover);color:var(--text-2);}
+  .cx-pos{color:var(--success);} .cx-neg{color:var(--danger);}
+  @media (max-width:1180px){.cx-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media (max-width:560px){.cx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+</style>
+
+<div class="cx-kpis">
+  <div class="card cx-kpi"><div class="cx-lbl">Valor da carteira</div><div class="cx-v" id="kValor">—</div><div class="cx-sub" id="kValorSub"></div></div>
+  <div class="card cx-kpi"><div class="cx-lbl">Resultado total</div><div class="cx-v" id="kLucro">—</div><div class="cx-sub" id="kLucroSub"></div></div>
+  <div class="card cx-kpi"><div class="cx-lbl" id="kHojeLbl">Hoje</div><div class="cx-v" id="kHoje">—</div><div class="cx-sub" id="kHojeSub"></div></div>
+  <div class="card cx-kpi"><div class="cx-lbl">Rentabilidade da carteira</div><div class="cx-v" id="kTwr">—</div><div class="cx-sub" id="kTwrSub"></div></div>
+  <div class="card cx-kpi"><div class="cx-lbl">Rentabilidade do teu dinheiro</div><div class="cx-v" id="kXirr">—</div><div class="cx-sub">XIRR · inclui a liquidez parada</div></div>
+  <div class="card cx-kpi"><div class="cx-lbl">Risco</div><div class="cx-v" id="kVol">—</div><div class="cx-sub" id="kVolSub"></div></div>
+</div>
+
+<div class="card cx-strip">
+  <span><span id="liveIndicator" style="width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block;margin-right:6px;"></span><span id="liveStatus">A carregar…</span></span>
+  <span>Posições EUR <b id="sEur">—</b> <span id="sEurPct"></span></span>
+  <span>Posições USD <b id="sUsd">—</b> <span id="sUsdPct"></span></span>
+  <span>Liquidez <b id="sLiq">—</b> <button class="btn btn-ghost btn-sm" onclick="editarSaldo()" title="Editar saldo" aria-label="Editar saldo" style="padding:2px 6px;"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button></span>
+  <span>Total XTB <b id="sTotal">—</b></span>
+  <span id="eurusdRate"></span>
+  <a href="/importar" class="btn btn-secondary btn-sm" style="margin-left:auto;"><i data-lucide="upload" style="width:13px;height:13px;"></i> Importar XTB</a>
+</div>
+
+<div class="card cx-sec">
+  <div class="cx-head"><div class="card-title">Posições</div><span id="posSub">agrupadas por bloco do plano</span></div>
+  <div class="cx-wrap"><table class="cx-table" style="min-width:1080px;">
+    <thead><tr><th>Activo</th><th class="r">Qtd.</th><th class="r">P. médio</th><th class="r">Preço</th><th class="r">Valor</th><th class="r">Peso</th><th class="r">Hoje</th><th class="r">1 sem.</th><th class="r">1 mês</th><th class="r">12 meses</th><th class="r">Lucro</th><th class="r">Lucro %</th></tr></thead>
+    <tbody id="carteiraBody"><tr><td colspan="12"><div class="empty-state"><div class="empty-title">A carregar…</div></div></td></tr></tbody>
+  </table></div>
+</div>
+
+<div class="cx-grid2">
+  <div class="card cx-sec">
+    <div class="cx-head"><div class="card-title" id="movTit">Hoje · o que mexeu</div><span>contribuição em € para o dia</span></div>
+    <div class="cx-grid2" style="margin:0;gap:18px;">
+      <div><div class="cx-lbl" style="margin-bottom:4px;">Subiram</div><div id="movSobe"></div></div>
+      <div><div class="cx-lbl" style="margin-bottom:4px;">Desceram</div><div id="movDesce"></div></div>
+    </div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.12);">
-    <div class="kpi-header"><span class="kpi-label">Lucro / Perda Total</span><div class="kpi-icon"><i data-lucide="trending-up" style="width:16px;height:16px;"></i></div></div>
-    <div class="kpi-value" id="kpiLucroTotal">—</div>
-    <div class="kpi-sub" id="kpiLucroTotalPct"></div>
-  </div>
-  <div class="kpi-card" style="--kpi-color:#22d3ee;--kpi-bg:rgba(34,211,238,0.12);">
-    <div class="kpi-header"><span class="kpi-label" id="kpiUltimoDiaLabel">Último Fecho</span><div class="kpi-icon"><i data-lucide="activity" style="width:16px;height:16px;"></i></div></div>
-    <div class="kpi-value" id="kpiUltimoDia">—</div>
-    <div class="kpi-sub" id="kpiUltimoDiaSub"></div>
-  </div>
-  <div class="kpi-card" style="--kpi-color:var(--accent);--kpi-bg:rgba(201,168,76,0.12);">
-    <div class="kpi-header"><span class="kpi-label">Posições</span><div class="kpi-icon"><i data-lucide="layers" style="width:16px;height:16px;"></i></div></div>
-    <div class="kpi-value" id="kpiAtivos">—</div>
-    <div class="kpi-sub" id="kpiAtivosSub"></div>
+  <div class="card cx-sec">
+    <div class="cx-head"><div class="card-title">Composição</div><span>por bloco do plano · empresas por transparência (estimativa)</span></div>
+    <div class="cx-stack" id="compStack"></div>
+    <div class="cx-leg" id="compLeg"></div>
+    <div id="compLim" style="margin-top:8px;"></div>
   </div>
 </div>
 
-<!-- Status bar -->
-<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
-  <div style="display:flex;align-items:center;gap:8px;">
-    <div id="liveIndicator" style="width:8px;height:8px;border-radius:50%;background:#f59e0b;"></div>
-    <span style="font-size:11px;color:var(--text-4);" id="liveStatus">A carregar...</span>
+<div class="card cx-sec">
+  <div class="cx-head"><div class="card-title">Evolução</div><span>valor da carteira vs o mesmo dinheiro, nas mesmas datas, em cada benchmark</span></div>
+  <div style="height:320px;position:relative;"><canvas id="evoChart"></canvas></div>
+  <div id="evoEmpty" style="display:none;"></div>
+  <div class="cx-alert gold" id="evoNota" style="display:none;"></div>
+</div>
+
+<div class="cx-grid2">
+  <div class="card cx-sec">
+    <div class="cx-head"><div class="card-title">Rentabilidade anual vs benchmarks</div><span>ponderada no tempo: os depósitos não contam como ganho</span></div>
+    <div class="cx-wrap"><table class="cx-table" style="min-width:460px;"><thead><tr><th>Ano</th><th class="r">Carteira</th><th class="r">MSCI World</th><th class="r">S&amp;P 500</th><th class="r">vs MSCI</th><th class="r">Ganho</th></tr></thead><tbody id="rentAnualBody"></tbody></table></div>
   </div>
-  <div style="display:flex;gap:10px;align-items:center;">
-    <span style="font-size:11px;color:var(--text-4);" id="eurusdRate"></span>
-    <a href="/importar" class="btn btn-secondary btn-sm">
-      <i data-lucide="upload" style="width:13px;height:13px;"></i> Importar XTB
-    </a>
+  <div class="card cx-sec">
+    <div class="cx-head"><div class="card-title">Risco e consistência</div><span id="riscoSub">mensal</span></div>
+    <div id="risco"></div>
+    <div class="cx-alert dash" id="riscoNota"></div>
   </div>
 </div>
 
-<!-- Resumo por moeda -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px;">
-  <div class="card" style="border-left:3px solid var(--accent);">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-      <span style="font-size:16px;">🇪🇺</span>
-      <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Posições EUR</span>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Investido</span><span style="font-size:13px;font-weight:600;color:var(--text-2);" id="eurInvestido">—</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Valor atual</span><span style="font-size:13px;font-weight:600;color:var(--text-1);" id="eurAtual">—</span></div>
-      <div style="height:1px;background:var(--border);"></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:600;color:var(--text-2);">Lucro</span><span style="font-size:14px;font-weight:700;" id="eurLucro">—</span></div>
-    </div>
-  </div>
-  <div class="card" style="border-left:3px solid #22d3ee;">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-      <span style="font-size:16px;">🇺🇸</span>
-      <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Posições USD</span>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Investido</span><span style="font-size:13px;font-weight:600;color:var(--text-2);" id="usdInvestido">—</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Valor atual</span><span style="font-size:13px;font-weight:600;color:var(--text-1);" id="usdAtual">—</span></div>
-      <div style="height:1px;background:var(--border);"></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:600;color:var(--text-2);">Lucro</span><span style="font-size:14px;font-weight:700;" id="usdLucro">—</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:11px;color:var(--text-4);">Em EUR</span><span style="font-size:12px;color:var(--text-3);" id="usdLucroEur">—</span></div>
-    </div>
-  </div>
-  <div class="card" style="border-left:3px solid #10b981;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <i data-lucide="banknote" style="width:16px;height:16px;color:var(--success);"></i>
-        <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Saldo Disponível</span>
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="editarSaldo()" title="Editar saldo" style="padding:2px 6px;">
-        <i data-lucide="pencil" style="width:12px;height:12px;"></i>
-      </button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">EUR</span><span style="font-size:13px;font-weight:600;color:var(--text-1);" id="saldoEur">—</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">USD</span><span style="font-size:13px;font-weight:600;color:var(--text-1);" id="saldoUsd">—</span></div>
-      <div style="height:1px;background:var(--border);"></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;font-weight:600;color:var(--text-2);">Total EUR</span><span style="font-size:14px;font-weight:700;color:var(--text-1);" id="saldoTotal">—</span></div>
-      <div style="text-align:right;"><span style="font-size:10px;color:var(--text-4);">Dinheiro por investir</span></div>
-    </div>
-  </div>
-  <div class="card" style="border-left:3px solid #fbbf24;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.04));">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-      <i data-lucide="wallet" style="width:16px;height:16px;color:var(--accent-ink);"></i>
-      <span style="font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-1);">Patrimônio Total</span>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Carteira</span><span style="font-size:13px;font-weight:600;color:var(--text-2);" id="totalAtual">—</span></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:12px;color:var(--text-3);">Saldo disponível</span><span style="font-size:13px;font-weight:600;color:var(--text-2);" id="totalSaldo">—</span></div>
-      <div style="height:1px;background:var(--border);"></div>
-      <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:700;color:var(--text-1);">Total XTB</span><span style="font-size:18px;font-weight:800;font-family:var(--font-display);color:var(--gold);" id="patrimonioTotal">—</span></div>
-      <div style="text-align:right;"><span style="font-size:10px;color:var(--text-4);" id="totalCambio"></span></div>
-    </div>
-  </div>
-</div>
-
-<!-- Tabela carteira -->
-<div class="card" style="margin-bottom:20px;padding:0;overflow:hidden;">
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Ticker</th>
-          <th>Nome</th>
-          <th style="text-align:right;">Qtd.</th>
-          <th style="text-align:right;">P. Médio</th>
-          <th style="text-align:right;">P. Fecho</th>
-          <th style="text-align:right;">Valor Atual</th>
-          <th style="text-align:right;">Lucro (€)</th>
-          <th style="text-align:right;">Lucro (%)</th>
-          <th style="text-align:right;">Sem.</th>
-          <th style="text-align:right;">Mês</th>
-          <th style="text-align:right;">Ano</th>
-        </tr>
-      </thead>
-      <tbody id="carteiraBody">
-        <tr><td colspan="11"><div class="empty-state"><div class="empty-icon"><i data-lucide="bar-chart-2" style="width:36px;height:36px;"></i></div><div class="empty-title">A carregar...</div></div></td></tr>
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<!-- Gráficos -->
-<div class="grid-2">
-  <div class="card">
-    <div class="card-header"><span class="card-title">Distribuição por Ativo</span></div>
-    <canvas id="distChart" height="200" style="max-width:200px;margin:0 auto;display:block;"></canvas>
-    <ul class="legend-list" style="margin-top:16px;" id="distLegend"></ul>
-  </div>
-  <div class="card">
-    <div class="card-header"><span class="card-title">Lucro por Ativo</span></div>
-    <div id="lucroBarras" style="display:flex;flex-direction:column;gap:10px;"></div>
-  </div>
-</div>
-
-<div class="sec-titulo" style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:28px 0 12px;">Evolução da carteira</div>
-<div id="tabEvolucao">
-  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:24px;">
-    <div class="kpi-card" style="--kpi-color:#10b981;--kpi-bg:rgba(16,185,129,0.12);">
-      <div class="kpi-header"><span class="kpi-label">Variação no Período</span><div class="kpi-icon"><i data-lucide="trending-up" style="width:16px;height:16px;"></i></div></div>
-      <div class="kpi-value" id="evoVariacao">—</div>
-      <div class="kpi-sub" id="evoVariacaoSub"></div>
-    </div>
-    <div class="kpi-card" style="--kpi-color:#fbbf24;--kpi-bg:rgba(251,191,36,0.12);">
-      <div class="kpi-header"><span class="kpi-label">Melhor Mês</span><div class="kpi-icon"><i data-lucide="arrow-up-right" style="width:16px;height:16px;"></i></div></div>
-      <div class="kpi-value" id="evoMelhorMes">—</div>
-      <div class="kpi-sub" id="evoMelhorMesSub"></div>
-    </div>
-    <div class="kpi-card" style="--kpi-color:#f43f5e;--kpi-bg:rgba(244,63,94,0.12);">
-      <div class="kpi-header"><span class="kpi-label">Pior Mês</span><div class="kpi-icon"><i data-lucide="arrow-down-right" style="width:16px;height:16px;"></i></div></div>
-      <div class="kpi-value" id="evoPiorMes">—</div>
-      <div class="kpi-sub" id="evoPiorMesSub"></div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:20px;">
-    <div class="card-header">
-      <span class="card-title">Património ao longo dos meses</span>
-      <span style="font-size:11px;color:var(--text-4);">Valor de mercado vs capital investido (EUR)</span>
-    </div>
-    <div style="height:360px;position:relative;"><canvas id="evoChart"></canvas></div>
-    <div id="evoEmpty" style="display:none;"></div>
-    <p style="font-size:11px;color:var(--text-4);margin-top:12px;">
-      Reconstruído com fechos mensais (Yahoo) das tuas posições. Não inclui o saldo disponível por investir (sem histórico de cash).
-    </p>
-  </div>
-
-  <!-- Rentabilidade anual -->
-  <div class="card" style="margin-bottom:20px;">
-    <div class="card-header">
-      <span class="card-title">Rentabilidade anual</span>
-      <span style="font-size:11px;color:var(--text-4);">Retorno por ano (Modified Dietz) · duas leituras da média desde o 1.º investimento</span>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;">
-      <div style="flex:0 0 auto;min-width:210px;display:flex;flex-direction:column;gap:10px;">
-        <div style="padding:14px 16px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:10px;">
-          <span style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;">Média aritmética dos anos</span>
-          <div id="rentMediaArit" style="font-size:24px;font-weight:800;font-family:var(--font-display);margin-top:2px;">—</div>
-          <span id="rentMediaAritSub" style="font-size:10.5px;color:var(--text-4);">média simples de cada ano</span>
-        </div>
-        <div style="padding:14px 16px;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.25);border-radius:10px;">
-          <span style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;">Anualizado composto (CAGR)</span>
-          <div id="rentMediaAnual" style="font-size:24px;font-weight:800;font-family:var(--font-display);margin-top:2px;">—</div>
-          <span id="rentMediaAnualSub" style="font-size:10.5px;color:var(--text-4);"></span>
-        </div>
-      </div>
-      <div style="flex:1;min-width:240px;">
-        <div class="table-wrap">
-          <table style="width:100%;">
-            <thead><tr><th>Ano</th><th style="text-align:right;">Rentabilidade</th><th style="text-align:right;">Ganho / Perda</th></tr></thead>
-            <tbody id="rentAnualBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Tabela mensal -->
-  <div class="card" style="padding:0;overflow:hidden;">
-    <div class="card-header" style="padding:16px 18px;">
-      <span class="card-title">Ganhos / Perdas Mensais</span>
-      <span style="font-size:11px;color:var(--text-4);">Desempenho de mercado mês a mês</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Mês</th>
-            <th style="text-align:right;">Valor Mercado</th>
-            <th style="text-align:right;">Investido</th>
-            <th style="text-align:right;">Ganho/Perda Mês (€)</th>
-            <th style="text-align:right;">Ganho/Perda Mês (%)</th>
-            <th style="text-align:right;">Lucro Acum. (€)</th>
-          </tr>
-        </thead>
-        <tbody id="evoTabelaBody">
-          <tr><td colspan="6"><div class="empty-state"><div class="empty-title">A carregar...</div></div></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+<div class="card cx-sec">
+  <div class="cx-head"><div class="card-title">Rentabilidade mensal</div><span>% ponderada no tempo · verde ganha, vermelho perde</span></div>
+  <div class="cx-wrap"><table class="cx-table" style="min-width:820px;" id="heatmap"></table></div>
+  <div style="margin-top:10px;"><button class="btn btn-ghost btn-sm" id="btnMensal" onclick="toggleMensal()">Ver tabela mês a mês</button></div>
+  <div class="cx-wrap" id="mensalWrap" style="display:none;margin-top:8px;"><table class="cx-table" style="min-width:640px;"><thead><tr><th>Mês</th><th class="r">Valor</th><th class="r">Investido</th><th class="r">Ganho do mês</th><th class="r">%</th><th class="r">MSCI World</th><th class="r">S&amp;P 500</th></tr></thead><tbody id="evoTabelaBody"></tbody></table></div>
 </div>
 </div><!-- /tabCarteira -->
 
@@ -250,215 +133,214 @@
 {% block scripts %}
 <script src="/static/js/investir.js?v=BUILD"></script>
 <script>
-const CORES = ['#6366f1','#fbbf24','#10b981','#f43f5e','#22d3ee','#8b5cf6','#ec4899','#f59e0b','#14b8a6','#ef4444'];
-let distChartInstance = null;
+const MESES_C = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const GRUPOS = [['nucleo', 'Núcleo', '#3B6E8F'], ['tematico', 'Satélite · ETF temáticos', '#C9A84C'], ['individual', 'Satélite · acções', '#247A4C'], ['oferta', 'Oferta', '#8F8C83']];
+const eur0c = new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+const e0 = v => eur0c.format(Math.round(v || 0));
+const pctc = (v, d = 1) => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toLocaleString('pt-PT', {minimumFractionDigits: d, maximumFractionDigits: d}) + '%';
+const pctn = (v, d = 1) => v == null ? '—' : Number(v).toLocaleString('pt-PT', {minimumFractionDigits: d, maximumFractionDigits: d}) + '%';
+const cc = v => v == null || Math.abs(v) < 0.005 ? '' : (v > 0 ? 'cx-pos' : 'cx-neg');
+const mesTxt = m => m ? MESES_C[Number(m.slice(5, 7)) - 1] + '/' + m.slice(0, 4) : '';
+let DES = null, PRE = null, evoChartInstance = null;
 
 function fmtMoeda(val, moeda) {
-  if (moeda === 'USD') return new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'}).format(val);
-  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(val);
-}
-
-function fmtPct(val) {
-  if (val === null || val === undefined) return '—';
-  return (val >= 0 ? '+' : '') + val.toFixed(2) + '%';
-}
-
-function fmtLucro(val) {
-  return (val >= 0 ? '+' : '') + new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(val);
-}
-
-function varClass(val) {
-  if (val === null || val === undefined) return '';
-  return val >= 0 ? 'val-pos' : 'val-neg';
+  if (moeda === 'USD') return new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'}).format(val);
+  return new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR'}).format(val);
 }
 
 function loadPrecos() {
   document.getElementById('liveIndicator').style.background = '#f59e0b';
-  document.getElementById('liveStatus').textContent = 'A atualizar...';
-
-  fetch('/api/investimentos/precos')
-    .then(r => r.json())
-    .then(data => {
-      if (!data.ativos || !data.ativos.length) {
-        document.getElementById('carteiraBody').innerHTML = '<tr><td colspan="11"><div class="empty-state"><div class="empty-icon"><i data-lucide="bar-chart-2" style="width:36px;height:36px;"></i></div><div class="empty-title">Carteira vazia</div><div class="empty-sub">Importa o ficheiro da XTB.</div><div style="margin-top:12px;"><a href="/importar" class="btn btn-primary btn-sm"><i data-lucide="upload" style="width:13px;height:13px;"></i> Importar XTB</a></div></div></td></tr>';
-        lucide.createIcons();
-        return;
-      }
-
-      dadosCarteiraLive = data;
-      updateKPIs(data);
-      updateMoedas(data);
-      updateTabela(data);
-      updateCharts(data);
-
-      // Estado por região (Europa e EUA têm horários diferentes)
-      const hora = new Date().toLocaleTimeString('pt-PT');
-      const estado = (data.estado_mercado || 'CLOSED').toUpperCase();
-      const nomeEstado = e => e === 'REGULAR' ? 'aberto' : (e === 'PRE' || e === 'PREPRE') ? 'pré-mercado' : (e === 'POST' || e === 'POSTPOST') ? 'pós-mercado' : 'fechado';
-      const mercados = data.mercados || {};
-      const partes = [['eu', 'Europa'], ['us', 'EUA']].filter(([k]) => mercados[k]).map(([k, nome]) => nome + ' ' + nomeEstado(mercados[k]));
-      const indicador = document.getElementById('liveIndicator');
-      indicador.style.background = estado === 'REGULAR' ? '#10b981' : estado === 'CLOSED' ? '#f43f5e' : '#f59e0b';
-      document.getElementById('liveStatus').textContent =
-        (partes.length ? partes.join(' · ') : 'Mercado ' + nomeEstado(estado)) + ' · Atualizado às ' + hora;
-      document.getElementById('eurusdRate').textContent = 'EUR/USD: ' + data.eurusd.toFixed(4);
-
-      lucide.createIcons();
-    })
-    .catch(() => {
-      document.getElementById('liveIndicator').style.background = '#f43f5e';
-      document.getElementById('liveStatus').textContent = 'Erro ao carregar preços';
-    });
-}
-
-function updateMoedas(data) {
-  const te = data.totais_eur;
-  const tu = data.totais_usd;
-  const t = data.totais;
-  const s = data.saldos;
-
-  // EUR
-  document.getElementById('eurInvestido').textContent = fmtMoeda(te.valor_investido, 'EUR');
-  document.getElementById('eurAtual').textContent = fmtMoeda(te.valor_atual, 'EUR');
-  const eurLucroEl = document.getElementById('eurLucro');
-  eurLucroEl.textContent = fmtLucro(te.lucro_total) + ' (' + fmtPct(te.lucro_total_pct) + ')';
-  eurLucroEl.style.color = te.lucro_total >= 0 ? 'var(--success)' : 'var(--danger)';
-
-  // USD
-  document.getElementById('usdInvestido').textContent = fmtMoeda(tu.valor_investido, 'USD');
-  document.getElementById('usdAtual').textContent = fmtMoeda(tu.valor_atual, 'USD');
-  const usdLucroEl = document.getElementById('usdLucro');
-  usdLucroEl.textContent = (tu.lucro_total >= 0 ? '+' : '') + fmtMoeda(tu.lucro_total, 'USD') + ' (' + fmtPct(tu.lucro_total_pct) + ')';
-  usdLucroEl.style.color = tu.lucro_total >= 0 ? 'var(--success)' : 'var(--danger)';
-  document.getElementById('usdLucroEur').textContent = '≈ ' + fmtLucro(tu.lucro_total_eur);
-
-  // Saldos disponíveis
-  document.getElementById('saldoEur').textContent = fmtMoeda(s.eur, 'EUR');
-  document.getElementById('saldoUsd').textContent = fmtMoeda(s.usd, 'USD');
-  document.getElementById('saldoTotal').textContent = fmtMoeda(s.total_eur, 'EUR');
-
-  // Patrimônio total
-  document.getElementById('totalAtual').textContent = fmtMoeda(t.valor_atual, 'EUR');
-  document.getElementById('totalSaldo').textContent = fmtMoeda(s.total_eur, 'EUR');
-  document.getElementById('patrimonioTotal').textContent = fmtEurVal(data.patrimonio_total);
-  document.getElementById('totalCambio').textContent = 'Câmbio EUR/USD: ' + data.eurusd.toFixed(4);
-}
-
-function updateKPIs(data) {
-  const t = data.totais;
-
-  // Valor atual = posições (EUR+USD) + cash disponível (EUR+USD)
-  document.getElementById('kpiValorAtual').textContent = fmtEurVal(data.patrimonio_total);
-  document.getElementById('kpiValorSub').textContent =
-    'Posições ' + fmtEurVal(t.valor_atual) + ' + cash ' + fmtEurVal(data.saldos.total_eur);
-
-  // Lucro total
-  const lucroEl = document.getElementById('kpiLucroTotal');
-  lucroEl.textContent = fmtLucro(t.lucro_total);
-  lucroEl.style.color = t.lucro_total >= 0 ? 'var(--success)' : 'var(--danger)';
-  document.getElementById('kpiLucroTotalPct').innerHTML =
-    '<span class="' + (t.lucro_total_pct >= 0 ? 'badge-up' : 'badge-down') + '">' +
-    fmtPct(t.lucro_total_pct) + '</span> desde início';
-
-  // Último dia de trading
-  if (data.mercado_aberto) {
-    document.getElementById('kpiUltimoDiaLabel').textContent = 'Variação Hoje';
-  } else {
-    document.getElementById('kpiUltimoDiaLabel').textContent = 'Última Sessão';
-  }
-
-  const ultimoDiaEl = document.getElementById('kpiUltimoDia');
-  ultimoDiaEl.textContent = fmtLucro(t.lucro_ultimo_dia);
-  ultimoDiaEl.style.color = t.lucro_ultimo_dia >= 0 ? 'var(--success)' : 'var(--danger)';
-
-  if (!data.mercado_aberto) {
-    document.getElementById('kpiUltimoDiaSub').textContent = 'Mercado fechado';
-  } else {
-    document.getElementById('kpiUltimoDiaSub').textContent = 'Último fecho vs anterior';
-  }
-
-  // Posições
-  document.getElementById('kpiAtivos').textContent = data.num_ativos;
-  document.getElementById('kpiAtivosSub').textContent = 'Ativos em carteira';
-}
-
-function updateTabela(data) {
-  const tb = document.getElementById('carteiraBody');
-  const ativos = data.ativos.sort((a, b) => b.valor_atual_eur - a.valor_atual_eur);
-
-  tb.innerHTML = ativos.map(a => {
-    return '<tr>' +
-      '<td style="color:var(--text-1);font-weight:700;font-family:var(--font-display);">' + a.ticker + '</td>' +
-      '<td style="color:var(--text-3);font-size:12px;">' + a.nome + '</td>' +
-      '<td style="text-align:right;font-family:var(--font-display);">' + a.quantidade.toFixed(4) + '</td>' +
-      '<td style="text-align:right;">' + fmtMoeda(a.preco_medio, a.moeda) + '</td>' +
-      '<td style="text-align:right;color:var(--text-1);font-weight:600;">' + (a.preco_fecho > 0 ? fmtMoeda(a.preco_fecho, a.moeda) : '—') + '</td>' +
-      '<td style="text-align:right;font-weight:600;color:var(--text-1);">' + fmtEurVal(a.valor_atual_eur) + '</td>' +
-      '<td style="text-align:right;" class="' + varClass(a.lucro_total_eur) + '">' + fmtLucro(a.lucro_total_eur) + '</td>' +
-      '<td style="text-align:right;" class="' + varClass(a.lucro_total_pct) + '">' + fmtPct(a.lucro_total_pct) + '</td>' +
-      '<td style="text-align:right;" class="' + varClass(a.var_1w) + '">' + fmtPct(a.var_1w) + '</td>' +
-      '<td style="text-align:right;" class="' + varClass(a.var_1m) + '">' + fmtPct(a.var_1m) + '</td>' +
-      '<td style="text-align:right;" class="' + varClass(a.var_1y) + '">' + fmtPct(a.var_1y) + '</td>' +
-      '</tr>';
-  }).join('');
-}
-
-function updateCharts(data) {
-  const ativos = data.ativos.sort((a, b) => b.valor_atual_eur - a.valor_atual_eur);
-
-  // Donut
-  const ctx = document.getElementById('distChart').getContext('2d');
-  if (distChartInstance) distChartInstance.destroy();
-  distChartInstance = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: ativos.map(a => a.ticker),
-      datasets: [{
-        data: ativos.map(a => a.valor_atual_eur),
-        backgroundColor: ativos.map((_, i) => CORES[i % CORES.length]),
-        borderColor: '#0f0f1a', borderWidth: 2, hoverOffset: 6,
-      }]
-    },
-    options: {
-      cutout: '65%',
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
-          callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmtEurVal(ctx.raw) }
-        }
-      }
+  document.getElementById('liveStatus').textContent = 'A atualizar…';
+  fetch('/api/investimentos/precos').then(r => r.json()).then(data => {
+    if (!data.ativos || !data.ativos.length) {
+      document.getElementById('carteiraBody').innerHTML = '<tr><td colspan="12"><div class="empty-state"><div class="empty-title">Carteira vazia</div><div class="empty-sub">Importa o ficheiro da XTB.</div><div style="margin-top:12px;"><a href="/importar" class="btn btn-primary btn-sm">Importar XTB</a></div></div></td></tr>';
+      return;
     }
+    PRE = data;
+    desenharTopo(); desenharTabela(); desenharMovimentos(); desenharComposicao();
+    const hora = new Date().toLocaleTimeString('pt-PT', {hour: '2-digit', minute: '2-digit'});
+    const estado = (data.estado_mercado || 'CLOSED').toUpperCase();
+    const nomeEstado = e => e === 'REGULAR' ? 'aberto' : (e === 'PRE' || e === 'PREPRE') ? 'pré-mercado' : (e === 'POST' || e === 'POSTPOST') ? 'pós-mercado' : 'fechado';
+    const mercados = data.mercados || {};
+    const partes = [['eu', 'Europa'], ['us', 'EUA']].filter(([k]) => mercados[k]).map(([k, nome]) => nome + ' ' + nomeEstado(mercados[k]));
+    document.getElementById('liveIndicator').style.background = estado === 'REGULAR' ? '#10b981' : estado === 'CLOSED' ? '#f43f5e' : '#f59e0b';
+    document.getElementById('liveStatus').textContent = (partes.length ? partes.join(' · ') : 'Mercado ' + nomeEstado(estado)) + ' · ' + hora;
+    document.getElementById('eurusdRate').innerHTML = 'EUR/USD <b>' + data.eurusd.toFixed(4).replace('.', ',') + '</b>';
+    lucide.createIcons();
+  }).catch(() => {
+    document.getElementById('liveIndicator').style.background = '#f43f5e';
+    document.getElementById('liveStatus').textContent = 'Erro ao carregar preços';
   });
-
-  // Legenda
-  const totalVal = ativos.reduce((s, a) => s + a.valor_atual_eur, 0);
-  document.getElementById('distLegend').innerHTML = ativos.map((a, i) => {
-    const pct = totalVal > 0 ? (a.valor_atual_eur / totalVal * 100).toFixed(1) : 0;
-    return '<li class="legend-item"><span class="legend-left"><span class="legend-color" style="background:' + CORES[i % CORES.length] + '"></span><span class="legend-name">' + a.ticker + '</span></span><span class="legend-pct">' + pct + '%</span></li>';
-  }).join('');
-
-  // Barras de lucro
-  const maxLucro = Math.max(...ativos.map(a => Math.abs(a.lucro_total_eur)), 1);
-  document.getElementById('lucroBarras').innerHTML = ativos.map(a => {
-    const pct = Math.min(Math.abs(a.lucro_total_eur) / maxLucro * 100, 100);
-    const cor = a.lucro_total_eur >= 0 ? 'var(--success)' : 'var(--danger)';
-    return '<div>' +
-      '<div style="display:flex;justify-content:space-between;margin-bottom:4px;">' +
-        '<span style="font-size:12px;font-weight:600;color:var(--text-1);">' + a.ticker + '</span>' +
-        '<span style="font-size:12px;font-weight:700;color:' + cor + ';">' + fmtLucro(a.lucro_total_eur) + ' (' + fmtPct(a.lucro_total_pct) + ')</span>' +
-      '</div>' +
-      '<div style="height:6px;border-radius:3px;background:var(--bg-tertiary);overflow:hidden;">' +
-        '<div style="height:100%;width:' + pct + '%;border-radius:3px;background:' + cor + ';transition:width 0.5s;"></div>' +
-      '</div>' +
-    '</div>';
-  }).join('');
 }
 
-// Carregar dados
-loadPrecos();
+function desenharTopo() {
+  const d = PRE, t = d.totais, s = d.saldos, te = d.totais_eur, tu = d.totais_usd;
+  document.getElementById('kValor').textContent = e0(t.valor_atual);
+  document.getElementById('kValorSub').textContent = '+ ' + e0(s.total_eur) + ' de liquidez na XTB';
+  const lu = document.getElementById('kLucro');
+  lu.textContent = (t.lucro_total >= 0 ? '+' : '') + e0(t.lucro_total); lu.className = 'cx-v ' + cc(t.lucro_total);
+  document.getElementById('kLucroSub').textContent = pctc(t.lucro_total_pct) + ' sobre ' + e0(t.valor_investido) + ' investidos';
+  document.getElementById('kHojeLbl').textContent = d.mercado_aberto ? 'Hoje' : 'Última sessão';
+  const hj = document.getElementById('kHoje');
+  hj.textContent = (t.lucro_ultimo_dia >= 0 ? '+' : '') + e0(t.lucro_ultimo_dia); hj.className = 'cx-v ' + cc(t.lucro_ultimo_dia);
+  const base = t.valor_atual - t.lucro_ultimo_dia;
+  document.getElementById('kHojeSub').textContent = pctc(base > 0 ? t.lucro_ultimo_dia / base * 100 : 0, 2) + ' · ' + (d.mercado_aberto ? 'mercado aberto' : 'mercado fechado');
+  document.getElementById('sEur').textContent = e0(te.valor_atual);
+  document.getElementById('sEurPct').innerHTML = '<span class="' + cc(te.lucro_total_pct) + '">' + pctc(te.lucro_total_pct) + '</span>';
+  document.getElementById('sUsd').textContent = fmtMoeda(tu.valor_atual, 'USD') + ' = ' + e0(tu.valor_atual_eur);
+  document.getElementById('sUsdPct').innerHTML = '<span class="' + cc(tu.lucro_total_pct) + '">' + pctc(tu.lucro_total_pct) + ' em $</span>';
+  document.getElementById('sLiq').textContent = e0(s.eur) + (s.usd ? ' + ' + fmtMoeda(s.usd, 'USD') : '');
+  document.getElementById('sTotal').textContent = e0(d.patrimonio_total);
+}
 
-// Auto-refresh: a cada 60s se mercado aberto, a cada 5min se fechado
+function grupoDe(tk) {
+  const p = DES && DES.composicao.posicoes.find(x => x.ticker === tk);
+  return p ? p : {grupo: 'individual', aportes: false};
+}
+
+function desenharTabela() {
+  if (!PRE) return;
+  const tot = PRE.ativos.reduce((s, a) => s + a.valor_atual_eur, 0);
+  let h = '';
+  for (const [g, nome] of GRUPOS) {
+    const as = PRE.ativos.filter(a => grupoDe(a.ticker).grupo === g).sort((a, b) => b.valor_atual_eur - a.valor_atual_eur);
+    if (!as.length) continue;
+    const v = as.reduce((s, a) => s + a.valor_atual_eur, 0), hoje = as.reduce((s, a) => s + a.lucro_ultimo_dia_eur, 0), lu = as.reduce((s, a) => s + a.lucro_total_eur, 0);
+    h += '<tr class="grp"><td colspan="4">' + nome + '</td><td class="r">' + e0(v) + '</td><td class="r">' + pctn(v / tot * 100) + '</td><td class="r ' + cc(hoje) + '">' + (Math.abs(hoje) < 0.5 ? '' : (hoje > 0 ? '+' : '') + e0(hoje)) + '</td><td colspan="3"></td><td class="r ' + (g === 'oferta' ? '' : cc(lu)) + '">' + (g === 'oferta' ? '' : (lu > 0 ? '+' : '') + e0(lu)) + '</td><td></td></tr>';
+    h += as.map(a => {
+      const gi = grupoDe(a.ticker), of = g === 'oferta';
+      const tag = of ? '<span class="cx-chip">oferta</span>' : gi.aportes ? '<span class="cx-chip ap">aportes</span>' : (g !== 'individual' ? '<span class="cx-chip">sem aportes</span>' : '');
+      return '<tr><td><b>' + esc(a.ticker.split('.')[0]) + '</b> <span class="cx-sub">' + esc(a.nome) + '</span>' + tag + '</td>' +
+        '<td class="r">' + a.quantidade.toLocaleString('pt-PT', {minimumFractionDigits: 4, maximumFractionDigits: 4}) + '</td>' +
+        '<td class="r">' + (of ? '—' : fmtMoeda(a.preco_medio, a.moeda)) + '</td>' +
+        '<td class="r">' + (a.preco_fecho > 0 ? fmtMoeda(a.preco_fecho, a.moeda) : '—') + '</td>' +
+        '<td class="r"><b>' + e0(a.valor_atual_eur) + '</b></td>' +
+        '<td class="r">' + pctn(a.valor_atual_eur / tot * 100) + '</td>' +
+        '<td class="r ' + cc(a.var_ultimo_dia_pct) + '">' + pctc(a.var_ultimo_dia_pct, 2) + '</td>' +
+        '<td class="r ' + cc(a.var_1w) + '">' + pctc(a.var_1w) + '</td>' +
+        '<td class="r ' + cc(a.var_1m) + '">' + pctc(a.var_1m) + '</td>' +
+        '<td class="r ' + cc(a.var_1y) + '">' + pctc(a.var_1y) + '</td>' +
+        '<td class="r ' + (of ? '' : cc(a.lucro_total_eur)) + '">' + (of ? '—' : (a.lucro_total_eur > 0 ? '+' : '') + e0(a.lucro_total_eur)) + '</td>' +
+        '<td class="r ' + (of ? '' : cc(a.lucro_total_pct)) + '">' + (of ? 'oferta' : pctc(a.lucro_total_pct)) + '</td></tr>';
+    }).join('');
+  }
+  document.getElementById('carteiraBody').innerHTML = h;
+  const df = PRE.ativos.find(a => a.data_fecho);
+  document.getElementById('posSub').textContent = 'agrupadas por bloco do plano' + (df ? ' · preços de fecho de ' + df.data_fecho.split('-').reverse().join('/') : '');
+}
+
+function desenharMovimentos() {
+  const ord = PRE.ativos.slice().sort((a, b) => b.lucro_ultimo_dia_eur - a.lucro_ultimo_dia_eur);
+  const linha = a => '<div class="cx-row"><span>' + esc(a.ticker.split('.')[0]) + ' <span class="q">· ' + pctc(a.var_ultimo_dia_pct, 2) + '</span></span><b class="' + cc(a.lucro_ultimo_dia_eur) + '">' + (a.lucro_ultimo_dia_eur > 0 ? '+' : '') + e0(a.lucro_ultimo_dia_eur) + '</b></div>';
+  const sobe = ord.filter(a => a.lucro_ultimo_dia_eur > 0.5).slice(0, 3), desce = ord.filter(a => a.lucro_ultimo_dia_eur < -0.5).reverse().slice(0, 3);
+  document.getElementById('movTit').textContent = (PRE.mercado_aberto ? 'Hoje' : 'Última sessão') + ' · o que mexeu';
+  document.getElementById('movSobe').innerHTML = sobe.map(linha).join('') || '<div class="cx-sub">Nenhuma.</div>';
+  document.getElementById('movDesce').innerHTML = desce.map(linha).join('') || '<div class="cx-sub">Nenhuma.</div>';
+}
+
+function desenharComposicao() {
+  if (!DES || !PRE) return;
+  const b = DES.composicao.blocos;
+  const partes = GRUPOS.filter(([g]) => b[g] > 0);
+  document.getElementById('compStack').innerHTML = partes.map(([g, , cor]) => '<i style="width:' + b[g] + '%;background:' + cor + '"></i>').join('');
+  document.getElementById('compLeg').innerHTML = partes.map(([g, nome, cor]) => '<span><b style="background:' + cor + '"></b>' + nome.replace('Satélite · ', '') + ' ' + pctn(b[g]) + '</span>').join('');
+  const lim = (n, v, l, q) => '<div class="cx-row"><span>' + n + (q ? ' <span class="q">· ' + q + '</span>' : '') + '</span><b class="' + (l != null && v > l ? 'cx-neg' : '') + '">' + pctn(v) + '</b></div>';
+  const al = (DES.plano_limites || {});
+  let h = '';
+  if (al.tecnologia != null) h += lim('Tecnologia (estimada)', al.tecnologia, al.tecnologia_max, 'máx. ' + al.tecnologia_max + '%');
+  (al.temas || []).forEach(t => { h += lim('Tema ' + esc(t.nome), t.valor, t.max, 'máx. ' + t.max + '%'); });
+  DES.transparencia.slice(0, 2).forEach(x => { h += lim(esc(x.empresa) + ' por transparência', x.total, al.empresa_max, 'directa ' + pctn(x.directa) + (al.empresa_max ? ' · máx. ' + al.empresa_max + '%' : '')); });
+  document.getElementById('compLim').innerHTML = h;
+}
+
+function carregarDesempenho() {
+  fetch('/api/investimentos/desempenho').then(r => r.json()).then(d => {
+    if (d.vazio || !d.meses) { document.getElementById('evoEmpty').style.display = ''; document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-title">Sem histórico</div><div class="empty-sub">Importa o ficheiro da XTB.</div></div>'; return; }
+    DES = d;
+    const r = d.resumo, mw = r.bench_anual.msci_world, sp = r.bench_anual.sp500;
+    const tw = document.getElementById('kTwr');
+    tw.innerHTML = pctn(r.twr_anual) + '<small>/ano</small>'; tw.className = 'cx-v ' + cc(r.twr_anual);
+    document.getElementById('kTwrSub').textContent = 'MSCI World ' + pctn(mw) + ' · S&P 500 ' + pctn(sp);
+    document.getElementById('kXirr').innerHTML = pctn(r.xirr) + '<small>/ano</small>';
+    document.getElementById('kVol').textContent = pctn(r.volatilidade);
+    document.getElementById('kVolSub').textContent = 'volatilidade · queda máx. ' + pctn(r.queda_maxima);
+    desenharEvolucao(); desenharAnual(); desenharRisco(); desenharMensal();
+    desenharTabela(); desenharComposicao();
+  }).catch(e => { document.getElementById('evoEmpty').style.display = ''; errorState('evoEmpty', e, carregarDesempenho, 'Não foi possível calcular o desempenho'); });
+}
+
+function desenharEvolucao() {
+  const m = DES.meses, r = DES.resumo;
+  const ctx = document.getElementById('evoChart').getContext('2d');
+  if (evoChartInstance) evoChartInstance.destroy();
+  const linha = (label, data, cor, extra) => Object.assign({label, data, borderColor: cor, backgroundColor: 'transparent', borderWidth: 1.6, tension: .3, pointRadius: 0, pointHoverRadius: 4}, extra || {});
+  evoChartInstance = new Chart(ctx, {type: 'line', data: {labels: m.map(x => mesTxt(x.mes)), datasets: [
+    linha('Carteira', m.map(x => x.valor), '#C9A84C', {backgroundColor: 'rgba(201,168,76,0.12)', fill: true, borderWidth: 2.5}),
+    linha('Capital investido', m.map(x => x.investido), '#8F8C83', {borderDash: [5, 4], borderWidth: 1.4}),
+    linha('Se fosse MSCI World', m.map(x => x.bench.msci_world.valor), '#3B6E8F'),
+    linha('Se fosse S&P 500', m.map(x => x.bench.sp500.valor), '#247A4C'),
+  ]}, options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+    plugins: {legend: {labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + e0(c.raw)}}},
+    scales: {x: {grid: {display: false}, ticks: {font: {size: 10}, maxRotation: 0, autoSkipPadding: 14}}, y: {ticks: {font: {size: 10}, callback: v => e0(v)}}}}});
+  const sf = r.se_fosse.msci_world, ult = m[m.length - 1];
+  const dA = ult.valor - sf.activos, dL = r.valor_com_liquidez - sf.com_liquidez;
+  const n = document.getElementById('evoNota');
+  n.style.display = '';
+  n.innerHTML = 'A escolha dos activos deu <b class="' + cc(dA) + '">' + (dA > 0 ? '+' : '') + e0(dA) + '</b> face ao MSCI World (' + e0(ult.valor) + ' vs ' + e0(sf.activos) + '). Com os ' + e0(r.liquidez) + ' parados na XTB incluídos, o teu dinheiro fica <b class="' + cc(dL) + '">' + (dL > 0 ? '+' : '') + e0(dL) + '</b> ' + (dL >= 0 ? 'acima' : 'abaixo') + ' do índice.';
+}
+
+function desenharAnual() {
+  const r = DES.resumo, ult = DES.meses[DES.meses.length - 1];
+  let h = DES.anos.map(a => {
+    const dif = a.r - a.bench.msci_world;
+    const tag = a.ano === DES.inicio.slice(0, 4) ? ' <span class="cx-sub">(desde ' + MESES_C[Number(DES.inicio.slice(5, 7)) - 1] + ')</span>' : (ult.parcial && a.ano === ult.mes.slice(0, 4) ? ' <span class="cx-sub">(até hoje)</span>' : '');
+    return '<tr><td>' + a.ano + tag + '</td><td class="r ' + cc(a.r) + '"><b>' + pctc(a.r) + '</b></td><td class="r">' + pctc(a.bench.msci_world) + '</td><td class="r">' + pctc(a.bench.sp500) + '</td><td class="r ' + cc(dif) + '">' + pctc(dif).replace('%', ' pp') + '</td><td class="r ' + cc(a.ganho) + '">' + (a.ganho > 0 ? '+' : '') + e0(a.ganho) + '</td></tr>';
+  }).join('');
+  const dif = r.twr_anual - r.bench_anual.msci_world, ganho = DES.anos.reduce((s, a) => s + a.ganho, 0);
+  h += '<tr class="t"><td>Anualizado</td><td class="r ' + cc(r.twr_anual) + '">' + pctn(r.twr_anual) + '</td><td class="r">' + pctn(r.bench_anual.msci_world) + '</td><td class="r">' + pctn(r.bench_anual.sp500) + '</td><td class="r ' + cc(dif) + '">' + pctc(dif).replace('%', ' pp') + '</td><td class="r ' + cc(ganho) + '">' + (ganho > 0 ? '+' : '') + e0(ganho) + '</td></tr>';
+  document.getElementById('rentAnualBody').innerHTML = h;
+}
+
+function desenharRisco() {
+  const r = DES.resumo;
+  const row = (n, v, q, cls) => '<div class="cx-row"><span>' + n + (q ? ' <span class="q">· ' + q + '</span>' : '') + '</span><b class="' + (cls || '') + '">' + v + '</b></div>';
+  document.getElementById('riscoSub').textContent = 'desde ' + mesTxt(DES.inicio.slice(0, 7)) + ' · mensal';
+  document.getElementById('risco').innerHTML =
+    row('Volatilidade anual', pctn(r.volatilidade), 'MSCI World ' + pctn(r.bench_vol.msci_world)) +
+    row('Queda máxima', pctn(r.queda_maxima), r.queda_mes ? 'até ' + mesTxt(r.queda_mes) : '', 'cx-neg') +
+    row('Rácio de Sharpe', r.sharpe == null ? '—' : r.sharpe.toFixed(2).replace('.', ','), 'MSCI World ' + (r.bench_sharpe.msci_world == null ? '—' : r.bench_sharpe.msci_world.toFixed(2).replace('.', ',')) + ' · taxa sem risco ' + pctn(r.rf)) +
+    row('Meses positivos', r.meses_positivos + ' de ' + r.meses_contados + ' · ' + Math.round(r.meses_positivos / r.meses_contados * 100) + '%') +
+    (r.melhor ? row('Melhor mês', mesTxt(r.melhor.mes) + ' · ' + pctc(r.melhor.r), '', 'cx-pos') : '') +
+    (r.pior ? row('Pior mês', mesTxt(r.pior.mes) + ' · ' + pctc(r.pior.r), '', 'cx-neg') : '');
+  const dif = r.twr_anual - r.bench_anual.msci_world, ds = r.sharpe != null && r.bench_sharpe.msci_world != null ? r.sharpe - r.bench_sharpe.msci_world : null;
+  document.getElementById('riscoNota').textContent = 'Rendeu ' + pctn(Math.abs(dif)).replace('%', ' pp') + '/ano ' + (dif >= 0 ? 'acima' : 'abaixo') + ' do MSCI World, com ' + (r.volatilidade > r.bench_vol.msci_world ? 'mais' : 'menos') + ' risco' +
+    (ds == null ? '.' : Math.abs(ds) < 0.1 ? ': o Sharpe é praticamente igual, ou seja, o ganho extra veio do risco extra.' : ds > 0 ? ': o Sharpe é melhor, ganhou mais do que o risco extra justifica.' : ': o Sharpe é pior, o risco extra não foi pago.');
+}
+
+function desenharMensal() {
+  const anos = {};
+  DES.meses.forEach(m => { (anos[m.mes.slice(0, 4)] = anos[m.mes.slice(0, 4)] || {})[Number(m.mes.slice(5, 7))] = m; });
+  const cor = v => { if (v == null) return ''; const a = Math.min(1, Math.abs(v) / 10); return 'background:rgba(' + (v > 0 ? '36,122,76' : '180,35,24') + ',' + (0.10 + a * 0.45).toFixed(2) + ');'; };
+  let h = '<thead><tr><th></th>' + MESES_C.map(x => '<th class="r">' + x + '</th>').join('') + '<th class="r">Ano</th></tr></thead><tbody>';
+  Object.keys(anos).sort().forEach(y => {
+    const a = DES.anos.find(x => x.ano === y);
+    h += '<tr><td><b>' + y + '</b></td>' + MESES_C.map((_, i) => { const m = anos[y][i + 1]; return '<td class="r hm" style="' + (m ? cor(m.r) : '') + '" title="' + (m ? e0(m.ganho) : '') + '">' + (m ? pctc(m.r) : '') + '</td>'; }).join('') +
+      '<td class="r hm" style="' + cor(a && a.r) + '"><b>' + (a ? pctc(a.r) : '') + '</b></td></tr>';
+  });
+  document.getElementById('heatmap').innerHTML = h + '</tbody>';
+  document.getElementById('evoTabelaBody').innerHTML = DES.meses.slice().reverse().map(m =>
+    '<tr><td><b>' + mesTxt(m.mes) + '</b>' + (m.parcial ? ' <span class="cx-sub">em curso</span>' : '') + '</td><td class="r">' + e0(m.valor) + '</td><td class="r cx-sub">' + e0(m.investido) + '</td><td class="r ' + cc(m.ganho) + '">' + (m.ganho > 0 ? '+' : '') + e0(m.ganho) + '</td><td class="r ' + cc(m.r) + '">' + pctc(m.r) + '</td><td class="r">' + pctc(m.bench.msci_world.r) + '</td><td class="r">' + pctc(m.bench.sp500.r) + '</td></tr>').join('');
+}
+
+function toggleMensal() {
+  const w = document.getElementById('mensalWrap'), aberto = w.style.display !== 'none';
+  w.style.display = aberto ? 'none' : '';
+  document.getElementById('btnMensal').textContent = aberto ? 'Ver tabela mês a mês' : 'Esconder tabela mês a mês';
+}
+
+loadPrecos();
+carregarDesempenho();
+// Mercado aberto: actualiza a cada 60 s
 let refreshTimer = setInterval(loadPrecos, 60000);
 
 // ── Sub-abas (o endereco /investimentos?tab=plano abre directamente a sub-aba) ──
@@ -471,217 +353,6 @@ function invTab(tab) {
   if (tab === 'realocacao' && !analiseCarregada) carregarAnalise();
   history.replaceState(null, '', tab === 'carteira' ? location.pathname : '?tab=' + tab);
 }
-
-// ── Evolução ──
-let evoChartInstance = null;
-let evoCarregada = false;
-let dadosCarteiraLive = null;
-
-function fmtMes(mes) {
-  const [y, m] = mes.split('-');
-  const nomes = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-  return nomes[parseInt(m) - 1] + '/' + y.slice(2);
-}
-
-function carregarEvolucao() {
-  evoCarregada = true;
-  fetch('/api/investimentos/evolucao')
-    .then(r => r.json())
-    .then(data => {
-      const serie = (data.serie || []).filter(p => p.valor_mercado > 0 || p.investido > 0);
-      if (!serie.length) {
-        document.getElementById('evoEmpty').style.display = '';
-        document.getElementById('evoEmpty').innerHTML = '<div class="empty-state"><div class="empty-icon"><i data-lucide="line-chart" style="width:36px;height:36px;"></i></div><div class="empty-title">Sem histórico</div><div class="empty-sub">Importa o ficheiro da XTB para reconstruir a evolução.</div></div>';
-        document.getElementById('evoChart').style.display = 'none';
-        lucide.createIcons();
-        return;
-      }
-
-      const labels = serie.map(p => fmtMes(p.mes));
-      const valores = serie.map(p => p.valor_mercado);
-      const investidos = serie.map(p => p.investido);
-
-      // KPIs
-      const ultimo = valores[valores.length - 1];
-      const primeiro = valores[0];
-      const varAbs = ultimo - primeiro;
-      const varPct = primeiro > 0 ? (varAbs / primeiro * 100) : 0;
-      document.getElementById('evoVariacao').textContent = fmtLucro(varAbs);
-      document.getElementById('evoVariacao').className = 'kpi-value ' + varClass(varAbs);
-      document.getElementById('evoVariacaoSub').textContent = fmtPct(varPct) + ' desde ' + labels[0];
-
-      // Melhor / pior mês (variação mês-a-mês do valor de mercado)
-      let melhor = {pct: -Infinity, mes: ''}, pior = {pct: Infinity, mes: ''};
-      for (let i = 1; i < valores.length; i++) {
-        if (valores[i-1] <= 0) continue;
-        const pct = (valores[i] - valores[i-1]) / valores[i-1] * 100;
-        if (pct > melhor.pct) melhor = {pct, mes: labels[i]};
-        if (pct < pior.pct) pior = {pct, mes: labels[i]};
-      }
-      if (melhor.mes) {
-        document.getElementById('evoMelhorMes').textContent = fmtPct(melhor.pct);
-        document.getElementById('evoMelhorMes').className = 'kpi-value val-pos';
-        document.getElementById('evoMelhorMesSub').textContent = melhor.mes;
-      }
-      if (pior.mes) {
-        document.getElementById('evoPiorMes').textContent = fmtPct(pior.pct);
-        document.getElementById('evoPiorMes').className = 'kpi-value ' + varClass(pior.pct);
-        document.getElementById('evoPiorMesSub').textContent = pior.mes;
-      }
-
-      // Gráfico
-      const ctx = document.getElementById('evoChart').getContext('2d');
-      if (evoChartInstance) evoChartInstance.destroy();
-      const grad = ctx.createLinearGradient(0, 0, 0, 360);
-      grad.addColorStop(0, 'rgba(201,168,76,0.30)');
-      grad.addColorStop(1, 'rgba(201,168,76,0.00)');
-      evoChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Valor de mercado', data: valores,
-              borderColor: '#C9A84C', backgroundColor: grad,
-              borderWidth: 2.5, fill: true, tension: 0.25,
-              pointRadius: 3, pointBackgroundColor: '#C9A84C', pointHoverRadius: 5,
-            },
-            {
-              label: 'Capital investido', data: investidos,
-              borderColor: '#fbbf24', backgroundColor: 'transparent',
-              borderWidth: 1.5, borderDash: [5, 4], fill: false, tension: 0.25,
-              pointRadius: 0, pointHoverRadius: 4,
-            }
-          ]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
-            tooltip: {
-              backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
-              callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw) }
-            }
-          },
-          scales: {
-            x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkipPadding: 12 } },
-            y: { grid:{}, ticks: { font: { size: 10 }, callback: v => fmtEurVal(v) } }
-          }
-        }
-      });
-
-      // Tabela mensal (mais recente primeiro)
-      const linhas = [];
-      for (let i = 0; i < serie.length; i++) {
-        const p = serie[i];
-        const lucroAcum = p.valor_mercado - p.investido;
-        let ganhoMes = null, ganhoMesPct = null;
-        if (i > 0) {
-          const ant = serie[i-1];
-          ganhoMes = (p.valor_mercado - p.investido) - (ant.valor_mercado - ant.investido);
-          ganhoMesPct = ant.valor_mercado > 0 ? (ganhoMes / ant.valor_mercado * 100) : null;
-        }
-        linhas.push({mes: p.mes, valor: p.valor_mercado, investido: p.investido, ganhoMes, ganhoMesPct, lucroAcum});
-      }
-      document.getElementById('evoTabelaBody').innerHTML = linhas.slice().reverse().map(l => {
-        const gMes = l.ganhoMes === null ? '<span style="color:var(--text-4);">—</span>'
-          : '<span class="' + varClass(l.ganhoMes) + '">' + fmtLucro(l.ganhoMes) + '</span>';
-        const gPct = l.ganhoMesPct === null ? '<span style="color:var(--text-4);">—</span>'
-          : '<span class="' + varClass(l.ganhoMesPct) + '">' + fmtPct(l.ganhoMesPct) + '</span>';
-        return '<tr>' +
-          '<td style="font-weight:600;color:var(--text-1);">' + fmtMes(l.mes) + '</td>' +
-          '<td style="text-align:right;color:var(--text-2);">' + fmtEurVal(l.valor) + '</td>' +
-          '<td style="text-align:right;color:var(--text-4);">' + fmtEurVal(l.investido) + '</td>' +
-          '<td style="text-align:right;">' + gMes + '</td>' +
-          '<td style="text-align:right;">' + gPct + '</td>' +
-          '<td style="text-align:right;font-weight:600;"><span class="' + varClass(l.lucroAcum) + '">' + fmtLucro(l.lucroAcum) + '</span></td>' +
-        '</tr>';
-      }).join('');
-
-      renderRentabilidadeAnual(serie);
-
-      lucide.createIcons();
-    })
-    .catch(e => {
-      document.getElementById('evoEmpty').style.display = '';
-      errorState('evoEmpty', e, carregarEvolucao, 'Não foi possível carregar a evolução');
-      document.getElementById('evoChart').style.display = 'none';
-    });
-}
-
-// Rentabilidade por ano (Modified Dietz) + média anual anualizada desde o 1.º investimento.
-// Base de cada ano = valor de fecho do ano anterior; aportes = variação do capital investido.
-function renderRentabilidadeAnual(serie) {
-  const porAno = {};
-  serie.forEach(p => { const y = p.mes.slice(0, 4); (porAno[y] = porAno[y] || []).push(p); });
-  const anos = Object.keys(porAno).sort();
-
-  let prevFim = null;
-  const resultados = [];
-  anos.forEach(y => {
-    const pts = porAno[y];
-    const fim = pts[pts.length - 1];
-    const startValue = prevFim ? prevFim.valor_mercado : 0;
-    const startInv = prevFim ? prevFim.investido : 0;
-    const contrib = fim.investido - startInv;          // aportes líquidos no ano
-    const ganho = fim.valor_mercado - startValue - contrib;
-    const base = startValue + 0.5 * contrib;           // capital médio exposto (Modified Dietz)
-    const r = base > 0 ? (ganho / base) : null;
-    resultados.push({ ano: y, r, ganho });
-    prevFim = fim;
-  });
-
-  // Marcar ano em curso (último mês da série não é Dezembro)
-  const ultMes = serie[serie.length - 1].mes;
-  if (ultMes.slice(5, 7) !== '12') {
-    const rr = resultados.find(x => x.ano === ultMes.slice(0, 4));
-    if (rr) rr.emCurso = true;
-  }
-
-  // Média aritmética: soma dos retornos anuais / nº de anos (inclui ano em curso).
-  let soma = 0, prod = 1, validos = 0;
-  resultados.forEach(x => { if (x.r != null) { soma += x.r; prod *= (1 + x.r); validos++; } });
-  const mediaArit = validos > 0 ? (soma / validos) : null;
-
-  const elA = document.getElementById('rentMediaArit');
-  if (mediaArit != null) {
-    elA.textContent = fmtPct(mediaArit * 100);
-    elA.style.color = mediaArit >= 0 ? 'var(--success)' : 'var(--danger)';
-    document.getElementById('rentMediaAritSub').textContent = 'média simples de ' + validos + ' ano(s)';
-  } else {
-    elA.textContent = '—';
-    document.getElementById('rentMediaAritSub').textContent = '';
-  }
-
-  // Anualizado composto (CAGR): ligação geométrica, anualizada pelos anos decorridos.
-  const anosDecorridos = serie.length / 12;
-  const mediaAnual = (validos > 0 && anosDecorridos > 0) ? (Math.pow(prod, 1 / anosDecorridos) - 1) : null;
-
-  const elM = document.getElementById('rentMediaAnual');
-  if (mediaAnual != null) {
-    elM.textContent = fmtPct(mediaAnual * 100);
-    elM.style.color = mediaAnual >= 0 ? 'var(--success)' : 'var(--danger)';
-    document.getElementById('rentMediaAnualSub').textContent =
-      anosDecorridos.toFixed(1) + ' anos · ' + fmtPct((prod - 1) * 100) + ' acumulado';
-  } else {
-    elM.textContent = '—';
-    document.getElementById('rentMediaAnualSub').textContent = '';
-  }
-
-  document.getElementById('rentAnualBody').innerHTML = resultados.slice().reverse().map(x => {
-    const rTxt = x.r == null ? '<span style="color:var(--text-4);">—</span>'
-      : '<span class="' + varClass(x.r) + '">' + fmtPct(x.r * 100) + '</span>';
-    const gTxt = '<span class="' + varClass(x.ganho) + '">' + fmtLucro(x.ganho) + '</span>';
-    const tag = x.emCurso ? ' <span style="font-size:9.5px;color:var(--text-4);">(em curso)</span>' : '';
-    return '<tr>' +
-      '<td style="font-weight:600;color:var(--text-1);">' + x.ano + tag + '</td>' +
-      '<td style="text-align:right;">' + rTxt + '</td>' +
-      '<td style="text-align:right;">' + gTxt + '</td>' +
-    '</tr>';
-  }).join('');
-}
-
 
 // Editar saldo disponível na corretora
 async function editarSaldo() {
@@ -710,7 +381,6 @@ async function editarSaldo() {
 }
 
 
-carregarEvolucao();
 const _tabInicial = new URLSearchParams(location.search).get('tab');
 if (['plano', 'realocacao'].includes(_tabInicial)) invTab(_tabInicial);
 lucide.createIcons();

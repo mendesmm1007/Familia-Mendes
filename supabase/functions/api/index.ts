@@ -18,6 +18,7 @@ import * as pat from './routes/patrimonio.ts';
 import * as bens from './routes/bens.ts';
 import * as bal from './routes/balanco.ts';
 import { planoObjectivo } from './routes/objectivo.ts';
+import { desempenho } from './routes/desempenho.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-inicio-reserva' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-carteira-desempenho' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -135,6 +136,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'transacoes' && m === 'GET') return await inv.transacoesInvestimento(url);
       if (seg[1] === 'precos' && m === 'GET') return await inv.precos();
       if (seg[1] === 'evolucao' && m === 'GET') return await inv.evolucao();
+      if (seg[1] === 'desempenho' && m === 'GET') return await desempenho();
       if (seg[1] === 'analise' && m === 'GET') return await analise.analiseInvestimentos();
       if (seg[1] === 'observacao' && seg.length === 2 && m === 'GET') return await observacao.listar();
       if (seg[1] === 'radar' && m === 'GET') return await radar();

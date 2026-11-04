@@ -101,6 +101,13 @@ export async function obterFechosMensais(symbol: string, range = '5y'): Promise<
   return out;
 }
 
+// Fechos diarios ordenados [{d: 'YYYY-MM-DD', c}], para avaliar posicoes e cambios numa data exacta.
+export async function obterFechosDiarios(symbol: string, range = '5y'): Promise<{ d: string; c: number }[]> {
+  const ch = await fetchChart(symbol, range, '1d');
+  if (!ch) return [];
+  return ch.ts.map((t, i) => ({ d: new Date(t * 1000).toISOString().slice(0, 10), c: ch.closes[i] }));
+}
+
 export async function obterTaxaCambio(): Promise<number> {
   const ch = await fetchChart('EURUSD=X', '5d');
   if (ch && ch.closes.length) return ch.closes[ch.closes.length - 1];
@@ -111,7 +118,8 @@ export async function obterVariacaoPeriodos(tickers: { ticker: string; yahoo_tic
   const out: Record<string, Record<string, number | null>> = {};
   await Promise.all(tickers.map(async (t) => {
     const sym = yahooSymbol(t.ticker, t.yahoo_ticker);
-    const ch = await fetchChart(sym, '1y');
+    // 2y: com '1y' o primeiro fecho cai depois da data de ha 365 dias e a variacao anual ficava vazia.
+    const ch = await fetchChart(sym, '2y');
     if (!ch || ch.closes.length === 0) { out[t.ticker] = {}; return; }
     const atual = ch.closes[ch.closes.length - 1];
     const hoje = ch.ts[ch.ts.length - 1];
