@@ -4,732 +4,231 @@
 {% block page_title %}Objectivo · Para onde vou{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href="/static/css/investir.css?v=BUILD">
-
-<!-- Projeccao unica do objectivo (plano de investimento) -->
-<div id="obProjPlano"><div class="card" style="padding:18px 20px;margin-bottom:14px;color:var(--text-4);font-size:12.5px;">A calcular a projecção do objectivo…</div></div>
-
-<!-- Fundo de Emergência -->
-<div class="card" style="padding:18px 22px;margin-bottom:14px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:12px;">
-    <span class="card-title" style="display:flex;align-items:center;gap:8px;">
-      <i data-lucide="shield" style="width:15px;height:15px;color:#10b981;"></i> Fundo de Emergência
-    </span>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <label style="font-size:11px;color:var(--text-4);">Meses</label>
-      <input type="number" class="form-control" id="feMeses" step="1" min="1" style="width:64px;">
-      <label style="font-size:11px;color:var(--text-4);">Despesa/mês €</label>
-      <input type="number" class="form-control" id="feDespesa" step="50" style="width:96px;">
-      <button class="btn btn-primary btn-sm" onclick="guardarFE()">Guardar</button>
-    </div>
-  </div>
-  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);margin-bottom:6px;">
-    <span id="feResumo">—</span>
-    <span id="fePct" style="font-weight:700;">—</span>
-  </div>
-  <div style="height:10px;background:var(--bg-glass);border-radius:5px;overflow:hidden;">
-    <div id="feBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#34d399);transition:width 0.4s;"></div>
-  </div>
-</div>
-
-<!-- Situacao de partida e baldes do plano -->
-<div id="obSituacao"></div>
-
-<!-- FIRE -->
-<div class="card" style="padding:18px 22px;margin-bottom:14px;">
-  <div class="card-title" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-    <i data-lucide="flame" style="width:15px;height:15px;color:#f59e0b;"></i> Independência Financeira (FIRE)
-  </div>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px;">
-    <div><label class="fire-lbl">Idade actual</label><input type="number" class="form-control" id="fIdade" step="1"></div>
-    <div><label class="fire-lbl">Saldo actual €</label><input type="number" class="form-control" id="fSaldo" step="100"></div>
-    <div><label class="fire-lbl">Contribuição anual €</label><input type="number" class="form-control" id="fContrib" step="100"></div>
-    <div><label class="fire-lbl">Aumento contrib. %/ano</label><input type="number" class="form-control" id="fAumento" step="0.5"></div>
-    <div><label class="fire-lbl">Gastos anuais (reforma) €</label><input type="number" class="form-control" id="fGastos" step="100"></div>
-    <div><label class="fire-lbl">SWR %</label><input type="number" class="form-control" id="fSwr" step="0.1"></div>
-    <div><label class="fire-lbl">Retorno real %/ano</label><input type="number" class="form-control" id="fRetorno" step="0.5"></div>
-    <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary btn-sm" style="width:100%;" onclick="guardarFire()">Recalcular</button></div>
-  </div>
-
-  <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;">
-    <div class="kpi-card"><div class="kpi-label">FIRE Number</div><div class="kpi-value" id="fireNumber" style="font-size:20px;">—</div><div class="kpi-sub">gastos ÷ SWR</div></div>
-    <div class="kpi-card"><div class="kpi-label">Anos até FI</div><div class="kpi-value" id="fireAnos" style="font-size:20px;">—</div><div class="kpi-sub" id="fireIdade"></div></div>
-    <div class="kpi-card"><div class="kpi-label">Monte Carlo P50</div><div class="kpi-value" id="mcP50" style="font-size:20px;">—</div><div class="kpi-sub" id="mcRange">P10 / P90</div></div>
-    <div class="kpi-card" style="display:flex;align-items:center;justify-content:center;">
-      <button class="btn btn-secondary btn-sm" onclick="correrMonteCarlo()"><i data-lucide="dices" style="width:13px;height:13px;"></i> Simular 1000×</button>
-    </div>
-  </div>
-
-  <div style="height:260px;margin-bottom:8px;"><canvas id="fireChart"></canvas></div>
-  <button class="btn btn-ghost btn-sm" onclick="toggleTabela()" id="btnTabela" style="font-size:11px;">Ver tabela ano a ano</button>
-  <div id="fireTabelaWrap" class="table-wrap" style="display:none;margin-top:10px;max-height:320px;overflow:auto;">
-    <table>
-      <thead><tr>
-        <th style="padding:8px 10px;text-align:left;">Ano</th>
-        <th style="padding:8px 10px;text-align:right;">Idade</th>
-        <th style="padding:8px 10px;text-align:right;">Início</th>
-        <th style="padding:8px 10px;text-align:right;">Contrib.</th>
-        <th style="padding:8px 10px;text-align:right;">Crescimento</th>
-        <th style="padding:8px 10px;text-align:right;">Fim</th>
-        <th style="padding:8px 10px;text-align:right;">% FI</th>
-      </tr></thead>
-      <tbody id="fireTabela"></tbody>
-    </table>
-  </div>
-</div>
-
-<div style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:28px 0 6px;">Cenários a longo prazo</div>
-<div style="font-size:12px;color:var(--text-3);margin-bottom:12px;">Simulador livre: muda capital, reforço, taxa e horizonte para comparar cenários. Não altera o plano.</div>
-<div id="tabProjecoes">
-
-  <!-- Bloco principal: Resultado destaque + 3 cenários -->
-  <div class="card" style="padding:18px 22px;margin-bottom:12px;background:linear-gradient(135deg, var(--bg-card), rgba(251,191,36,0.03));border-left:3px solid var(--gold);">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:18px;">
-      <div style="flex:1;min-width:280px;">
-        <div style="font-size:11px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">
-          Património estimado em <span id="projAnosLabel" style="color:var(--gold);font-weight:700;">30 anos</span> · cenário base
-        </div>
-        <div style="font-family:var(--font-display);font-size:34px;font-weight:800;color:var(--gold);line-height:1.15;" id="projResultado">--</div>
-        <div style="font-size:11.5px;color:var(--text-3);margin-top:6px;display:flex;flex-direction:column;gap:3px;">
-          <span id="projResultadoReal"></span>
-          <span id="projResultadoPosIRS"></span>
-          <span id="projResultadoSub" style="color:var(--text-4);"></span>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <div style="text-align:center;padding:8px 14px;background:rgba(244,63,94,0.06);border-radius:6px;border:1px solid rgba(244,63,94,0.2);min-width:110px;">
-          <div style="font-size:9px;color:#f43f5e;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">Pessimista</div>
-          <div style="font-size:10px;color:var(--text-4);" id="projTaxaPess">-2pp</div>
-          <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);margin-top:2px;" id="projValorPess">--</div>
-        </div>
-        <div style="text-align:center;padding:8px 14px;background:rgba(251,191,36,0.08);border-radius:6px;border:1px solid rgba(251,191,36,0.3);min-width:110px;">
-          <div style="font-size:9px;color:var(--gold);text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">Base</div>
-          <div style="font-size:10px;color:var(--text-4);" id="projTaxaBase">-</div>
-          <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);margin-top:2px;" id="projValorBase">--</div>
-        </div>
-        <div style="text-align:center;padding:8px 14px;background:rgba(16,185,129,0.06);border-radius:6px;border:1px solid rgba(16,185,129,0.2);min-width:110px;">
-          <div style="font-size:9px;color:#10b981;text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">Optimista</div>
-          <div style="font-size:10px;color:var(--text-4);" id="projTaxaOpt">+2pp</div>
-          <div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text-1);margin-top:2px;" id="projValorOpt">--</div>
-        </div>
-      </div>
-    </div>
-    <!-- Renda 4% + objectivo -->
-    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;">
-      <div style="min-width:200px;">
-        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Renda mensal sustentável (regra dos 4%)</div>
-        <div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:#10b981;margin-top:2px;" id="projRenda">--</div>
-        <div style="font-size:10px;color:var(--text-4);" id="projRendaSub"></div>
-      </div>
-      <div id="projObjetivoBox" style="display:none;flex:1;min-width:240px;">
-        <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;">Progresso vs objectivo</div>
-        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-          <div style="flex:1;height:8px;background:var(--bg-glass);border-radius:4px;overflow:hidden;">
-            <div id="projObjetivoBar" style="height:100%;background:linear-gradient(90deg,#fbbf24,#10b981);width:0%;transition:width 0.4s;"></div>
-          </div>
-          <span style="font-size:13px;font-weight:700;color:var(--text-1);" id="projObjetivoPct">0%</span>
-        </div>
-        <div style="font-size:10px;color:var(--text-4);margin-top:2px;" id="projObjetivoSub"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Inputs principais -->
-  <div class="card" style="padding:10px 16px;margin-bottom:10px;">
-    <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
-      <div class="form-group" style="margin:0;min-width:120px;">
-        <label class="form-label" style="font-size:10px;">Valor inicial (€)</label>
-        <input type="number" class="form-control" id="projInicial" value="0" step="100" style="padding:5px 8px;font-size:12px;" oninput="onInicialEdit()">
-      </div>
-      <div class="form-group" style="margin:0;min-width:110px;">
-        <label class="form-label" style="font-size:10px;">Reforço mensal (€)</label>
-        <input type="number" class="form-control" id="projMensal" value="500" step="50" style="padding:5px 8px;font-size:12px;" oninput="recalcDebounce()">
-      </div>
-      <div class="form-group" style="margin:0;min-width:200px;">
-        <label class="form-label" style="font-size:10px;">Aumento anual reforço (%)</label>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input type="number" class="form-control" id="projAumentoAnual" value="2" step="0.5" min="0" max="20" style="padding:5px 8px;font-size:12px;width:70px;" oninput="recalcDebounce()">
-          <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text-3);cursor:pointer;" title="Quando ligado, o aumento garante que o reforço acompanha pelo menos a inflação (mantém poder de compra)">
-            <input type="checkbox" id="projIndexarInflacao" onchange="recalcDebounce()" style="margin:0;cursor:pointer;">
-            <span>Indexar à inflação</span>
-          </label>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:2px;margin-left:auto;">
-        <span style="font-size:10px;color:var(--text-4);margin-right:6px;">Horizonte:</span>
-        <div class="tabs">
-          <button class="tab-btn" onclick="setProjHorizonte(10,this)">10a</button>
-          <button class="tab-btn" onclick="setProjHorizonte(20,this)">20a</button>
-          <button class="tab-btn active" onclick="setProjHorizonte(30,this)">30a</button>
-          <button class="tab-btn" onclick="setProjHorizonte(45,this)">45a</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Inputs avançados (rentabilidade + macro) -->
-  <div class="card" style="padding:10px 16px;margin-bottom:10px;">
-    <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">
-      <div class="form-group" style="margin:0;min-width:150px;">
-        <label class="form-label" style="font-size:10px;">Rentabilidade anual</label>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <select class="form-control" id="projTaxaSelect" onchange="onTaxaChange()" style="width:auto;padding:5px 24px 5px 8px;font-size:13px;font-weight:700;font-family:var(--font-display);"></select>
-          <span id="projTaxaWarn" style="font-size:13px;display:none;color:#f43f5e;cursor:help;">!</span>
-        </div>
-        <div style="font-size:10px;margin-top:2px;" id="projTaxaOrigem"></div>
-      </div>
-      <div class="form-group" style="margin:0;min-width:110px;">
-        <label class="form-label" style="font-size:10px;" title="Target BCE: 2%. Média histórica PT: 2-3%">Inflação esperada (%)</label>
-        <input type="number" class="form-control" id="projInflacao" value="2.5" step="0.1" min="0" max="10" style="padding:5px 8px;font-size:12px;" oninput="recalcDebounce()">
-      </div>
-      <div class="form-group" style="margin:0;min-width:130px;">
-        <label class="form-label" style="font-size:10px;" title="Taxa liberatória mais-valias mobiliárias PT: 28%">IRS mais-valias (%)</label>
-        <input type="number" class="form-control" id="projIRS" value="28" step="1" min="0" max="50" style="padding:5px 8px;font-size:12px;" oninput="recalcDebounce()">
-      </div>
-      <div class="form-group" style="margin:0;min-width:140px;">
-        <label class="form-label" style="font-size:10px;">Objectivo (€) <span style="color:var(--text-4);">opcional</span></label>
-        <input type="number" class="form-control" id="projObjetivo" value="" placeholder="Ex.: 500000" step="10000" min="0" style="padding:5px 8px;font-size:12px;" oninput="recalcDebounce()">
-      </div>
-      <button class="btn btn-secondary btn-sm" onclick="projMonteCarlo()" style="margin-left:auto;" title="Simular 1000 cenários com volatilidade histórica">
-        <i data-lucide="dice-5" style="width:13px;height:13px;"></i> Monte Carlo
-      </button>
-    </div>
-  </div>
-
-  <!-- Benchmarks -->
-  <div class="card" style="padding:10px 16px;margin-bottom:12px;">
-    <div style="font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Comparar com benchmarks (mesmo horizonte e reforço)</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;" id="projBenchmarks"></div>
-  </div>
-
-  <!-- Gráfico + Tabela -->
-  <div class="grid-main-side" style="align-items:start;">
-    <div class="card">
-      <div class="card-header" style="padding:10px 16px 4px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <span class="card-title" style="font-size:13px;">Projeção</span>
-        <div style="display:flex;gap:4px;">
-          <button class="tab-btn active" id="btnGraficoNominal" onclick="setGraficoModo('nominal',this)" style="font-size:10px;padding:3px 8px;">Nominal</button>
-          <button class="tab-btn" id="btnGraficoReal" onclick="setGraficoModo('real',this)" style="font-size:10px;padding:3px 8px;">Real (s/ inflação)</button>
-        </div>
-      </div>
-      <div style="padding:0 12px 10px;">
-        <canvas id="projChart" height="190"></canvas>
-      </div>
-    </div>
-    <div class="card" style="padding:0;overflow:hidden;">
-      <div class="table-wrap">
-        <table style="font-size:11px;">
-          <thead>
-            <tr>
-              <th style="padding:6px 8px;">Anos</th>
-              <th style="padding:6px 8px;text-align:right;">Investido</th>
-              <th style="padding:6px 8px;text-align:right;color:var(--gold);">Nominal</th>
-              <th style="padding:6px 8px;text-align:right;color:var(--text-3);">Real</th>
-              <th style="padding:6px 8px;text-align:right;color:#10b981;">Pós-IRS</th>
-            </tr>
-          </thead>
-          <tbody id="projTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Monte Carlo result -->
-  <div id="projMonteCarloBox" style="display:none;margin-top:12px;"></div>
-
-</div>
-
 <style>
-.fire-lbl{font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:0.4px;display:block;margin-bottom:4px;}
-@media(max-width:900px){.grid-main{grid-template-columns:1fr !important;}}
+  .ob-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:700;}
+  .ob-big{font-family:var(--font-display);font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px;}
+  .ob-big small{font-size:16px;color:var(--text-3);font-weight:600;}
+  .ob-sub{font-size:12px;color:var(--text-3);}
+  .ob-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding:22px 24px;margin-bottom:16px;}
+  .ob-sec{padding:18px 20px;margin-bottom:16px;}
+  .ob-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;margin-bottom:16px;}
+  .ob-grid2 > .ob-sec{margin-bottom:0;}
+  .ob-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .ob-head > span{font-size:11.5px;color:var(--text-3);}
+  .ob-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;}
+  .ob-row .q{font-size:11.5px;color:var(--text-3);}
+  .ob-row.grp{font-weight:600;border-top:1px solid var(--border-hover);}
+  .ob-wrap{overflow-x:auto;}
+  .ob-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .ob-table th{text-align:left;font-size:11px;color:var(--text-3);font-weight:600;padding:6px 8px 6px 0;white-space:nowrap;}
+  .ob-table td{padding:9px 8px 9px 0;border-top:1px solid var(--border);}
+  .ob-table .r{text-align:right;}
+  .ob-table .ind{padding-left:14px;}
+  .ob-table tr.t td{border-top:1px solid var(--border-hover);font-weight:700;}
+  .ob-table tr.sel td{background:var(--accent-dim);}
+  .ob-neg{color:var(--danger);} .ob-pos{color:var(--success);}
+  .ob-alert{font-size:12.5px;border-radius:10px;padding:10px 12px;line-height:1.45;}
+  .ob-alert.red{background:var(--danger-dim);color:var(--text-1);}
+  .ob-alert.green{background:var(--success-dim);color:var(--text-1);}
+  .ob-alert.dash{border:1px dashed var(--border-hover);color:var(--text-2);}
+  .ob-alavancas{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+  .ob-alavancas label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);}
+  .ob-alavancas .form-control{padding:6px 8px;}
+  @media (max-width:760px){.ob-hero{grid-template-columns:1fr;padding:18px;}.ob-big{font-size:30px;}}
 </style>
+
+<div id="obTudo">
+<div class="card ob-hero">
+  <div><div class="ob-lbl">Independência financeira</div><div class="ob-big" id="hFi">—</div><div class="ob-sub" id="hFiSub"></div></div>
+  <div><div class="ob-lbl" id="hCobLbl">Cobertura</div><div class="ob-big" id="hCob">—</div><div class="ob-sub" id="hCobSub"></div></div>
+  <div><div class="ob-lbl">Resultado mensal</div><div class="ob-big" id="hRes">—</div><div class="ob-sub" id="hResSub"></div></div>
+</div>
+
+<div class="card ob-sec">
+  <div class="ob-head"><div class="card-title">Demonstração de resultados</div><span id="dreSub"></span></div>
+  <div class="ob-wrap"><table class="ob-table" style="min-width:620px;">
+    <thead><tr><th></th><th class="r">Mês</th><th class="r">Ano</th><th class="r">Alvo do plano</th></tr></thead>
+    <tbody id="dre"></tbody>
+  </table></div>
+  <div class="ob-grid2" style="margin:12px 0 0;">
+    <div class="ob-alert" id="dreAlerta"></div>
+    <div class="ob-alert dash" id="dreNota"></div>
+  </div>
+</div>
+
+<div class="ob-grid2">
+  <div class="card ob-sec">
+    <div class="ob-head"><div class="card-title" id="fcTit">Fluxo de caixa do plano</div><span id="fcSub"></span></div>
+    <div id="fc"></div>
+  </div>
+  <div class="card ob-sec">
+    <div class="ob-head"><div class="card-title">Reserva de oportunidade · três perspectivas</div><span id="rpSub"></span></div>
+    <div class="ob-wrap"><table class="ob-table" style="min-width:420px;">
+      <thead><tr><th></th><th class="r">Fora</th><th class="r">Líquida da dívida</th><th class="r">Investida</th></tr></thead>
+      <tbody id="rp"></tbody>
+    </table></div>
+    <div class="ob-alert dash" style="margin-top:12px;" id="rpNota"></div>
+  </div>
+</div>
+
+<div class="card ob-sec">
+  <div class="ob-head"><div class="card-title">Balanço projectado</div><span id="bpSub"></span></div>
+  <div class="ob-wrap"><table class="ob-table" style="min-width:640px;"><thead id="bpHead"></thead><tbody id="bp"></tbody></table></div>
+</div>
+
+<div class="card ob-sec">
+  <div class="ob-head"><div class="card-title">Alavancas · um só motor de cálculo</div><span>mudar aqui actualiza todas as secções da aba</span></div>
+  <div class="ob-alavancas">
+    <label>Aporte mensal € <input class="form-control" id="aAporte" type="number" step="50" min="0" style="width:110px;"></label>
+    <label>Retorno nominal % <input class="form-control" id="aRetorno" type="number" step="0.5" min="0" max="30" style="width:90px;"></label>
+    <label>Inflação % <input class="form-control" id="aInflacao" type="number" step="0.1" min="0" max="10" style="width:80px;"></label>
+    <label>Despesa alvo €/mês <input class="form-control" id="aAlvo" type="number" step="100" min="0" style="width:110px;"></label>
+    <label>Taxa de retirada % <input class="form-control" id="aSwr" type="number" step="0.1" min="1" max="10" style="width:80px;"></label>
+    <label>Reserva
+      <select class="form-control" id="aModo" style="width:auto;"><option value="fora">Fora</option><option value="liquida">Líquida da dívida</option><option value="investida">Investida</option></select>
+    </label>
+    <button class="btn btn-ghost btn-sm" onclick="repor()">Repor o plano</button>
+  </div>
+  <div class="ob-sub" style="margin-top:8px;" id="aNota"></div>
+</div>
+</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/investir.js?v=BUILD"></script>
+<script src="/static/js/projeccao.js?v=BUILD"></script>
 <script>
-let fireChart = null;
-// ── Fundo de Emergência ──
-function loadFE() {
-  fetch('/api/objetivos/fundo_emergencia').then(r=>r.json()).then(p => {
-    document.getElementById('feMeses').value = p.meses ?? 6;
-    document.getElementById('feDespesa').value = p.despesa_mensal ?? 0;
-    renderFE();
-  });
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const eur0 = new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+const f0 = v => eur0.format(Math.round(v || 0));
+const pct = (v, d = 0) => Number(v || 0).toLocaleString('pt-PT', {minimumFractionDigits: d, maximumFractionDigits: d}) + '%';
+const ym = s => s ? MESES[Number(s.slice(5, 7)) - 1] + '/' + s.slice(0, 4) : '—';
+const MODOS = {fora: 'Fora', liquida: 'Líquida da dívida', investida: 'Investida'};
+let D = null;
+
+function marcos() {
+  const p = D.partida, a = Number(p.inicio.slice(0, 4));
+  return [...new Set([a + '-12', (a + 1) + '-12', (a + 4) + '-12', (a + 9) + '-12', p.alvo_ym])].filter(m => m >= p.inicio && m <= p.alvo_ym).sort();
 }
-function renderFE() {
-  fetch('/api/fundo-emergencia').then(r=>r.json()).then(f => {
-    document.getElementById('feResumo').textContent =
-      `${fmtEurVal(f.poupado)} de ${fmtEurVal(f.objetivo)} (${f.meses_cobertura} meses · falta ${fmtEurVal(f.falta)}) · automático: liquidez própria, sem a reserva BPI`;
-    document.getElementById('fePct').textContent = f.progresso_pct + '%';
-    document.getElementById('feBar').style.width = Math.min(f.progresso_pct,100) + '%';
-  });
-}
-function guardarFE() {
-  const payload = {
-    meses: parseFloat(document.getElementById('feMeses').value) || 6,
-    despesa_mensal: parseFloat(document.getElementById('feDespesa').value) || 0,
+function params(modo) {
+  const v = id => parseFloat(document.getElementById(id).value);
+  return {
+    inicio: D.partida.inicio, capital: D.partida.capital, aporte: v('aAporte'), aporte_temp: D.plano.aporte_temp,
+    retorno: v('aRetorno') / 100, inflacao: v('aInflacao') / 100, swr: v('aSwr') / 100, alvo_mensal: v('aAlvo'), alvo_ym: D.partida.alvo_ym,
+    modo, reserva: D.partida.reserva, divida_ref: D.divida_ref, divida_total: D.divida_total,
+    casa: D.partida.casa, veiculos: D.partida.veiculos, idade_actual: D.plano.idade_actual, ano_actual: D.plano.ano_actual, marcos: marcos(),
   };
-  fetch('/api/objetivos/fundo_emergencia', {method:'PUT', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(payload)}).then(r=>r.json()).then(()=>{ showToast('Fundo actualizado.'); renderFE(); });
 }
 
-// ── FIRE ──
-function loadFireParams() {
-  fetch('/api/objetivos/fire').then(r=>r.json()).then(p => {
-    document.getElementById('fIdade').value = p.idade ?? 30;
-    document.getElementById('fSaldo').value = p.saldo_actual ?? 0;
-    document.getElementById('fContrib').value = p.contribuicao_anual ?? 0;
-    document.getElementById('fAumento').value = ((p.aumento_anual ?? 0.02)*100).toFixed(1);
-    document.getElementById('fGastos').value = p.gastos_anuais ?? 0;
-    document.getElementById('fSwr').value = ((p.swr ?? 0.04)*100).toFixed(1);
-    document.getElementById('fRetorno').value = ((p.retorno ?? 0.07)*100).toFixed(1);
-    loadFireProjecao();
-  });
-}
-function guardarFire() {
-  const payload = {
-    ano_actual: new Date().getFullYear(),
-    idade: parseInt(document.getElementById('fIdade').value) || 30,
-    saldo_actual: parseFloat(document.getElementById('fSaldo').value) || 0,
-    contribuicao_anual: parseFloat(document.getElementById('fContrib').value) || 0,
-    aumento_anual: (parseFloat(document.getElementById('fAumento').value) || 0)/100,
-    gastos_anuais: parseFloat(document.getElementById('fGastos').value) || 0,
-    swr: (parseFloat(document.getElementById('fSwr').value) || 4)/100,
-    retorno: (parseFloat(document.getElementById('fRetorno').value) || 7)/100,
-    inflacao: 0.025,
-  };
-  fetch('/api/objetivos/fire', {method:'PUT', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify(payload)}).then(r=>r.json()).then(()=>{ showToast('Parâmetros guardados.'); loadFireProjecao(); });
-}
-function loadFireProjecao() {
-  fetch('/api/fire').then(r=>r.json()).then(d => {
-    document.getElementById('fireNumber').textContent = fmtEurVal(d.fire_number);
-    if (d.anos_para_fi !== null && d.anos_para_fi !== undefined) {
-      document.getElementById('fireAnos').textContent = d.anos_para_fi + ' anos';
-      document.getElementById('fireIdade').textContent = d.idade_fi ? ('aos ' + d.idade_fi) : '';
-    } else {
-      document.getElementById('fireAnos').textContent = '40+ anos';
-      document.getElementById('fireIdade').textContent = 'fora do horizonte';
-    }
-    desenharFireChart(d);
-    const tb = document.getElementById('fireTabela');
-    tb.innerHTML = d.rows.map(r =>
-      `<tr><td style="padding:6px 10px;">${r.ano}</td><td style="padding:6px 10px;text-align:right;">${r.idade}</td>
-        <td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.inicio)}</td><td style="padding:6px 10px;text-align:right;">${fmtEurVal(r.contrib)}</td>
-        <td style="padding:6px 10px;text-align:right;color:#10b981;">${fmtEurVal(r.crescimento)}</td><td style="padding:6px 10px;text-align:right;font-weight:600;">${fmtEurVal(r.fim)}</td>
-        <td style="padding:6px 10px;text-align:right;">${(r.fi_ratio*100).toFixed(0)}%</td></tr>`).join('');
-  });
-}
-function desenharFireChart(d) {
-  const ctx = document.getElementById('fireChart');
-  const labels = d.rows.map(r=>r.ano);
-  if (fireChart) fireChart.destroy();
-  fireChart = new Chart(ctx, {
-    type:'line',
-    data:{ labels, datasets:[
-      {label:'Património projectado', data:d.rows.map(r=>r.fim), borderColor:'#C9A84C', backgroundColor:'rgba(201,168,76,0.12)', tension:0.25, fill:true, pointRadius:0},
-      {label:'FIRE Number', data:labels.map(()=>d.fire_number), borderColor:'#f59e0b', borderDash:[6,4], borderWidth:1.5, pointRadius:0},
-    ]},
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}, scales:{y:{ticks:{callback:v=>fmtEurVal(v)}}} }
-  });
-}
-function correrMonteCarlo() {
-  document.getElementById('mcP50').textContent = '...';
-  fetch('/api/fire/monte-carlo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({n:1000, sigma:0.16, horizonte:40})})
-    .then(r=>r.json()).then(d => {
-      document.getElementById('mcP50').textContent = fmtEurVal(d.p50);
-      document.getElementById('mcRange').textContent = `P10 ${fmtEurVal(d.p10)} · P90 ${fmtEurVal(d.p90)}`;
-    });
-}
-function toggleTabela() {
-  const w = document.getElementById('fireTabelaWrap'), b = document.getElementById('btnTabela');
-  const aberto = w.style.display !== 'none';
-  w.style.display = aberto ? 'none' : 'block';
-  b.textContent = aberto ? 'Ver tabela ano a ano' : 'Esconder tabela';
+function carregar() {
+  fetch('/api/objetivos/plano').then(r => r.json()).then(d => {
+    if (d.erro) throw new Error(d.erro);
+    D = d;
+    repor(false);
+    desenharDre();
+    recalcular();
+  }).catch(e => errorState('obTudo', e, () => location.reload(), 'Não foi possível calcular o plano'));
 }
 
-// ── Projeções ──
-let projChartInstance = null;
-let projCalculado = false;
-let projHorizonte = 30;
-let portfolioCAGR = null;
-let portfolioAnosHolding = null;
-let recalcTimer = null;
-let inicialEditado = false;
-let graficoModo = 'nominal';
-let projUltimoResultado = null;
-
-const HORIZONTES = [5, 10, 15, 20, 25, 30, 35, 45];
-
-const BENCHMARKS = [
-  {nome: 'Aforro Série F', taxa: 2.5, cor: '#94a3b8', desc: 'Certificados de Aforro PT (~2.5% liquido, sem volatilidade)'},
-  {nome: 'Tesouro 1Y', taxa: 2.3, cor: '#94a3b8', desc: 'Bilhete do Tesouro PT 1 ano (~2.3%)'},
-  {nome: 'MSCI World', taxa: 9, cor: '#22d3ee', desc: 'MSCI World historico ~9%/ano nominal (~7% real)'},
-  {nome: 'S&P 500', taxa: 10, cor: '#10b981', desc: 'S&P 500 historico ~10%/ano nominal (~7% real)'},
-];
-
-function fmtCompacto(v) {
-  if (Math.abs(v) >= 1000000) return (v/1000000).toFixed(1) + 'M';
-  if (Math.abs(v) >= 1000) return (v/1000).toFixed(0) + 'k';
-  return v.toFixed(0);
+function repor(recalc = true) {
+  const p = D.plano;
+  document.getElementById('aAporte').value = p.aporte;
+  document.getElementById('aRetorno').value = +(p.retorno * 100).toFixed(2);
+  document.getElementById('aInflacao').value = +(p.inflacao * 100).toFixed(2);
+  document.getElementById('aAlvo').value = p.alvo_mensal;
+  document.getElementById('aSwr').value = +(p.swr * 100).toFixed(2);
+  document.getElementById('aModo').value = 'fora';
+  if (recalc) recalcular();
 }
 
-function recalcDebounce() {
-  clearTimeout(recalcTimer);
-  recalcTimer = setTimeout(calcularProjecoes, 200);
-}
-
-// Simulação determinística com inflação opcional do reforço
-function simular(valorInicial, reforcoMensal, aumentoAnualPct, taxaAnual, anos, inflacaoDec, indexarInflacao) {
-  let total = valorInicial;
-  let totalInvestido = valorInicial;
-  let reforco = reforcoMensal;
-  const taxaMensal = Math.pow(1 + taxaAnual, 1/12) - 1;
-  const aumentoBase = aumentoAnualPct / 100;
-  const aumentoEfetivo = indexarInflacao ? Math.max(aumentoBase, inflacaoDec) : aumentoBase;
-  const pontos = [{ano: 0, valor: total, investido: totalInvestido}];
-  for (let ano = 1; ano <= anos; ano++) {
-    for (let mes = 0; mes < 12; mes++) {
-      total = total * (1 + taxaMensal) + reforco;
-      totalInvestido += reforco;
-    }
-    reforco = reforco * (1 + aumentoEfetivo);
-    pontos.push({ano, valor: total, investido: totalInvestido});
-  }
-  return pontos;
-}
-
-// Preencher select 1-25%
-(function() {
-  const sel = document.getElementById('projTaxaSelect');
-  for (let i = 1; i <= 25; i++) {
-    const opt = document.createElement('option');
-    opt.value = i;
-    opt.textContent = i + '%';
-    sel.appendChild(opt);
-  }
-  sel.value = '7';
-})();
-
-function onInicialEdit() {
-  inicialEditado = true;
-  recalcDebounce();
-}
-
-function onTaxaChange() {
-  const val = parseInt(document.getElementById('projTaxaSelect').value);
-  const origemEl = document.getElementById('projTaxaOrigem');
-  const warnEl = document.getElementById('projTaxaWarn');
-
-  if (val > 12) {
-    warnEl.style.display = 'inline';
-    warnEl.title = 'Acima do retorno historico de qualquer indice global. Apenas Buffett (~20% durante 60 anos) atingiu sustentadamente.';
-    warnEl.textContent = '!';
+function desenharDre() {
+  const d = D.dre, p = D.plano;
+  const tr = (cols, cls, ind) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cols.map((c, i) => '<td' + (i ? ' class="r"' : (ind ? ' class="ind"' : '')) + '>' + c + '</td>').join('') + '</tr>';
+  const sub = t => t ? ' <span class="ob-sub">' + esc(t) + '</span>' : '';
+  const neg = v => '<span class="ob-neg">' + f0(v) + '</span>';
+  const aporteTemp = p.aporte_temp ? p.aporte_temp.mensal : p.aporte;
+  let h = tr(['<b>Rendimentos</b>', '<b>' + f0(d.entradas) + '</b>', '<b>' + f0(d.entradas * 12) + '</b>', '']);
+  h += d.rendimentos.map(r => tr([esc(r.nome) + sub([r.nota, r.ultimo_mes && Math.abs(r.ultimo_mes - r.mes) > 50 ? f0(r.ultimo_mes) + ' no último mês' : ''].filter(Boolean).join(' · ')), f0(r.mes), f0(r.mes * 12),
+    r.nome.startsWith('Licença') && p.aporte_temp ? '<span class="ob-sub">financia os aportes</span>' : '<span class="ob-sub">-</span>'], '', true)).join('');
+  h += tr(['<b>Despesas</b>', '<b>' + neg(-d.saidas) + '</b>', '<b>' + neg(-d.saidas * 12) + '</b>', '<b>' + f0(-p.alvo_mensal) + '</b>']);
+  h += tr(['Necessidades' + sub('inclui a casa: ' + f0(d.casa_mensal) + ' com seguros'), neg(-d.necessidades), neg(-d.necessidades * 12), f0(-p.alvo_mensal)], '', true);
+  h += tr(['Discricionário' + sub('viagens, decoração, outros'), neg(-d.discricionario), neg(-d.discricionario * 12), '<span class="ob-sub">fora do alvo</span>'], '', true);
+  if (Math.abs(d.outras) >= 1) h += tr(['Outras saídas', neg(-d.outras), neg(-d.outras * 12), '<span class="ob-sub">-</span>'], '', true);
+  h += tr(['Resultado', d.resultado < 0 ? neg(d.resultado) : f0(d.resultado), d.resultado < 0 ? neg(d.resultado * 12) : f0(d.resultado * 12), ''], 't');
+  h += tr(['Aportes do plano' + sub(p.aporte_temp ? f0(p.aporte_temp.mensal) + ' até ' + ym(p.aporte_temp.ate) + ', depois ' + f0(p.aporte) : ''), f0(aporteTemp), f0(p.aporte_anual_minimo) + ' mín.', '']);
+  const falta = d.resultado - aporteTemp;
+  h += tr([falta < 0 ? 'Por financiar' : 'Folga depois dos aportes', falta < 0 ? neg(falta) : f0(falta), falta < 0 ? neg(d.resultado * 12 - p.aporte_anual_minimo) : f0(d.resultado * 12 - p.aporte_anual_minimo), ''], 't');
+  document.getElementById('dre').innerHTML = h;
+  document.getElementById('dreSub').textContent = 'média dos últimos ' + d.periodo.length + ' meses fechados (' + d.periodo_label + ')';
+  const al = document.getElementById('dreAlerta');
+  if (falta < 0) {
+    al.className = 'ob-alert red';
+    al.innerHTML = '<b>O resultado não paga os aportes.</b> ' + (p.aporte_temp ? 'Mesmo com a licença da Ana, a' : 'A') + ' média é ' + f0(d.resultado) + '/mês. Os aportes estão a sair de reservas.';
   } else {
-    warnEl.style.display = 'none';
+    al.className = 'ob-alert green';
+    al.innerHTML = '<b>O resultado paga os aportes.</b> Sobram ' + f0(falta) + '/mês depois de ' + f0(aporteTemp) + ' investidos.';
   }
-
-  if (portfolioCAGR !== null && portfolioAnosHolding !== null) {
-    const cagrInt = Math.round(portfolioCAGR);
-    if (val === cagrInt) {
-      origemEl.innerHTML = '<span style="color:var(--accent);">= CAGR do portfolio (' + portfolioCAGR.toFixed(1) + '%, holding medio ' + portfolioAnosHolding.toFixed(1) + 'a)</span>';
-    } else {
-      origemEl.innerHTML = '<span style="color:var(--text-4);">CAGR portfolio: ' + portfolioCAGR.toFixed(1) + '% (' + portfolioAnosHolding.toFixed(1) + 'a)</span>';
-    }
-  } else {
-    origemEl.innerHTML = '<span style="color:var(--text-4);">Sem historico suficiente para CAGR</span>';
-  }
-  recalcDebounce();
+  document.getElementById('dreNota').innerHTML = '<b>Alvo de ' + f0(p.alvo_mensal) + '/mês:</b> cobre as necessidades (' + f0(d.necessidades) + ', com a casa). O discricionário (' + f0(d.discricionario) + '/mês) fica fora do alvo, por decisão tua.';
+  const hr = document.getElementById('hRes');
+  hr.textContent = f0(d.resultado);
+  hr.className = 'ob-big ' + (d.resultado < 0 ? 'ob-neg' : 'ob-pos');
+  document.getElementById('hResSub').textContent = 'taxa de poupança ' + pct(d.taxa_poupanca, 1) + ' · ' + d.periodo_label;
 }
 
-function setProjHorizonte(anos, btn) {
-  if (btn) {
-    btn.parentElement.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-  }
-  projHorizonte = anos;
-  calcularProjecoes();
+function recalcular() {
+  if (!D) return;
+  const modo = document.getElementById('aModo').value;
+  const res = {fora: Projeccao.projectar(params('fora')), liquida: Projeccao.projectar(params('liquida')), investida: Projeccao.projectar(params('investida'))};
+  const r = res[modo], p = D.plano, alvo = parseFloat(document.getElementById('aAlvo').value) || 0;
+  const anoAlvo = D.partida.alvo_ym.slice(0, 4);
+
+  document.getElementById('hFi').textContent = r.fi ? ym(r.fi) : 'depois de 40 anos';
+  document.getElementById('hFiSub').textContent = (r.fi ? 'aos ' + r.idade_fi + ' anos · ' : '') + 'alvo do plano: ' + anoAlvo + ' (' + p.idade_alvo + ' anos)';
+  document.getElementById('hCobLbl').textContent = 'Cobertura em ' + anoAlvo;
+  document.getElementById('hCob').innerHTML = f0(r.cobre_alvo) + '<small> /mês</small>';
+  document.getElementById('hCobSub').textContent = pct(r.pct_alvo) + ' dos ' + f0(alvo) + ' · a preços de hoje · reserva ' + MODOS[modo].toLowerCase();
+
+  const ret = parseFloat(document.getElementById('aRetorno').value), inf = parseFloat(document.getElementById('aInflacao').value), swr = parseFloat(document.getElementById('aSwr').value);
+  document.getElementById('fcTit').textContent = 'Fluxo de caixa do plano · ' + D.partida.inicio.slice(0, 4) + ' a ' + anoAlvo;
+  document.getElementById('fcSub').textContent = 'retorno ' + pct(ret, ret % 1 ? 1 : 0) + ' nominal · reserva ' + MODOS[modo].toLowerCase();
+  const row = (n, v, q, cls, vcls) => '<div class="ob-row' + (cls ? ' ' + cls : '') + '"><span>' + n + (q ? ' <span class="q">· ' + q + '</span>' : '') + '</span><b class="' + (vcls || '') + '">' + v + '</b></div>';
+  const amortizado = (D.divida_total[D.partida.inicio] || 0) - r.divida_alvo;
+  document.getElementById('fc').innerHTML =
+    row('Capital investido hoje', f0(D.partida.capital), 'carteira + liquidez XTB') +
+    (modo === 'investida' ? row('Reserva livre investida', f0(D.partida.reserva.livre), 'o chão de ' + f0(D.partida.reserva.chao) + ' fica de fora') : '') +
+    row('Aportes até ' + anoAlvo, f0(r.aportes), p.aporte_temp ? f0(p.aporte_temp.mensal) + '/mês até ' + ym(p.aporte_temp.ate) + ', depois ' + f0(parseFloat(document.getElementById('aAporte').value)) : '') +
+    row('Rendimento da carteira', f0(r.rendimento), '', '', r.rendimento >= 0 ? 'ob-pos' : 'ob-neg') +
+    row('Capital em ' + anoAlvo, f0(r.capital_alvo), 'nominal' + (modo === 'fora' ? '' : ', já com a reserva e sem a dívida do refinanciamento'), 'grp') +
+    row('A preços de hoje', f0(r.real_alvo), 'inflação ' + pct(inf, 1)) +
+    row('Retirada de ' + pct(swr, swr % 1 ? 1 : 0), f0(r.cobre_alvo), 'por mês, a preços de hoje') +
+    row('Capital amortizado na casa', f0(amortizado)) +
+    row('Dívida que continua em ' + anoAlvo, f0(-r.divida_alvo), 'prestação incluída no alvo', '', 'ob-neg');
+
+  document.getElementById('rpSub').textContent = 'em ' + anoAlvo + ' · a preços de hoje';
+  const cols = ['fora', 'liquida', 'investida'];
+  const linha = (n, f, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + n + '</td>' + cols.map(c => '<td class="r' + (c === modo ? ' ob-pos' : '') + '">' + f(res[c], c) + '</td>').join('') + '</tr>';
+  document.getElementById('rp').innerHTML =
+    linha('Como conta', (x, c) => '<span class="ob-sub">' + ({fora: 'só a carteira', liquida: 'reserva parada − dívida', investida: f0(D.partida.reserva.livre) + ' a ' + pct(ret, ret % 1 ? 1 : 0) + ' − dívida'}[c]) + '</span>') +
+    linha('Capital em ' + anoAlvo, x => f0(x.capital_alvo)) +
+    linha('Cobre por mês', x => '<b>' + f0(x.cobre_alvo) + '</b>') +
+    linha('% de ' + f0(alvo), x => pct(x.pct_alvo)) +
+    linha('Independência', x => x.fi ? ym(x.fi) + ' · ' + x.idade_fi : '—', 't');
+  const ganhoAnos = res.fora.fi && res.investida.fi ? Math.round(Projeccao.mesesEntre(res.investida.fi, res.fora.fi) / 12) : null;
+  document.getElementById('rpNota').innerHTML = 'Parada, a reserva pouco muda o resultado: em ' + anoAlvo + ' ainda se devem ' + f0(res.fora.divida_ref_alvo) + ' do refinanciamento.' +
+    (ganhoAnos ? ' Investida segundo as regras do plano, antecipa a independência ' + ganhoAnos + (ganhoAnos === 1 ? ' ano' : ' anos') + '.' : '') + ' O chão de ' + f0(D.partida.reserva.chao) + ' fica sempre de fora.';
+
+  document.getElementById('bpSub').textContent = 'casa a valor de avaliação constante · reserva ' + MODOS[modo].toLowerCase();
+  const bal = r.balanco;
+  document.getElementById('bpHead').innerHTML = '<tr><th></th>' + bal.map(b => '<th class="r">' + ym(b.mes) + '</th>').join('') + '</tr>';
+  const bl = (n, k, cls, sinal) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + n + '</td>' + bal.map(b => '<td class="r' + (sinal ? ' ob-neg' : '') + '">' + f0(sinal ? -b[k] : b[k]) + '</td>').join('') + '</tr>';
+  document.getElementById('bp').innerHTML = bl('Casa', 'casa') + bl(modo === 'investida' ? 'Emergência' : 'Reserva e emergência', 'reserva') + bl('Carteira', 'carteira') + bl('Veículos', 'veiculos') + bl('Dívida', 'divida', '', true) + bl('Capital próprio', 'capital_proprio', 't');
+
+  const mudou = parseFloat(document.getElementById('aAporte').value) !== p.aporte || ret / 100 !== p.retorno || inf / 100 !== p.inflacao || alvo !== p.alvo_mensal || swr / 100 !== p.swr;
+  document.getElementById('aNota').textContent = (mudou ? 'Valores alterados: isto é uma simulação. ' : '') + 'Os valores de partida vêm do plano de investimento e do Património. O plano só muda na revisão anual (Nov-Dez).';
 }
 
-function setGraficoModo(modo, btn) {
-  graficoModo = modo;
-  document.getElementById('btnGraficoNominal').classList.toggle('active', modo === 'nominal');
-  document.getElementById('btnGraficoReal').classList.toggle('active', modo === 'real');
-  if (projUltimoResultado) renderProjChart(projUltimoResultado);
-}
-
-function calcularProjecoes() {
-  projCalculado = true;
-  const valorInicial = parseFloat(document.getElementById('projInicial').value) || 0;
-  const reforcoMensal = parseFloat(document.getElementById('projMensal').value) || 0;
-  const aumentoAnual = parseFloat(document.getElementById('projAumentoAnual').value) || 0;
-  const taxaBase = parseInt(document.getElementById('projTaxaSelect').value) / 100;
-  const inflacao = (parseFloat(document.getElementById('projInflacao').value) || 0) / 100;
-  const irs = (parseFloat(document.getElementById('projIRS').value) || 0) / 100;
-  const objetivo = parseFloat(document.getElementById('projObjetivo').value) || 0;
-  const indexar = document.getElementById('projIndexarInflacao').checked;
-  const maxAnos = 45;
-
-  const taxaPess = Math.max(0, taxaBase - 0.02);
-  const taxaOpt = taxaBase + 0.02;
-
-  const cBase = simular(valorInicial, reforcoMensal, aumentoAnual, taxaBase, maxAnos, inflacao, indexar);
-  const cPess = simular(valorInicial, reforcoMensal, aumentoAnual, taxaPess, maxAnos, inflacao, indexar);
-  const cOpt = simular(valorInicial, reforcoMensal, aumentoAnual, taxaOpt, maxAnos, inflacao, indexar);
-  const investido = simular(valorInicial, reforcoMensal, aumentoAnual, 0, maxAnos, inflacao, indexar);
-
-  const idx = Math.min(projHorizonte, maxAnos);
-  const valBase = cBase[idx].valor;
-  const valPess = cPess[idx].valor;
-  const valOpt = cOpt[idx].valor;
-  const invest = investido[idx].investido;
-  const ganho = valBase - invest;
-  const fatorReal = Math.pow(1 + inflacao, projHorizonte);
-  const valReal = valBase / fatorReal;
-  const valPosIRS = invest + Math.max(0, ganho) * (1 - irs);
-  const valPosIRSReal = valPosIRS / fatorReal;
-  const rendaMensalReal = (valPosIRSReal * 0.04) / 12;
-
-  document.getElementById('projAnosLabel').textContent = projHorizonte + ' anos';
-  document.getElementById('projResultado').textContent = fmtEurVal(Math.round(valBase));
-  document.getElementById('projResultadoReal').innerHTML =
-    '<span style="color:var(--text-4);">Em poder de compra de hoje: </span>' +
-    '<strong style="color:var(--text-1);">' + fmtEurVal(Math.round(valReal)) + '</strong>';
-  document.getElementById('projResultadoPosIRS').innerHTML =
-    '<span style="color:var(--text-4);">Pos-IRS ' + (irs*100).toFixed(0) + '%: </span>' +
-    '<strong style="color:#10b981;">' + fmtEurVal(Math.round(valPosIRS)) + '</strong>' +
-    '<span style="color:var(--text-4);"> (real: ' + fmtEurVal(Math.round(valPosIRSReal)) + ')</span>';
-  document.getElementById('projResultadoSub').textContent =
-    'Investido: ' + fmtEurVal(Math.round(invest)) + '  ·  Ganho: +' + fmtEurVal(Math.round(ganho)) +
-    (invest > 0 ? '  ·  ' + (valBase / invest).toFixed(1) + 'x' : '');
-
-  document.getElementById('projTaxaBase').textContent = (taxaBase*100).toFixed(0) + '%/ano';
-  document.getElementById('projTaxaPess').textContent = (taxaPess*100).toFixed(0) + '%/ano';
-  document.getElementById('projTaxaOpt').textContent = (taxaOpt*100).toFixed(0) + '%/ano';
-  document.getElementById('projValorBase').textContent = fmtEurVal(Math.round(valBase));
-  document.getElementById('projValorPess').textContent = fmtEurVal(Math.round(valPess));
-  document.getElementById('projValorOpt').textContent = fmtEurVal(Math.round(valOpt));
-
-  document.getElementById('projRenda').textContent = fmtEurVal(Math.round(rendaMensalReal)) + '/mes';
-  document.getElementById('projRendaSub').textContent =
-    'Real, pos-IRS, sobre ' + fmtEurVal(Math.round(valPosIRSReal)) + ' (4% safe withdrawal)';
-
-  if (objetivo > 0) {
-    document.getElementById('projObjetivoBox').style.display = 'block';
-    const pct = Math.min(100, (valBase / objetivo) * 100);
-    document.getElementById('projObjetivoBar').style.width = pct + '%';
-    document.getElementById('projObjetivoPct').textContent = pct.toFixed(0) + '%';
-    document.getElementById('projObjetivoSub').textContent =
-      fmtEurVal(Math.round(valBase)) + ' / ' + fmtEurVal(objetivo) +
-      (pct >= 100 ? ' · objectivo atingido' : ' · faltam ' + fmtEurVal(Math.round(objetivo - valBase)));
-  } else {
-    document.getElementById('projObjetivoBox').style.display = 'none';
-  }
-
-  const benchmarks = BENCHMARKS.map(b => {
-    const sim = simular(valorInicial, reforcoMensal, aumentoAnual, b.taxa/100, projHorizonte, inflacao, indexar);
-    return Object.assign({}, b, {valor: sim[sim.length-1].valor});
-  });
-
-  projUltimoResultado = {cBase, cPess, cOpt, investido, inflacao, irs, taxaBase};
-  renderProjChart(projUltimoResultado);
-  renderProjTable(projUltimoResultado);
-  renderBenchmarks(benchmarks, valBase);
-}
-
-function renderProjChart(r) {
-  const ctx = document.getElementById('projChart').getContext('2d');
-  if (projChartInstance) projChartInstance.destroy();
-
-  const maxA = projHorizonte;
-  const labels = Array.from({length: maxA + 1}, (_, i) => i === 0 ? 'Hoje' : i + 'a');
-  const ajusta = (v, ano) => graficoModo === 'real' ? v / Math.pow(1 + r.inflacao, ano) : v;
-
-  const investidoData = r.investido.filter(p => p.ano <= maxA).map(p => Math.round(ajusta(p.investido, p.ano)));
-  const baseData = r.cBase.filter(p => p.ano <= maxA).map(p => Math.round(ajusta(p.valor, p.ano)));
-  const pessData = r.cPess.filter(p => p.ano <= maxA).map(p => Math.round(ajusta(p.valor, p.ano)));
-  const optData = r.cOpt.filter(p => p.ano <= maxA).map(p => Math.round(ajusta(p.valor, p.ano)));
-
-  const gradGold = ctx.createLinearGradient(0, 0, 0, 190);
-  gradGold.addColorStop(0, 'rgba(251,191,36,0.18)');
-  gradGold.addColorStop(1, 'rgba(251,191,36,0)');
-
-  projChartInstance = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        {label: 'Optimista', data: optData, borderColor: '#10b981', borderWidth: 1, borderDash: [4,3], pointRadius: 0, fill: false, tension: 0.3},
-        {label: 'Pessimista', data: pessData, borderColor: '#f43f5e', borderWidth: 1, borderDash: [4,3], pointRadius: 0, fill: false, tension: 0.3},
-        {label: 'Investido', data: investidoData, borderColor: '#475569', borderWidth: 1.5, borderDash: [2,3], pointRadius: 0, fill: false, tension: 0.3},
-        {label: 'Base', data: baseData, borderColor: '#fbbf24', borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: '#fbbf24', fill: true, backgroundColor: gradGold, tension: 0.3},
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: true,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { labels: { color: '#94a3b8', font: { size: 10 }, usePointStyle: true, pointStyle: 'line', padding: 10 } },
-        tooltip: {
-          backgroundColor: '#171715', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
-          titleFont: { size: 11 }, bodyFont: { size: 11 }, padding: 10,
-          callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw) }
-        }
-      },
-      scales: {
-        x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 10 } },
-        y: { grid:{}, ticks: { font: { size: 9 }, callback: v => fmtCompacto(v) + ' EUR' } }
-      }
-    }
-  });
-}
-
-function renderProjTable(r) {
-  const tbody = document.getElementById('projTableBody');
-  tbody.innerHTML = HORIZONTES.map(h => {
-    const p = r.cBase.find(x => x.ano === h);
-    const inv = r.investido.find(x => x.ano === h);
-    if (!p || !inv) return '';
-    const valor = p.valor;
-    const real = valor / Math.pow(1 + r.inflacao, h);
-    const ganho = valor - inv.investido;
-    const posIRS = inv.investido + Math.max(0, ganho) * (1 - r.irs);
-    const isH = h === projHorizonte;
-    const rowStyle = isH ? 'background:rgba(251,191,36,0.06);' : '';
-    return '<tr style="border-bottom:1px solid var(--line-soft);' + rowStyle + '">' +
-      '<td style="padding:5px 8px;font-weight:700;color:' + (isH ? 'var(--gold)' : 'var(--text-1)') + ';">' + h + 'a</td>' +
-      '<td style="text-align:right;padding:5px 8px;color:var(--text-4);font-size:10.5px;">' + fmtEurVal(Math.round(inv.investido)) + '</td>' +
-      '<td style="text-align:right;padding:5px 8px;font-weight:700;color:var(--gold);">' + fmtEurVal(Math.round(valor)) + '</td>' +
-      '<td style="text-align:right;padding:5px 8px;color:var(--text-3);font-size:10.5px;">' + fmtEurVal(Math.round(real)) + '</td>' +
-      '<td style="text-align:right;padding:5px 8px;color:#10b981;font-size:10.5px;">' + fmtEurVal(Math.round(posIRS)) + '</td>' +
-    '</tr>';
-  }).join('');
-}
-
-function renderBenchmarks(benchmarks, valBase) {
-  const el = document.getElementById('projBenchmarks');
-  el.innerHTML = benchmarks.map(b => {
-    const delta = b.valor - valBase;
-    const deltaStr = (delta >= 0 ? '+' : '') + fmtEurVal(Math.round(delta));
-    const deltaCor = delta >= 0 ? '#10b981' : '#f43f5e';
-    return '<div title="' + b.desc + '" style="padding:6px 12px;background:var(--bg-glass);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;gap:10px;cursor:help;">' +
-      '<div style="width:6px;height:6px;border-radius:50%;background:' + b.cor + ';"></div>' +
-      '<div>' +
-        '<div style="font-size:10px;color:var(--text-4);">' + b.nome + ' · ' + b.taxa + '%</div>' +
-        '<div style="font-size:13px;font-weight:700;color:var(--text-1);">' + fmtEurVal(Math.round(b.valor)) + ' <span style="font-size:10px;font-weight:500;color:' + deltaCor + ';">' + deltaStr + '</span></div>' +
-      '</div>' +
-    '</div>';
-  }).join('');
-}
-
-// Monte Carlo: 1000 simulações com volatilidade equity típica (σ=16%)
-function projMonteCarlo() {
-  const valorInicial = parseFloat(document.getElementById('projInicial').value) || 0;
-  const reforcoMensal = parseFloat(document.getElementById('projMensal').value) || 0;
-  const aumentoAnual = parseFloat(document.getElementById('projAumentoAnual').value) || 0;
-  const taxaBase = parseInt(document.getElementById('projTaxaSelect').value) / 100;
-  const inflacao = (parseFloat(document.getElementById('projInflacao').value) || 0) / 100;
-  const irs = (parseFloat(document.getElementById('projIRS').value) || 0) / 100;
-  const indexar = document.getElementById('projIndexarInflacao').checked;
-  const aumentoBase = aumentoAnual / 100;
-  const aumentoEfetivo = indexar ? Math.max(aumentoBase, inflacao) : aumentoBase;
-  const sigmaAnual = 0.16;
-
-  const N = 1000;
-  const finais = [];
-
-  for (let i = 0; i < N; i++) {
-    let total = valorInicial;
-    let reforco = reforcoMensal;
-    for (let ano = 1; ano <= projHorizonte; ano++) {
-      const u1 = Math.random() || 1e-10, u2 = Math.random();
-      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-      const retornoAno = Math.max(-0.95, taxaBase + sigmaAnual * z);
-      const retornoMensal = Math.pow(1 + retornoAno, 1/12) - 1;
-      for (let mes = 0; mes < 12; mes++) {
-        total = total * (1 + retornoMensal) + reforco;
-      }
-      reforco = reforco * (1 + aumentoEfetivo);
-    }
-    finais.push(total);
-  }
-
-  finais.sort((a,b) => a-b);
-  const p10 = finais[Math.floor(N*0.10)];
-  const p50 = finais[Math.floor(N*0.50)];
-  const p90 = finais[Math.floor(N*0.90)];
-  const realFactor = Math.pow(1 + inflacao, projHorizonte);
-
-  // Investido total para calcular pós-IRS
-  const sim0 = simular(valorInicial, reforcoMensal, aumentoAnual, 0, projHorizonte, inflacao, indexar);
-  const investTotal = sim0[sim0.length-1].investido;
-  const posIRS = v => investTotal + Math.max(0, v - investTotal) * (1 - irs);
-
-  const cell = (label, cor, val) =>
-    '<div><div style="font-size:10px;color:' + cor + ';text-transform:uppercase;letter-spacing:0.5px;font-weight:700;">' + label + '</div>' +
-    '<div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text-1);margin-top:2px;">' + fmtEurVal(Math.round(val)) + '</div>' +
-    '<div style="font-size:10px;color:var(--text-4);">Real: ' + fmtEurVal(Math.round(val/realFactor)) + ' · Pos-IRS: ' + fmtEurVal(Math.round(posIRS(val))) + '</div></div>';
-
-  const html = '<div class="card" style="padding:14px 18px;background:linear-gradient(135deg, var(--bg-card), rgba(201,168,76,0.04));border-left:3px solid var(--accent);">' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;">' +
-        '<i data-lucide="dice-5" style="width:14px;height:14px;color:var(--accent-ink);"></i>' +
-        '<span style="font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--text-1);">Monte Carlo · 1000 simulacoes · sigma=16% (equity tipico)</span>' +
-      '</div>' +
-      '<button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'projMonteCarloBox\').style.display=\'none\';" style="padding:2px 8px;font-size:11px;">x fechar</button>' +
-    '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">' +
-      cell('Cenario mau · P10', '#f43f5e', p10) +
-      cell('Mediana · P50', '#fbbf24', p50) +
-      cell('Cenario bom · P90', '#10b981', p90) +
-    '</div>' +
-    '<div style="margin-top:10px;font-size:10px;color:var(--text-4);line-height:1.5;">' +
-      '80% das simulacoes cairam entre P10 e P90. Sequence-of-returns risk nao modelado: a ordem dos retornos importa, especialmente proximo da fase de descumulacao.' +
-    '</div>' +
-  '</div>';
-
-  const box = document.getElementById('projMonteCarloBox');
-  box.innerHTML = html;
-  box.style.display = 'block';
-  lucide.createIcons();
-}
-
-// Preencher valor inicial com patrimônio atual apenas na primeira carga
-function preencherValorInicial(patrimonio) {
-  const el = document.getElementById('projInicial');
-  if (el && patrimonio > 0 && !inicialEditado) {
-    el.value = Math.round(patrimonio);
-  }
-}
-
-
-// ── Init ──
-// Os cenarios partem dos parametros do plano (retorno alvo e aporte mensal); o utilizador pode muda-los livremente.
-let planoParams = null;
-obterAnalise().then(d => {
-  document.getElementById('obProjPlano').innerHTML = plProjeccao(d) || '';
-  document.getElementById('obSituacao').innerHTML = anSituacaoBaldes(d);
-  if (d.plano) {
-    planoParams = d.plano.plano;
-    document.getElementById('projMensal').value = planoParams.aportes.mensal;
-    document.getElementById('projTaxaSelect').value = String(Math.round(planoParams.objectivo.retorno_alvo * 100));
-    onTaxaChange(); calcularProjecoes();
-  }
-}).catch(e => errorState('obProjPlano', e, () => location.reload(), 'Não foi possível calcular a projecção'));
-loadFE();
-loadFireParams();
-fetch('/api/investimentos/precos').then(r => r.json()).then(data => {
-  if (data && data.patrimonio_total != null) preencherValorInicial(data.patrimonio_total);
-  if (data && data.totais && data.totais.cagr_anualizado_pct != null) {
-    portfolioCAGR = data.totais.cagr_anualizado_pct;
-    portfolioAnosHolding = data.totais.anos_holding_medio;
-    if (!planoParams) document.getElementById('projTaxaSelect').value = String(Math.max(1, Math.min(25, Math.round(portfolioCAGR))));
-  }
-  onTaxaChange();
-  calcularProjecoes();
-}).catch(() => { onTaxaChange(); calcularProjecoes(); });
+['aAporte', 'aRetorno', 'aInflacao', 'aAlvo', 'aSwr'].forEach(id => document.getElementById(id).addEventListener('input', recalcular));
+document.getElementById('aModo').addEventListener('change', recalcular);
+carregar();
 lucide.createIcons();
 </script>
 {% endblock %}

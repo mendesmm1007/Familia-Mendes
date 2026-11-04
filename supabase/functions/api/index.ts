@@ -17,6 +17,7 @@ import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
 import * as bens from './routes/bens.ts';
 import * as bal from './routes/balanco.ts';
+import { planoObjectivo } from './routes/objectivo.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-patrimonio-balanco' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-objectivo-plano' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -293,6 +294,7 @@ Deno.serve(async (req) => {
     }
 
     // ── Objetivos ──
+    if (seg[0] === 'objetivos' && seg[1] === 'plano' && seg.length === 2 && m === 'GET') return await planoObjectivo();
     if (seg[0] === 'objetivos') {
       if (seg.length === 1 && m === 'GET') return await nw.objetivosTodos();
       if (seg.length === 2 && m === 'GET') return json(await nw.objetivoGet(seg[1]));

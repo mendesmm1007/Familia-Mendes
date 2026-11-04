@@ -2627,6 +2627,13 @@ def api_patrimonio_balanco():
     return jsonify(payload), status
 
 
+@bp.route('/objetivos/plano', methods=['GET'])
+def api_objetivos_plano():
+    from ..services.edge_local import chamar
+    payload, status = chamar('objetivos/plano')
+    return jsonify(payload), status
+
+
 @bp.route('/patrimonio/config', methods=['PUT'])
 def api_patrimonio_config():
     import json as _json

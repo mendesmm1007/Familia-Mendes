@@ -26,7 +26,7 @@ interface Mes {
   camadas: Record<number, number>; categorias: Map<string, number>;
 }
 
-async function porMes() {
+export async function porMes() {
   const [trans, ids] = await Promise.all([sql<T[]>`
     SELECT t.id, t.data, t.valor, t.conta, t.descricao, t.categoria_id, t.estado_transferencia,
            c.nome AS cat_nome, c.camada_maslow AS camada
