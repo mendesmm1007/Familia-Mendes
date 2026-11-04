@@ -470,7 +470,7 @@ function anRealocacao(d) {
       '<div class="rl-tab">' + R.destinos.map(x => '<div><span><b>' + esc(x.ticker.replace(/\.(DE|NL)$/, '')) + '</b> ' + esc(x.nome) + ' <span class="q">· ~' + x.tech_pct + '% tecnologia</span></span><span>' +
         (x.necessario == null ? 'não corrige' : e(x.necessario) + ' · ' + x.meses + (x.meses === 1 ? ' mês' : ' meses')) + '</span></div>').join('') + '</div>' +
       '<div class="rl-txt q">A proposta junta diversificação global (MSCI World) com menos peso de tecnologia americana (World ex USA). Só Europa corrige igual, mas concentra numa região; o S&P 500 é o mais lento, por ter mais tecnologia.</div>' +
-      (R.caixa_xtb.usar > 0 ? '<div class="rdc-sig avi" style="margin-top:10px;"><i></i><span>Atalho: há ' + e(R.caixa_xtb.disponivel) + ' parados na XTB. Investir já ' + e(R.caixa_xtb.usar) + ' corrige os limites hoje, mas esse saldo conta para o fundo de emergência, que passaria a ter ' + e(R.caixa_xtb.fe_falta_depois) + ' em falta. Pelo plano, o fundo de emergência vem primeiro.</span></div>' : ''));
+      (R.caixa_xtb.usar > 0 ? '<div class="rdc-sig avi" style="margin-top:10px;"><i></i><span>Atalho: há ' + e(R.caixa_xtb.disponivel) + ' parados na XTB, reserva de oportunidade para bolsa. Investir já ' + e(R.caixa_xtb.usar) + ' no núcleo corrige os limites hoje, sem tocar no fundo de emergência.</span></div>' : ''));
   } else {
     h += passo(1, 'Aportes: núcleo, sem correcções pendentes', '<div class="rl-txt">Os limites estão cumpridos. Os ' + e(R.mensal) + '/mês vão para o núcleo, excepto quando uma ficha cumprir as regras de entrada.</div>');
   }
@@ -582,7 +582,7 @@ function anSituacaoBaldes(d) {
     kpi('Rendimento médio', e(s.media_entradas), 'por mês') +
     kpi('Despesa média', e(s.media_saidas), 'por mês') +
     kpi('Poupança média', e(s.poupanca_mensal), s.taxa_poupanca != null ? s.taxa_poupanca.toFixed(1) + '% do rendimento' : '', s.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
-    kpi('Liquidez própria', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · inclui ' + e(s.xtb_cash) + ' na XTB') +
+    kpi('Liquidez própria', e(s.liquidez), (s.meses_cobertos != null ? s.meses_cobertos + ' meses de despesa' : '') + ' · chão no BPI + contas à ordem') +
     '</div></div>';
   if (!B) return h;
   const S = B.seguranca, O = B.oportunidades, C = B.crescimento;
@@ -604,13 +604,13 @@ function anSituacaoBaldes(d) {
     (S.meses_aportes != null ? 'Ao ritmo actual, a liquidez paga <b>' + S.meses_aportes + ' meses</b> de aportes. ' : '') + 'Prioridade: repor a poupança positiva.');
   else if (S.falta > 0) ps = passo('avi', 'Faltam <b>' + e(S.falta) + '</b>: cerca de <b>' + Math.ceil(S.falta / S.poupanca_mensal) + ' meses</b> de poupança ao ritmo actual.');
   else ps = passo('pos', 'Fundo completo. ' + (S.liquidez > S.alvo ? 'Os ' + e(S.liquidez - S.alvo) + ' acima do alvo podem reforçar o crescimento.' : ''));
-  const b1 = card('seg', '1 · Segurança', 'Fundo de emergência', 'Bancos e saldo parado na XTB, sem a reserva BPI',
+  const b1 = card('seg', '1 · Segurança', 'Fundo de emergência', 'Chão de emergência no BPI + contas à ordem',
     '<div class="bd-v">' + e(S.hoje) + '<span> de ' + e(S.alvo) + '</span></div>' +
     '<div class="bd-meter"><i style="width:' + S.pct + '%;"></i></div><div class="bd-q">' + pc(S.pct) + ' · ' + esc(S.origem_alvo) + '</div>' +
     '<div style="margin-top:12px;">' + row('Falta', e(S.falta), S.falta > 0 ? 'var(--warning)' : 'var(--success)') +
       row('Poupança média', e(S.poupanca_mensal) + '/mês', S.poupanca_mensal >= 0 ? 'var(--success)' : 'var(--danger)') +
       (S.saida_mensal > 0 ? row('Sai para aportes', e(S.saida_mensal) + '/mês', 'var(--warning)') : '') +
-      (S.xtb_cash > 0 ? row('Do qual parado na XTB', e(S.xtb_cash)) : '') + '</div>' +
+      '</div>' +
     ps + '<div class="bd-onde"><b>Onde.</b> ' + esc(S.onde) + '</div>' + regra(S.regra));
 
   // 2. Oportunidades
@@ -619,7 +619,7 @@ function anSituacaoBaldes(d) {
     const po = O.elegiveis.length
       ? passo('pos', 'Elegíveis agora: <b>' + O.elegiveis.map(esc).join(', ') + '</b>. Até ' + e(O.tranche) + ' por oportunidade, com o destino escrito antes da ordem.')
       : passo('neu', 'Nenhuma oportunidade cumpre as regras: a reserva fica parada.' + (O.proxima ? ' A mais próxima é <b>' + esc(O.proxima.nome) + '</b>, que precisa de cair ' + pc(O.proxima.queda_pct) + (O.proxima.bloqueio ? ' (e o limite de tecnologia bloqueia hoje)' : '') + '.' : ''));
-    b2 = card('opo', '2 · Oportunidades', 'Reserva do crédito', 'Conta BPI · capital emprestado a ' + pc(O.taxa_credito),
+    b2 = card('opo', '2 · Oportunidades', 'Reserva do crédito', 'BPI sem o chão de emergência + liquidez na XTB · crédito a ' + pc(O.taxa_credito),
       '<div class="bd-v">' + e(O.hoje) + '</div>' +
       '<div class="bd-tranches">' + Array.from({length: Math.round(100 / O.max_pct)}, (_, i) => '<span' + ((i + 1) * O.tranche <= O.usado + 0.01 ? ' class="usada"' : '') + '>' + e(O.tranche) + '</span>').join('') + '</div>' +
       '<div class="bd-q">' + Math.round(100 / O.max_pct) + ' tranches de máx. ' + O.max_pct + '% · ' + (O.usado > 0 ? e(O.usado) + ' já usados' : 'nenhuma usada') + '</div>' +

@@ -1,5 +1,5 @@
 // Net Worth, Objetivos, Fundo de Emergencia e FIRE — porto de app/services/fire_networth.py.
-import { liquidezPropria } from '../../_shared/liquidez.ts';
+import { liquidezPropria, objectivoEmergencia } from '../../_shared/liquidez.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { eurToCentimos, centimosToEur } from '../../_shared/money.ts';
@@ -134,20 +134,16 @@ export async function objetivosTodos(): Promise<Response> {
 
 // ── Fundo de Emergencia ──
 export async function fundoEmergencia(): Promise<Response> {
-  const fe = await objetivoGet('fundo_emergencia');
-  const meses = Number(fe.meses ?? 6);
-  const despesa = Number(fe.despesa_mensal ?? 0);
-  // Automatico: liquidez propria (bancos + XTB, sem a reserva do credito).
-  const poupado = (await liquidezPropria()).propria;
-  const objetivo = meses * despesa;
-  const progresso = objetivo > 0 ? poupado / objetivo : 0;
+  const [fe, liq] = await Promise.all([objectivoEmergencia(), liquidezPropria()]);
+  const poupado = liq.propria;
+  const progresso = fe.alvo > 0 ? poupado / fe.alvo : 0;
   return json({
-    meses_cobertura: meses,
-    despesa_mensal: despesa,
+    meses_cobertura: fe.meses,
+    despesa_mensal: fe.despesa_mensal,
     poupado,
-    origem: 'liquidez propria (bancos + XTB, sem a reserva para oportunidades)',
-    objetivo,
-    falta: Math.max(0, Math.round((objetivo - poupado) * 100) / 100),
+    origem: 'chão de emergência no BPI + contas à ordem (sem a reserva para oportunidades)',
+    objetivo: fe.alvo,
+    falta: Math.max(0, Math.round((fe.alvo - poupado) * 100) / 100),
     progresso_pct: Math.round(Math.min(progresso * 100, 100) * 10) / 10,
   });
 }

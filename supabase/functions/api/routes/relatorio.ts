@@ -7,7 +7,7 @@ import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroSeguinte, labelM
 import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
 import { normalizarDescritivo } from '../../_shared/texto.ts';
 import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada } from '../../_shared/empregada.ts';
-import { liquidezPropria } from '../../_shared/liquidez.ts';
+import { liquidezPropria, objectivoEmergencia } from '../../_shared/liquidez.ts';
 import { maslow } from './financas.ts';
 import { subscricoes as subscricoesResp, calcRecorrencias } from './forecast.ts';
 import { narrativaMes } from './narrativa.ts';
@@ -217,13 +217,12 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
 
   // Qualidade: % dos dias do mes cobertos pelos extractos de cada conta.
   const fimCob = fimSel < hoje ? fimSel : hoje;
-  const [imps, facturas, [obj]] = await Promise.all([
+  const [imps, facturas] = await Promise.all([
     sql<{ banco: string; ini: string; fim: string }[]>`
       SELECT banco, to_char(periodo_inicio, 'YYYY-MM-DD') AS ini, to_char(periodo_fim, 'YYYY-MM-DD') AS fim FROM importacoes
       WHERE periodo_inicio IS NOT NULL AND COALESCE(tipo, '') <> 'xtb'`,
     sql<{ cartao: string; estado: string; valor_centimos: number }[]>`
       SELECT cartao, estado, valor_centimos FROM facturas_cartao WHERE data_fecho >= ${iniSel} AND data_fecho < ${fimSel} ORDER BY cartao`,
-    sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fundo_emergencia'`,
   ]);
   // So contas com extracto recente (acaba ate 45 dias antes do inicio do mes, ou depois): as fechadas nao contam.
   const limiteActivas = nDia(iniSel) - 45;
@@ -236,11 +235,8 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     return { conta: banco, pct: total ? Math.round(cob / total * 100) : null };
   });
 
-  let feObjetivo: { meses: number; despesa_mensal: number } | null = null;
-  try {
-    const o = JSON.parse(obj?.payload_json ?? '{}');
-    if (Number(o.meses) > 0 && Number(o.despesa_mensal) > 0) feObjetivo = { meses: Number(o.meses), despesa_mensal: Number(o.despesa_mensal) };
-  } catch { /* objectivo invalido: o cliente usa a despesa essencial */ }
+  const feP = await objectivoEmergencia();
+  const feObjetivo: { meses: number; despesa_mensal: number } | null = feP.alvo > 0 ? { meses: feP.meses, despesa_mensal: feP.despesa_mensal } : null;
 
   const [liq, mas, narr, otim] = await Promise.all([
     liquidezPropria(),

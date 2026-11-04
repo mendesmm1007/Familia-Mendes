@@ -1,6 +1,6 @@
 // Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
 // investimentos pelos baldes do plano. Gastos/rendimentos pela regra partilhada.
-import { liquidezPropria } from '../../_shared/liquidez.ts';
+import { liquidezPropria, objectivoEmergencia } from '../../_shared/liquidez.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroRotulo, mesFinanceiroBounds, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
@@ -106,21 +106,14 @@ async function base(desde = '') {
   const liq = await liquidezPropria();
   const banco = liq.banco, reserva = liq.reserva;
   const dividaCartoes = -contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).reduce((s, c) => s + c.saldo_centimos, 0) / 100;
-  // Fundo de emergencia: objectivo definido na app (Objetivos); sem ele, 6 meses de despesa essencial.
+  // Fundo de emergencia: o chao definido no Patrimonio (dentro da conta de reserva).
+  const fe = await objectivoEmergencia();
+  const alvoFe = fe.alvo, origemFe = fe.origem;
   const essencial = completos.reduce((s, m) => s + (m.camadas[1] ?? 0) + (m.camadas[2] ?? 0) + (m.camadas[5] ?? 0), 0) / n / 100;
-  const [fe] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fundo_emergencia'`;
-  let alvoFe = essencial * 6, origemFe = '6 meses de despesa essencial (camadas 1, 2 e 5)';
-  try {
-    const o = JSON.parse(fe?.payload_json ?? '{}');
-    if (Number(o.meses) > 0 && Number(o.despesa_mensal) > 0) {
-      alvoFe = Number(o.meses) * Number(o.despesa_mensal);
-      origemFe = `objectivo definido: ${o.meses} meses × ${o.despesa_mensal} €`;
-    }
-  } catch { /* objectivo invalido: usa a despesa essencial */ }
   return {
     alvoFe, origemFe, essencial,
     trans, meses, completos, mediaSaidas, mediaEntradas, mediaPoupanca: mediaEntradas - mediaSaidas,
-    contas, banco, xtbCash: liq.xtbCash, dividaCartoes, reserva, emprestimos: liq.emprestimos,
+    contas, banco, xtbCash: liq.xtbCash, dividaCartoes, reserva, reservaBanco: liq.reservaBanco, chao: liq.chao, emprestimos: liq.emprestimos,
   };
 }
 
@@ -409,7 +402,7 @@ function realocacao(
   const tranche = plano.reserva ? r2(plano.reserva.montante_inicial * plano.reserva.max_por_oportunidade_pct / 100) : null;
   return {
     estado, destinos, proposta, mensal,
-    caixa_xtb: { disponivel: r2(xtbCash), usar: r2(usarCaixa), fe_falta_depois: r2(faltaFe + usarCaixa) },
+    caixa_xtb: { disponivel: r2(xtbCash), usar: r2(usarCaixa), fe_falta_depois: r2(faltaFe) },
     revisao: { perdas, ganhos_latentes: ganhos, acima12, residuais },
     // deno-lint-ignore no-explicit-any
     satelite: fichas, sem_ficha: semFicha, reserva: { tranche, elegiveis: fichas.filter((f: any) => !f.tens && f.cumpre && !f.bloqueio).map((f: any) => f.ticker) },
@@ -420,7 +413,7 @@ function realocacao(
 // e crescimento (carteira XTB ate ao ano alvo, com a volatilidade da composicao real).
 function baldesPlano(
   // deno-lint-ignore no-explicit-any
-  plano: any, b: { alvoFe: number; origemFe: string; reserva: number; xtbCash: number; mediaPoupanca: number },
+  plano: any, b: { alvoFe: number; origemFe: string; reserva: number; reservaBanco: number; chao: number; xtbCash: number; mediaPoupanca: number },
   // deno-lint-ignore no-explicit-any
   liquidez: number, carteiraValor: number, satelitePct: number, rl: any,
 ) {
@@ -439,9 +432,10 @@ function baldesPlano(
   // deno-lint-ignore no-explicit-any
   const prox = (rl?.satelite ?? []).find((f: any) => !f.tens);
   const oportunidades = rs ? {
-    hoje: r2(b.reserva), inicial: r2(rs.montante_inicial), usado: r2(Math.max(0, rs.montante_inicial - b.reserva)),
+    // O chao de emergencia fica no BPI mas nao e reserva; a liquidez da XTB e reserva para bolsa.
+    hoje: r2(b.reserva), inicial: r2(Math.max(0, rs.montante_inicial - b.chao)), usado: r2(Math.max(0, rs.montante_inicial - b.chao - b.reservaBanco)),
     tranche: r2(rs.montante_inicial * rs.max_por_oportunidade_pct / 100), max_pct: rs.max_por_oportunidade_pct,
-    taxa_credito: cr?.taxa_pct ?? null, custo_mensal: cr ? r2(b.reserva * cr.taxa_pct / 100 / 12) : null,
+    taxa_credito: cr?.taxa_pct ?? null, custo_mensal: cr ? r2((b.reservaBanco + b.chao) * cr.taxa_pct / 100 / 12) : null,
     elegiveis: rl?.reserva?.elegiveis ?? [],
     proxima: prox ? { ticker: prox.ticker, nome: prox.nome, queda_pct: prox.queda_pct, bloqueio: prox.bloqueio } : null,
     bolsa: rs.bolsa, imobiliario: rs.imobiliario, regra: rs.regra,
@@ -598,10 +592,10 @@ export async function analiseInvestimentos(): Promise<Response> {
   if (pesoGrupo('tematico') + pesoGrupo('individual') > 20) {
     sugestoes.push('Rebalancear sem vender: as novas entradas vão só para o núcleo (MSCI World/ACWI) até temáticos e individuais descerem para 10% cada. Evita mais-valias tributadas a 28%.');
   }
-  if (excesso > 0) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
-  if (b.xtbCash > 1000) sugestoes.push(`O saldo de ${r2(b.xtbCash)} € parado na XTB conta como liquidez. Se não for para usar em 12 meses, investir no núcleo ou passar para conta remunerada.`);
+  if (excesso > 500) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
+  if (b.xtbCash > 1000) sugestoes.push(`Os ${r2(b.xtbCash)} € parados na XTB são reserva de oportunidade para bolsa: ficam prontos para uma compra que cumpra as regras de entrada do plano.`);
   sugestoes.push('Manter custos baixos (TER < 0,25%) e ETFs de acumulação domiciliados na Irlanda.');
-  if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (crédito): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
+  if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (crédito no BPI e liquidez na XTB): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
 
   return json({
     perfil: planoObj?.perfil?.descricao ? 'moderado-agressivo' : 'moderado',
@@ -613,7 +607,7 @@ export async function analiseInvestimentos(): Promise<Response> {
     situacao: {
       media_entradas: r2(b.mediaEntradas), media_saidas: r2(b.mediaSaidas), poupanca_mensal: r2(b.mediaPoupanca),
       taxa_poupanca: b.mediaEntradas > 0 ? r1(b.mediaPoupanca / b.mediaEntradas * 100) : null,
-      liquidez: r2(liquidez), reserva_oportunidades: r2(b.reserva), emprestimos: r2(b.emprestimos), contas_banco: r2(b.banco - b.reserva), xtb_cash: r2(b.xtbCash), carteira_xtb: r2(carteiraValor),
+      liquidez: r2(liquidez), reserva_oportunidades: r2(b.reserva), emprestimos: r2(b.emprestimos), contas_banco: r2(b.banco - b.reservaBanco), xtb_cash: r2(b.xtbCash), carteira_xtb: r2(carteiraValor),
       meses_cobertos: b.mediaSaidas > 0 ? r1(liquidez / b.mediaSaidas) : null, base_meses: b.completos.map((m) => m.ano_mes),
     },
     carteira: {
