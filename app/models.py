@@ -497,6 +497,7 @@ class Bem(db.Model):
     categoria = db.Column(db.String(20), nullable=False)   # imovel|veiculo|poupanca|divida|outro
     valor_centimos = db.Column(db.Integer, nullable=False, default=0)
     data_inicio = db.Column(db.Date, nullable=True)                # desde quando conta na evolucao
+    detalhes = db.Column(db.JSON, nullable=True)                   # valor comercial; condicoes do credito (amortizacao)
     atualizado_em = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
@@ -508,6 +509,8 @@ class Bem(db.Model):
             'categoria': self.categoria,
             'valor': centimos_to_eur(self.valor_centimos),
             'valor_centimos': self.valor_centimos,
+            'data_inicio': self.data_inicio.isoformat() if self.data_inicio else None,
+            'detalhes': self.detalhes,
         }
 
 

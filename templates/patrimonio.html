@@ -5,58 +5,168 @@
 
 {% block content %}
 <style>
-  .pa-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:center;padding:22px 24px;margin-bottom:16px;}
-  .pa-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
-  .pa-big{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px;}
+  .pa-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:700;}
+  .pa-big{font-family:var(--font-display);font-size:34px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0 2px;}
+  .pa-mid{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin:4px 0 2px;}
   .pa-sub{font-size:12px;color:var(--text-3);}
-  .pa-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 10px;background:var(--bg-tertiary);}
+  .pa-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding:22px 24px;margin-bottom:16px;}
+  .pa-hero .pa-full{grid-column:1/-1;}
+  .pa-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0;background:var(--bg-tertiary);}
   .pa-stack i{display:block;height:100%;}
-  .pa-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-3);}
+  .pa-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-2);}
   .pa-leg span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;}
   .pa-leg b{width:8px;height:8px;border-radius:2px;display:inline-block;}
-  .pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;}
+  .pa-baldes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .pa-balde{padding:16px 18px;display:flex;flex-direction:column;gap:6px;}
+  .pa-bh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;}
+  .pa-bh i{color:var(--text-3);}
+  .pa-bar{height:6px;border-radius:3px;background:var(--bg-tertiary);overflow:hidden;}
+  .pa-bar i{display:block;height:100%;border-radius:3px;}
+  .pa-chip{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-top:2px;}
+  .pa-ok{background:var(--success-dim);color:var(--success);}
+  .pa-warn{background:var(--warning-dim);color:var(--warning);}
+  .pa-bad{background:var(--danger-dim);color:var(--danger);}
+  .pa-neu{background:var(--accent-dim);color:var(--accent-ink);}
   .pa-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;}
-  .pa-row:first-of-type{border-top:0;}
-  .pa-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .pa-row .q{font-size:11.5px;color:var(--text-4);}
-  .pa-tag{font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-left:6px;background:var(--accent-dim);color:var(--accent-ink);}
-  .pa-tot{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3);padding-top:10px;margin-top:4px;border-top:1px solid var(--border);}
-  .pa-tot b{color:var(--text-1);font-variant-numeric:tabular-nums;}
-  .pa-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-4);font-weight:700;margin:18px 0 6px;}
-  @media (max-width:760px){.pa-hero{grid-template-columns:1fr;padding:18px;}.pa-big{font-size:32px;}}
+  .pa-row .n{min-width:0;}
+  .pa-row .q{font-size:11.5px;color:var(--text-3);}
+  .pa-row.grp{font-weight:600;border-top:1px solid var(--border-hover);}
+  .pa-row.ind{padding-left:14px;}
+  .pa-row.tot{font-weight:700;font-size:14px;border-top:2px solid var(--text-1);margin-top:4px;}
+  .pa-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:16px;margin-bottom:16px;}
+  .pa-sec{padding:18px 20px;margin-bottom:16px;}
+  .pa-grid2 > .pa-sec{margin-bottom:0;}
+  .pa-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .pa-head > span{font-size:11.5px;color:var(--text-3);}
+  .pa-alert{font-size:12.5px;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.45;}
+  .pa-alert.gold{background:var(--accent-dim);color:var(--text-1);}
+  .pa-alert.green{background:var(--success-dim);color:var(--text-1);}
+  .pa-alert.red{background:var(--danger-dim);color:var(--text-1);}
+  .pa-alert.dash{border:1px dashed var(--border-hover);color:var(--text-2);}
+  .pa-wrap{overflow-x:auto;}
+  .pa-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  .pa-table th{text-align:left;font-size:11px;color:var(--text-3);font-weight:600;padding:6px 8px 6px 0;white-space:nowrap;}
+  .pa-table td{padding:9px 8px 9px 0;border-top:1px solid var(--border);}
+  .pa-table .r{text-align:right;}
+  .pa-table tr.t td{border-top:1px solid var(--border-hover);font-weight:700;}
+  .pa-neg{color:var(--danger);} .pa-pos{color:var(--success);}
+  .pa-lim{padding:6px 0;}
+  .pa-lim .l1{display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:6px;gap:8px;}
+  .pa-lim .tr{position:relative;height:8px;border-radius:4px;background:var(--bg-tertiary);}
+  .pa-lim .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;}
+  .pa-lim .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text-1);}
+  .pa-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin:6px 0 4px;}
+  .pa-ctrl input[type=number]{width:90px;}
+  .pa-ctrl input[type=range]{flex:1;min-width:160px;accent-color:var(--accent);}
+  .pa-cols{display:flex;align-items:flex-end;gap:10px;height:150px;}
+  .pa-cols div{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--text-3);}
+  .pa-cols i{width:100%;max-width:56px;border-radius:6px 6px 0 0;background:#3B6E8F;display:block;}
+  .pa-cols i.g{background:#C9A84C;}
+  .pa-form{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;}
+  .pa-form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-3);}
+  .pa-form .form-control{padding:6px 8px;}
+  @media (max-width:1180px){.pa-baldes{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media (max-width:760px){.pa-hero{grid-template-columns:1fr;padding:18px;}.pa-big{font-size:30px;}.pa-baldes{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media (max-width:480px){.pa-baldes{grid-template-columns:1fr;}}
 </style>
 
+<div id="paTudo">
 <div class="card pa-hero">
-  <div>
-    <div class="pa-lbl">Património líquido</div>
-    <div class="pa-big" id="paLiquido">—</div>
-    <div class="pa-sub" id="paSub">—</div>
-  </div>
-  <div>
-    <div class="pa-lbl">Composição dos activos</div>
+  <div><div class="pa-lbl">Património líquido</div><div class="pa-big" id="paLiquido">—</div><div class="pa-sub" id="paLiquidoSub"></div></div>
+  <div><div class="pa-lbl">Investível</div><div class="pa-big" id="paInvest">—</div><div class="pa-sub" id="paInvestSub"></div></div>
+  <div><div class="pa-lbl">Segurança</div><div class="pa-big" id="paSeg">—</div><div class="pa-sub" id="paSegSub"></div></div>
+  <div class="pa-full">
+    <div class="pa-lbl" id="paCompLbl">Composição dos activos</div>
     <div class="pa-stack" id="paStack"></div>
     <div class="pa-leg" id="paLeg"></div>
   </div>
 </div>
 
-<div class="card" style="padding:18px 20px;margin-bottom:16px;">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><div class="card-title">Evolução</div><div style="font-size:11.5px;color:var(--text-4);">Bens e dívidas contam a partir da data de início de cada um</div></div>
+<div class="pa-baldes" id="paBaldes"></div>
+
+<div class="card pa-sec">
+  <div class="pa-head"><div class="card-title">Reserva de oportunidade · livro do refinanciamento</div><span id="paResSub"></span></div>
+  <div class="pa-grid2" style="margin-bottom:0;">
+    <div>
+      <div class="pa-lbl">Divisão</div>
+      <div class="pa-stack" style="height:12px;"><i id="bChao" style="background:#6366f1"></i><i id="bImob" style="background:#C9A84C"></i><i id="bBolsa" style="background:#247A4C"></i></div>
+      <div class="pa-row"><span>Chão de emergência <span class="q">· intocável</span></span><b id="vChao"></b></div>
+      <div class="pa-row"><span>Imobiliário <span class="q" id="tImob"></span></span><b id="vImob"></b></div>
+      <div class="pa-row"><span>Bolsa <span class="q" id="tBolsa"></span></span><b id="vBolsa"></b></div>
+      <div class="pa-row"><span>Máximo por oportunidade <span class="q" id="tMax"></span></span><b id="vMax"></b></div>
+      <label class="pa-ctrl" for="pImob">Imobiliário / bolsa <input id="pImob" type="range" min="0" max="100" step="5"></label>
+    </div>
+    <div>
+      <div class="pa-lbl">Custo parada vs a render</div>
+      <label class="pa-ctrl" for="taxaRes"><span id="lTaxa">Taxa que indicas (bruta, %/ano)</span> <input id="taxaRes" class="form-control" type="number" min="0" max="20" step="0.1"></label>
+      <table class="pa-table">
+        <thead><tr><th>Próximos 12 meses</th><th class="r">Parada</th><th class="r" id="hTaxa"></th></tr></thead>
+        <tbody>
+          <tr><td id="lJuros">Juros do refinanciamento</td><td class="r pa-neg" id="cJ0"></td><td class="r pa-neg" id="cJ1"></td></tr>
+          <tr><td>Rendimento bruto <span class="pa-sub" id="lXtb"></span></td><td class="r" id="cB0"></td><td class="r" id="cB1"></td></tr>
+          <tr><td id="lIrs">IRS</td><td class="r" id="cI0"></td><td class="r" id="cI1"></td></tr>
+          <tr class="t"><td>Custo líquido da reserva</td><td class="r pa-neg" id="cL0"></td><td class="r pa-neg" id="cL1"></td></tr>
+        </tbody>
+      </table>
+      <div class="pa-alert green" id="cMsg"></div>
+    </div>
+  </div>
+  <div class="pa-lbl" style="margin:18px 0 4px;">Movimentos da reserva</div>
+  <div class="pa-wrap"><table class="pa-table" style="min-width:560px;"><thead><tr><th>Data</th><th>Movimento</th><th class="r">Valor</th><th class="r">Saldo</th></tr></thead><tbody id="paLivro"></tbody></table></div>
+  <div class="pa-alert gold" id="paFixa" hidden></div>
+</div>
+
+<div class="card pa-sec">
+  <div class="card-title" style="margin-bottom:10px;" id="paBalTit">Balanço</div>
+  <div class="pa-grid2" style="margin-bottom:0;gap:28px;">
+    <div id="paActivo"></div>
+    <div id="paPassivo"></div>
+  </div>
+</div>
+
+<div class="pa-grid2">
+  <div class="card pa-sec">
+    <div class="card-title" style="margin-bottom:8px;">Dívidas</div>
+    <div class="pa-wrap"><table class="pa-table" style="min-width:440px;"><thead><tr><th>Contrato</th><th class="r">Capital</th><th class="r">Taxa</th><th class="r">Mensal</th><th class="r">Custo 12 meses</th></tr></thead><tbody id="paDiv"></tbody></table></div>
+    <div class="pa-sub" style="margin-top:8px;" id="paDivNota"></div>
+    <div class="pa-lbl" style="margin:16px 0 8px;">Capital em dívida</div>
+    <div class="pa-cols" id="paMarcos"></div>
+  </div>
+  <div class="card pa-sec">
+    <div class="card-title" style="margin-bottom:8px;" id="paRendTit">Rendimento de cada activo vs custo da dívida</div>
+    <div class="pa-wrap"><table class="pa-table" style="min-width:420px;"><thead><tr><th>Activo</th><th class="r">Valor</th><th class="r">Rendimento</th><th class="r">Spread</th></tr></thead><tbody id="paRend"></tbody></table></div>
+    <div class="pa-alert red" id="paCarry"></div>
+    <div class="pa-alert dash" id="paPpr"></div>
+  </div>
+</div>
+
+<div class="pa-grid2">
+  <div class="card pa-sec">
+    <div class="pa-head"><div class="card-title">Longo prazo · carteira XTB</div><span id="paCartSub"></span></div>
+    <div class="pa-sub" style="margin-bottom:6px;">Limites do plano de investimento. A marca vertical é o limite.</div>
+    <div id="paLimites"></div>
+    <div class="pa-row" style="margin-top:6px;"><span>Aportes</span><b id="paAportes"></b></div>
+    <div class="pa-row"><span>Próximo aporte vai para</span><b id="paProx"></b></div>
+  </div>
+  <div class="card pa-sec">
+    <div class="pa-head"><div class="card-title">Casa e bens de uso</div><span>Habitação própria permanente</span></div>
+    <div id="paCasa"></div>
+  </div>
+</div>
+</div>
+
+<div class="card pa-sec">
+  <div class="pa-head"><div class="card-title">Evolução</div><span>Dívida amortizada mês a mês · carteira a preço de custo nos meses passados</span></div>
   <div style="height:260px;"><canvas id="networthChart"></canvas></div>
 </div>
 
-<div class="pa-grid">
-  <div class="card" style="padding:18px 20px;">
-    <div class="card-title" style="margin-bottom:6px;">Contas e investimentos</div>
-    <div id="paContas"></div>
-  </div>
-  <div class="card" style="padding:18px 20px;">
-    <div class="card-title" style="margin-bottom:6px;">Bens</div>
-    <div id="paBens"></div>
-    <div class="pa-h">Dívidas</div>
-    <div id="paDividas"></div>
-    <div class="pa-h">Adicionar bem ou dívida</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-      <select class="form-control" id="bemCategoria" style="width:auto;padding:6px 24px 6px 8px;">
+<div class="card pa-sec">
+  <div class="pa-head"><div class="card-title">Gerir bens e dívidas</div><span>Os créditos amortizam sozinhos a partir destes dados</span></div>
+  <div id="paBens"></div>
+  <div class="pa-lbl" style="margin:16px 0 8px;" id="bemFormTit">Adicionar bem ou dívida</div>
+  <div class="pa-form">
+    <label>Tipo
+      <select class="form-control" id="bemCategoria" onchange="camposBem()">
         <optgroup label="Bens">
           <option value="imovel">Imóvel</option>
           <option value="veiculo">Veículo</option>
@@ -69,122 +179,334 @@
           <option value="divida">Outra dívida</option>
         </optgroup>
       </select>
-      <input type="text" class="form-control" id="bemNome" placeholder="Nome (ex: Apartamento Coimbra)" style="flex:1;min-width:130px;">
-      <input type="number" class="form-control" id="bemValor" placeholder="€" step="0.01" style="width:100px;">
-      <input type="date" class="form-control" id="bemData" title="Desde quando existe (opcional)" style="width:140px;">
-      <button class="btn btn-primary btn-sm" onclick="addBem()">Adicionar</button>
-    </div>
-    <div style="font-size:10.5px;color:var(--text-4);margin-top:6px;">Nas dívidas, indica o capital que ainda falta pagar. A data (opcional) é desde quando o bem ou a dívida existe; sem data conta em todo o histórico.</div>
+    </label>
+    <label style="flex:1;min-width:150px;">Nome <input type="text" class="form-control" id="bemNome" placeholder="ex: Apartamento Coimbra"></label>
+    <label><span id="lValor">Valor €</span> <input type="number" class="form-control" id="bemValor" step="0.01" style="width:110px;"></label>
+    <label data-g="imovel">Valor comercial € <input type="number" class="form-control" id="bemComercial" step="0.01" style="width:120px;"></label>
+    <label><span id="lData">Desde</span> <input type="date" class="form-control" id="bemData" style="width:140px;"></label>
+    <label data-g="credito">Taxa % <input type="number" class="form-control" id="bemTaxa" step="0.01" style="width:80px;"></label>
+    <label data-g="credito">Prazo (meses) <input type="number" class="form-control" id="bemPrazo" step="1" style="width:100px;"></label>
+    <label data-g="credito">Fim da fixa <input type="month" class="form-control" id="bemFimFixa" style="width:140px;"></label>
+    <label data-g="credito">Spread % <input type="number" class="form-control" id="bemSpread" step="0.01" style="width:80px;"></label>
+    <label data-g="credito">Taxa depois % <input type="number" class="form-control" id="bemTaxaVar" step="0.01" style="width:90px;" title="Projecção depois da taxa fixa"></label>
+    <label data-g="credito">Prestação € <input type="number" class="form-control" id="bemPrest" step="0.01" style="width:100px;" placeholder="calcula"></label>
+    <label data-g="credito">Seguro vida €/mês <input type="number" class="form-control" id="bemSegVida" step="0.01" style="width:100px;"></label>
+    <label data-g="credito">Multirriscos €/mês <input type="number" class="form-control" id="bemSegMulti" step="0.01" style="width:100px;"></label>
+    <label data-g="credito" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px;"><input type="checkbox" id="bemReserva"> Financia a reserva</label>
+    <button class="btn btn-primary btn-sm" id="bemGuardar" onclick="guardarBem()">Adicionar</button>
+    <button class="btn btn-ghost btn-sm" id="bemCancelar" onclick="limparBem()" hidden>Cancelar</button>
   </div>
+  <div class="pa-sub" style="margin-top:6px;" id="bemNota"></div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-// A conta BPI guarda o capital do refinanciamento como reserva para oportunidades (ver plano de investimento).
-const CONTAS_RESERVA = ['bpi'];
-const CORES_COMP = {imovel: '#3B6E8F', veiculo: '#8F8C83', poupanca: '#6366f1', outro: '#a78bfa', reserva: '#C9A84C', investimentos: '#247A4C', contas: '#22a6b3'};
-const NOMES_COMP = {imovel: 'Imóveis', veiculo: 'Veículos', poupanca: 'Poupança', outro: 'Outros bens', reserva: 'Reserva BPI', investimentos: 'Investimentos', contas: 'Contas próprias'};
+const CORES_COMP = {imovel: '#3B6E8F', reserva: '#C9A84C', emergencia: '#6366f1', investimentos: '#247A4C', veiculo: '#8F8C83', outro: '#a78bfa', contas: '#22a6b3'};
 const ICONES_BEM = {imovel: 'house', veiculo: 'car', poupanca: 'piggy-bank', outro: 'package', credito_habitacao: 'landmark', emprestimo: 'hand-coins', divida: 'credit-card'};
-let networthChart = null;
-let BENS = [];
+const CREDITOS = ['credito_habitacao', 'emprestimo'];
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const eur0 = new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+const f0 = v => eur0.format(Math.round(v || 0));
+const pctTxt = (v, d = 1) => Number(v || 0).toLocaleString('pt-PT', {minimumFractionDigits: d, maximumFractionDigits: d}) + '%';
+const ym = s => s ? MESES[Number(s.slice(5, 7)) - 1] + '/' + s.slice(0, 4) : '';
+const dt = s => s ? s.split('-').reverse().join('/') : 'antes';
+const icone = (n, c) => '<i data-lucide="' + n + '" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--text-3);"></i>';
+let B = null, BENS = [], networthChart = null, gravarT = null, EDIT_ID = null;
 
-function linha(nome, valor, extra, icone, nota) {
-  const cor = valor < 0 ? 'var(--danger)' : 'var(--text-1)';
-  return '<div class="pa-row"><span class="n">' + (icone ? '<i data-lucide="' + icone + '" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--text-3);"></i>' : '') +
-    esc(nome) + (nota ? ' <span class="q">· ' + esc(nota) + '</span>' : '') + (extra || '') + '</span>' +
-    '<span style="display:flex;align-items:center;gap:6px;"><b style="color:' + cor + ';">' + fmtEurVal(valor) + '</b>' + '</span></div>';
-}
-function acoesBem(b) {
-  return '<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="editarBem(' + b.id + ', ' + b.valor + ')" title="Editar valor"><i data-lucide="pencil" style="width:12px;height:12px;"></i></button>' +
-    '<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="apagarBem(' + b.id + ')" title="Apagar"><i data-lucide="trash-2" style="width:12px;height:12px;"></i></button>';
+function linha(nome, valor, nota, cls, valCls) {
+  return '<div class="pa-row' + (cls ? ' ' + cls : '') + '"><span class="n">' + nome + (nota ? ' <span class="q">· ' + esc(nota) + '</span>' : '') + '</span><span class="' + (valCls || '') + '">' + valor + '</span></div>';
 }
 
-function loadPatrimonio() {
+function carregar() {
   Promise.all([
-    fetch('/api/dashboard/patrimonio').then(r => r.json()),
+    fetch('/api/patrimonio/balanco').then(r => r.json()),
     fetch('/api/patrimonio/bens').then(r => r.json()),
-  ]).then(([pat, bensResp]) => {
-    const cb = pat.contas_bancarias || {};
-    const contas = [...Object.entries(cb.asset || {}), ...Object.entries(cb.credit || {})].map(([k, c]) => ({k, ...c}));
-    const reserva = contas.filter(c => CONTAS_RESERVA.includes(c.k)).reduce((s, c) => s + c.saldo, 0);
-    const proprias = contas.filter(c => !CONTAS_RESERVA.includes(c.k) && c.saldo > 0).reduce((s, c) => s + c.saldo, 0);
-    const cartoes = -contas.filter(c => c.saldo < 0).reduce((s, c) => s + c.saldo, 0);
-    const invest = ((pat.investimentos || {}).valor_carteira || 0) + (pat.saldo_corretoras || 0);
-    const bens = bensResp.bens || [];
-    BENS = bens;
-
-    const comp = {imovel: 0, veiculo: 0, poupanca: 0, outro: 0};
-    bens.filter(b => b.grupo === 'ativo').forEach(b => { comp[b.categoria in comp ? b.categoria : 'outro'] += b.valor; });
-    comp.reserva = reserva; comp.investimentos = invest; comp.contas = proprias;
-    const activos = Object.values(comp).reduce((s, v) => s + v, 0);
-    const dividas = (bensResp.total_passivos || 0) + cartoes;
-
-    document.getElementById('paLiquido').textContent = fmtEurVal(activos - dividas);
-    document.getElementById('paSub').textContent = 'activos ' + fmtEurVal(activos) + ' · dívidas ' + fmtEurVal(dividas);
-    const partes = Object.entries(comp).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    document.getElementById('paStack').innerHTML = partes.map(([k, v]) => '<i title="' + NOMES_COMP[k] + '" style="width:' + (v / activos * 100).toFixed(2) + '%;background:' + CORES_COMP[k] + ';"></i>').join('');
-    document.getElementById('paLeg').innerHTML = partes.map(([k, v]) => '<span><b style="background:' + CORES_COMP[k] + ';"></b>' + NOMES_COMP[k] + ' ' + fmtEurVal(v) + '</span>').join('');
-
-    const ordem = contas.sort((a, b) => b.saldo - a.saldo);
-    let h = ordem.filter(c => c.saldo !== 0).map(c => linha(c.nome, c.saldo, CONTAS_RESERVA.includes(c.k) ? '<span class="pa-tag">reserva p/ oportunidades</span>' : '', c.tipo === 'credit' ? 'credit-card' : 'landmark')).join('');
-    if ((pat.investimentos || {}).valor_carteira > 0) h += linha('Carteira XTB', pat.investimentos.valor_carteira, '', 'trending-up');
-    if (pat.saldo_corretoras > 0) h += linha('Saldo na XTB', pat.saldo_corretoras, '', 'piggy-bank');
-    h += '<div class="pa-tot"><span>Contas próprias ' + fmtEurVal(proprias) + ' · reserva ' + fmtEurVal(reserva) + ' · investimentos ' + fmtEurVal(invest) + '</span></div>';
-    document.getElementById('paContas').innerHTML = h;
-
-    const bensA = bens.filter(b => b.grupo === 'ativo'), bensP = bens.filter(b => b.grupo === 'passivo');
-    document.getElementById('paBens').innerHTML = bensA.length
-      ? bensA.map(b => linha(b.nome, b.valor, '', ICONES_BEM[b.categoria] || 'package', b.data_inicio ? 'desde ' + b.data_inicio.split('-').reverse().join('/') : '').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('')
-      : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Ainda não adicionaste bens.</div>';
-    document.getElementById('paDividas').innerHTML = (bensP.length || cartoes)
-      ? bensP.map(b => linha(b.nome, -b.valor, '', ICONES_BEM[b.categoria] || 'credit-card', b.data_inicio ? 'desde ' + b.data_inicio.split('-').reverse().join('/') : '').replace('</b></span></div>', '</b>' + acoesBem(b) + '</span></div>')).join('') +
-        (cartoes ? linha('Cartões de crédito', -cartoes, '', 'credit-card') : '')
-      : '<div class="q" style="font-size:12px;color:var(--text-4);padding:4px 0;">Sem dívidas registadas.</div>';
+  ]).then(([b, bensResp]) => {
+    if (b.erro) throw new Error(b.erro);
+    B = b; BENS = bensResp.bens || [];
+    desenharTopo(); desenharBaldes(); desenharReserva(); desenharBalanco(); desenharDividas();
+    desenharRendimentos(); desenharCarteira(); desenharCasa(); desenharBens();
     lucide.createIcons();
-    loadEvolucao();
-  }).catch(e => errorState('paContas', e, loadPatrimonio, 'Não foi possível carregar o património'));
+    carregarEvolucao();
+  }).catch(e => errorState('paBaldes', e, carregar, 'Não foi possível carregar o património'));
 }
 
-function addBem() {
-  const categoria = document.getElementById('bemCategoria').value;
-  const nome = document.getElementById('bemNome').value.trim();
-  const valor = parseFloat(document.getElementById('bemValor').value);
-  const data_inicio = document.getElementById('bemData').value || null;
+function desenharTopo() {
+  const t = B.topo;
+  document.getElementById('paLiquido').textContent = f0(t.liquido);
+  document.getElementById('paLiquidoSub').textContent = 'a valor comercial ' + f0(t.liquido_comercial);
+  document.getElementById('paInvest').textContent = f0(t.investivel);
+  document.getElementById('paInvestSub').textContent = 'sem casa nem carros' + (t.emprestado_reserva > 0 ? ' · ' + f0(t.emprestado_reserva) + ' são emprestados' : '');
+  document.getElementById('paSeg').textContent = t.meses_emergencia != null ? Math.floor(t.meses_emergencia) + ' meses' : '—';
+  document.getElementById('paSegSub').textContent = 'emergência garantida · ' + Math.floor(t.meses_1_2_dias || 0) + ' meses disponíveis em 1-2 dias';
+  document.getElementById('paCompLbl').textContent = 'Composição dos activos · ' + f0(t.activos);
+  document.getElementById('paStack').innerHTML = t.composicao.map(c => '<i title="' + esc(c.nome) + '" style="width:' + (c.valor / t.activos * 100).toFixed(2) + '%;background:' + CORES_COMP[c.chave] + '"></i>').join('');
+  document.getElementById('paLeg').innerHTML = t.composicao.map(c => '<span><b style="background:' + CORES_COMP[c.chave] + '"></b>' + esc(c.nome) + ' ' + f0(c.valor) + '</span>').join('');
+}
+
+function balde(icone, titulo, valor, sub, barra, chip, tom) {
+  return '<div class="card pa-balde"><div class="pa-bh"><i data-lucide="' + icone + '" style="width:15px;height:15px;"></i>' + titulo + '</div>' +
+    '<div class="pa-mid">' + valor + '</div><div class="pa-sub">' + sub + '</div>' +
+    (barra ? '<div class="pa-bar"><i style="width:' + Math.min(100, barra[0]) + '%;background:' + barra[1] + '"></i></div>' : '') +
+    '<span class="pa-chip pa-' + tom + '">' + esc(chip) + '</span></div>';
+}
+
+function desenharBaldes() {
+  const b = B.baldes, cfg = B.config, tx = cfg.taxas_liquidez || {};
+  const op = b.operacional, em = b.emergencia, re = b.reserva, lp = b.longo_prazo, ca = b.casa;
+  const pOp = op.alvo > 0 ? op.valor / op.alvo * 100 : 100, pEm = em.alvo > 0 ? em.valor / em.alvo * 100 : 100;
+  const ganho = lp.custo > 0 ? (lp.valor / lp.custo - 1) * 100 : 0;
+  document.getElementById('paBaldes').innerHTML = [
+    balde('wallet', '1 · Operacional', f0(op.valor), 'alvo ' + f0(op.alvo) + ' (1 mês) · ' + op.contas.map(c => esc(c.nome.replace(' à ordem', '')) + ' ' + f0(c.saldo)).join(' · '),
+      [pOp, pOp >= 100 ? 'var(--success)' : 'var(--warning)'], pOp >= 100 ? 'cumprido' : 'falta ' + f0(op.alvo - op.valor), pOp >= 100 ? 'ok' : 'warn'),
+    balde('shield', '2 · Emergência', f0(em.valor), 'alvo ' + f0(em.alvo) + ' (' + Math.round(em.alvo / cfg.despesa_mensal) + ' × ' + f0(cfg.despesa_mensal) + ') · dentro do BPI',
+      [pEm, pEm >= 100 ? 'var(--success)' : 'var(--warning)'], pEm >= 100 ? 'cumprido · rende ' + pctTxt(em.taxa_pct, em.taxa_pct % 1 ? 2 : 0) : 'falta ' + f0(em.alvo - em.valor), pEm >= 100 ? 'ok' : 'warn'),
+    balde('target', '3 · Reserva', f0(re.valor), f0(re.banco) + ' no BPI a ' + pctTxt(tx.bpi || 0, 0) + ' · ' + f0(re.xtb) + ' na XTB a ' + pctTxt(tx.xtb_eur || 0, 2),
+      null, re.custo_liquido > 0 ? 'custa ' + f0(re.custo_liquido) + '/ano' : 'rende mais do que custa', re.custo_liquido > 0 ? 'bad' : 'ok'),
+    balde('trending-up', '4 · Longo prazo', f0(lp.valor), 'carteira XTB · ' + (ganho >= 0 ? '+' : '') + pctTxt(ganho) + ' · aportes ' + f0(lp.aporte_mensal) + '/mês',
+      null, lp.fora_do_limite.length ? lp.fora_do_limite[0] : 'dentro do plano', lp.fora_do_limite.length ? 'warn' : 'ok'),
+    balde('house', '5 · Casa e bens', f0(ca.valor), 'dívida ' + f0(ca.divida) + (ca.ltv != null ? ' · LTV ' + pctTxt(ca.ltv) : ''),
+      null, ca.fim_taxa_fixa ? 'taxa fixa até ' + ym(ca.fim_taxa_fixa) : 'sem taxa fixa', 'neu'),
+  ].join('');
+}
+
+function calcReserva() {
+  const r = B.reserva;
+  const t = parseFloat(document.getElementById('taxaRes').value) || 0;
+  const p = parseInt(document.getElementById('pImob').value, 10);
+  const irs = r.irs_pct / 100;
+  const b0 = r.rend_banco + r.rend_xtb, b1 = r.total_banco * t / 100 + r.rend_xtb;
+  const l0 = b0 * (1 - irs), l1 = b1 * (1 - irs);
+  const tt = pctTxt(t);
+  document.getElementById('hTaxa').textContent = 'A ' + tt;
+  document.getElementById('cJ0').textContent = f0(-r.juros_12m);
+  document.getElementById('cJ1').textContent = f0(-r.juros_12m);
+  document.getElementById('cB0').textContent = f0(b0);
+  document.getElementById('cB1').textContent = f0(b1);
+  document.getElementById('cI0').textContent = f0(-b0 * irs);
+  document.getElementById('cI1').textContent = f0(-b1 * irs);
+  document.getElementById('cL0').textContent = f0(l0 - r.juros_12m);
+  document.getElementById('cL1').textContent = f0(l1 - r.juros_12m);
+  const g = l1 - l0;
+  document.getElementById('cMsg').innerHTML = g > 0
+    ? 'Com o BPI a ' + tt + ', a reserva passa a custar menos <b>' + f0(g) + '</b> por ano (' + f0(g / 12) + ' por mês).'
+    : 'Indica a taxa de um instrumento com liquidez em 1-2 dias para ver quanto deixa de custar.';
+  const im = r.livre * p / 100, bo = r.livre - im, tot = r.chao + r.livre;
+  document.getElementById('tImob').textContent = '· ' + p + '%';
+  document.getElementById('tBolsa').textContent = '· ' + (100 - p) + '%' + (r.xtb_eur + r.xtb_usd_eur > 0 ? ' (' + f0(r.xtb_eur + r.xtb_usd_eur) + ' já na XTB)' : '');
+  document.getElementById('vImob').textContent = f0(im);
+  document.getElementById('vBolsa').textContent = f0(bo);
+  document.getElementById('bChao').style.width = (tot > 0 ? r.chao / tot * 100 : 0) + '%';
+  document.getElementById('bImob').style.width = (tot > 0 ? im / tot * 100 : 0) + '%';
+  document.getElementById('bBolsa').style.width = (tot > 0 ? bo / tot * 100 : 0) + '%';
+  desenharCarry(l1 - r.juros_12m, t);
+  return {t, p};
+}
+
+function gravarReserva() {
+  const {t, p} = calcReserva();
+  clearTimeout(gravarT);
+  gravarT = setTimeout(() => fetch('/api/patrimonio/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({taxa_indicada_pct: t, divisao_imobiliario_pct: p})})
+    .then(r => r.json()).then(d => { if (d.erro) showToast(d.erro, 'error'); else { B.config.taxa_indicada_pct = t; B.config.divisao_imobiliario_pct = p; } }), 600);
+}
+
+function desenharReserva() {
+  const r = B.reserva;
+  document.getElementById('paResSub').textContent = (r.data_inicio ? 'Refinanciamento de ' + dt(r.data_inicio) + ' · ' : '') + 'liquidez exigida 1-2 dias';
+  document.getElementById('vChao').textContent = f0(r.chao);
+  document.getElementById('tMax').textContent = '· ' + r.max_por_oportunidade_pct + '% da reserva';
+  document.getElementById('vMax').textContent = f0(r.max_por_oportunidade);
+  document.getElementById('lJuros').textContent = 'Juros do refinanciamento (' + pctTxt(r.credito_taxa_pct || 0, 2) + ')';
+  document.getElementById('lXtb').textContent = r.rend_xtb > 0 ? '(XTB a ' + pctTxt(r.taxas.xtb_eur, 2) + ')' : '';
+  document.getElementById('lIrs').textContent = 'IRS ' + r.irs_pct + '%';
+  document.getElementById('lTaxa').textContent = 'Taxa que indicas para o BPI (bruta, %/ano)';
+  document.getElementById('taxaRes').value = r.taxa_indicada_pct;
+  document.getElementById('pImob').value = r.divisao_imobiliario_pct;
+  document.getElementById('paLivro').innerHTML = r.livro.length ? r.livro.map(m =>
+    '<tr><td>' + dt(m.data) + '</td><td>' + esc(m.descricao) + '</td><td class="r ' + (m.valor < 0 ? 'pa-neg' : 'pa-pos') + '">' + (m.valor > 0 ? '+' : '') + f0(m.valor) + '</td><td class="r">' + f0(m.saldo) + '</td></tr>').join('')
+    : '<tr><td colspan="4" class="pa-sub">Sem movimentos desde o refinanciamento.</td></tr>';
+  const fx = document.getElementById('paFixa');
+  if (r.fim_taxa_fixa) {
+    fx.hidden = false;
+    fx.innerHTML = '<b>' + ym(r.fim_taxa_fixa) + ' · daqui a ' + r.meses_ate_fim_fixa + ' meses:</b> acaba a taxa fixa. A comissão por amortização antecipada desce de 2% para 0,5%. Decidir o destino da parte da reserva que não tiver sido usada.';
+  }
+  calcReserva();
+}
+
+function desenharBalanco() {
+  const b = B.balanco;
+  document.getElementById('paBalTit').textContent = 'Balanço · ' + dt(B.data);
+  const bloco = (titulo, g) => linha(titulo, f0(g.total), '', 'grp') + g.linhas.map(l => linha(esc(l.nome), f0(l.valor), l.nota, 'ind')).join('');
+  const cab = t => '<div class="pa-head" style="margin-bottom:4px;"><span class="pa-lbl">' + t + '</span><span class="pa-lbl">' + f0(b.total) + '</span></div>';
+  document.getElementById('paActivo').innerHTML = cab('Activo') + bloco('Activo corrente', b.activo_corrente) + bloco('Activo não corrente', b.activo_nao_corrente);
+  document.getElementById('paPassivo').innerHTML = cab('Passivo e capital próprio') + bloco('Passivo corrente', b.passivo_corrente) + bloco('Passivo não corrente', b.passivo_nao_corrente) +
+    linha('Capital próprio', f0(b.capital_proprio), '', 'tot');
+}
+
+function desenharDividas() {
+  const d = B.dividas;
+  const tr = (cols, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cols.map((c, i) => '<td' + (i ? ' class="r"' : '') + '>' + c + '</td>').join('') + '</tr>';
+  let h = d.creditos.map(c => tr([esc(c.nome), f0(c.capital), pctTxt(c.taxa_pct, 2), f0(c.prestacao), f0(c.custo_12m)])).join('');
+  h += d.outras.map(o => tr([esc(o.nome), f0(o.valor), '-', '-', '-'])).join('');
+  if (d.seguros.mensal > 0) h += tr(['Seguros <span class="pa-sub">' + esc(d.seguros.nota) + '</span>', '-', '-', f0(d.seguros.mensal), f0(d.seguros.ano)]);
+  if (d.cartoes > 0) h += tr(['Cartões', f0(d.cartoes), '-', 'pago no mês', f0(0)]);
+  h += tr(['Total', f0(d.total), '', f0(d.mensal), f0(d.custo_12m)], 't');
+  document.getElementById('paDiv').innerHTML = h;
+  const c = d.creditos[0];
+  document.getElementById('paDivNota').textContent = c ? [
+    c.fim_taxa_fixa ? 'Fixa até ' + ym(c.fim_taxa_fixa) + (c.indexante ? ', depois ' + c.indexante + (c.spread_pct != null ? ' + ' + pctTxt(c.spread_pct, 1) : '') : '') + '.' : '',
+    c.taxa_variavel_pct != null ? 'Projecção a ' + pctTxt(c.taxa_variavel_pct, 2) + ' até haver Euribor real (editável no crédito).' : '',
+    Math.round(c.prazo_meses / 12) + ' anos desde ' + ym(c.inicio) + '.',
+    'Amortização antecipada: 2% na fixa, 0,5% na variável.',
+  ].filter(Boolean).join(' ') : '';
+  const max = Math.max(1, ...d.marcos.map(m => m.saldo));
+  document.getElementById('paMarcos').innerHTML = d.marcos.map(m => '<div><span>' + (m.saldo >= 1000 ? Math.round(m.saldo / 1000) + 'k' : f0(m.saldo)) + '</span><i class="' + (m.fim_fixa ? 'g' : '') + '" style="height:' + Math.max(1, m.saldo / max * 100) + 'px"></i>' + MESES[Number(m.mes.slice(5, 7)) - 1] + '/' + m.mes.slice(2, 4) + '</div>').join('');
+}
+
+function desenharRendimentos() {
+  const custo = B.custo_divida_pct;
+  document.getElementById('paRendTit').textContent = 'Rendimento de cada activo vs custo da dívida' + (custo != null ? ' (' + pctTxt(custo, 2) + ')' : '');
+  document.getElementById('paRend').innerHTML = B.rendimentos.map(r => {
+    const sp = r.taxa_pct != null && custo != null ? r.taxa_pct - custo : null;
+    return '<tr><td>' + esc(r.nome) + '</td><td class="r">' + f0(r.valor) + '</td><td class="r">' + esc(r.texto.replace(/(\d)\.(\d)/g, '$1,$2')) + '</td><td class="r ' + (sp == null ? 'pa-sub' : sp < 0 ? 'pa-neg' : 'pa-pos') + '">' + (sp == null ? '-' : '<b>' + (sp > 0 ? '+' : '') + sp.toFixed(2).replace('.', ',') + ' pp</b>') + '</td></tr>';
+  }).join('');
+  const p = B.ppr;
+  document.getElementById('paPpr').innerHTML = p && p.titulares && p.titulares.length ? '<b>Sugestão · PPR:</b> ' + f0(p.investimento) + ' por cada um (' + p.titulares.map(esc).join(' e ') + ') dão até <b>' + f0(p.deducao_total) + '/ano</b> de dedução no IRS conjunto. Pouca liquidez: não serve para a reserva.' : '';
+}
+
+function desenharCarry(custoLiq, t) {
+  const r = B.reserva, tx = r.taxas || {};
+  const parado = r.juros_12m - (r.rend_banco + r.rend_xtb) * (1 - r.irs_pct / 100);
+  document.getElementById('paCarry').innerHTML = '<b>Carry negativo:</b> ' + f0(r.total_banco) + ' a ' + pctTxt(tx.bpi || 0, 0) + ' no BPI e ' + f0(r.xtb_eur + r.xtb_usd_eur) + ' a ' + pctTxt(tx.xtb_eur || 0, 2) + ' na XTB, financiados a ' + pctTxt(r.credito_taxa_pct || 0, 2) +
+    ', custam ' + f0(parado) + '/ano líquidos.' + (t > (tx.bpi || 0) ? ' Com o BPI a ' + pctTxt(t) + ', descem para ' + f0(-custoLiq) + '/ano.' : '');
+}
+
+function desenharCarteira() {
+  const c = B.carteira;
+  document.getElementById('paCartSub').innerHTML = '<span class="' + (c.ganho >= 0 ? 'pa-pos' : 'pa-neg') + '">' + f0(c.valor) + ' · ' + (c.ganho >= 0 ? '+' : '') + f0(c.ganho) + (c.custo > 0 ? ' (' + (c.ganho >= 0 ? '+' : '') + pctTxt(c.ganho / c.custo * 100) + ')' : '') + '</span>';
+  const escala = Math.max(70, ...c.limites.map(l => Math.max(l.valor, l.limite) * 1.2));
+  document.getElementById('paLimites').innerHTML = c.limites.length ? c.limites.map(l => {
+    const mau = l.tipo === 'max' ? l.valor > l.limite : l.valor < l.limite;
+    const perto = !mau && l.tipo === 'max' && l.valor > l.limite * 0.9;
+    const cor = mau ? 'var(--danger)' : perto ? 'var(--warning)' : 'var(--success)';
+    return '<div class="pa-lim"><div class="l1"><span>' + esc(l.nome) + ' <span class="pa-sub">· ' + esc(l.regra) + '</span></span><b style="color:' + cor + '">' + pctTxt(l.valor) + '</b></div>' +
+      '<div class="tr"><i style="width:' + Math.min(100, l.valor / escala * 100) + '%;background:' + cor + '"></i><b style="left:' + (l.limite / escala * 100) + '%"></b></div></div>';
+  }).join('') : '<div class="pa-sub">Sem plano de investimento ou sem cotações neste momento.</div>';
+  document.getElementById('paAportes').textContent = f0(c.aporte_mensal) + '/mês' + (c.aporte_ate ? ' até ' + ym(c.aporte_ate) : '') + (c.aporte_depois && c.aporte_depois !== c.aporte_mensal ? ', depois ' + f0(c.aporte_depois) : '');
+  document.getElementById('paProx').textContent = c.proximo_aporte;
+}
+
+function desenharCasa() {
+  const c = B.casa;
+  let h = c.imoveis.map(i => linha(icone('house') + esc(i.nome) + ' <span class="q">· avaliação bancária</span>', '<b>' + f0(i.avaliacao) + '</b>') +
+    (i.comercial !== i.avaliacao ? linha('Valor comercial <span class="q">· referência</span>', f0(i.comercial), '', '', 'q') : '')).join('');
+  if (c.divida > 0) {
+    h += linha('Dívida sobre a casa <span class="q">· ver Dívidas</span>', '<b>' + f0(-c.divida) + '</b>', '', '', 'pa-neg');
+    if (c.ltv != null) h += linha('LTV' + (c.ltv_comercial != null && c.ltv_comercial !== c.ltv ? ' <span class="q">· comercial ' + pctTxt(c.ltv_comercial) + '</span>' : ''), '<b>' + pctTxt(c.ltv) + '</b>');
+    h += linha('Capital próprio na casa' + (c.capital_proprio_comercial !== c.capital_proprio ? ' <span class="q">· comercial ' + f0(c.capital_proprio_comercial) + '</span>' : ''), '<b>' + f0(c.capital_proprio) + '</b>');
+  }
+  if (c.veiculos.length) h += linha(icone('car') + c.veiculos.map(v => esc(v.nome)).join(' · ') + ' <span class="q">· fora do investível</span>', '<b>' + f0(c.veiculos.reduce((s, v) => s + v.valor, 0)) + '</b>');
+  document.getElementById('paCasa').innerHTML = h || '<div class="pa-sub">Ainda não adicionaste bens.</div>';
+}
+
+// ── Gerir bens e dívidas ──
+function resumoBem(b) {
+  const d = b.detalhes || {};
+  if (b.credito) {
+    const seg = Object.values(d.seguros || {}).reduce((s, v) => s + Number(v || 0), 0);
+    return f0(b.capital_inicial) + ' · ' + pctTxt(d.taxa_pct, 2) + ' · ' + d.prazo_meses + ' meses desde ' + dt(b.data_inicio) + ' · em dívida ' + f0(b.valor) + (seg ? ' · seguros ' + f0(seg) : '');
+  }
+  if (b.categoria === 'imovel' && d.valor_comercial) return 'avaliação ' + f0(b.valor) + ' · comercial ' + f0(d.valor_comercial);
+  return f0(b.grupo === 'passivo' ? -b.valor : b.valor) + (b.data_inicio ? ' · desde ' + dt(b.data_inicio) : '');
+}
+function desenharBens() {
+  const bt = (fn, id, ic, t) => '<button class="btn btn-ghost btn-sm" style="padding:2px 6px;" onclick="' + fn + '(' + id + ')" aria-label="' + t + '" title="' + t + '"><i data-lucide="' + ic + '" style="width:12px;height:12px;"></i></button>';
+  document.getElementById('paBens').innerHTML = BENS.length ? BENS.map(b => '<div class="pa-row"><span class="n">' + icone(ICONES_BEM[b.categoria] || 'package') + esc(b.nome) + ' <span class="q">· ' + esc(resumoBem(b)) + '</span></span>' +
+    '<span style="display:flex;gap:4px;">' + bt('editarBem', b.id, 'pencil', 'Editar') + bt('apagarBem', b.id, 'trash-2', 'Apagar') + '</span></div>').join('')
+    : '<div class="pa-sub">Ainda não adicionaste bens nem dívidas.</div>';
+}
+function camposBem() {
+  const cat = document.getElementById('bemCategoria').value;
+  const credito = CREDITOS.includes(cat);
+  document.querySelectorAll('.pa-form [data-g="credito"]').forEach(e => e.style.display = credito ? '' : 'none');
+  document.querySelectorAll('.pa-form [data-g="imovel"]').forEach(e => e.style.display = cat === 'imovel' ? '' : 'none');
+  document.getElementById('lValor').textContent = credito ? 'Capital inicial €' : cat === 'imovel' ? 'Avaliação €' : ['divida'].includes(cat) ? 'Em dívida €' : 'Valor €';
+  document.getElementById('lData').textContent = credito ? 'Início' : 'Desde';
+  document.getElementById('bemNota').textContent = credito
+    ? 'O capital em dívida é calculado todos os meses (método francês). A prestação é calculada se ficar vazia. "Taxa depois" é a projecção depois da taxa fixa.'
+    : cat === 'imovel' ? 'O valor de avaliação entra no património; o comercial fica como referência.' : 'Nas dívidas, indica o capital que ainda falta pagar. A data (opcional) é desde quando existe.';
+}
+const val = id => document.getElementById(id).value;
+const numOuNull = id => val(id) === '' ? null : Number(val(id));
+function limparBem() {
+  EDIT_ID = null;
+  ['bemNome', 'bemValor', 'bemComercial', 'bemData', 'bemTaxa', 'bemPrazo', 'bemFimFixa', 'bemSpread', 'bemTaxaVar', 'bemPrest', 'bemSegVida', 'bemSegMulti'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('bemReserva').checked = false;
+  document.getElementById('bemGuardar').textContent = 'Adicionar';
+  document.getElementById('bemCancelar').hidden = true;
+  document.getElementById('bemFormTit').textContent = 'Adicionar bem ou dívida';
+  camposBem();
+}
+function editarBem(id) {
+  const b = BENS.find(x => x.id === id); if (!b) return;
+  const d = b.detalhes || {};
+  EDIT_ID = id;
+  document.getElementById('bemCategoria').value = b.categoria;
+  document.getElementById('bemNome').value = b.nome;
+  document.getElementById('bemValor').value = b.credito ? b.capital_inicial : b.valor;
+  document.getElementById('bemComercial').value = d.valor_comercial ?? '';
+  document.getElementById('bemData').value = b.data_inicio || '';
+  document.getElementById('bemTaxa').value = d.taxa_pct ?? '';
+  document.getElementById('bemPrazo').value = d.prazo_meses ?? '';
+  document.getElementById('bemFimFixa').value = d.fim_taxa_fixa ?? '';
+  document.getElementById('bemSpread').value = d.spread_pct ?? '';
+  document.getElementById('bemTaxaVar').value = d.taxa_variavel_pct ?? '';
+  document.getElementById('bemPrest').value = d.prestacao ?? '';
+  document.getElementById('bemSegVida').value = (d.seguros || {}).vida ?? '';
+  document.getElementById('bemSegMulti').value = (d.seguros || {}).multirriscos ?? '';
+  document.getElementById('bemReserva').checked = d.finalidade === 'reserva';
+  document.getElementById('bemGuardar').textContent = 'Guardar';
+  document.getElementById('bemCancelar').hidden = false;
+  document.getElementById('bemFormTit').textContent = 'Editar ' + b.nome;
+  camposBem();
+  document.getElementById('bemNome').scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+function guardarBem() {
+  const categoria = val('bemCategoria'), nome = val('bemNome').trim(), valor = parseFloat(val('bemValor'));
   if (!nome || isNaN(valor)) { showToast('Indica nome e valor.', 'warning'); return; }
-  fetch('/api/patrimonio/bens', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({nome, categoria, valor, data_inicio})})
+  const antigo = EDIT_ID ? ((BENS.find(x => x.id === EDIT_ID) || {}).detalhes || {}) : {};
+  let detalhes = null;
+  if (CREDITOS.includes(categoria)) {
+    if (val('bemTaxa') === '' || val('bemPrazo') === '' || !val('bemData')) { showToast('Num crédito indica taxa, prazo e data de início.', 'warning'); return; }
+    const seguros = {};
+    if (numOuNull('bemSegVida')) seguros.vida = numOuNull('bemSegVida');
+    if (numOuNull('bemSegMulti')) seguros.multirriscos = numOuNull('bemSegMulti');
+    detalhes = {...antigo, taxa_pct: numOuNull('bemTaxa'), prazo_meses: numOuNull('bemPrazo'), fim_taxa_fixa: val('bemFimFixa') || null,
+      spread_pct: numOuNull('bemSpread'), taxa_variavel_pct: numOuNull('bemTaxaVar'), prestacao: numOuNull('bemPrest'), seguros,
+      finalidade: document.getElementById('bemReserva').checked ? 'reserva' : null};
+  } else if (categoria === 'imovel') {
+    detalhes = {...antigo, valor_comercial: numOuNull('bemComercial')};
+  }
+  const body = {nome, categoria, valor, data_inicio: val('bemData') || null, detalhes};
+  fetch('/api/patrimonio/bens' + (EDIT_ID ? '/' + EDIT_ID : ''), {method: EDIT_ID ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
     .then(r => r.json()).then(d => {
       if (d.erro) { showToast(d.erro, 'error'); return; }
-      document.getElementById('bemNome').value = ''; document.getElementById('bemValor').value = ''; document.getElementById('bemData').value = '';
-      showToast('Adicionado.');
-      loadPatrimonio();
+      showToast(EDIT_ID ? 'Actualizado.' : 'Adicionado.');
+      limparBem();
+      carregar();
     });
-}
-async function editarBem(id, valorActual) {
-  const novo = await pedirValor('Novo valor (€):', {valor: valorActual, tipo: 'number'});
-  if (novo === null) return;
-  const v = parseFloat(novo);
-  if (isNaN(v)) { showToast('Valor inválido.', 'warning'); return; }
-  const b = BENS.find(x => x.id === id);
-  const data = await pedirValor('Desde quando existe? (vazio = sempre)', {valor: (b && b.data_inicio) || '', tipo: 'date'});
-  if (data === null) return;
-  fetch('/api/patrimonio/bens/' + id, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: v, data_inicio: data || null})})
-    .then(r => r.json()).then(() => { showToast('Valor actualizado.'); loadPatrimonio(); });
 }
 async function apagarBem(id) {
   if (!await confirmar('Apagar este registo?')) return;
-  fetch('/api/patrimonio/bens/' + id, {method: 'DELETE'}).then(r => r.json()).then(() => { showToast('Apagado.'); loadPatrimonio(); });
+  fetch('/api/patrimonio/bens/' + id, {method: 'DELETE'}).then(r => r.json()).then(() => { showToast('Apagado.'); if (EDIT_ID === id) limparBem(); carregar(); });
 }
 
-// Historico mensal da app (contas e carteira) com cada bem ou divida contado a partir da sua data de inicio.
-function bensNoMes(mesAno, grupo) {
-  return BENS.filter(b => b.grupo === grupo && (!b.data_inicio || b.data_inicio.slice(0, 7) <= mesAno)).reduce((s, b) => s + b.valor, 0);
-}
-function loadEvolucao() {
+function carregarEvolucao() {
   fetch('/api/dashboard/patrimonio-mensal?meses=12').then(r => r.json()).then(serie => {
     const labels = serie.map(s => s.mes_ano);
-    const activos = serie.map(s => (s.activos_liquidos || 0) + (s.investimentos || 0) + (s.corretoras || 0) + bensNoMes(s.mes_ano, 'ativo'));
-    const liquido = serie.map((s, i) => activos[i] - (s.passivos_cc || 0) - bensNoMes(s.mes_ano, 'passivo'));
+    const activos = serie.map(s => (s.activos_liquidos || 0) + (s.investimentos || 0) + (s.corretoras || 0) + (s.bens_ativos || 0));
+    const liquido = serie.map((s, i) => activos[i] - (s.passivos_cc || 0) - (s.bens_passivos || 0));
     if (networthChart) networthChart.destroy();
     networthChart = new Chart(document.getElementById('networthChart'), {
       type: 'line',
@@ -193,13 +515,16 @@ function loadEvolucao() {
         {label: 'Património líquido', data: liquido, borderColor: '#C9A84C', backgroundColor: 'rgba(201,168,76,0.12)', borderWidth: 2, tension: 0.3, fill: true, pointRadius: 2},
       ]},
       options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
-        plugins: {legend: {labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + fmtEurVal(c.raw)}}},
-        scales: {y: {ticks: {callback: v => fmtEurVal(v)}}}},
+        plugins: {legend: {labels: {boxWidth: 10, font: {size: 11}}}, tooltip: {callbacks: {label: c => ' ' + c.dataset.label + ': ' + f0(c.raw)}}},
+        scales: {y: {ticks: {callback: v => f0(v)}}}},
     });
   });
 }
 
-loadPatrimonio();
+document.getElementById('taxaRes').addEventListener('input', gravarReserva);
+document.getElementById('pImob').addEventListener('input', gravarReserva);
+camposBem();
+carregar();
 lucide.createIcons();
 </script>
 {% endblock %}

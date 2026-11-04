@@ -16,6 +16,7 @@ import * as aud from './routes/auditoria.ts';
 import * as inv from './routes/investimentos.ts';
 import * as pat from './routes/patrimonio.ts';
 import * as bens from './routes/bens.ts';
+import * as bal from './routes/balanco.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-03-motivo-terceiros' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-patrimonio-balanco' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -113,6 +114,10 @@ Deno.serve(async (req) => {
       if (seg[1] === 'patrimonio' && m === 'GET') return await pat.patrimonio();
       if (seg[1] === 'patrimonio-mensal' && m === 'GET') return await pat.patrimonioMensal(url);
     }
+
+    // ── Património: balanço da família e configuração da reserva ──
+    if (seg[0] === 'patrimonio' && seg[1] === 'balanco' && seg.length === 2 && m === 'GET') return await bal.balanco();
+    if (seg[0] === 'patrimonio' && seg[1] === 'config' && seg.length === 2 && m === 'PUT') return await bal.gravarConfig(await body(req));
 
     // ── Património: bens próprios (imóveis, veículos, etc.) ──
     if (seg[0] === 'patrimonio' && seg[1] === 'bens') {

@@ -1,0 +1,305 @@
+// Balanco da familia gerida como empresa: baldes por funcao, reserva de oportunidade (livro),
+// balanco (corrente / nao corrente), dividas com amortizacao, rendimento vs custo da divida
+// e limites do plano de investimento. Configuracao em objetivos.patrimonio_config.
+import { sql } from '../../_shared/db.ts';
+import { json, erro, hojeISO } from '../../_shared/http.ts';
+import { centimosToEur } from '../../_shared/money.ts';
+import { obterTaxaCambio } from '../../_shared/market_data.ts';
+import { creditoValido, plano, resumo, saldoNoMes, type Credito, type DetalhesCredito } from '../../_shared/amortizacao.ts';
+import { lerBens } from './bens.ts';
+import { precos as precosXtb } from './investimentos.ts';
+import { PERFIL_ATIVO } from './analise.ts';
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+const CONTAS_NOMES: Record<string, string> = {
+  santander: 'Santander à ordem', credito_santander: 'Cartão Santander', bankinter: 'Bankinter à ordem',
+  bankinter_cc: 'Cartão Bankinter', cetelem: 'Cartão Cetelem', trade_republic: 'Trade Republic', bpi: 'BPI',
+};
+
+export const CONFIG_PADRAO = {
+  despesa_mensal: 3000,
+  chao_emergencia: 18000,
+  contas_reserva: ['bpi'],
+  divisao_imobiliario_pct: 60,
+  taxa_indicada_pct: 2.0,
+  irs_juros_pct: 28,
+  taxas_liquidez: { bpi: 0, xtb_eur: 1.1, xtb_usd: 1.7 } as Record<string, number>,
+  aportes: { mensal: 1900, ate: '2027-03' },
+  ppr: { titulares: ['Alexandre', 'Ana'], investimento: 2000, deducao_pct: 20, deducao_max: 400 },
+};
+type Config = typeof CONFIG_PADRAO;
+
+async function lerJson(chave: string) {
+  const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = ${chave}`;
+  try { return JSON.parse(r?.payload_json ?? 'null'); } catch { return null; }
+}
+
+export async function lerConfig(): Promise<Config> {
+  const c = (await lerJson('patrimonio_config')) ?? {};
+  return {
+    ...CONFIG_PADRAO, ...c,
+    taxas_liquidez: { ...CONFIG_PADRAO.taxas_liquidez, ...(c.taxas_liquidez ?? {}) },
+    aportes: { ...CONFIG_PADRAO.aportes, ...(c.aportes ?? {}) },
+    ppr: { ...CONFIG_PADRAO.ppr, ...(c.ppr ?? {}) },
+  };
+}
+
+// Grava so os campos editaveis na pagina, por cima do que ja existe.
+export async function gravarConfig(body: Record<string, unknown>): Promise<Response> {
+  const actual = (await lerJson('patrimonio_config')) ?? {};
+  const novo = { ...actual };
+  const num = (k: string, min: number, max: number) => {
+    if (body[k] === undefined) return;
+    const v = Number(body[k]);
+    if (!Number.isFinite(v) || v < min || v > max) throw new Error(`Valor inválido em ${k}.`);
+    novo[k] = v;
+  };
+  try {
+    num('divisao_imobiliario_pct', 0, 100);
+    num('taxa_indicada_pct', 0, 20);
+    num('chao_emergencia', 0, 10_000_000);
+    num('despesa_mensal', 0, 1_000_000);
+  } catch (e) {
+    return erro((e as Error).message);
+  }
+  await sql`INSERT INTO objetivos (chave, payload_json) VALUES ('patrimonio_config', ${JSON.stringify(novo)})
+    ON CONFLICT (chave) DO UPDATE SET payload_json = EXCLUDED.payload_json`;
+  return json(await lerConfig());
+}
+
+function mesesEntre(a: string, b: string): number {
+  const [ya, ma] = a.split('-').map(Number), [yb, mb] = b.split('-').map(Number);
+  return (yb * 12 + mb) - (ya * 12 + ma);
+}
+
+function somaMeses(ym: string, n: number): string {
+  const [a, m] = ym.split('-').map(Number);
+  const t = a * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
+}
+
+export async function balanco(): Promise<Response> {
+  const hoje = hojeISO(), hojeYm = hoje.slice(0, 7);
+  const [cfg, bensRows, contasRows, corretora, eurusdRaw, px, planoInv] = await Promise.all([
+    lerConfig(),
+    lerBens(),
+    sql<{ conta: string; saldo_centimos: number; tipo: string; descritivo: string | null }[]>`SELECT conta, saldo_centimos, tipo, descritivo FROM saldos_conta`,
+    sql<{ moeda: string; saldo: number }[]>`SELECT moeda, saldo FROM saldos_corretora`,
+    obterTaxaCambio().catch(() => 0),
+    precosXtb().then((r) => r.json()).catch(() => null),
+    lerJson('plano_investimento'),
+  ]);
+  const eurusd = eurusdRaw > 0 ? eurusdRaw : 1;
+
+  // ── Contas ──
+  const contas = contasRows.map((c) => ({ conta: c.conta, nome: c.descritivo ?? CONTAS_NOMES[c.conta] ?? c.conta, tipo: c.tipo, saldo: centimosToEur(c.saldo_centimos) }));
+  const reservaContas = contas.filter((c) => cfg.contas_reserva.includes(c.conta) && c.tipo !== 'credit');
+  const proprias = contas.filter((c) => !cfg.contas_reserva.includes(c.conta) && c.saldo > 0);
+  const cartoes = contas.filter((c) => c.saldo < 0);
+  const totalReservaContas = reservaContas.reduce((s, c) => s + c.saldo, 0);
+  const totalProprias = proprias.reduce((s, c) => s + c.saldo, 0);
+  const totalCartoes = -cartoes.reduce((s, c) => s + c.saldo, 0);
+  const xtbEur = corretora.filter((c) => c.moeda === 'EUR').reduce((s, c) => s + c.saldo, 0);
+  const xtbUsdEur = corretora.filter((c) => c.moeda === 'USD').reduce((s, c) => s + c.saldo, 0) / eurusd;
+  const xtbLiq = xtbEur + xtbUsdEur;
+
+  // ── Carteira ──
+  // deno-lint-ignore no-explicit-any
+  const posicoes = ((px?.ativos ?? []) as any[]).map((a) => ({
+    ticker: a.ticker as string, nome: a.nome as string, valor: Number(a.valor_atual_eur) || 0, custo: Number(a.valor_investido_eur) || 0,
+    grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: PERFIL_ATIVO[a.ticker]?.tech ?? 0.3,
+  })).filter((p) => p.valor > 0);
+  const carteira = posicoes.reduce((s, p) => s + p.valor, 0);
+  const carteiraCusto = posicoes.reduce((s, p) => s + p.custo, 0);
+  const pct = (v: number) => carteira > 0 ? r1(v / carteira * 100) : 0;
+  const al = planoInv?.alocacao;
+  const limites: { nome: string; regra: string; valor: number; limite: number; tipo: 'min' | 'max'; nota?: string }[] = [];
+  if (al && carteira > 0) {
+    const satelite = posicoes.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.valor, 0);
+    limites.push({ nome: 'Núcleo', regra: `mínimo ${al.nucleo_min_pct}%`, valor: pct(carteira - satelite), limite: al.nucleo_min_pct, tipo: 'min' });
+    limites.push({ nome: 'Satélite', regra: `máximo ${al.satelite_max_pct}%`, valor: pct(satelite), limite: al.satelite_max_pct, tipo: 'max' });
+    for (const t of Object.values(al.temas ?? {}) as { nome: string; ativos: string[] }[]) {
+      limites.push({ nome: `Tema ${t.nome}`, regra: `máximo ${al.max_por_tema_pct}%`, valor: pct(posicoes.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.valor, 0)), limite: al.max_por_tema_pct, tipo: 'max' });
+    }
+    const maior = posicoes.filter((p) => p.grupo === 'individual').sort((a, b) => b.valor - a.valor)[0];
+    if (maior) limites.push({ nome: maior.nome, regra: `apara acima de 12% · máximo ${al.max_por_empresa_pct}% na compra`, valor: pct(maior.valor), limite: 12, tipo: 'max' });
+    limites.push({ nome: 'Tecnologia (estimada)', regra: `máximo ${al.tecnologia_max_pct}%`, valor: pct(posicoes.reduce((s, p) => s + p.valor * p.tech, 0)), limite: al.tecnologia_max_pct, tipo: 'max' });
+  }
+  const foraDoLimite = limites.filter((l) => l.tipo === 'max' ? l.valor > l.limite : l.valor < l.limite);
+  const aporteMensal = cfg.aportes.ate && hojeYm <= cfg.aportes.ate ? cfg.aportes.mensal : Number(planoInv?.aportes?.mensal ?? cfg.aportes.mensal);
+
+  // ── Bens e creditos ──
+  const imoveis: { nome: string; avaliacao: number; comercial: number }[] = [];
+  const veiculos: { nome: string; valor: number }[] = [];
+  const outros: { nome: string; valor: number }[] = [];
+  for (const b of bensRows.filter((x) => x.grupo === 'ativo')) {
+    const v = centimosToEur(b.valor_centimos);
+    if (b.categoria === 'imovel') imoveis.push({ nome: b.nome, avaliacao: v, comercial: Number(b.detalhes?.valor_comercial) || v });
+    else if (b.categoria === 'veiculo') veiculos.push({ nome: b.nome, valor: v });
+    else outros.push({ nome: b.nome, valor: v });
+  }
+  const totImoveis = imoveis.reduce((s, x) => s + x.avaliacao, 0);
+  const totComercial = imoveis.reduce((s, x) => s + x.comercial, 0);
+  const totVeiculos = veiculos.reduce((s, x) => s + x.valor, 0);
+  const totOutros = outros.reduce((s, x) => s + x.valor, 0);
+
+  const creditos: (Credito & { nome: string; categoria: string })[] = [];
+  const dividasSimples: { nome: string; valor: number }[] = [];
+  for (const b of bensRows.filter((x) => x.grupo === 'passivo')) {
+    const v = centimosToEur(b.valor_centimos);
+    if (b.data_inicio && creditoValido(b.detalhes)) creditos.push({ nome: b.nome, categoria: b.categoria, capital: v, inicio: b.data_inicio, d: b.detalhes as DetalhesCredito });
+    else dividasSimples.push({ nome: b.nome, valor: v });
+  }
+  const resumos = creditos.map((c) => ({ c, r: resumo(c, hojeYm) }));
+  const totCreditos = resumos.reduce((s, x) => s + x.r.saldo, 0) + dividasSimples.reduce((s, x) => s + x.valor, 0);
+  const capital12 = resumos.reduce((s, x) => s + Math.min(x.r.capital_12m, x.r.saldo), 0);
+  const seguros = resumos.reduce((s, x) => s + x.r.seguros_mes, 0);
+  const segurosNota = resumos.flatMap((x) => Object.entries(x.c.d.seguros ?? {}).map(([k, v]) => `${k} ${r2(Number(v))} €`)).join(' · ');
+  const fimFixa = resumos.map((x) => x.c.d.fim_taxa_fixa).filter(Boolean).sort()[0] ?? null;
+
+  // ── Reserva ──
+  const chao = Math.min(cfg.chao_emergencia, totalReservaContas);
+  const reservaLivreBanco = Math.max(0, totalReservaContas - chao);
+  const reservaLivre = reservaLivreBanco + xtbLiq;
+  const credReserva = resumos.filter((x) => x.c.d.finalidade === 'reserva');
+  const jurosReserva = credReserva.reduce((s, x) => s + x.r.juros_12m, 0);
+  const rendXtb = xtbEur * (cfg.taxas_liquidez.xtb_eur ?? 0) / 100 + xtbUsdEur * (cfg.taxas_liquidez.xtb_usd ?? 0) / 100;
+  const rendBanco = totalReservaContas * (cfg.taxas_liquidez.bpi ?? 0) / 100;
+  const maxPct = Number(planoInv?.reserva?.max_por_oportunidade_pct ?? 25);
+  const dataReserva = credReserva.map((x) => x.c.inicio).sort()[0] ?? null;
+  const livro: { data: string; descricao: string; valor: number; saldo: number }[] = [];
+  if (dataReserva && reservaContas.length) {
+    const movs = await sql<{ data: string; descricao: string; notas: string | null; valor: number }[]>`
+      SELECT to_char(data, 'YYYY-MM-DD') AS data, descricao, notas, valor FROM transacoes
+      WHERE conta = ANY(${reservaContas.map((c) => c.conta)}) AND data >= ${dataReserva} ORDER BY data, id`;
+    const soma = movs.reduce((s, m) => s + centimosToEur(m.valor), 0);
+    let saldo = totalReservaContas - soma;
+    if (Math.abs(saldo) >= 0.01) livro.push({ data: '', descricao: 'Saldo que já estava na conta antes do refinanciamento', valor: r2(saldo), saldo: r2(saldo) });
+    for (const m of movs) {
+      saldo += centimosToEur(m.valor);
+      livro.push({ data: m.data, descricao: m.notas?.trim() || m.descricao, valor: centimosToEur(m.valor), saldo: r2(saldo) });
+    }
+  }
+
+  // ── Totais ──
+  const activoCorrente = totalProprias + totalReservaContas + xtbLiq;
+  const activoNaoCorrente = carteira + totImoveis + totVeiculos + totOutros;
+  const activos = activoCorrente + activoNaoCorrente;
+  const passivoCorrente = totalCartoes + capital12;
+  const passivoNaoCorrente = totCreditos - capital12;
+  const passivos = passivoCorrente + passivoNaoCorrente;
+  const capitalProprio = activos - passivos;
+  const investivel = activoCorrente + carteira - totalCartoes;
+  const dividaImoveis = resumos.filter((x) => x.c.categoria === 'credito_habitacao' || x.c.categoria === 'emprestimo').reduce((s, x) => s + x.r.saldo, 0);
+
+  // Marcos do capital em divida (todos os creditos com condicoes).
+  const marcos: { mes: string; saldo: number; fim_fixa: boolean }[] = [];
+  if (creditos.length) {
+    const ini = creditos.map((c) => c.inicio.slice(0, 7)).sort()[0];
+    const fim = resumos.map((x) => x.r.fim ?? ini).sort().slice(-1)[0];
+    const planos = creditos.map((c) => ({ c, p: plano(c) }));
+    const meses = [ini, somaMeses(ini, 12), fimFixa, somaMeses(ini, 120), somaMeses(ini, 240), fim].filter((m): m is string => !!m);
+    for (const mes of [...new Set(meses)].sort()) {
+      marcos.push({ mes, saldo: r2(planos.reduce((s, x) => s + saldoNoMes(x.c, mes, x.p), 0)), fim_fixa: mes === fimFixa });
+    }
+  }
+
+  const linhaCredito = (x: typeof resumos[number]) => ({
+    nome: x.c.nome, capital: r2(x.r.saldo), capital_inicial: x.c.capital, taxa_pct: x.r.taxa_actual_pct,
+    prestacao: r2(x.r.prestacao), juros_mes: r2(x.r.juros_mes), capital_mes: r2(x.r.capital_mes), custo_12m: r2(x.r.juros_12m),
+    fim_taxa_fixa: x.c.d.fim_taxa_fixa ?? null, indexante: x.c.d.indexante ?? null, spread_pct: x.c.d.spread_pct ?? null,
+    taxa_variavel_pct: x.c.d.taxa_variavel_pct ?? null, prazo_meses: x.c.d.prazo_meses, inicio: x.c.inicio, fim: x.r.fim,
+  });
+
+  return json({
+    data: hoje,
+    config: cfg,
+    topo: {
+      liquido: r2(capitalProprio), liquido_comercial: r2(capitalProprio + totComercial - totImoveis),
+      investivel: r2(investivel), emprestado_reserva: r2(credReserva.reduce((s, x) => s + x.r.saldo, 0)),
+      meses_emergencia: cfg.despesa_mensal > 0 ? r1(chao / cfg.despesa_mensal) : null,
+      meses_1_2_dias: cfg.despesa_mensal > 0 ? r1((totalReservaContas + totalProprias) / cfg.despesa_mensal) : null,
+      activos: r2(activos),
+      composicao: [
+        { chave: 'imovel', nome: 'Casa', valor: r2(totImoveis) },
+        { chave: 'reserva', nome: 'Reserva', valor: r2(reservaLivre) },
+        { chave: 'emergencia', nome: 'Emergência', valor: r2(chao) },
+        { chave: 'investimentos', nome: 'Carteira', valor: r2(carteira) },
+        { chave: 'veiculo', nome: 'Veículos', valor: r2(totVeiculos) },
+        { chave: 'outro', nome: 'Outros bens', valor: r2(totOutros) },
+        { chave: 'contas', nome: 'Contas', valor: r2(totalProprias) },
+      ].filter((x) => x.valor > 0),
+    },
+    baldes: {
+      operacional: { valor: r2(totalProprias), alvo: cfg.despesa_mensal, contas: proprias.map((c) => ({ nome: c.nome, saldo: c.saldo })) },
+      emergencia: { valor: r2(chao), alvo: cfg.chao_emergencia, taxa_pct: cfg.taxas_liquidez.bpi ?? 0 },
+      reserva: { valor: r2(reservaLivre), banco: r2(reservaLivreBanco), xtb: r2(xtbLiq), custo_liquido: r2(jurosReserva - (rendBanco + rendXtb) * (1 - cfg.irs_juros_pct / 100)) },
+      longo_prazo: { valor: r2(carteira), custo: r2(carteiraCusto), aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, fora_do_limite: foraDoLimite.map((l) => `${l.nome} ${l.valor}% ${l.tipo === 'max' ? '>' : '<'} ${l.limite}%`) },
+      casa: { valor: r2(totImoveis + totVeiculos + totOutros), divida: r2(dividaImoveis), ltv: totImoveis > 0 ? r1(dividaImoveis / totImoveis * 100) : null, fim_taxa_fixa: fimFixa },
+    },
+    reserva: {
+      contas: reservaContas.map((c) => ({ nome: c.nome, saldo: c.saldo })),
+      total_banco: r2(totalReservaContas), chao: r2(chao), livre_banco: r2(reservaLivreBanco),
+      xtb_eur: r2(xtbEur), xtb_usd_eur: r2(xtbUsdEur), livre: r2(reservaLivre),
+      divisao_imobiliario_pct: cfg.divisao_imobiliario_pct, max_por_oportunidade_pct: maxPct, max_por_oportunidade: r2(totalReservaContas * maxPct / 100),
+      juros_12m: r2(jurosReserva), credito_taxa_pct: credReserva[0]?.r.taxa_actual_pct ?? null, credito_capital: r2(credReserva.reduce((s, x) => s + x.r.saldo, 0)),
+      taxas: cfg.taxas_liquidez, rend_banco: r2(rendBanco), rend_xtb: r2(rendXtb), taxa_indicada_pct: cfg.taxa_indicada_pct, irs_pct: cfg.irs_juros_pct,
+      data_inicio: dataReserva, fim_taxa_fixa: fimFixa, meses_ate_fim_fixa: fimFixa ? Math.max(0, mesesEntre(hojeYm, fimFixa)) : null,
+      livro,
+    },
+    balanco: {
+      activo_corrente: { total: r2(activoCorrente), linhas: [
+        ...proprias.map((c) => ({ nome: c.nome, nota: '', valor: c.saldo })),
+        ...reservaContas.map((c) => ({ nome: c.nome, nota: `emergência ${r2(chao)} € · reserva ${r2(reservaLivreBanco)} €`, valor: c.saldo })),
+        ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', nota: `reserva bolsa · ${cfg.taxas_liquidez.xtb_eur}%`, valor: r2(xtbLiq) }] : []),
+      ] },
+      activo_nao_corrente: { total: r2(activoNaoCorrente), linhas: [
+        ...(carteira > 0 ? [{ nome: 'Carteira XTB', nota: `custo ${r2(carteiraCusto)} €`, valor: r2(carteira) }] : []),
+        ...imoveis.map((i) => ({ nome: i.nome, nota: i.comercial !== i.avaliacao ? `avaliação (comercial ${r2(i.comercial)} €)` : '', valor: i.avaliacao })),
+        ...(veiculos.length ? [{ nome: 'Veículos', nota: veiculos.map((v) => v.nome).join(', '), valor: r2(totVeiculos) }] : []),
+        ...outros.map((o) => ({ nome: o.nome, nota: '', valor: o.valor })),
+      ] },
+      passivo_corrente: { total: r2(passivoCorrente), linhas: [
+        ...(totalCartoes > 0 ? [{ nome: 'Cartões de crédito', nota: cartoes.map((c) => c.nome.replace('Cartão ', '')).join(', '), valor: r2(totalCartoes) }] : []),
+        ...(capital12 > 0 ? [{ nome: 'Capital a amortizar em 12 meses', nota: '', valor: r2(capital12) }] : []),
+      ] },
+      passivo_nao_corrente: { total: r2(passivoNaoCorrente), linhas: [
+        ...resumos.map((x) => ({ nome: x.c.nome, nota: '', valor: r2(x.r.saldo - Math.min(x.r.capital_12m, x.r.saldo)) })),
+        ...dividasSimples.map((d) => ({ nome: d.nome, nota: '', valor: d.valor })),
+      ] },
+      capital_proprio: r2(capitalProprio), total: r2(activos),
+    },
+    dividas: {
+      creditos: resumos.map(linhaCredito),
+      outras: dividasSimples,
+      seguros: { mensal: r2(seguros), ano: r2(seguros * 12), nota: segurosNota },
+      cartoes: r2(totalCartoes),
+      total: r2(totCreditos + totalCartoes),
+      mensal: r2(resumos.reduce((s, x) => s + x.r.prestacao, 0) + seguros),
+      custo_12m: r2(resumos.reduce((s, x) => s + x.r.juros_12m, 0) + seguros * 12),
+      marcos,
+    },
+    rendimentos: [
+      ...reservaContas.map((c) => ({ nome: `${c.nome} (reserva + emergência)`, valor: c.saldo, taxa_pct: cfg.taxas_liquidez[c.conta] ?? 0, texto: `${cfg.taxas_liquidez[c.conta] ?? 0}%` })),
+      ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', valor: r2(xtbLiq), taxa_pct: cfg.taxas_liquidez.xtb_eur ?? 0, texto: `${cfg.taxas_liquidez.xtb_eur}% · USD ${cfg.taxas_liquidez.xtb_usd}%` }] : []),
+      ...(carteira > 0 ? [{ nome: 'Carteira XTB', valor: r2(carteira), taxa_pct: null, texto: `${carteiraCusto > 0 ? (carteira >= carteiraCusto ? '+' : '') + r1((carteira / carteiraCusto - 1) * 100) : 0}% desde o início` }] : []),
+      ...imoveis.map((i) => ({ nome: `${i.nome} (habitação)`, valor: i.avaliacao, taxa_pct: null, texto: 'uso' })),
+      ...(veiculos.length ? [{ nome: 'Veículos', valor: r2(totVeiculos), taxa_pct: null, texto: 'desvalorizam' }] : []),
+    ],
+    custo_divida_pct: resumos[0]?.r.taxa_actual_pct ?? null,
+    carteira: {
+      valor: r2(carteira), custo: r2(carteiraCusto), ganho: r2(carteira - carteiraCusto), limites,
+      aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, aporte_depois: Number(planoInv?.aportes?.mensal ?? 0) || null,
+      proximo_aporte: foraDoLimite.length ? 'Núcleo (MSCI World)' : 'O que estiver mais abaixo do alvo',
+    },
+    casa: {
+      imoveis, veiculos, divida: r2(dividaImoveis),
+      ltv: totImoveis > 0 ? r1(dividaImoveis / totImoveis * 100) : null,
+      ltv_comercial: totComercial > 0 ? r1(dividaImoveis / totComercial * 100) : null,
+      capital_proprio: r2(totImoveis - dividaImoveis), capital_proprio_comercial: r2(totComercial - dividaImoveis),
+    },
+    ppr: { ...cfg.ppr, deducao_total: cfg.ppr.titulares.length * Math.min(cfg.ppr.deducao_max, cfg.ppr.investimento * cfg.ppr.deducao_pct / 100) },
+  });
+}

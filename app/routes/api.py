@@ -2619,6 +2619,37 @@ def api_relatorio_mensal(ano_mes):
     return jsonify(payload), status
 
 
+# Balanco do Patrimonio: corre o codigo da Edge Function (ver services/edge_local.py).
+@bp.route('/patrimonio/balanco', methods=['GET'])
+def api_patrimonio_balanco():
+    from ..services.edge_local import chamar
+    payload, status = chamar('patrimonio/balanco')
+    return jsonify(payload), status
+
+
+@bp.route('/patrimonio/config', methods=['PUT'])
+def api_patrimonio_config():
+    import json as _json
+    data = request.get_json() or {}
+    obj = Objetivo.query.filter_by(chave='patrimonio_config').first()
+    actual = _json.loads(obj.payload_json) if obj else {}
+    for k, (lo, hi) in {'divisao_imobiliario_pct': (0, 100), 'taxa_indicada_pct': (0, 20), 'chao_emergencia': (0, 1e7), 'despesa_mensal': (0, 1e6)}.items():
+        if k in data:
+            try:
+                v = float(data[k])
+            except (TypeError, ValueError):
+                return jsonify({'erro': f'Valor inválido em {k}.'}), 400
+            if not lo <= v <= hi:
+                return jsonify({'erro': f'Valor inválido em {k}.'}), 400
+            actual[k] = v
+    if not obj:
+        obj = Objetivo(chave='patrimonio_config')
+        db.session.add(obj)
+    obj.payload_json = _json.dumps(actual)
+    db.session.commit()
+    return jsonify(actual)
+
+
 @bp.route('/pesquisa/semantica', methods=['POST'])
 def api_pesquisa_semantica():
     from ..services.pesquisa_semantica import interpretar_query

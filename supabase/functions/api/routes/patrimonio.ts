@@ -5,6 +5,8 @@ import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from 
 import { centimosToEur } from '../../_shared/money.ts';
 import { carregarCatIds } from '../../_shared/regras.ts';
 import { obterPrecos, obterTaxaCambio } from '../../_shared/market_data.ts';
+import { creditoValido, plano, saldoNoMes, type DetalhesCredito } from '../../_shared/amortizacao.ts';
+import { lerBens } from './bens.ts';
 
 interface ContaRow { conta: string; saldo_centimos: number; tipo: string; descritivo: string | null; data_extrato: Date | null }
 interface Ativo { id: number; ticker: string; moeda: string; yahoo_ticker: string | null }
@@ -113,6 +115,31 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
   const todasTi = await sql<TI[]>`SELECT ativo_id, data, tipo, quantidade, preco_unitario FROM transacoes_investimento ORDER BY data`;
   const saldoCorrActual = (await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`).reduce((s, x) => s + x.saldo, 0);
 
+  // Bens contam a partir da data de inicio; creditos com condicoes pelo capital em divida de cada mes.
+  const bensRows = await lerBens();
+  const bensMes = (k: string, fimMes: string) => {
+    let a = 0, p = 0;
+    for (const b of bensRows) {
+      const v = centimosToEur(b.valor_centimos);
+      if (b.grupo === 'passivo' && b.data_inicio && creditoValido(b.detalhes)) {
+        const d = b.detalhes as DetalhesCredito;
+        if (b.data_inicio >= fimMes && !d.substitui_anterior) continue;
+        const c = { capital: v, inicio: b.data_inicio, d };
+        p += saldoNoMes(c, k, planos.get(b.id) ?? plano(c));
+        continue;
+      }
+      if (b.data_inicio && b.data_inicio >= fimMes) continue;
+      if (b.grupo === 'ativo') a += v; else p += v;
+    }
+    return { a, p };
+  };
+  const planos = new Map<number, ReturnType<typeof plano>>();
+  for (const b of bensRows) {
+    if (b.grupo === 'passivo' && b.data_inicio && creditoValido(b.detalhes)) planos.set(b.id, plano({ capital: centimosToEur(b.valor_centimos), inicio: b.data_inicio, d: b.detalhes as DetalhesCredito }));
+  }
+  const ultimo = labelsMeses[labelsMeses.length - 1];
+  const carteiraMercado = r2(await valorCarteira());
+
   const resultado = [];
   for (const k of labelsMeses) {
     const [a, m] = k.split('-').map(Number);
@@ -139,13 +166,16 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
       if (t.tipo === 'compra') { custos.set(aid, custos.get(aid)! + t.quantidade * t.preco_unitario); qtds.set(aid, qtds.get(aid)! + t.quantidade); }
       else if (t.tipo === 'venda') { if (qtds.get(aid)! > 0) custos.set(aid, custos.get(aid)! - t.quantidade * (custos.get(aid)! / qtds.get(aid)!)); qtds.set(aid, qtds.get(aid)! - t.quantidade); }
     }
-    const valorInvest = [...custos.values()].filter((c) => c > 0).reduce((s, c) => s + c, 0);
+    const valorCusto = [...custos.values()].filter((c) => c > 0).reduce((s, c) => s + c, 0);
+    const valorInvest = k === ultimo && carteiraMercado > 0 ? carteiraMercado : valorCusto;
+    const bm = bensMes(k, fimMes);
 
     resultado.push({
       mes: MESES_PT[m - 1], mes_ano: `${a}-${String(m).padStart(2, '0')}`,
       patrimonio: r2(saldoContasEur + valorInvest + saldoCorrActual),
       contas: r2(saldoContasEur), activos_liquidos: centimosToEur(activos), passivos_cc: centimosToEur(passivos),
       investimentos: r2(valorInvest), corretoras: r2(saldoCorrActual),
+      bens_ativos: r2(bm.a), bens_passivos: r2(bm.p),
     });
   }
   return json(resultado);

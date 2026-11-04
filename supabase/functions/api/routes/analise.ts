@@ -226,7 +226,7 @@ const VOL_NUCLEO = 0.16, VOL_SATELITE = 0.28, CORR_NS = 0.8;
 const INFLACAO = 0.02;
 
 // Exposicao aproximada a tecnologia por activo (look-through dos indices).
-const PERFIL_ATIVO: Record<string, { grupo: 'nucleo' | 'tematico' | 'individual'; tech: number }> = {
+export const PERFIL_ATIVO: Record<string, { grupo: 'nucleo' | 'tematico' | 'individual'; tech: number }> = {
   'EUNL.DE': { grupo: 'nucleo', tech: 0.27 }, 'SXR8.DE': { grupo: 'nucleo', tech: 0.33 },
   'EXUS.DE': { grupo: 'nucleo', tech: 0.10 }, 'IMAE.NL': { grupo: 'nucleo', tech: 0.08 },
   'VVSM.DE': { grupo: 'tematico', tech: 1 }, 'SEC0.DE': { grupo: 'tematico', tech: 1 },
