@@ -52,9 +52,13 @@ def main():
             "UPDATE bens SET valor_centimos = %s, data_inicio = %s, detalhes = %s::jsonb, nome = %s, atualizado_em = NOW() WHERE id = %s",
             (valor * 100, di, json.dumps(det, ensure_ascii=False), novo or actual, bid))
         print(f'  bem {bid} {actual}: {valor} EUR, inicio {di}, {det}')
+    # Notas ja escritas mantem-se; a do avo e generica e recebe o motivo a frente.
     for cond, nota in NOTAS_BPI:
         cur.execute(f"UPDATE transacoes SET notas = %s WHERE conta = 'bpi' AND {cond} AND (notas IS NULL OR notas = '')", (nota,))
         print(f'  nota "{nota}": {cur.rowcount} movimento(s)')
+    cur.execute("""UPDATE transacoes SET notas = 'Pagamento do crédito ao avô · ' || notas
+        WHERE conta = 'bpi' AND data = '2026-10-13' AND valor = -767000 AND notas IS NOT NULL AND notas <> '' AND notas NOT ILIKE '%%avô%%'""")
+    print(f'  nota do avo acrescentada: {cur.rowcount} movimento(s)')
     if APLICAR:
         con.commit()
         print('Gravado.')

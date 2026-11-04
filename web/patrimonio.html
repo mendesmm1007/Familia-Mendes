@@ -314,7 +314,7 @@
     <label data-g="credito">Multirriscos €/mês <input type="number" class="form-control" id="bemSegMulti" step="0.01" style="width:100px;"></label>
     <label data-g="credito" style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px;"><input type="checkbox" id="bemReserva"> Financia a reserva</label>
     <button class="btn btn-primary btn-sm" id="bemGuardar" onclick="guardarBem()">Adicionar</button>
-    <button class="btn btn-ghost btn-sm" id="bemCancelar" onclick="limparBem()" hidden>Cancelar</button>
+    <button class="btn btn-ghost btn-sm" id="bemCancelar" onclick="limparBem()" style="display:none;">Cancelar</button>
   </div>
   <div class="pa-sub" style="margin-top:6px;" id="bemNota"></div>
 </div>
@@ -839,7 +839,7 @@ function desenharRendimentos() {
   document.getElementById('paRendTit').textContent = 'Rendimento de cada activo vs custo da dívida' + (custo != null ? ' (' + pctTxt(custo, 2) + ')' : '');
   document.getElementById('paRend').innerHTML = B.rendimentos.map(r => {
     const sp = r.taxa_pct != null && custo != null ? r.taxa_pct - custo : null;
-    return '<tr><td>' + esc(r.nome) + '</td><td class="r">' + f0(r.valor) + '</td><td class="r">' + esc(r.texto.replace(/(\d)\.(\d)/g, '$1,$2')) + '</td><td class="r ' + (sp == null ? 'pa-sub' : sp < 0 ? 'pa-neg' : 'pa-pos') + '">' + (sp == null ? '-' : '<b>' + (sp > 0 ? '+' : '') + sp.toFixed(2).replace('.', ',') + ' pp</b>') + '</td></tr>';
+    return '<tr><td>' + esc(r.nome) + '</td><td class="r">' + f0(r.valor) + '</td><td class="r">' + esc(r.texto) + '</td><td class="r ' + (sp == null ? 'pa-sub' : sp < 0 ? 'pa-neg' : 'pa-pos') + '">' + (sp == null ? '-' : '<b>' + (sp > 0 ? '+' : '') + sp.toFixed(2).replace('.', ',') + ' pp</b>') + '</td></tr>';
   }).join('');
   const p = B.ppr;
   document.getElementById('paPpr').innerHTML = p && p.titulares && p.titulares.length ? '<b>Sugestão · PPR:</b> ' + f0(p.investimento) + ' por cada um (' + p.titulares.map(esc).join(' e ') + ') dão até <b>' + f0(p.deducao_total) + '/ano</b> de dedução no IRS conjunto. Pouca liquidez: não serve para a reserva.' : '';
@@ -914,7 +914,7 @@ function limparBem() {
   ['bemNome', 'bemValor', 'bemComercial', 'bemData', 'bemTaxa', 'bemPrazo', 'bemFimFixa', 'bemSpread', 'bemTaxaVar', 'bemPrest', 'bemSegVida', 'bemSegMulti'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('bemReserva').checked = false;
   document.getElementById('bemGuardar').textContent = 'Adicionar';
-  document.getElementById('bemCancelar').hidden = true;
+  document.getElementById('bemCancelar').style.display = 'none';
   document.getElementById('bemFormTit').textContent = 'Adicionar bem ou dívida';
   camposBem();
 }
@@ -937,7 +937,7 @@ function editarBem(id) {
   document.getElementById('bemSegMulti').value = (d.seguros || {}).multirriscos ?? '';
   document.getElementById('bemReserva').checked = d.finalidade === 'reserva';
   document.getElementById('bemGuardar').textContent = 'Guardar';
-  document.getElementById('bemCancelar').hidden = false;
+  document.getElementById('bemCancelar').style.display = '';
   document.getElementById('bemFormTit').textContent = 'Editar ' + b.nome;
   camposBem();
   document.getElementById('bemNome').scrollIntoView({behavior: 'smooth', block: 'center'});

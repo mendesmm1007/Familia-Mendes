@@ -12,6 +12,9 @@ import { PERFIL_ATIVO } from './analise.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
+const fmtEur = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const eur = (n: number) => fmtEur.format(Math.round(n));
+const pc = (n: number, d = 2) => `${Number(n).toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d })}%`;
 
 const CONTAS_NOMES: Record<string, string> = {
   santander: 'Santander à ordem', credito_santander: 'Cartão Santander', bankinter: 'Bankinter à ordem',
@@ -152,11 +155,11 @@ export async function balanco(): Promise<Response> {
     if (b.data_inicio && creditoValido(b.detalhes)) creditos.push({ nome: b.nome, categoria: b.categoria, capital: v, inicio: b.data_inicio, d: b.detalhes as DetalhesCredito });
     else dividasSimples.push({ nome: b.nome, valor: v });
   }
-  const resumos = creditos.map((c) => ({ c, r: resumo(c, hojeYm) }));
+  const resumos = creditos.map((c) => ({ c, r: resumo(c, hoje) }));
   const totCreditos = resumos.reduce((s, x) => s + x.r.saldo, 0) + dividasSimples.reduce((s, x) => s + x.valor, 0);
   const capital12 = resumos.reduce((s, x) => s + Math.min(x.r.capital_12m, x.r.saldo), 0);
   const seguros = resumos.reduce((s, x) => s + x.r.seguros_mes, 0);
-  const segurosNota = resumos.flatMap((x) => Object.entries(x.c.d.seguros ?? {}).map(([k, v]) => `${k} ${r2(Number(v))} €`)).join(' · ');
+  const segurosNota = resumos.flatMap((x) => Object.entries(x.c.d.seguros ?? {}).map(([k, v]) => `${k} ${eur(Number(v))}`)).join(' · ');
   const fimFixa = resumos.map((x) => x.c.d.fim_taxa_fixa).filter(Boolean).sort()[0] ?? null;
 
   // ── Reserva ──
@@ -236,7 +239,7 @@ export async function balanco(): Promise<Response> {
       operacional: { valor: r2(totalProprias), alvo: cfg.despesa_mensal, contas: proprias.map((c) => ({ nome: c.nome, saldo: c.saldo })) },
       emergencia: { valor: r2(chao), alvo: cfg.chao_emergencia, taxa_pct: cfg.taxas_liquidez.bpi ?? 0 },
       reserva: { valor: r2(reservaLivre), banco: r2(reservaLivreBanco), xtb: r2(xtbLiq), custo_liquido: r2(jurosReserva - (rendBanco + rendXtb) * (1 - cfg.irs_juros_pct / 100)) },
-      longo_prazo: { valor: r2(carteira), custo: r2(carteiraCusto), aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, fora_do_limite: foraDoLimite.map((l) => `${l.nome} ${l.valor}% ${l.tipo === 'max' ? '>' : '<'} ${l.limite}%`) },
+      longo_prazo: { valor: r2(carteira), custo: r2(carteiraCusto), aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, fora_do_limite: foraDoLimite.map((l) => `${l.nome} ${pc(l.valor, 1)} ${l.tipo === 'max' ? '>' : '<'} ${l.limite}%`) },
       casa: { valor: r2(totImoveis + totVeiculos + totOutros), divida: r2(dividaImoveis), ltv: totImoveis > 0 ? r1(dividaImoveis / totImoveis * 100) : null, fim_taxa_fixa: fimFixa },
     },
     reserva: {
@@ -252,12 +255,12 @@ export async function balanco(): Promise<Response> {
     balanco: {
       activo_corrente: { total: r2(activoCorrente), linhas: [
         ...proprias.map((c) => ({ nome: c.nome, nota: '', valor: c.saldo })),
-        ...reservaContas.map((c) => ({ nome: c.nome, nota: `emergência ${r2(chao)} € · reserva ${r2(reservaLivreBanco)} €`, valor: c.saldo })),
-        ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', nota: `reserva bolsa · ${cfg.taxas_liquidez.xtb_eur}%`, valor: r2(xtbLiq) }] : []),
+        ...reservaContas.map((c) => ({ nome: c.nome, nota: `emergência ${eur(chao)} · reserva ${eur(reservaLivreBanco)}`, valor: c.saldo })),
+        ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', nota: `reserva bolsa · ${pc(cfg.taxas_liquidez.xtb_eur ?? 0)}`, valor: r2(xtbLiq) }] : []),
       ] },
       activo_nao_corrente: { total: r2(activoNaoCorrente), linhas: [
-        ...(carteira > 0 ? [{ nome: 'Carteira XTB', nota: `custo ${r2(carteiraCusto)} €`, valor: r2(carteira) }] : []),
-        ...imoveis.map((i) => ({ nome: i.nome, nota: i.comercial !== i.avaliacao ? `avaliação (comercial ${r2(i.comercial)} €)` : '', valor: i.avaliacao })),
+        ...(carteira > 0 ? [{ nome: 'Carteira XTB', nota: `custo ${eur(carteiraCusto)}`, valor: r2(carteira) }] : []),
+        ...imoveis.map((i) => ({ nome: i.nome, nota: i.comercial !== i.avaliacao ? `avaliação (comercial ${eur(i.comercial)})` : '', valor: i.avaliacao })),
         ...(veiculos.length ? [{ nome: 'Veículos', nota: veiculos.map((v) => v.nome).join(', '), valor: r2(totVeiculos) }] : []),
         ...outros.map((o) => ({ nome: o.nome, nota: '', valor: o.valor })),
       ] },
@@ -282,9 +285,9 @@ export async function balanco(): Promise<Response> {
       marcos,
     },
     rendimentos: [
-      ...reservaContas.map((c) => ({ nome: `${c.nome} (reserva + emergência)`, valor: c.saldo, taxa_pct: cfg.taxas_liquidez[c.conta] ?? 0, texto: `${cfg.taxas_liquidez[c.conta] ?? 0}%` })),
-      ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', valor: r2(xtbLiq), taxa_pct: cfg.taxas_liquidez.xtb_eur ?? 0, texto: `${cfg.taxas_liquidez.xtb_eur}% · USD ${cfg.taxas_liquidez.xtb_usd}%` }] : []),
-      ...(carteira > 0 ? [{ nome: 'Carteira XTB', valor: r2(carteira), taxa_pct: null, texto: `${carteiraCusto > 0 ? (carteira >= carteiraCusto ? '+' : '') + r1((carteira / carteiraCusto - 1) * 100) : 0}% desde o início` }] : []),
+      ...reservaContas.map((c) => ({ nome: `${c.nome} (reserva + emergência)`, valor: c.saldo, taxa_pct: cfg.taxas_liquidez[c.conta] ?? 0, texto: pc(cfg.taxas_liquidez[c.conta] ?? 0, 0) })),
+      ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', valor: r2(xtbLiq), taxa_pct: cfg.taxas_liquidez.xtb_eur ?? 0, texto: `${pc(cfg.taxas_liquidez.xtb_eur ?? 0)} · USD ${pc(cfg.taxas_liquidez.xtb_usd ?? 0)}` }] : []),
+      ...(carteira > 0 ? [{ nome: 'Carteira XTB', valor: r2(carteira), taxa_pct: null, texto: `${carteiraCusto > 0 ? (carteira >= carteiraCusto ? '+' : '') + pc((carteira / carteiraCusto - 1) * 100, 1) : '0%'} desde o início` }] : []),
       ...imoveis.map((i) => ({ nome: `${i.nome} (habitação)`, valor: i.avaliacao, taxa_pct: null, texto: 'uso' })),
       ...(veiculos.length ? [{ nome: 'Veículos', valor: r2(totVeiculos), taxa_pct: null, texto: 'desvalorizam' }] : []),
     ],

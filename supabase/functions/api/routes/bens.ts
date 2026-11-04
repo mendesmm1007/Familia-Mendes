@@ -14,11 +14,11 @@ const CATEGORIAS_PASSIVO = new Set(['credito_habitacao', 'emprestimo', 'divida']
 
 // Nos creditos com condicoes (taxa, prazo, inicio) o valor guardado e o capital inicial e o valor
 // devolvido e o capital em divida hoje, calculado pela amortizacao.
-export function dict(b: BemRow, hojeYm = new Date().toISOString().slice(0, 7)) {
+export function dict(b: BemRow, hoje = new Date().toISOString().slice(0, 10)) {
   const capital = centimosToEur(b.valor_centimos);
   const base = { id: b.id, nome: b.nome, grupo: b.grupo, categoria: b.categoria, valor: capital, valor_centimos: b.valor_centimos, data_inicio: b.data_inicio, detalhes: b.detalhes ?? null };
   if (b.grupo === 'passivo' && b.data_inicio && creditoValido(b.detalhes)) {
-    const r = resumo({ capital, inicio: b.data_inicio, d: b.detalhes as DetalhesCredito }, hojeYm);
+    const r = resumo({ capital, inicio: b.data_inicio, d: b.detalhes as DetalhesCredito }, hoje);
     const r2 = (n: number) => Math.round(n * 100) / 100;
     return {
       ...base, valor: r2(r.saldo), valor_centimos: Math.round(r.saldo * 100), capital_inicial: capital,

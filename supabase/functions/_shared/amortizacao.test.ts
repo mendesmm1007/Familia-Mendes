@@ -18,7 +18,8 @@ Deno.test('saldo dos dois creditos nos marcos', () => {
 });
 
 Deno.test('primeira prestacao: juros e capital', () => {
-  const r = resumo(hab, '2026-10');
+  const r = resumo(hab, '2026-11-04');
+  assertEquals(r.saldo, 234000);
   assertAlmostEquals(r.juros_mes, 555.75, 0.01);
   assertAlmostEquals(r.capital_mes, 266.25, 0.01);
 });
@@ -30,4 +31,9 @@ Deno.test('depois da taxa fixa recalcula a prestacao e acaba no prazo', () => {
   assertEquals(depois.taxa_pct, 3.5);
   assertEquals(p[p.length - 1].saldo, 0);
   assertEquals(p.length <= 480, true);
+});
+
+Deno.test('a prestacao conta a partir do dia de vencimento', () => {
+  assertEquals(resumo(hab, '2026-11-12').saldo, 234000);
+  assertAlmostEquals(resumo(hab, '2026-11-13').saldo, 234000 - 266.25, 0.01);
 });

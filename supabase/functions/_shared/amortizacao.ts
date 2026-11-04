@@ -63,10 +63,18 @@ export function saldoNoMes(c: Credito, ym: string, p = plano(c)): number {
   return s;
 }
 
-export function resumo(c: Credito, hojeYm: string) {
+// Data de vencimento da prestacao: o dia do inicio do contrato em cada mes (limitado a 28).
+function vencimento(c: Credito, mes: string): string {
+  const dia = Math.min(28, Number(c.inicio.slice(8, 10)) || 1);
+  return `${mes}-${String(dia).padStart(2, '0')}`;
+}
+
+// Resumo numa data (YYYY-MM-DD): so conta as prestacoes ja vencidas.
+export function resumo(c: Credito, hoje: string) {
   const p = plano(c);
-  const saldo = saldoNoMes(c, hojeYm, p);
-  const prox = p.filter((m) => m.mes > hojeYm).slice(0, 12);
+  const pagas = p.filter((m) => vencimento(c, m.mes) <= hoje);
+  const saldo = pagas.length ? pagas[pagas.length - 1].saldo : c.capital;
+  const prox = p.filter((m) => vencimento(c, m.mes) > hoje).slice(0, 12);
   const atual = prox[0] ?? p[p.length - 1];
   const seguros = Object.values(c.d.seguros ?? {}).reduce((s, v) => s + Number(v || 0), 0);
   return {

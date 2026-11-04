@@ -5,7 +5,7 @@ import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from 
 import { centimosToEur } from '../../_shared/money.ts';
 import { carregarCatIds } from '../../_shared/regras.ts';
 import { obterPrecos, obterTaxaCambio } from '../../_shared/market_data.ts';
-import { creditoValido, plano, saldoNoMes, type DetalhesCredito } from '../../_shared/amortizacao.ts';
+import { creditoValido, plano, resumo, saldoNoMes, type DetalhesCredito } from '../../_shared/amortizacao.ts';
 import { lerBens } from './bens.ts';
 
 interface ContaRow { conta: string; saldo_centimos: number; tipo: string; descritivo: string | null; data_extrato: Date | null }
@@ -125,7 +125,7 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
         const d = b.detalhes as DetalhesCredito;
         if (b.data_inicio >= fimMes && !d.substitui_anterior) continue;
         const c = { capital: v, inicio: b.data_inicio, d };
-        p += saldoNoMes(c, k, planos.get(b.id) ?? plano(c));
+        p += k === ultimo ? resumo(c, hojeISO()).saldo : saldoNoMes(c, k, planos.get(b.id) ?? plano(c));
         continue;
       }
       if (b.data_inicio && b.data_inicio >= fimMes) continue;
