@@ -341,12 +341,17 @@ function pqLinhas(rd, an, obs) {
 }
 const pqDesc = (v, p) => v && p ? (1 - p / v) * 100 : null;
 const pqGap = x => x.jf && x.wk ? (Math.max(x.jf, x.wk) / Math.min(x.jf, x.wk) - 1) * 100 : null;
+// Contexto: a API (gravado pela rotina semanal); sem ela (Flask local), os ficheiros de static/contexto.
+function pqCarregarContexto() {
+  const est = n => fetch('/static/contexto/' + n + '.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  return fetch('/api/investimentos/contexto').then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => [d.empresas, d.gestores]).catch(() => Promise.all([est('empresas'), est('gestores')]));
+}
 function carregarEmpresas() {
   Promise.all([radarDados && radarDados.empresas ? Promise.resolve(radarDados) : fetch('/api/investimentos/radar').then(r => r.json()), obterAnalise(),
     fetch('/api/investimentos/observacao').then(r => r.json()).catch(() => ({acoes: []})),
-    fetch('/static/contexto/empresas.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('/static/contexto/gestores.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)])
-    .then(([rd, an, obs, ctx, ges]) => {
+    pqCarregarContexto()])
+    .then(([rd, an, obs, [ctx, ges]]) => {
       radarDados = rd;
       pqDados = {an, linhas: pqLinhas(rd, an, obs), ctx: ctx || {empresas: {}, macro: []}, ges: ges || {gestores: []}};
       renderEmpresas(); renderRadar();

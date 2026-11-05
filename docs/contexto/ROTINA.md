@@ -2,10 +2,14 @@
 
 Corre como tarefa agendada do Claude Code na nuvem (subscrição Claude, sem API paga).
 Recolhe o contexto das empresas do universo de pesquisa e o que os gestores mundiais
-publicam, e grava dois ficheiros que a app lê directamente:
+publicam. A rotina não tem acesso ao repositório nem à base de dados: fala só com a app,
+através de `https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/api/_rotina/contexto`,
+com o cabeçalho `X-Rotina-Token` (o token vem no pedido da rotina).
 
-- `app/static/contexto/empresas.json`
-- `app/static/contexto/gestores.json`
+- `GET` devolve `{rotina, universo, fontes, empresas, gestores}`: este procedimento, as empresas, os gestores a seguir e a última leitura.
+- `PUT` com `{empresas, gestores, fontes}` grava a nova leitura. Pode enviar só uma ou duas chaves.
+
+Este ficheiro é a fonte do procedimento: `scripts/contexto.py enviar` copia-o para a app.
 
 ## Regras obrigatórias
 
@@ -14,19 +18,20 @@ publicam, e grava dois ficheiros que a app lê directamente:
 3. **Nunca inventar números.** Cada facto tem `fonte` (nome) e `url`. Sem fonte, o valor fica `null`.
 4. Todo o conteúdo é **leitura automática, por rever**: `"estado": "por_rever"`.
 5. PT-PT, sem emojis, frases curtas. Valores em percentagem como número (46, não "46%").
-6. Só alterar `app/static/contexto/*.json`, `web/static/contexto/*.json` (via build) e `docs/contexto/gestores_fontes.json`. Nada mais.
+6. Só gravar através do `PUT`. Não guardar o token em lado nenhum nem o mostrar no resumo.
 
 ## Universo
 
-- Empresas: `docs/investidores/empresas.json` (campo `empresas[].ticker`).
-- Gestores: `docs/contexto/gestores_fontes.json`.
+- Empresas: `universo.empresas` do `GET` (ticker, nome, sector).
+- Gestores: `fontes.gestores` do `GET`.
+- Leitura anterior: `empresas` e `gestores` do `GET` (podem vir vazios na primeira execução). Partir sempre da leitura anterior: o que não for relido fica como estava.
 - Datas: usar `date -u +%F` como "hoje".
 
 ## O que fazer em cada execução
 
 ### 1. Gestores (todos, em cada execução)
 
-Para cada gestor de `gestores_fontes.json`:
+Para cada gestor de `fontes.gestores`:
 
 - Procura a publicação mais recente que o próprio gestor divulga, de acordo com `tipo_fonte`:
   - `etf_diario`: o ficheiro de carteira do ETF activo (CSV ou Excel no site da gestora);
@@ -39,7 +44,7 @@ Para cada gestor de `gestores_fontes.json`:
   - `posicoes`: só as empresas do universo, com `peso_pct` quando publicado;
   - `movimentos`: compara com a leitura anterior ou com o que a carta diz (`reforcou`, `reduziu`, `nova`, `saiu`, `manteve`);
   - `carta`: título, data, url, resumo em 2-3 frases, compras, vendas e o porquê, só sobre empresas do universo ou sobre o mercado.
-- Corrige `fonte_url` e `verificada` em `gestores_fontes.json` quando encontrares a fonte certa.
+- Corrige `fonte_url` e `verificada` em `fontes` quando encontrares a fonte certa.
 - Se não houver nada novo, mantém o registo e actualiza só `verificado_em`.
 
 ### 2. Empresas (no máximo 10 por execução)
@@ -62,21 +67,19 @@ Para cada uma, pesquisa no relatório anual e no trimestral (site de investidore
 
 `macro`: as próximas reuniões da Fed e do BCE e outros eventos macro dos próximos 45 dias, com fonte.
 
-### 4. Gravar, publicar e confirmar
+### 4. Gravar e confirmar
+
+Monta os três objectos completos (`empresas`, `gestores`, `fontes`), valida-os com `python3 -c "import json; json.load(open('x.json'))"` e envia:
 
 ```bash
-python3 -c "import json; [json.load(open(f)) for f in ['app/static/contexto/empresas.json','app/static/contexto/gestores.json','docs/contexto/gestores_fontes.json']]"
-python3 scripts/build_frontend.py
-git add app/static/contexto web/static/contexto docs/contexto/gestores_fontes.json
-git commit -m "dados(contexto): leitura semanal de AAAA-MM-DD"
-git push origin main
+curl -sS -X PUT "$URL" -H "X-Rotina-Token: $TOKEN" -H "Content-Type: application/json" --data @leitura.json
 ```
 
-Se o `build_frontend.py` falhar, copia só os dois JSON para `web/static/contexto/`. Termina com um resumo: empresas lidas, gestores com dados novos e lacunas.
+A resposta tem de ser `{"ok": true, ...}`. Se for erro, corrige o JSON e tenta mais uma vez. Termina com um resumo: empresas lidas, gestores com dados novos e lacunas.
 
 ## Formato
 
-`app/static/contexto/empresas.json`
+Objecto `empresas`
 
 ```json
 {
@@ -98,7 +101,7 @@ Se o `build_frontend.py` falhar, copia só os dois JSON para `web/static/context
 }
 ```
 
-`app/static/contexto/gestores.json`
+Objecto `gestores`
 
 ```json
 {
@@ -114,3 +117,5 @@ Se o `build_frontend.py` falhar, copia só os dois JSON para `web/static/context
   "lacunas": [{"gestor": "tci", "motivo": "Não publica carteira nem cartas públicas"}]
 }
 ```
+
+Objecto `fontes`: o mesmo formato de `docs/contexto/gestores_fontes.json`, `{"_nota": "...", "gestores": [...]}`.

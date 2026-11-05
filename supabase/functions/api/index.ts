@@ -35,6 +35,7 @@ import * as analise from './routes/analise.ts';
 import * as observacao from './routes/observacao.ts';
 import { radar } from './routes/radar.ts';
 import * as decisoes from './routes/decisoes.ts';
+import * as contexto from './routes/contexto.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -60,7 +61,12 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-05-pesquisa-universo' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-05-contexto-rotina' });
+
+  // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
+  if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
+    try { return await contexto.rotina(req); } catch (e) { console.error(e); return erro('Erro interno', 500); }
+  }
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -141,6 +147,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'analise' && m === 'GET') return await analise.analiseInvestimentos();
       if (seg[1] === 'observacao' && seg.length === 2 && m === 'GET') return await observacao.listar();
       if (seg[1] === 'radar' && m === 'GET') return await radar();
+      if (seg[1] === 'contexto' && seg.length === 2 && m === 'GET') return await contexto.paraApp();
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'GET') return await decisoes.listar();
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'POST') return await decisoes.criar(await body(req));
       if (seg[1] === 'decisoes' && seg.length === 3 && m === 'PUT') return await decisoes.actualizar(Number(seg[2]), await body(req));
