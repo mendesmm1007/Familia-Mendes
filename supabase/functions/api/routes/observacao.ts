@@ -55,7 +55,7 @@ export async function guardar(ticker: string, body: Record<string, unknown>): Pr
   if (!body || typeof body !== 'object' || !body.nome) return erro('Ficha inválida: falta o nome', 400);
   const t = ticker.toUpperCase();
   const ficha = { ...body, ticker: t };
-  await sql`INSERT INTO acoes_observacao (ticker, ficha) VALUES (${t}, ${JSON.stringify(ficha)}::jsonb)
+  await sql`INSERT INTO acoes_observacao (ticker, ficha) VALUES (${t}, ${JSON.stringify(ficha)}::text::jsonb)
     ON CONFLICT (ticker) DO UPDATE SET ficha = EXCLUDED.ficha, atualizada_em = now()`;
   return json({ ok: true, ticker: t });
 }

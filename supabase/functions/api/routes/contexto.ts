@@ -16,6 +16,16 @@ function garantirTabela(): Promise<void> {
   })().catch((e) => { _pronta = null; throw e; }));
 }
 
+// Ligacoes para a SEC nunca ficam gravadas (regra do utilizador): o campo url passa a null.
+function semSec(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(semSec);
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) =>
+      [k, typeof x === 'string' && /^https?:\/\/([a-z0-9-]+\.)*sec\.gov(\/|$)/i.test(x) ? null : semSec(x)]));
+  }
+  return v;
+}
+
 async function ler(chaves: string[]): Promise<Record<string, unknown>> {
   await garantirTabela();
   const rows = await sql<{ chave: string; dados: unknown }[]>`SELECT chave, dados FROM contexto_dados WHERE chave = ANY(${chaves})`;
@@ -58,7 +68,7 @@ export async function rotina(req: Request): Promise<Response> {
   await garantirTabela();
   for (const k of CHAVES_ROTINA) {
     if (corpo[k] === undefined) continue;
-    await sql`INSERT INTO contexto_dados (chave, dados, actualizado_em) VALUES (${k}, ${JSON.stringify(corpo[k])}::jsonb, now())
+    await sql`INSERT INTO contexto_dados (chave, dados, actualizado_em) VALUES (${k}, ${JSON.stringify(semSec(corpo[k]))}::text::jsonb, now())
       ON CONFLICT (chave) DO UPDATE SET dados = EXCLUDED.dados, actualizado_em = now()`;
     gravadas.push(k);
   }

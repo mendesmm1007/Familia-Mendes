@@ -80,7 +80,7 @@ export async function criar(b: Record<string, unknown>): Promise<Response> {
   const v = await verificar(tipo, ticker);
   const [r] = await sql<{ id: number }[]>`
     INSERT INTO decisoes_investimento (tipo, ticker, valor, razao, ordem_apos, verificacao)
-    VALUES (${tipo}, ${ticker}, ${valor}, ${razao}, now() + interval '72 hours', ${JSON.stringify(v)}::jsonb) RETURNING id`;
+    VALUES (${tipo}, ${ticker}, ${valor}, ${razao}, now() + interval '72 hours', ${JSON.stringify(v)}::text::jsonb) RETURNING id`;
   return json({ ok: true, id: r.id, verificacao: v });
 }
 
