@@ -64,6 +64,7 @@
   "entrada": [
     "Só se compra uma empresa com ficha de análise e valor justo actualizado (até 12 meses).",
     "Posição nova: preço na zona de compra da ficha (pelo menos 30% abaixo do valor justo).",
+    "Com duas fontes de valor intrínseco a divergir mais de 25%, conta o valor mais baixo.",
     "Reforço de posição existente: preço abaixo do valor justo e tese intacta.",
     "Depois da compra, a empresa fica até 10% da carteira (contando o que vem dentro dos ETF), o tema até 25%, a tecnologia até 50% e a carteira até 8 empresas.",
     "O Radar de investidores informa, não decide: uma opinião de terceiros nunca é razão suficiente.",
@@ -107,10 +108,21 @@
       "versao": 2,
       "aprovado_em": "2026-11-05",
       "motivo": "Clarificação: aparar acima de 12% conta só a posição directa; a exposição por transparência corrige-se com aportes."
+    },
+    {
+      "versao": 2,
+      "aprovado_em": "2026-11-05",
+      "motivo": "Regra prudente: com a Jornada Financeira e o Workolic a divergir mais de 25%, a zona de compra usa o valor mais baixo."
     }
   ],
   "benchmarks": [
     "MSCI World (EUNL)",
     "S&P 500 (SXR8)"
-  ]
+  ],
+  "valor_intrinseco": {
+    "fonte": "Jornada Financeira (tabela Valores Intrínsecos)",
+    "segunda_fonte": "Workolic (Holygrail AI)",
+    "divergencia_prudente_pct": 25,
+    "regra": "O valor justo é o da Jornada Financeira. Quando o Workolic diverge mais de 25%, a zona de compra e o preço de reforço usam o valor mais baixo das duas fontes."
+  }
 }

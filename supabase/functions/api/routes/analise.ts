@@ -425,11 +425,16 @@ function realocacao(
   // Satelite: fichas com valor justo e o preco a que entram (zona de compra) ou podem ser reforcadas.
   // deno-lint-ignore no-explicit-any
   const fichas = (rd?.empresas ?? []).filter((e: any) => e.observacao?.valor_justo && e.cotacao?.preco).map((e: any) => {
-    const vj = e.observacao.valor_justo, preco = e.cotacao.preco, zona = r2(vj * 0.7);
+    // Regra prudente do plano: com a segunda fonte a divergir mais do que o limite, conta o valor mais baixo.
+    const vjJf = e.observacao.valor_justo, wk = e.vi?.workolic?.valor ?? null, preco = e.cotacao.preco;
+    const limDiv = plano?.valor_intrinseco?.divergencia_prudente_pct ?? null;
+    const diverg = wk ? (Math.max(vjJf, wk) / Math.min(vjJf, wk) - 1) * 100 : null;
+    const prudente = limDiv != null && diverg != null && diverg >= limDiv && wk < vjJf;
+    const vj = prudente ? wk : vjJf, zona = r2(vj * 0.7);
     const alvo = e.tu ? vj : zona;
     return { ticker: e.ticker, nome: e.nome, moeda: e.moeda, preco, valor_justo: vj, preco_entrada: r2(alvo), tens: !!e.tu,
       regra: e.tu ? 'reforço abaixo do valor justo' : 'posição nova na zona de compra', queda_pct: r1(Math.max(0, (1 - alvo / preco) * 100)), cumpre: preco <= alvo,
-      bloqueio: bloqueioFicha(e.ticker) };
+      bloqueio: bloqueioFicha(e.ticker), valor_justo_jf: vjJf, valor_workolic: wk, divergencia_pct: diverg == null ? null : r1(diverg), prudente };
   // deno-lint-ignore no-explicit-any
   }).sort((a: any, b: any) => a.queda_pct - b.queda_pct);
   // deno-lint-ignore no-explicit-any

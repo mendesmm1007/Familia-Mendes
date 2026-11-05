@@ -1,66 +1,5 @@
 // Partilhado por Investimentos, Objectivo e Pesquisa: fichas de observacao, Radar de investidores,
 // painel lateral, plano de investimento, realocacao e situacao/baldes do plano.
-// ── Acções em observação ──
-let observacaoCarregada = false;
-function carregarObservacao() {
-  observacaoCarregada = true;
-  fetch('/api/investimentos/observacao').then(r => r.json()).then(renderObservacao)
-    .catch(() => { observacaoCarregada = false; document.getElementById('obConteudo').innerHTML = '<div class="card" style="padding:18px 20px;color:var(--danger);">Não foi possível carregar a lista.</div>'; });
-}
-function renderObservacao(d) {
-  const el = document.getElementById('obConteudo');
-  if (!d.acoes || !d.acoes.length) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Ainda não há acções em observação.</div>'; return; }
-  const usd = v => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $';
-  const ESTADO = {acima_valor_justo: 'Acima do valor justo', abaixo_valor_justo: 'Abaixo do valor justo', zona_compra: 'Zona de compra', sem_preco: 'Sem cotação', sem_valor_justo: 'Sem valor justo'};
-  const corEst = {ok: 'var(--success)', aviso: 'var(--warning)', falha: 'var(--danger)'};
-  el.innerHTML = d.acoes.map((a, i) => {
-    const preco = a.cotacao ? a.cotacao.preco : null;
-    // Escala do preço de compra (esquerda) a valor justo + 30% (direita); a marca é a cotação.
-    let marca = '', fundo = '';
-    if (a.valor_justo && a.preco_compra != null) {
-      const vjPos = (a.valor_justo - a.preco_compra) / (a.valor_justo * 1.3 - a.preco_compra) * 100;
-      fundo = ' style="background:linear-gradient(90deg,var(--success) 0,var(--warning) ' + vjPos.toFixed(1) + '%,var(--danger) ' + vjPos.toFixed(1) + '%);"';
-    }
-    if (preco != null && a.valor_justo && a.preco_compra != null) {
-      const lo = a.preco_compra, hi = a.valor_justo * 1.3;
-      const pos = Math.max(0, Math.min(100, (preco - lo) / (hi - lo) * 100));
-      marca = '<i style="left:calc(' + pos.toFixed(1) + '% - 1px);" title="' + usd(preco) + '"></i>';
-    }
-    const desc = a.desconto_pct;
-    let h = '<div class="card ob-card" id="ob-' + i + '">' +
-      '<div class="ob-head" onclick="document.getElementById(\'ob-' + a.ticker + '\').classList.toggle(\'aberto\')">' +
-        '<div><div class="ob-tk">' + esc(a.ticker) + '</div><div class="ob-nm">' + esc(a.nome) + (a.sector ? ' · ' + esc(a.sector) : '') + '</div>' +
-        '<span class="ob-badge ' + a.estado + '">' + ESTADO[a.estado] + '</span></div>' +
-        '<div class="ob-nums">' +
-          '<div><div class="l">Cotação</div><div class="v">' + usd(preco) + '</div>' + (a.cotacao ? '<div style="font-size:10px;color:' + (a.cotacao.variacao_dia_pct >= 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (a.cotacao.variacao_dia_pct >= 0 ? '+' : '') + a.cotacao.variacao_dia_pct.toFixed(2) + '% · ' + a.cotacao.data + '</div>' : '') + '</div>' +
-          '<div><div class="l">Valor justo</div><div class="v">' + usd(a.valor_justo) + '</div></div>' +
-          '<div><div class="l">Desconto</div><div class="v" style="color:' + (desc == null ? 'var(--text-4)' : desc >= (a.margem_exigida_pct || 30) ? 'var(--success)' : desc >= 0 ? 'var(--warning)' : 'var(--danger)') + ';">' + (desc == null ? '—' : (desc > 0 ? '+' : '') + desc.toFixed(1) + '%') + '</div></div>' +
-          '<div><div class="l">Compra ≤</div><div class="v">' + usd(a.preco_compra) + '</div><div style="font-size:10px;color:var(--text-4);">margem ' + (a.margem_exigida_pct || 30) + '%</div></div>' +
-        '</div></div>' +
-      (a.valor_justo ? '<div class="ob-escala"' + fundo + '>' + marca + '</div>' +
-      '<div class="ob-escala-l"><span>compra ' + usd(a.preco_compra) + '</span><span>valor justo ' + usd(a.valor_justo) + '</span><span>+30%</span></div>' : '<div style="height:6px;"></div>');
-    if (a.veredicto) h += '<div style="margin:0 18px 14px;font-size:12.5px;font-weight:600;color:var(--text-2);">' + esc(a.veredicto) + ' <span style="color:var(--accent);font-weight:500;cursor:pointer;" onclick="document.getElementById(\'ob-' + a.ticker + '\').classList.toggle(\'aberto\')">Ver ficha</span></div>';
-
-    h += '<div class="ob-body"><div class="ob-grid"><div>';
-    if (a.resumo) h += '<div class="ob-h">Resumo</div><div class="ob-txt">' + esc(a.resumo) + '</div>';
-    if (a.metricas) h += '<div class="ob-h">Números</div>' + a.metricas.map(m => '<div class="ob-row"><span>' + esc(m.nome) + (m.nota ? '<span class="s">' + esc(m.nota) + '</span>' : '') + '</span><b>' + esc(m.valor) + '</b></div>').join('');
-    if (a.pilares) h += '<div class="ob-h">5 pilares de qualidade</div>' + a.pilares.map(p => '<div class="ob-row"><span>' + esc(p.nome) + '</span><b style="color:var(--gold, #fbbf24);letter-spacing:1px;">' + '★'.repeat(p.nota) + '<span style="color:var(--border);">' + '★'.repeat(5 - p.nota) + '</span></b></div>').join('');
-    if (a.checklist) h += '<div class="ob-h">Checklist quantitativa</div>' + a.checklist.map(c => '<div class="ob-row"><span><span class="ob-dot" style="background:' + (corEst[c.estado] || 'var(--text-4)') + ';"></span>' + esc(c.criterio) + '</span><b>' + esc(c.resultado) + '</b></div>').join('');
-    h += '</div><div>';
-    if (a.tese_fonte) h += '<div class="ob-h">Tese da fonte</div><div class="ob-txt">' + esc(a.tese_fonte) + '</div>';
-    if (a.leitura_critica) h += '<div class="ob-h">Leitura crítica</div>' + a.leitura_critica.map(c => '<div class="ob-crit"><b>' + esc(c.titulo) + '.</b> ' + esc(c.texto) + '</div>').join('');
-    if (a.encaixe) h += '<div class="ob-h">Encaixe na carteira</div><ul class="ob-list">' + a.encaixe.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-    if (a.gatilhos) h += '<div class="ob-h">Gatilhos</div>' + a.gatilhos.map(g => '<div class="ob-row"><span>' + (g.tipo === 'preco_max' ? 'Preço ≤ ' + usd(g.valor) : esc(g.condicao || '')) + '<span class="s">' + esc(g.accao) + '</span></span><b style="color:' + (g.activo ? 'var(--success)' : 'var(--text-4)') + ';">' + (g.tipo === 'preco_max' ? (g.activo ? 'Activo' : 'Inactivo') : 'Vigiar') + '</b></div>').join('');
-    h += '</div></div>' +
-      '<div style="font-size:11px;color:var(--text-4);margin-top:14px;line-height:1.6;">Fonte: ' + esc(a.fonte || '—') + (a.documento ? ' · ' + esc(a.documento) : '') + (a.compilado_em ? ' · compilado em ' + esc(a.compilado_em) : '') + '<br><b>' + esc(a.aviso || '') + '</b></div>' +
-      '</div></div>';
-    return h;
-  }).join('');
-  const alvo = location.hash.startsWith('#ob-') && document.getElementById(location.hash.slice(1));
-  if (alvo) { alvo.classList.add('aberto'); setTimeout(() => alvo.scrollIntoView({block: 'start'}), 50); }
-}
-
-// ── Radar de investidores ──
 let radarDados = null, radarVista = 'empresas', radarFiltro = 'todas';
 const RD_POSTURA = {
   reforcar: ['Reforçar', 'rd-pos'], nova: ['Nova', 'rd-pos'], manter: ['Manter', 'rd-neu'], cautela: ['Cautela', 'rd-avi'],
@@ -199,8 +138,7 @@ function rdGarantirPainel() {
 function irParaFichas(t) {
   if (!document.getElementById('tabEmpresas')) { location.href = '/pesquisa' + (t ? '#ob-' + t : ''); return; }
   pesqTab('empresas');
-  const c = t && document.getElementById('ob-' + t);
-  if (c) { c.classList.add('aberto'); c.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  if (t) pqAbrir(t);
 }
 function rdFechar() {
   const p = document.getElementById('rdPainel'), o = document.getElementById('rdOverlay');
@@ -344,109 +282,169 @@ function renderRadar() {
   document.getElementById('rdConteudo').innerHTML = h + aviso;
 }
 
-// Pesquisa > Empresas: o que o plano precisa, fichas mais perto de entrar, fila de estudo e todas as fichas.
+// Pesquisa > Empresas: contexto do dinheiro, uma tabela com as duas fontes de valor intrinseco e a analise no painel lateral.
 const PQ_FAVOR = ['reforcar', 'nova'], PQ_CONTRA = ['cautela', 'reduzir', 'vendida'];
-function pqLinhas(rd, an) {
+const PQ_LISTA = {quality_growth: 'Quality Growth', dividend_growth: 'Dividend Growth', garp: 'GARP', growth: 'Growth', value: 'Value'};
+const PQ_COR = {jf: '#c9a84c', wk: '#3b82f6'};
+let pqDados = null, pqFiltro = 'todas';
+const pqPx = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
+const pqEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
+const pqListas = v => v && v.listas ? v.listas.map(l => PQ_LISTA[l] || l).join(' · ') : '';
+function pqLinhas(rd, an, obs) {
   const sat = {};
   ((an && an.realocacao && an.realocacao.satelite) || []).forEach(f => { sat[f.ticker] = f; });
-  const nomes = {}; rd.investidores.forEach(i => { nomes[i.id] = i.nome.split(' ')[0]; });
+  const transp = {};
+  ((an && an.plano && an.plano.verificacoes) || []).filter(v => /^Empresa: /.test(v.regra)).forEach(v => { transp[v.regra.slice(9).toLowerCase()] = p2num(v.valor); });
+  const fichas = {}; ((obs && obs.acoes) || []).forEach(a => { fichas[a.ticker] = a; });
   return rd.empresas.map(c => {
-    const o = c.observacao, s = sat[c.ticker], preco = c.cotacao ? c.cotacao.preco : null;
-    let fav = 0, con = 0, man = 0; const quem = [];
-    Object.entries(c.por_investidor || {}).forEach(([id, x]) => {
+    const o = c.observacao, s = sat[c.ticker], f = fichas[c.ticker], preco = c.cotacao ? c.cotacao.preco : null;
+    let fav = 0, con = 0, man = 0;
+    Object.values(c.por_investidor || {}).forEach(x => {
       const a = x.actual || {};
       if (PQ_FAVOR.includes(a.postura) || (a.postura === 'mencao' && a.tom === 'positivo')) fav++;
       else if (PQ_CONTRA.includes(a.postura) || a.tom === 'risco') con++;
       else if (a.postura === 'manter') man++;
-      quem.push(nomes[id] || id);
     });
-    let entra = null, dist = null, est;
+    let est;
     if (o && o.valor_justo) {
-      entra = c.tu ? o.valor_justo : (o.preco_compra != null ? o.preco_compra : o.valor_justo * 0.7);
-      dist = s ? (s.cumpre ? 0 : s.queda_pct) : preco ? Math.max(0, +((1 - entra / preco) * 100).toFixed(1)) : null;
-      if (s && s.cumpre && !s.bloqueio) est = ['Elegível', 'rd-pos', 0];
-      else if (s && s.bloqueio) est = [/transpar/.test(s.bloqueio) ? 'Bloqueada · empresa' : /tecnologia/.test(s.bloqueio) ? 'Bloqueada · tecnologia' : 'Bloqueada', 'rd-avi', 2, s.bloqueio];
-      else est = ['À espera do preço', 'rd-neu', 1];
-    } else est = ['Sem ficha', 'rd-cin', 3];
-    return {t: c.ticker, nome: c.nome, sector: c.sector || '', moeda: c.moeda || 'USD', preco, tech: !!c.tech, vj: o && o.valor_justo, entra, dist, est,
-      fav, con, man, quem, tens: c.tu ? c.tu.peso : null, ficha: o && o.compilado_em, veredicto: o && o.veredicto,
-      jf: c.vi && c.vi.jf ? c.vi.jf.valor : null, wk: c.vi && c.vi.workolic ? c.vi.workolic.valor : null,
-      descJf: c.vi && c.vi.jf && preco ? (1 - preco / c.vi.jf.valor) * 100 : null};
+      if (s && s.cumpre && !s.bloqueio) est = ['Elegível', 'rd-pos', 0, ''];
+      else if (s && s.bloqueio) est = ['Bloqueada', 'rd-avi', 2, s.bloqueio];
+      else est = ['À espera do preço', 'rd-neu', 1, s ? 'precisa de cair ' + p2pc(s.queda_pct) + (s.prudente ? ' (valor mais baixo das fontes)' : '') : ''];
+    } else est = ['Sem análise', 'rd-cin', 3, 'sem análise não se compra'];
+    const ck = (f && f.checklist) || [];
+    return {t: c.ticker, nome: c.nome, sector: c.sector || '', moeda: c.moeda || 'USD', preco, tech: !!c.tech, tens: c.tu ? c.tu.peso : null,
+      ficha: f && f.valor_justo ? f : null, data: o && o.compilado_em, est, s, fav, con, man, inv: c.por_investidor || {},
+      jf: c.vi && c.vi.jf ? c.vi.jf.valor : (o && o.valor_justo) || null, wk: c.vi && c.vi.workolic ? c.vi.workolic.valor : null,
+      jfl: pqListas(c.vi && c.vi.jf), wkl: pqListas(c.vi && c.vi.workolic), jfData: c.vi && c.vi.jf && c.vi.jf.data, wkData: c.vi && c.vi.workolic && c.vi.workolic.data,
+      ckOk: ck.filter(x => x.estado === 'ok').length, ckN: ck.length, riscos: ((f && f.leitura_critica) || []).length,
+      transp: transp[(c.nome || '').split(' ')[0].toLowerCase()] != null ? transp[(c.nome || '').split(' ')[0].toLowerCase()] : null};
   });
 }
-function pqInv(x) {
-  const p = [];
-  if (x.fav) p.push('<span style="color:var(--success);font-weight:600;">' + x.fav + ' a favor</span>');
-  if (x.con) p.push('<span style="color:var(--danger);font-weight:600;">' + x.con + ' com reservas</span>');
-  if (x.man) p.push('<span style="color:var(--text-2);">' + x.man + (x.man === 1 ? ' mantém' : ' mantêm') + '</span>');
-  return p.join(' · ') || '<span class="q">' + (x.quem.length ? 'só menções' : 'fora das cartas do Radar') + '</span>';
+const pqDesc = (v, p) => v && p ? (1 - p / v) * 100 : null;
+const pqGap = x => x.jf && x.wk ? (Math.max(x.jf, x.wk) / Math.min(x.jf, x.wk) - 1) * 100 : null;
+function pqFonte(x, k) {
+  const v = x[k];
+  if (v == null) return '<span class="q">sem valor</span>';
+  const d = pqDesc(v, x.preco), l = k === 'jf' ? x.jfl : x.wkl;
+  return '<b>' + pqPx(v, x.moeda) + '</b><div class="q">' + (d == null ? '' : '<span style="color:' + (d >= 30 ? 'var(--success)' : d >= 0 ? 'var(--warning)' : 'var(--danger)') + ';font-weight:600;">' + p2pc(Math.abs(d)) + (d >= 0 ? ' abaixo' : ' acima') + '</span>') + (l ? ' · ' + esc(l) : '') + '</div>';
 }
-function pqDist(x) {
-  if (x.dist == null) return '<span class="q">—</span>';
-  return '<div class="p2-dist"><i style="width:' + Math.max(3, 100 - Math.min(100, x.dist * 2)) + '%;background:' + (x.dist === 0 ? 'var(--success)' : 'var(--accent)') + ';"></i></div><div class="q">' + (x.dist === 0 ? 'preço na zona' : 'precisa de cair ' + p2pc(x.dist)) + '</div>';
+function pqSelo(x) {
+  const g = pqGap(x);
+  return g == null ? '<span class="cx-chip">1 fonte</span>' : g >= 25 ? '<span class="rd-pill rd-neg">divergem ' + Math.round(g) + '%</span>' : g >= 10 ? '<span class="rd-pill rd-avi">divergem ' + Math.round(g) + '%</span>' : '<span class="rd-pill rd-pos">alinhadas</span>';
 }
-// Desconto face ao valor intrinseco de terceiros: indicacao para priorizar analises, nao regra de compra.
-function pqExt(x) {
-  if (x.jf == null && x.wk == null) return '<span class="q">sem valor de terceiros</span>';
-  const d = x.descJf;
-  return (x.jf != null ? '<b>' + pqPx(x.jf, x.moeda) + '</b> <span style="color:' + (d >= 30 ? 'var(--success)' : d >= 0 ? 'var(--warning)' : 'var(--danger)') + ';font-weight:600;">' + (d >= 0 ? p2pc(d) + ' abaixo' : p2pc(-d) + ' acima') + '</span>' : '<span class="q">JF —</span>') +
-    '<div class="q">' + (x.wk != null ? 'Workolic ' + pqPx(x.wk, x.moeda) : 'sem valor Workolic') + '</div>';
+function pqQual(x) {
+  if (!x.ficha) return '<span class="q">sem análise</span>';
+  return '<span class="pq-q">' + Array.from({length: x.ckN}, (_, i) => '<i' + (i < x.ckOk ? ' class="on"' : '') + '></i>').join('') + '</span> <b>' + x.ckOk + '/' + x.ckN + '</b><div class="q">' + x.riscos + ' riscos na leitura crítica</div>';
 }
-const pqPill = x => '<span class="rd-pill ' + x.est[1] + '"' + (x.est[3] ? ' title="' + esc(x.est[3]) + '"' : '') + '>' + esc(x.est[0]) + '</span>';
-const pqPx = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
-const pqTens = x => x.tens != null ? '<span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '';
-
+function pqIdade(x) {
+  if (!x.data) return '';
+  const dias = Math.round((new Date() - new Date(x.data)) / 864e5);
+  return '<div class="q">análise de ' + p2data(x.data) + (dias > 365 ? ' · <span style="color:var(--danger);">desactualizada</span>' : '') + (x.jfData ? ' · valor de ' + p2data(x.jfData) : '') + '</div>';
+}
+function pqPasso(x) {
+  if (!x.ficha) return x.tech ? '<span class="q">depois</span>' : '<span class="btn-mini" title="Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela.">Enviar análise</span>';
+  if (x.est[2] === 0) return '<a class="btn-mini pri" href="/investimentos?tab=plano&decidir=' + encodeURIComponent(x.t) + '#p2Diario" onclick="event.stopPropagation();">Registar decisão</a>';
+  return '<span class="btn-mini">Ver análise</span>';
+}
 function carregarEmpresas() {
-  Promise.all([radarDados && radarDados.empresas ? Promise.resolve(radarDados) : fetch('/api/investimentos/radar').then(r => r.json()), obterAnalise()])
-    .then(([rd, an]) => { radarDados = rd; renderEmpresas(rd, an); renderRadar(); })
+  Promise.all([radarDados && radarDados.empresas ? Promise.resolve(radarDados) : fetch('/api/investimentos/radar').then(r => r.json()), obterAnalise(),
+    fetch('/api/investimentos/observacao').then(r => r.json()).catch(() => ({acoes: []}))])
+    .then(([rd, an, obs]) => {
+      radarDados = rd;
+      pqDados = {an, linhas: pqLinhas(rd, an, obs)};
+      renderEmpresas(); renderRadar();
+      const h = location.hash.match(/^#ob-(.+)$/);
+      if (h) pqAbrir(decodeURIComponent(h[1]));
+    })
     .catch(e => { pesqCarregado.empresas = false; errorState('pqConteudo', e, carregarEmpresas, 'Não foi possível carregar as empresas'); });
-  carregarObservacao();
 }
-function renderEmpresas(rd, an) {
-  const L = pqLinhas(rd, an), e = v => fmtEurVal(v);
-  const al = (an.plano && an.plano.plano.alocacao) || rd.plano.alocacao, F = an.realocacao && an.realocacao.fases;
-  const nEmp = (an.carteira.posicoes || []).filter(p => p.grupo === 'individual').length, livres = Math.max(0, (al.max_empresas || 8) - nEmp);
-  const com = L.filter(x => x.vj), sem = L.filter(x => !x.vj);
-  const pqDesc = x => x.descJf == null ? -999 : x.descJf;
-  const ntCom = com.filter(x => !x.tech), ntSem = sem.filter(x => !x.tech).sort((a, b) => pqDesc(b) - pqDesc(a) || (b.fav - b.con) - (a.fav - a.con));
-  const ordem = L.slice().sort((a, b) => (a.est[2] === 2 ? 1.5 : a.est[2]) - (b.est[2] === 2 ? 1.5 : b.est[2]) || a.tech - b.tech || (a.dist == null ? 999 : a.dist) - (b.dist == null ? 999 : b.dist));
-  const abrir = x => ' style="cursor:pointer;" onclick="rdAbrir(\'' + esc(x.t) + '\')"';
-  let h = '';
-
-  const precisa = F && F.fase === 1 ? F.necessario_fase1 : null;
-  h += '<div class="card p2-hero"><div><div class="cx-lbl">O que o plano precisa da Pesquisa</div>' +
-    (precisa ? '<div class="p2-big" style="font-size:22px;">' + e(precisa) + ' <span>em empresas de qualidade' + (F.tech_acima ? ' fora da tecnologia' : '') + '</span></div>' : '<div class="p2-big" style="font-size:22px;">' + al.satelite_alvo_pct + '% <span>em acções individuais quality growth</span></div>') +
-    '<div class="pl-txt">' + (F && F.tech_acima ? 'Com a tecnologia acima de ' + al.tecnologia_max_pct + '%, só entram empresas fora da tecnologia. ' : '') +
-      (ntCom.length ? 'Há ' + ntCom.length + (ntCom.length === 1 ? ' ficha' : ' fichas') + ' fora da tecnologia (' + ntCom.map(x => esc(x.nome) + (x.dist != null ? ' a ' + p2pc(x.dist) + ' da zona' : '')).join(', ') + '). ' : 'Ainda não há fichas fora da tecnologia. ') +
-      'Há ' + livres + ' lugares livres em ' + al.max_empresas + ' empresas.</div>' +
-    '<div class="cx-sub" style="margin-top:10px;">Para uma ficha nova, envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir desse conteúdo.</div></div>' +
-    '<div class="p2-fase"><div class="h"><span><b>Próximas a estudar</b> · fora da tecnologia, sem ficha, mais baratas face à JF</span></div>' +
-    (ntSem.length ? ntSem.slice(0, 6).map(x => '<div class="cx-row"' + abrir(x) + '><span><b>' + esc(x.t) + '</b> ' + esc(x.nome) + '<div class="q">' + esc(x.sector) + '</div></span><span style="text-align:right;font-size:12px;">' + pqExt(x) + '</span></div>').join('') : '<div class="q">Todas as ideias fora da tecnologia já têm ficha.</div>') + '</div></div>';
-
-  const prox = com.filter(x => x.est[2] <= 2).sort((a, b) => a.est[2] - b.est[2] || a.tech - b.tech || a.dist - b.dist).slice(0, 3);
-  if (prox.length) h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Mais perto de poder receber</div><span>fichas com valor justo · elegíveis e fora da tecnologia primeiro</span></div><div class="pq-top">' +
-    prox.map(x => '<div class="pq-t"' + abrir(x) + '><div class="h"><div><b>' + esc(x.t) + '</b> <span class="q">' + esc(x.nome) + '</span>' + pqTens(x) + '</div>' + pqPill(x) + '</div>' +
-      '<div class="pq-n"><div><div class="cx-lbl">Preço</div><b>' + pqPx(x.preco, x.moeda) + '</b></div><div><div class="cx-lbl">Entra a</div><b>' + pqPx(x.entra, x.moeda) + '</b></div><div><div class="cx-lbl">Valor justo</div><b>' + pqPx(x.vj, x.moeda) + '</b></div></div>' +
-      pqDist(x) + (x.veredicto ? '<div class="q" style="margin-top:8px;">' + esc(x.veredicto) + '</div>' : '') + '</div>').join('') + '</div></div>';
-
-  const fila = sem.slice().sort((a, b) => (a.tech && a.tens == null) - (b.tech && b.tens == null) || a.tech - b.tech || pqDesc(b) - pqDesc(a) || (b.fav - b.con) - (a.fav - a.con));
-  const passo = x => !x.tech ? '<span class="rd-pill rd-pos">Enviar análise</span>' : x.tens != null ? '<span class="rd-pill rd-avi">Ficha da posição</span>' : '<span class="rd-pill rd-cin">Depois</span>';
-  if (fila.length) h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Fila de estudo · ideias sem ficha</div><span>fora da tecnologia primeiro · depois as posições que tens · clica para ver as cartas</span></div>' +
-    '<div class="cx-wrap"><table class="cx-table" style="min-width:820px;"><thead><tr><th>Empresa</th><th>Sector</th><th>Investidores</th><th class="r">Preço</th><th class="r">Valor intrínseco JF</th><th class="r">Próximo passo</th></tr></thead><tbody>' +
-    fila.map(x => '<tr' + abrir(x) + '><td><b>' + esc(x.t) + '</b> ' + esc(x.nome) + pqTens(x) + '</td><td>' + esc(x.sector) + '<div class="q">' + (x.tech ? 'tecnologia' + (F && F.tech_acima ? ': bloqueada enquanto > ' + al.tecnologia_max_pct + '%' : '') : 'fora da tecnologia') + '</div></td>' +
-      '<td>' + pqInv(x) + '<div class="q">' + esc(x.quem.join(', ')) + '</div></td><td class="r">' + pqPx(x.preco, x.moeda) + '</td><td class="r">' + pqExt(x) + '</td><td class="r">' + passo(x) + '</td></tr>').join('') + '</tbody></table></div>' +
-    '<div class="q" style="margin-top:8px;">Valores intrínsecos das tabelas da Jornada Financeira e do Workolic: servem para escolher que análise pedir primeiro. Pelo plano, só se compra com ficha feita a partir de uma análise.</div>' +
-    (fila.some(x => x.tens != null) ? '<div class="cx-alert gold"><b>Posições sem ficha.</b> ' + fila.filter(x => x.tens != null).map(x => esc(x.nome) + ' (' + p2pc(x.tens) + ' da carteira)').join(', ') + ': sem valor justo não há regra para reforçar nem para aparar.</div>' : '') + '</div>';
-
-  const todas = ordem.filter(x => x.vj);
-  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Todas as fichas · ' + todas.length + '</div><span>ordenadas pelo que está mais perto de poder receber · clica para ver as cartas e a lista do plano</span></div>' +
-    '<div class="cx-wrap"><table class="cx-table" style="min-width:900px;"><thead><tr><th>Empresa</th><th class="r">Preço</th><th class="r">Valor justo</th><th class="r">Entra a</th><th>Distância</th><th>Investidores</th><th class="r">Ficha</th><th class="r">Plano</th></tr></thead><tbody>' +
-    todas.map(x => '<tr' + abrir(x) + '><td><b>' + esc(x.t) + '</b> ' + esc(x.nome) + pqTens(x) + '<div class="q">' + esc(x.sector) + ' · ' + (x.tech ? 'tecnologia' : 'fora da tecnologia') + '</div></td>' +
-      '<td class="r">' + pqPx(x.preco, x.moeda) + '</td><td class="r">' + pqPx(x.vj, x.moeda) + '<div class="q">' + (x.wk != null ? 'Workolic ' + pqPx(x.wk, x.moeda) : 'JF') + '</div></td><td class="r">' + pqPx(x.entra, x.moeda) + '<div class="q">' + (x.tens != null ? 'reforço: abaixo do valor justo' : 'posição nova: 30% abaixo') + '</div></td>' +
-      '<td style="min-width:140px;">' + pqDist(x) + '</td><td>' + pqInv(x) + '</td><td class="r">' + (x.ficha ? p2data(x.ficha).slice(0, 5) + '<div class="q">' + x.ficha.slice(0, 4) + '</div>' : '—') + '</td><td class="r">' + pqPill(x) + '</td></tr>').join('') +
-    '</tbody></table></div></div>';
-  h += '<div class="cx-head" style="margin:22px 2px 10px;"><div class="card-title">Fichas completas</div><span>números, pilares, checklist, tese, leitura crítica e gatilhos</span></div>';
+function pqContexto(an) {
+  const R = an.realocacao || {}, pa = R.proximo_aporte, F = R.fases, A = an.plano && an.plano.aportes, si = an.situacao || {};
+  const T = (an.carteira.posicoes || []).reduce((s, p) => s + p.valor, 0), livres = Math.max(0, 8 - (an.carteira.posicoes || []).filter(p => p.grupo === 'individual').length);
+  const el = pqDados.linhas.filter(x => x.est[2] === 0).length, min = an.plano && an.plano.plano.aportes.anual_minimo;
+  const k = (l, v, s, cor) => '<div class="card pq-k"><div class="cx-lbl">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div><div class="cx-sub">' + s + '</div></div>';
+  return '<div class="pq-ctx">' +
+    k('Disponível para investir', pqEur((pa ? pa.valor : 0) + (si.xtb_cash || 0)), (pa ? pqEur(pa.valor) + ' do aporte + ' : '') + pqEur(si.xtb_cash || 0) + ' parados na XTB') +
+    k('Máximo numa empresa nova', '≈ ' + pqEur(T / 9), '10% da carteira de ' + pqEur(T) + (pa && pa.valor > T / 9 ? ': ' + pqEur(pa.valor) + ' numa só empresa passam o limite' : '')) +
+    k('Elegíveis hoje', String(el), (F && F.fase === 1 ? 'fase 1 precisa de ' + pqEur(F.necessario_fase1) + (F.tech_acima ? ' fora da tecnologia' : '') + ' · ' : '') + livres + ' lugares livres', el ? 'var(--success)' : '') +
+    k('Situação', pqEur(si.poupanca_mensal || 0) + '/mês', 'poupança média' + (A ? ' · aportes de ' + A.ano + ': ' + pqEur(A.depositado) + ' de ' + pqEur(min) : ''), (si.poupanca_mensal || 0) < 0 ? 'var(--danger)' : 'var(--success)') + '</div>';
+}
+function renderEmpresas() {
+  const L = pqDados.linhas, an = pqDados.an;
+  const filtros = {todas: () => true, ficha: x => x.ficha, sem: x => !x.ficha, nt: x => !x.tech, tens: x => x.tens != null};
+  const nomes = [['todas', 'Todas'], ['ficha', 'Com análise'], ['sem', 'Sem análise'], ['nt', 'Fora da tecnologia'], ['tens', 'As que tens']];
+  const ord = x => [x.est[2] === 2 ? 1.5 : x.est[2], x.tech ? 1 : 0, -(pqDesc(x.jf || x.wk, x.preco) == null ? -999 : pqDesc(x.jf || x.wk, x.preco))];
+  const lista = L.filter(filtros[pqFiltro]).sort((a, b) => { const A = ord(a), B = ord(b); for (let i = 0; i < 3; i++) if (A[i] !== B[i]) return A[i] - B[i]; return 0; });
+  const vi = an.plano && an.plano.plano.valor_intrinseco;
+  let h = pqContexto(an);
+  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Universo de pesquisa</div><span>' + (vi ? esc(vi.regra) : 'o plano usa o valor da Jornada Financeira') + '</span></div>' +
+    '<div class="pq-chips">' + nomes.map(([k, n]) => '<button class="' + (pqFiltro === k ? 'on' : '') + '" onclick="pqFiltro=\'' + k + '\';renderEmpresas()">' + n + ' · ' + L.filter(filtros[k]).length + '</button>').join('') + '</div>' +
+    '<div class="cx-wrap"><table class="pq-t"><thead><tr><th>Empresa</th><th class="r">Preço</th><th class="r" style="color:#a8862f;">Jornada Financeira</th><th class="r" style="color:#2563eb;">Workolic</th><th class="r">Fontes</th><th>Qualidade</th><th class="r">Entra a</th><th class="r">Plano</th><th class="r"></th></tr></thead><tbody>' +
+    lista.map(x => {
+      const s = x.s;
+      return '<tr onclick="pqAbrir(\'' + esc(x.t) + '\')"><td><b>' + esc(x.t) + '</b> ' + esc(x.nome) + (x.tens != null ? ' <span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '') +
+        '<div class="q">' + esc(x.sector) + ' · ' + (x.tech ? 'tecnologia' : 'fora da tecnologia') + '</div>' + pqIdade(x) + '</td>' +
+        '<td class="r d2" data-l="Preço">' + pqPx(x.preco, x.moeda) + '</td><td class="r d2" data-l="Jornada Financeira">' + pqFonte(x, 'jf') + '</td><td class="r d2" data-l="Workolic">' + pqFonte(x, 'wk') + '</td>' +
+        '<td class="r d2" data-l="Fontes">' + pqSelo(x) + '</td><td class="d2" data-l="Qualidade">' + pqQual(x) + '</td>' +
+        '<td class="r d2" data-l="Entra a">' + (s ? pqPx(s.preco_entrada, x.moeda) + '<div class="q">' + (s.tens ? 'reforço ≤ valor justo' : 'nova: 30% abaixo') + (s.prudente ? ' · valor mais baixo das fontes' : '') + '</div>' : '<span class="q">—</span>') + '</td>' +
+        '<td class="r" data-l="Plano"><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span>' + (x.est[3] ? '<div class="pq-why">' + esc(x.est[3]) + '</div>' : '') + '</td><td class="r">' + pqPasso(x) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="q" style="margin-top:10px;">Clica numa empresa para abrir a análise completa. Valores intrínsecos: Jornada Financeira (tabela Valores Intrínsecos, Quality Growth e Dividend Growth) e Workolic (Holygrail AI). Para uma ficha nova, envia a análise (PDF, texto ou vídeo).</div></div>';
   document.getElementById('pqConteudo').innerHTML = h;
+}
+// Encaixe no plano calculado com os dados de hoje (substitui o texto fixo das fichas).
+function pqEncaixe(x) {
+  const an = pqDados.an, T = (an.carteira.posicoes || []).reduce((s, p) => s + p.valor, 0), tech = an.carteira.tech_estimado_pct, F = an.realocacao && an.realocacao.fases;
+  const livres = Math.max(0, 8 - (an.carteira.posicoes || []).filter(p => p.grupo === 'individual').length), pa = an.realocacao && an.realocacao.proximo_aporte;
+  const it = [];
+  if (x.tens != null) it.push(['manual', 'Tens ' + p2pc(x.tens) + ' em posição directa' + (x.transp != null ? ' e ' + p2pc(x.transp) + ' contando o que vem dentro dos ETF' : '') + ' (máx. 10% por empresa).']);
+  else it.push(['ok', 'Não tens posição. O máximo para ficar nos 10% é cerca de ' + pqEur(T / 9) + (pa ? '; ' + pqEur(pa.valor) + ' davam ' + p2pc(pa.valor / (T + pa.valor) * 100) + ' da carteira' : '') + '.']);
+  if (x.tech) it.push([tech > 50 ? 'viola' : 'ok', 'Conta como tecnologia, que está em ' + p2pc(tech) + ' (máx. 50%)' + (tech > 50 ? ': enquanto não descer, não recebe dinheiro.' : '.')]);
+  else it.push(['ok', 'Fora da tecnologia' + (F && F.fase === 1 ? ': é o tipo de empresa de que a fase 1 precisa (faltam ' + pqEur(F.necessario_fase1) + ').' : '.')]);
+  if (x.transp != null && x.transp >= 10) it.push(['viola', 'Acima do limite por empresa: não recebe, mas também não se apara enquanto a posição directa estiver abaixo de 12%.']);
+  if (x.tens == null) it.push([livres > 0 ? 'ok' : 'viola', livres + ' lugares livres em 8 empresas.']);
+  it.push(['manual', 'Antes da ordem: a razão numa frase no diário de decisões e 72 horas de espera.']);
+  return it.map(([e, t]) => '<div class="pl-ck"><span class="ic ' + e + '">' + ({ok: '✓', viola: '✕', aviso: '!', manual: '○'}[e]) + '</span><span>' + t + '</span></div>').join('');
+}
+function pqAbrir(t) {
+  if (!pqDados) return;
+  const x = pqDados.linhas.find(r => r.t === t);
+  if (!x) return;
+  const f = x.ficha, s = x.s, g = pqGap(x);
+  const caixa = k => {
+    const v = x[k], d = pqDesc(v, x.preco), l = k === 'jf' ? x.jfl : x.wkl, data = k === 'jf' ? x.jfData : x.wkData;
+    return '<div class="pq-vc"><div><span class="pq-dot" style="background:' + PQ_COR[k] + ';"></span><b>' + (k === 'jf' ? 'Jornada Financeira' : 'Workolic') + '</b>' + (k === 'jf' ? ' <span class="cx-chip ap">usado pelo plano</span>' : '') + '</div>' +
+      '<div class="v">' + pqPx(v, x.moeda) + '</div><div class="q">' + (v == null ? 'sem valor nesta fonte' : '<span style="color:' + (d >= 0 ? 'var(--success)' : 'var(--danger)') + ';font-weight:600;">' + p2pc(Math.abs(d)) + (d >= 0 ? ' abaixo' : ' acima') + '</span>' + (l ? ' · ' + esc(l) : '')) + '</div>' +
+      '<div class="q">' + (k === 'jf' ? 'Tabela Valores Intrínsecos' : 'Holygrail AI · Portfólio Workolic') + (data ? ' · ' + p2data(data) : '') + '</div></div>';
+  };
+  let h = '<div class="rdd-h"><div><div class="rdc-tk" style="font-size:22px;">' + esc(x.t) + '</div><div class="rdc-nm" style="font-size:12.5px;">' + esc(x.nome) + (x.sector ? ' · ' + esc(x.sector) : '') + ' · preço ' + pqPx(x.preco, x.moeda) + '</div></div>' +
+    '<button class="rdd-x" onclick="rdFechar()" aria-label="Fechar">×</button></div><div class="rdd-b">';
+  h += '<div class="rdd-sec"><h4>Valor intrínseco por fonte</h4><div class="pq-vcs">' + caixa('jf') + caixa('wk') + '</div>' +
+    (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (s && s.prudente ? 'Pela regra prudente, o preço de entrada usa o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
+  h += '<div class="rdd-sec"><h4>O que o plano diz</h4><div class="an-row"><span>Estado</span><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span></div>' +
+    (x.est[3] ? '<div class="an-row"><span>Porquê</span><b style="color:var(--warning);text-align:right;">' + esc(x.est[3]) + '</b></div>' : '') +
+    (s ? '<div class="an-row"><span>Entra a</span><b>' + pqPx(s.preco_entrada, x.moeda) + '</b></div>' : '') + '<div style="margin-top:8px;">' + pqEncaixe(x) + '</div>' +
+    (x.est[2] === 0 ? '<a class="btn btn-primary btn-sm" style="margin-top:10px;" href="/investimentos?tab=plano&decidir=' + encodeURIComponent(x.t) + '#p2Diario">Registar decisão</a>' : '') + '</div>';
+  if (f) {
+    h += '<div class="rdd-sec"><h4>Análise fundamental · ' + esc(f.fonte || '') + '</h4><div class="q" style="margin-bottom:6px;">' + esc(f.documento || '') + (f.compilado_em ? ' · ficha de ' + p2data(f.compilado_em) : '') + '</div>' +
+      '<div class="rd-txt"><b>' + esc(f.veredicto || '') + '</b></div>' + (f.resumo ? '<div class="rd-txt" style="margin-top:6px;">' + esc(f.resumo) + '</div>' : '') + '</div>';
+    if (f.metricas) h += '<div class="rdd-sec"><h4>Números</h4>' + f.metricas.map(m => '<div class="an-row" style="align-items:flex-start;"><span>' + esc(m.nome) + (m.nota ? '<div class="q">' + esc(m.nota) + '</div>' : '') + '</span><b style="text-align:right;">' + esc(m.valor) + '</b></div>').join('') + '</div>';
+    if (f.checklist) h += '<div class="rdd-sec"><h4>Checklist · ' + x.ckOk + '/' + x.ckN + '</h4>' + f.checklist.map(c => '<div class="pl-ck"><span class="ic ' + (c.estado === 'ok' ? 'ok' : c.estado === 'falha' ? 'viola' : 'aviso') + '">' + (c.estado === 'ok' ? '✓' : c.estado === 'falha' ? '✕' : '!') + '</span><span>' + esc(c.criterio) + ' · <b>' + esc(c.resultado) + '</b></span></div>').join('') + '</div>';
+    if (f.pilares) h += '<div class="rdd-sec"><h4>Pilares de qualidade</h4>' + f.pilares.map(p => '<div class="an-row"><span>' + esc(p.nome) + '</span><b style="color:var(--gold, #fbbf24);">' + '★'.repeat(p.nota) + '<span style="color:var(--border);">' + '★'.repeat(5 - p.nota) + '</span></b></div>').join('') + '</div>';
+    if (f.tese_fonte) h += '<div class="rdd-sec"><h4>Tese da fonte</h4><div class="rd-txt">' + esc(f.tese_fonte) + '</div></div>';
+    if (f.leitura_critica) h += '<div class="rdd-sec"><h4>Leitura crítica · ' + f.leitura_critica.length + ' riscos</h4>' + f.leitura_critica.map(c => '<div class="ob-crit"><b>' + esc(c.titulo) + '.</b> ' + esc(c.texto) + '</div>').join('') + '</div>';
+    if (f.gatilhos) h += '<div class="rdd-sec"><h4>Gatilhos</h4>' + f.gatilhos.map(gt => '<div class="an-row" style="align-items:flex-start;"><span>' + (gt.tipo === 'preco_max' ? 'Preço ≤ ' + pqPx(gt.valor, x.moeda) : esc(gt.condicao || '')) + '<div class="q">' + esc(gt.accao) + '</div></span><b style="color:' + (gt.tipo === 'preco_max' && x.preco <= gt.valor ? 'var(--success)' : 'var(--text-4)') + ';">' + (gt.tipo === 'preco_max' ? (x.preco <= gt.valor ? 'Activo' : 'Inactivo') : 'Vigiar') + '</b></div>').join('') + '</div>';
+  } else h += '<div class="rdd-sec"><h4>Análise fundamental</h4><div class="cx-alert dash">Ainda não há análise. Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela.</div></div>';
+  const invs = (radarDados.investidores || []).filter(i => x.inv[i.id]);
+  if (invs.length) h += '<div class="rdd-sec"><h4>Investidores do Radar</h4>' + invs.map(i => {
+    const a = x.inv[i.id].actual || {};
+    return '<div class="rdd-ev"><div class="per"><span class="rdc-av ' + rdTom(a) + '">' + rdIniciais(i.nome) + '</span> ' + esc(i.nome) + ' <b class="rd-pill rd-' + rdTom(a) + '">' + rdRotulo(a) + '</b></div><div>' + esc(a.nota || '') + '</div></div>';
+  }).join('') + '</div>';
+  h += '</div>';
+  const [painel, ov] = rdGarantirPainel();
+  if (painel.parentElement !== document.body) { document.body.appendChild(ov); document.body.appendChild(painel); }
+  painel.innerHTML = h; painel.scrollTop = 0;
+  painel.classList.add('on'); ov.classList.add('on');
 }
 
 // ── Análise por horizonte ──
@@ -564,6 +562,8 @@ function renderPlano(d) {
 const P2_TIPO = {compra: 'Compra', venda: 'Venda', excepcao: 'Excepção'};
 const P2_ESTD = {pendente: ['Pendente', 'rd-avi'], executada: ['Executada', 'rd-pos'], cancelada: ['Cancelada', 'rd-cin']};
 let p2Plano = null;
+// Empresa vinda da Pesquisa (Registar decisao): lida antes de a aba reescrever o endereco.
+let P2_DECIDIR = new URLSearchParams(location.search).get('decidir');
 function p2CarregarDiario(p) {
   if (p) p2Plano = p;
   fetch('/api/investimentos/decisoes').then(r => r.json()).then(r => p2Diario(r.decisoes || []))
@@ -583,6 +583,8 @@ function p2Diario(lista) {
           x.executada_em ? '<div class="q">' + p2data(x.executada_em) + '</div>' : '') + '</td></tr>';
   });
   const planos = hist.map((x, i) => '<tr><td>' + p2data(x.aprovado_em) + '</td><td><b>Plano v' + x.versao + '</b></td><td>' + esc(x.motivo || 'Primeira versão do plano.') + '</td><td class="r">—</td><td class="r"><span class="rd-pill ' + (i === 0 ? 'rd-pos">Em vigor' : 'rd-cin">Substituído') + '</span></td></tr>');
+  const dec = P2_DECIDIR, tk = document.getElementById('dTicker');
+  if (dec && tk && !tk.value) { P2_DECIDIR = null; tk.value = dec; document.getElementById('p2Diario').scrollIntoView({block: 'start'}); document.getElementById('dRazao').focus(); }
   document.getElementById('dLista').innerHTML = '<div class="cx-wrap"><table class="cx-table" style="min-width:720px;"><thead><tr><th>Data</th><th>Decisão</th><th>Razão</th><th class="r">Plano</th><th class="r">Estado</th></tr></thead><tbody>' +
     linhas.join('') + planos.join('') + '</tbody></table></div>' +
     (lista.length ? '' : '<div class="cx-alert dash">Ainda não há compras ou vendas registadas.</div>');
