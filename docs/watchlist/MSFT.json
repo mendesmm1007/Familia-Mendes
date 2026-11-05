@@ -111,9 +111,10 @@
     }
   ],
   "encaixe": [
-    "Não tens Microsoft directamente; tens exposição via S&P 500 (SXR8) e MSCI World (EUNL).",
-    "Pelo plano, a tecnologia já está acima do limite de 50%: uma compra agravaria a violação.",
-    "Só entra na zona de compra (≤ 315 $) e como troca dentro do limite de individuais."
+    "Não tens Microsoft em posição directa; tens exposição indirecta via S&P 500 (SXR8), que conta para o limite de 10% por empresa por transparência.",
+    "Conta como tecnologia, que está em cerca de 58% da carteira (máx. 50%): pelo plano v2 não recebe dinheiro novo até a tecnologia descer.",
+    "Pelo preço também não entra: a zona de compra fica perto de 409 $.",
+    "No Radar, o João mantém com cautela (dependência da OpenAI), o Gonçalo vê oportunidade e o Fábio alerta para o RPO concentrado."
   ],
   "gatilhos": [
     {

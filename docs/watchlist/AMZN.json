@@ -152,9 +152,11 @@
     }
   ],
   "encaixe": [
-    "Já há exposição indirecta: ~4% do S&P 500 (SXR8) e ~3% do MSCI World (EUNL), cerca de 250 €.",
-    "Acções individuais já pesam 18,7% (limite 10% no perfil moderado) e tecnologia ~56%.",
-    "Só faz sentido como substituição dentro do limite de individuais, não com dinheiro novo enquanto a poupança mensal for negativa."
+    "Não tens Amazon em posição directa; tens exposição indirecta via S&P 500 (SXR8), que conta para o limite de 10% por empresa por transparência.",
+    "Conta como tecnologia, que está em cerca de 58% da carteira (máx. 50%): pelo plano v2 não recebe dinheiro novo até a tecnologia descer.",
+    "Pelo preço está perto: a zona de compra fica em ~241 $, cerca de 9% abaixo da cotação. Quando a tecnologia descer abaixo de 50%, é das primeiras a reavaliar.",
+    "Para uma posição nova, o limite de 10% por empresa dá hoje um máximo de cerca de 1.460 € (carteira de ~13.300 € em 05/11/2026): um aporte de 1.900 € numa só empresa passa o limite.",
+    "No Radar, o Fábio vê-a pela positiva; o Gonçalo e o João mantêm."
   ],
   "gatilhos": [
     {

@@ -133,10 +133,10 @@
     }
   ],
   "encaixe": [
-    "Não tens Meta directamente; tens exposição indirecta via S&P 500 (SXR8) e MSCI World (EUNL).",
-    "Acções individuais já pesam 18,3% (limite de 10% no perfil moderado) e tecnologia ~55%.",
-    "Só faria sentido como substituição dentro do limite de individuais, e não com dinheiro novo enquanto a poupança mensal for negativa.",
-    "No Radar: o João (14,6%) e o Gonçalo (10,4%) têm-na entre as maiores posições; o Fábio alerta para a dívida."
+    "Não tens Meta em posição directa; tens exposição indirecta via S&P 500 (SXR8), que conta para o limite de 10% por empresa por transparência.",
+    "Conta como tecnologia, que está em cerca de 58% da carteira (máx. 50%): pelo plano v2 não recebe dinheiro novo até a tecnologia descer.",
+    "Pelo preço também não entra: a zona de compra fica perto de 468 $.",
+    "No Radar, o João (14,6%) e o Gonçalo (10,4%) têm-na entre as maiores posições; o Fábio alerta para a dívida."
   ],
   "gatilhos": [
     {

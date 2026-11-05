@@ -124,9 +124,10 @@
     }
   ],
   "encaixe": [
-    "Não tens Apple directamente; tens exposição indirecta relevante via S&P 500 (SXR8) e MSCI World (EUNL), onde é das maiores posições.",
-    "Acções individuais já pesam 18,3% (limite de 10% no perfil moderado) e tecnologia ~55%.",
-    "Nenhum dos investidores do Radar tem Apple em carteira. Ao preço actual não há caso para compra."
+    "Não tens Apple em posição directa; tens exposição indirecta via S&P 500 (SXR8), que conta para o limite de 10% por empresa por transparência.",
+    "Conta como tecnologia, que está em cerca de 58% da carteira (máx. 50%): pelo plano v2 não recebe dinheiro novo até a tecnologia descer.",
+    "Pelo preço também não entra: a zona de compra (30% abaixo do valor justo) fica perto de 178 $.",
+    "Nenhum dos investidores do Radar tem Apple em carteira."
   ],
   "gatilhos": [
     {

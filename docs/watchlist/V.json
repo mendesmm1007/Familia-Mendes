@@ -132,9 +132,11 @@
     }
   ],
   "encaixe": [
-    "Não tens Visa. No Radar, o Gonçalo tem a Mastercard (mesmo negócio) e o João estudou-a.",
-    "Pelo plano, só entra na zona de compra (≤ ~241 $), pelo menos 30% abaixo do valor justo.",
-    "Não é tecnologia no sentido do limite de 50%: diversificaria a carteira para pagamentos."
+    "Não tens Visa em posição directa; tens exposição indirecta pequena via S&P 500 (SXR8).",
+    "Fora da tecnologia: é o tipo de negócio de qualidade de que a fase 1 do plano v2 precisa.",
+    "Pelo preço não entra: a zona de compra fica perto de 246 $, cerca de 44% abaixo da cotação.",
+    "Para uma posição nova, o limite de 10% por empresa dá hoje um máximo de cerca de 1.460 € (carteira de ~13.300 € em 05/11/2026): um aporte de 1.900 € numa só empresa passa o limite.",
+    "No Radar, o Gonçalo tem a Mastercard (mesmo negócio) e o João estudou-a."
   ],
   "gatilhos": [
     {
