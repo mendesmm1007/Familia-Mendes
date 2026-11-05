@@ -2,59 +2,55 @@
   "ticker": "NVDA",
   "yahoo": "NVDA",
   "nome": "NVIDIA Corporation",
-  "sector": "Semicondutores · Chips de IA · Centros de dados",
+  "sector": "Semicondutores · Chips e sistemas de IA · Centros de dados",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise one-pager (ano fiscal 2025 e últimos 12 meses; preço na análise 178,68 $, capitalização 4,33 B$). Valores dos gráficos lidos aproximadamente",
+  "documento": "Análise Fundamental, exercício fiscal 2026 terminado a 25/01/2026 (23 pp., data da análise 05/2026). A análise não traz valuation: o valor intrínseco (159,05 $) é o publicado pela JF no one-pager, a partir do separador Valores Intrínsecos",
   "compilado_em": "2026-11-05",
   "valor_justo": 159.05,
   "margem_exigida_pct": 30,
-  "veredicto": "Negócio de qualidade máxima a preço acima do valor justo. Quem tem mantém e não reforça; quem não tem espera.",
-  "resumo": "Fundada em 1993, líder mundial em placas gráficas (GeForce), tornou-se o fornecedor central da inteligência artificial: chips e sistemas para centros de dados, mais a plataforma de software que os acompanha. As receitas passaram de cerca de 17 mil M$ em 2021 para cerca de 130 mil M$ no ano fiscal 2025 e cerca de 165 mil M$ nos últimos 12 meses. Margem bruta de cerca de 75% e EBITDA de cerca de 64% em 2025, ROCE perto de 110% contra um WACC de cerca de 12%, e um capex muito baixo face ao cash flow operacional. Mais caixa do que dívida. O valor intrínseco da análise é 159,05 $.",
+  "veredicto": "Uma das empresas de maior qualidade do mercado, com quatro dos cinco moats, mas acima do valor justo e num ciclo de procura concentrado. Quem tem mantém e não reforça; quem não tem espera.",
+  "resumo": "Desenha os chips e sistemas completos que treinam e correm a inteligência artificial (GPU, CPU Grace, redes NVLink e InfiniBand) e a camada de software CUDA, usada por mais de 7,5 milhões de programadores. Não fabrica: a produção é feita pela TSMC. No exercício de 2026 faturou 215,9 mil M$ (+65%), dos quais 193,7 mil M$ (90%) em Data Center (+68%), com lucro líquido de 120,1 mil M$. Margem bruta de 71,1% (75,0% em 2025), operacional de 60,4% e líquida de 55,6%. Gerou 102,7 mil M$ de cash flow operacional e cerca de 96 mil M$ de free cash flow, tem 62,6 mil M$ de caixa contra 8,5 mil M$ de dívida e recomprou 40,4 mil M$ em acções. Dois clientes directos valem 36% das receitas.",
   "metricas": [
-    {"nome": "Receitas", "valor": "~130 mil M$ (FY2025)", "nota": "~165 mil M$ nos últimos 12 meses; ~17 mil M$ em 2021; crescimento médio de 39,5%/ano"},
-    {"nome": "Margem bruta", "valor": "~75%", "nota": "~71% nos últimos 12 meses; ~57% no ponto baixo de 2023"},
-    {"nome": "Margem EBITDA", "valor": "~64%", "nota": "~60% nos últimos 12 meses; ~27% em 2023"},
-    {"nome": "ROCE vs WACC", "valor": "~110% vs ~12%", "nota": "acima do WACC em todos os anos desde 2021; ~16% no ponto baixo de 2023"},
-    {"nome": "Cash flow operacional", "valor": "~64 mil M$ (FY2025)", "nota": "~77 mil M$ nos últimos 12 meses; crescimento médio de 53,1%/ano; capex de poucos mil M$"},
-    {"nome": "Dívida · caixa", "valor": "~9 mil · ~43 mil M$", "nota": "Dívida/EBITDA 0,1x (média de 0,9x em 5 anos; máximo de 1,6x em 2023)"},
-    {"nome": "Capitalização", "valor": "4,33 B$", "nota": "à data da análise (preço 178,68 $)"}
-  ],
-  "pilares": [
-    {"nome": "Vantagem competitiva", "nota": 4},
-    {"nome": "Inovação do produto", "nota": 5},
-    {"nome": "TAM e potencial de crescimento", "nota": 4},
-    {"nome": "Robustez do negócio", "nota": 5},
-    {"nome": "Equipa de gestão", "nota": 4}
+    {"nome": "Receitas", "valor": "215,9 mil M$", "nota": "+65%; Data Center 193,7 mil M$ (+68%), Gaming 16,0 (+41%), Prof. Visualization 3,2 (+70%), Automotive 2,3 (+39%)"},
+    {"nome": "Lucro líquido", "valor": "120,1 mil M$", "nota": "margem líquida 55,6%; o Q4 inclui 5,6 mil M$ de ganhos não realizados na participação na Intel"},
+    {"nome": "Margem bruta", "valor": "71,1%", "nota": "75,0% em 2025; -3,9 pp pela transição para sistemas Blackwell e ~2,1 pp da imparidade de 4,5 mil M$ no H20"},
+    {"nome": "Margem operacional", "valor": "60,4%", "nota": "-2 pp; R&D de 18,5 mil M$ (+43%) e SG&A +31%; ROE acima de 100% contra um WACC de 10%"},
+    {"nome": "Cash flow operacional · FCF", "valor": "102,7 · ~96 mil M$", "nota": "capex de 6,1 mil M$ (menos de 3% das vendas, a subir em 2027); SBC de 6,4 mil M$ (6,6% do FCF)"},
+    {"nome": "Caixa · dívida", "valor": "62,6 · 8,5 mil M$", "nota": "caixa líquida acima de 54 mil M$; dívida/EBITDA abaixo de 0,1x; rating Aa3/AA-; leasing de 22,7 mil M$ previsto até 2030"},
+    {"nome": "Remuneração accionista", "valor": "40,4 mil M$ em recompras", "nota": "282 M de acções (~1,2%); dividendo de 974 M$ (yield < 0,03%); 58,5 mil M$ ainda autorizados"},
+    {"nome": "Concentração e China", "valor": "2 clientes = 36%", "nota": "22% + 14% das receitas; China caiu de 25,0 para 19,7 mil M$ e a guidance do Q1 FY27 assume zero em compute"}
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer (CAGR > 10%)", "resultado": "Sim (39,5%)", "estado": "ok"},
-    {"criterio": "Expansão de margens", "resultado": "Sim", "estado": "ok"},
-    {"criterio": "ROCE > WACC", "resultado": "Sim, de forma consistente", "estado": "ok"},
-    {"criterio": "Cash flow operacional (CAGR > 7%)", "resultado": "Sim (53,1%)", "estado": "ok"},
-    {"criterio": "Acções em circulação", "resultado": "Sem alterações significativas", "estado": "aviso"},
-    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (média de 0,9x em 5 anos)", "estado": "ok"}
+    {"criterio": "Receitas a crescer", "resultado": "Sim (+65% sobre 130 mil M$)", "estado": "ok"},
+    {"criterio": "Margens estáveis ou a subir", "resultado": "Recuaram (bruta 75,0% → 71,1%)", "estado": "aviso"},
+    {"criterio": "Retorno acima do custo de capital", "resultado": "Sim (ROE > 100%, WACC 10%)", "estado": "ok"},
+    {"criterio": "Free cash flow consistente", "resultado": "Sim (~96 mil M$, conversão ~80-85%)", "estado": "ok"},
+    {"criterio": "Acções em circulação a descer", "resultado": "Sim (-282 M), com SBC de 6,4 mil M$", "estado": "ok"},
+    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (< 0,1x, caixa líquida > 54 mil M$)", "estado": "ok"},
+    {"criterio": "Concentração de clientes abaixo de 30-40%", "resultado": "36% em dois clientes", "estado": "aviso"}
   ],
-  "tese_fonte": "Uma das empresas mais relevantes da tecnologia mundial, com inovação de produto e robustez do negócio no máximo (5 em 5) e vantagem competitiva, potencial de crescimento e gestão a 4 em 5. As vantagens competitivas mais fortes são os activos intangíveis (tecnologia, software e marca) e a escala; a vantagem de custo é a mais fraca. Os números confirmam a qualidade: crescimento muito acima de 10%, margens em expansão, ROCE muito acima do custo de capital, cash flow a crescer mais do que as receitas e endividamento quase nulo. O valuation coloca o valor intrínseco em 159,05 $, abaixo do preço da análise (178,68 $): o indicador está na zona de caro.",
+  "tese_fonte": "Castelo com quatro dos cinco moats ao mesmo tempo: activos intangíveis (CUDA, patentes de 76,7 mil M$ acumulados em R&D, 31.000 engenheiros), custos de mudança (código e formação dos programadores), efeito de rede (cada programador novo valoriza a plataforma) e vantagem de custo (prioridade na TSMC, HBM e packaging CoWoS). O que separa a NVIDIA não é o chip, é o ecossistema completo: compute, networking e software, vendido como um único computador. Está no centro de três transições (CPU para GPU, machine learning para IA generativa, IA generativa para agêntica), num sector de crescimento estrutural. Gestão exemplar: Jensen Huang, co-fundador e CEO desde 1993, com cerca de 3,5% das acções, e Colette Kress como CFO há 12 anos. Balanço dos mais robustos do mercado. Para a JF, no conjunto, mais oportunidade do que ameaça, desde que mantenha o ritmo de inovação e o ROI dos clientes continue a justificar o capex.",
   "leitura_critica": [
-    {"titulo": "Preço acima do valor justo", "texto": "A cerca de 200 $ está cerca de 26% acima do valor justo de 159,05 $. Com a margem de 30% do plano, a zona de compra para uma posição nova seria perto de 111 $, quase metade do preço actual."},
-    {"titulo": "Lucros de pico num sector cíclico", "texto": "Os semicondutores são cíclicos: em 2023 a margem EBITDA caiu para cerca de 27% e o ROCE para cerca de 16%. O valuation assenta em margens e ROCE recorde. O Gonçalo alerta para pagar perpetuidade sobre lucros de pico; ninguém sabe quando a escassez de chips se resolve."},
-    {"titulo": "Margens já a descer", "texto": "Nos últimos 12 meses a margem bruta desceu de cerca de 75% para cerca de 71% e a EBITDA de cerca de 64% para cerca de 60%. Pode ser pontual, mas é o primeiro sinal contra a tendência."},
-    {"titulo": "Clientes concentrados e financiamento circular", "texto": "Grande parte das receitas vem de poucos hyperscalers. O Fábio aponta o financiamento circular (a Nvidia entra no capital de quem lhe compra) e a migração para modelos baratos, que pode trazer deflação de preços na inferência e menos procura pelos chips de topo."},
-    {"titulo": "Concentração na tua carteira", "texto": "É a tua maior posição individual e também vem dentro do S&P 500 e dos ETF de semicondutores: um choque no sector afecta grande parte da carteira ao mesmo tempo."}
+    {"titulo": "Preço acima do valor justo", "texto": "A cerca de 200 $ está cerca de 26% acima do valor intrínseco de 159,05 $ da JF. Com a margem de 30% do plano, a zona de compra para uma posição nova seria perto de 111 $, quase metade do preço actual. A própria JF nota que recomprar acções em máximos cria pouco valor."},
+    {"titulo": "Clientes concentrados que também são concorrentes", "texto": "Dois clientes valem 36% das receitas, acima do limiar de 30-40% que a JF costuma evitar. Os hyperscalers que mais compram (Google, Amazon, Microsoft, Meta) desenvolvem chips próprios (TPU, Trainium, Maia, MTIA): para a JF, é a maior ameaça estrutural."},
+    {"titulo": "Rentabilidade em parte cíclica", "texto": "90% das receitas vêm de um único ciclo de procura, o capex em IA dos hyperscalers, e a receita é reconhecida na venda, sem componente recorrente. Em 2023 o lucro caiu para menos de metade; a JF admite que, se o ciclo arrefecer, as margens podem normalizar 5 a 10 pontos."},
+    {"titulo": "Taiwan e China", "texto": "A produção avançada e o packaging CoWoS estão concentrados em Taiwan, um risco geopolítico que não se diversifica. Na China, as restrições de exportação já custaram 4,5 mil M$ (H20) e a guidance assume zero em compute; a Huawei e as startups chinesas podem consolidar o mercado local e exportar."},
+    {"titulo": "Qualidade do lucro e compromissos", "texto": "Parte do lucro do Q4 vem de ganhos não realizados na Intel (5,6 mil M$), o SBC é de 6,4 mil M$ e há 17,5 mil M$ investidos em startups, 3,5 mil M$ em garantias de data centers e 22,7 mil M$ de leasing até 2030: capital que pode ficar preso se a procura arrefecer."}
   ],
   "encaixe": [
-    "Já tens Nvidia (NVDA.US): 11,6% da carteira em posição directa e cerca de 18% contando o que vem dentro dos ETF, acima do máximo de 10% por empresa do plano.",
-    "Pelo plano não recebe dinheiro novo: o preço está acima do valor justo (regra de reforço), a empresa está acima do limite por transparência, a tecnologia está acima de 50% e o tema Semicondutores e IA acima de 25%.",
-    "Também não se apara: a posição directa está abaixo dos 12% que obrigam a aparar na revisão anual. A exposição por transparência corrige-se com os aportes noutras empresas.",
-    "No Radar, o João quer reforçar; o Fábio e o Gonçalo alertam para os riscos."
+    "Já tens Nvidia (NVDA.US): 11,6% da carteira em posição directa e cerca de 18% contando o que vem dentro do S&P 500 e dos ETF de semicondutores, acima do máximo de 10% por empresa.",
+    "Pelo plano não recebe dinheiro novo: preço acima do valor justo (regra de reforço), empresa acima do limite por transparência, tecnologia acima de 50% e tema Semicondutores e IA acima de 25%.",
+    "Também não se apara: a posição directa está abaixo dos 12% que obrigam a aparar na revisão anual. A exposição por transparência desce com os aportes noutras empresas.",
+    "No Radar, o João quer reforçar; o Fábio (financiamento circular, modelos baratos) e o Gonçalo (lucros de pico num sector cíclico) alertam para os riscos."
   ],
   "gatilhos": [
     {"tipo": "preco_max", "valor": 159.05, "accao": "Chegou ao valor justo: o reforço passa a cumprir a regra de preço, se os limites do plano o permitirem"},
     {"tipo": "preco_max", "valor": 111.34, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
     {"tipo": "fundamental", "condicao": "Posição directa acima de 12% da carteira", "accao": "Aparar para 10% na revisão anual (Novembro-Dezembro)"},
-    {"tipo": "fundamental", "condicao": "Margem bruta abaixo de 65% em dois trimestres seguidos", "accao": "Rever a tese: sinal de pressão de preços ou de fim do ciclo"},
-    {"tipo": "fundamental", "condicao": "Hyperscalers cortam o capex de IA para o ano seguinte", "accao": "Rever o valor justo: a procura dos centros de dados é o motor da tese"}
+    {"tipo": "fundamental", "condicao": "Margem bruta sem voltar aos ~75% depois da fase Blackwell, ou abaixo de 65%", "accao": "Rever a tese: pressão de preços ou fim do ciclo"},
+    {"tipo": "fundamental", "condicao": "Um hyperscaler corta compras de GPU a favor de chips próprios, ou o capex agregado em IA desce", "accao": "Rever o valor justo: é o motor de 90% das receitas"},
+    {"tipo": "fundamental", "condicao": "Concentração dos dois maiores clientes acima de 40%", "accao": "Rever a tese pela regra da JF sobre concentração"}
   ],
   "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
 }
