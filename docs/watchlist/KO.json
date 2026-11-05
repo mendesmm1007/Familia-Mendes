@@ -5,37 +5,104 @@
   "sector": "Bebidas · Consumo defensivo · Dividendos",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 17/09/2026), lida a partir de gravação de ecrã",
+  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 17/09/2026), lida a partir de gravação de ecrã · Valor justo da tabela Valores Intrínsecos da JF (05/11/2026)",
   "compilado_em": "2026-10-25",
-  "valor_justo": 70.67,
-  "valor_justo_anterior": 65.67,
+  "valor_justo": 61.66,
+  "valor_justo_anterior": 70.67,
   "margem_exigida_pct": 30,
-  "veredicto": "Empresa excepcional a preço cheio: wish list, sem gatilho. Quem tem mantém e reinveste dividendos; quem não tem espera.",
+  "veredicto": "Empresa excepcional a preço muito cheio: cerca de 55% acima do valor intrínseco da JF. Quem tem mantém e reinveste dividendos; quem não tem espera.",
   "resumo": "Não engarrafa quase nada do que se bebe com o seu nome: vende concentrado a uma rede de engarrafadores independentes, cobra-lhes uma percentagem do preço final e gasta o resto do tempo a fazer marketing. Em 2025 faturou 47.941 M$ (+2% reportado, +5% orgânico) com o volume estável; margem operacional comparável de 31,2%, lucro comparável por acção de 3,00 $ e o 64.º aumento consecutivo do dividendo. O free cash flow reportado caiu para 5.296 M$ pelo pagamento de ~6.200 M$ da fairlife. Em 2026, já com Henrique Braun como CEO, o volume voltou a crescer 3% e 5% em dois trimestres.",
   "metricas": [
-    {"nome": "Receita", "valor": "47.941 M$", "nota": "+2% reportado, +5% orgânico; volume estável"},
-    {"nome": "Margem operacional comparável", "valor": "31,2%", "nota": "+120 pb; GAAP 28,7%; ~31,6% pró-forma sem engarrafamento"},
-    {"nome": "Lucro comparável por acção", "valor": "3,00 $", "nota": "+4%; GAAP 3,04 $ (+23%)"},
-    {"nome": "Free cash flow", "valor": "5.296 M$", "nota": "11.396 M$ sem o pagamento da fairlife"},
-    {"nome": "Dividendos pagos", "valor": "8.779 M$", "nota": "64.º aumento consecutivo; payout ~77%"},
-    {"nome": "Dívida · caixa", "valor": "45.492 · 29.686 M$", "nota": "dívida líquida 15.806 M$; 3,1x EBITDA bruto, 2,0x líquido; rating A+/A1"},
-    {"nome": "Litígio fiscal (IRS)", "valor": "~14.000 M$", "nota": "responsabilidade adicional estimada 2010-2025 se perder; já pagou 6.000 M$"},
-    {"nome": "2026 até agora", "valor": "volume +3% e +5%", "nota": "orientação revista em alta duas vezes: ~5% orgânico, 9-10% de lucro comparável por acção"}
+    {
+      "nome": "Receita",
+      "valor": "47.941 M$",
+      "nota": "+2% reportado, +5% orgânico; volume estável"
+    },
+    {
+      "nome": "Margem operacional comparável",
+      "valor": "31,2%",
+      "nota": "+120 pb; GAAP 28,7%; ~31,6% pró-forma sem engarrafamento"
+    },
+    {
+      "nome": "Lucro comparável por acção",
+      "valor": "3,00 $",
+      "nota": "+4%; GAAP 3,04 $ (+23%)"
+    },
+    {
+      "nome": "Free cash flow",
+      "valor": "5.296 M$",
+      "nota": "11.396 M$ sem o pagamento da fairlife"
+    },
+    {
+      "nome": "Dividendos pagos",
+      "valor": "8.779 M$",
+      "nota": "64.º aumento consecutivo; payout ~77%"
+    },
+    {
+      "nome": "Dívida · caixa",
+      "valor": "45.492 · 29.686 M$",
+      "nota": "dívida líquida 15.806 M$; 3,1x EBITDA bruto, 2,0x líquido; rating A+/A1"
+    },
+    {
+      "nome": "Litígio fiscal (IRS)",
+      "valor": "~14.000 M$",
+      "nota": "responsabilidade adicional estimada 2010-2025 se perder; já pagou 6.000 M$"
+    },
+    {
+      "nome": "2026 até agora",
+      "valor": "volume +3% e +5%",
+      "nota": "orientação revista em alta duas vezes: ~5% orgânico, 9-10% de lucro comparável por acção"
+    }
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer", "resultado": "Sim, pouco (+5% orgânico)", "estado": "aviso"},
-    {"criterio": "Margens estáveis ou a subir", "resultado": "Sim (31,2%, +120 pb)", "estado": "ok"},
-    {"criterio": "Free cash flow consistente", "resultado": "Caiu em 2025 (fairlife); 11,4 MM$ sem ela", "estado": "aviso"},
-    {"criterio": "Dividendo sustentável", "resultado": "64 anos a subir, payout ~77%", "estado": "ok"},
-    {"criterio": "Dívida/EBITDA < 3", "resultado": "3,1x bruta, 2,0x líquida", "estado": "aviso"}
+    {
+      "criterio": "Receitas a crescer",
+      "resultado": "Sim, pouco (+5% orgânico)",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Margens estáveis ou a subir",
+      "resultado": "Sim (31,2%, +120 pb)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Free cash flow consistente",
+      "resultado": "Caiu em 2025 (fairlife); 11,4 MM$ sem ela",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Dividendo sustentável",
+      "resultado": "64 anos a subir, payout ~77%",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Dívida/EBITDA < 3",
+      "resultado": "3,1x bruta, 2,0x líquida",
+      "estado": "aviso"
+    }
   ],
   "tese_fonte": "O exemplo de manual de 'compra boas empresas, ao preço certo, e não faças nada' (Buffett desde 1988). Vantagens competitivas das mais duráveis: a marca cria a procura e a rede de engarrafadores satisfá-la a um custo que ninguém iguala. Gestão: Henrique Braun subiu na casa ao longo de 30 anos e arrancou com dois dos melhores trimestres de volume desde 2022. Alocação de capital positiva no dividendo e na refranquia, negativa na BodyArmor. Riscos reais e conhecidos: saúde (GLP-1) e litígio fiscal.",
   "leitura_critica": [
-    {"titulo": "Preço cheio", "texto": "A 92,71 $ está cerca de 31% acima do valor justo de 70,67 $ do analista (64,92 a 70,67 $ ao longo de 2025). O critério de 30% de margem implica comprar perto de 49 $, preço que a acção não vê desde 2021."},
-    {"titulo": "Medicamentos GLP-1", "texto": "A única ameaça que pode mudar a tese: o relatório de 2025 refere pela primeira vez os efeitos dos medicamentos para perda de peso no consumo. A resposta (Zero Sugar a crescer 14%) está a funcionar, mas ninguém sabe a dimensão daqui a dez anos."},
-    {"titulo": "Litígio fiscal de ~14 mil milhões", "texto": "Quase dois anos de free cash flow em jogo no recurso contra o IRS; a decisão favorável no caso paralelo da 3M ajuda, mas o processo não terminou."},
-    {"titulo": "Pouco espaço no dividendo", "texto": "Com payout de 77%, os aumentos futuros dependem quase só do crescimento do lucro (4-5% ao ano)."},
-    {"titulo": "Crescimento lento face ao alvo", "texto": "Uma empresa de crescimento de 4-5% com dividendo de 2,4% dificilmente contribui para um retorno alvo de 14% a não ser comprada com desconto."}
+    {
+      "titulo": "Preço muito cheio",
+      "texto": "A tabela da JF (05/11/2026) baixou o valor intrínseco de 70,67 $ para 61,66 $. A 95,80 $ está cerca de 55% acima; o critério de 30% implica comprar perto de 43 $. Atenção: o Workolic dá 97,75 $, quase o preço actual: as duas fontes divergem muito nesta empresa."
+    },
+    {
+      "titulo": "Medicamentos GLP-1",
+      "texto": "A única ameaça que pode mudar a tese: o relatório de 2025 refere pela primeira vez os efeitos dos medicamentos para perda de peso no consumo. A resposta (Zero Sugar a crescer 14%) está a funcionar, mas ninguém sabe a dimensão daqui a dez anos."
+    },
+    {
+      "titulo": "Litígio fiscal de ~14 mil milhões",
+      "texto": "Quase dois anos de free cash flow em jogo no recurso contra o IRS; a decisão favorável no caso paralelo da 3M ajuda, mas o processo não terminou."
+    },
+    {
+      "titulo": "Pouco espaço no dividendo",
+      "texto": "Com payout de 77%, os aumentos futuros dependem quase só do crescimento do lucro (4-5% ao ano)."
+    },
+    {
+      "titulo": "Crescimento lento face ao alvo",
+      "texto": "Uma empresa de crescimento de 4-5% com dividendo de 2,4% dificilmente contribui para um retorno alvo de 14% a não ser comprada com desconto."
+    }
   ],
   "encaixe": [
     "Não tens Coca-Cola, e nenhum dos investidores do Radar a tem.",
@@ -43,12 +110,36 @@
     "Pelo plano, só entra na zona de compra (≤ ~49 $), muito longe do preço actual."
   ],
   "gatilhos": [
-    {"tipo": "preco_max", "valor": 70.67, "accao": "Rever a tese: chegou ao valor justo"},
-    {"tipo": "preco_max", "valor": 60.07, "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"},
-    {"tipo": "preco_max", "valor": 49.47, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
-    {"tipo": "fundamental", "condicao": "Volume de caixas unitárias de volta a zero ou negativo no 2.º semestre de 2026", "accao": "Os +3%/+5% eram calendário: tese de crescimento enfraquecida"},
-    {"tipo": "fundamental", "condicao": "Decisão desfavorável no recurso do litígio fiscal", "accao": "Rever valor justo (~14 MM$ de saída de caixa)"},
-    {"tipo": "fundamental", "condicao": "Margem operacional acima de 32% depois da venda da Coca-Cola Beverages Africa", "accao": "Tese reforçada"}
+    {
+      "tipo": "preco_max",
+      "valor": 61.66,
+      "accao": "Rever a tese: chegou ao valor justo"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 52.41,
+      "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 43.16,
+      "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Volume de caixas unitárias de volta a zero ou negativo no 2.º semestre de 2026",
+      "accao": "Os +3%/+5% eram calendário: tese de crescimento enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Decisão desfavorável no recurso do litígio fiscal",
+      "accao": "Rever valor justo (~14 MM$ de saída de caixa)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Margem operacional acima de 32% depois da venda da Coca-Cola Beverages Africa",
+      "accao": "Tese reforçada"
+    }
   ],
   "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
 }

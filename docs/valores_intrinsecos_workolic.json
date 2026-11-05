@@ -1,0 +1,637 @@
+{
+ "_nota": "Holygrail AI (Lucrar · Portfólio Workolic), página Valor intrínseco, lida de gravação de ecrã de 05/11/2026 às 14:38. A plataforma tem 176 empresas; a gravação cobre as categorias GARP (18), Growth (13) e Value (59; uma pode ter ficado fora do ecrã). Dividendos/REIT (26) e ETF (45) não aparecem. Tickers 9866 e 9888 aparecem duas vezes com cotações diferentes, como na plataforma. Preços em USD salvo nas acções europeias (VNA, LDO, TTE, SAP), conforme a plataforma.",
+ "fonte": "Workolic · Holygrail AI (Lucrar)",
+ "data": "2026-11-05",
+ "empresas": [
+  {
+   "ticker": "MU",
+   "nome": "Micron Technology",
+   "categoria": "garp",
+   "valor_intrinseco": 1561.91,
+   "preco": 934.27
+  },
+  {
+   "ticker": "AVGO",
+   "nome": "Broadcom",
+   "categoria": "garp",
+   "valor_intrinseco": 526.81,
+   "preco": 331.59
+  },
+  {
+   "ticker": "UBER",
+   "nome": "Uber Technologies",
+   "categoria": "garp",
+   "valor_intrinseco": 100.77,
+   "preco": 66.6
+  },
+  {
+   "ticker": "GOOGL",
+   "nome": "Alphabet (Class A)",
+   "categoria": "garp",
+   "valor_intrinseco": 400.37,
+   "preco": 278.6
+  },
+  {
+   "ticker": "NOW",
+   "nome": "ServiceNow",
+   "categoria": "garp",
+   "valor_intrinseco": 154.69,
+   "preco": 109.16
+  },
+  {
+   "ticker": "AMD",
+   "nome": "Advanced Micro Devices",
+   "categoria": "garp",
+   "valor_intrinseco": 648.24,
+   "preco": 488.78
+  },
+  {
+   "ticker": "MCHP",
+   "nome": "Microchip Technology",
+   "categoria": "garp",
+   "valor_intrinseco": 105.92,
+   "preco": 79.93
+  },
+  {
+   "ticker": "XIACY",
+   "nome": "Xiaomi ADR",
+   "categoria": "garp",
+   "valor_intrinseco": 21.44,
+   "preco": 16.49
+  },
+  {
+   "ticker": "VNA",
+   "nome": "Vonovia",
+   "categoria": "garp",
+   "valor_intrinseco": 21.96,
+   "preco": 16.89
+  },
+  {
+   "ticker": "9866",
+   "nome": "(sem nome na lista)",
+   "categoria": "garp",
+   "valor_intrinseco": 32.84,
+   "preco": 25.26
+  },
+  {
+   "ticker": "ORCL",
+   "nome": "Oracle",
+   "categoria": "garp",
+   "valor_intrinseco": 164.05,
+   "preco": 126.19
+  },
+  {
+   "ticker": "SMCI",
+   "nome": "Super Micro Computer",
+   "categoria": "garp",
+   "valor_intrinseco": 38.48,
+   "preco": 29.6
+  },
+  {
+   "ticker": "MSTR",
+   "nome": "Strategy (Class A)",
+   "categoria": "garp",
+   "valor_intrinseco": 185.3,
+   "preco": 142.54
+  },
+  {
+   "ticker": "MBLY",
+   "nome": "Mobileye Global",
+   "categoria": "garp",
+   "valor_intrinseco": 8.33,
+   "preco": 6.41
+  },
+  {
+   "ticker": "NVDA",
+   "nome": "NVIDIA",
+   "categoria": "garp",
+   "valor_intrinseco": 254.0,
+   "preco": 203.64
+  },
+  {
+   "ticker": "MSFT",
+   "nome": "Microsoft",
+   "categoria": "garp",
+   "valor_intrinseco": 633.13,
+   "preco": 521.38
+  },
+  {
+   "ticker": "FVRR",
+   "nome": "Fiverr International",
+   "categoria": "garp",
+   "valor_intrinseco": 10.5,
+   "preco": 8.65
+  },
+  {
+   "ticker": "TLO",
+   "nome": "Tesla",
+   "categoria": "garp",
+   "valor_intrinseco": 406.5,
+   "preco": 336.6
+  },
+  {
+   "ticker": "DOCU",
+   "nome": "Docusign",
+   "categoria": "growth",
+   "valor_intrinseco": 93.96,
+   "preco": 81.54
+  },
+  {
+   "ticker": "PR",
+   "nome": "Permian Resources",
+   "categoria": "growth",
+   "valor_intrinseco": 28.62,
+   "preco": 25.57
+  },
+  {
+   "ticker": "META",
+   "nome": "Meta Platforms",
+   "categoria": "growth",
+   "valor_intrinseco": 687.67,
+   "preco": 619.72
+  },
+  {
+   "ticker": "CNC",
+   "nome": "Centene",
+   "categoria": "growth",
+   "valor_intrinseco": 74.5,
+   "preco": 68.62
+  },
+  {
+   "ticker": "APPF",
+   "nome": "AppFolio",
+   "categoria": "growth",
+   "valor_intrinseco": 205.01,
+   "preco": 213.25
+  },
+  {
+   "ticker": "FSLR",
+   "nome": "First Solar",
+   "categoria": "value",
+   "valor_intrinseco": 292.36,
+   "preco": 194.51
+  },
+  {
+   "ticker": "ARCC",
+   "nome": "Ares Capital",
+   "categoria": "value",
+   "valor_intrinseco": 26.39,
+   "preco": 19.12
+  },
+  {
+   "ticker": "TROW",
+   "nome": "T. Rowe Price",
+   "categoria": "value",
+   "valor_intrinseco": 140.39,
+   "preco": 106.63
+  },
+  {
+   "ticker": "AMZN",
+   "nome": "Amazon",
+   "categoria": "value",
+   "valor_intrinseco": 326.74,
+   "preco": 251.07
+  },
+  {
+   "ticker": "9888",
+   "nome": "(sem nome na lista)",
+   "categoria": "value",
+   "valor_intrinseco": 97.7,
+   "preco": 75.15
+  },
+  {
+   "ticker": "NFLX",
+   "nome": "Netflix",
+   "categoria": "value",
+   "valor_intrinseco": 82.45,
+   "preco": 63.42
+  },
+  {
+   "ticker": "TCEHY",
+   "nome": "Tencent ADR",
+   "categoria": "value",
+   "valor_intrinseco": 63.3,
+   "preco": 48.69
+  },
+  {
+   "ticker": "CMCSA",
+   "nome": "Comcast",
+   "categoria": "value",
+   "valor_intrinseco": 27.98,
+   "preco": 22.27
+  },
+  {
+   "ticker": "CSCO",
+   "nome": "Cisco Systems",
+   "categoria": "value",
+   "valor_intrinseco": 136.16,
+   "preco": 108.59
+  },
+  {
+   "ticker": "CRM",
+   "nome": "Salesforce",
+   "categoria": "value",
+   "valor_intrinseco": 287.08,
+   "preco": 230.9
+  },
+  {
+   "ticker": "MRK",
+   "nome": "Merck & Co",
+   "categoria": "value",
+   "valor_intrinseco": 178.44,
+   "preco": 144.67
+  },
+  {
+   "ticker": "INTC",
+   "nome": "Intel",
+   "categoria": "value",
+   "valor_intrinseco": 74.6,
+   "preco": 60.55
+  },
+  {
+   "ticker": "HSBC",
+   "nome": "HSBC Holdings",
+   "categoria": "value",
+   "valor_intrinseco": 103.02,
+   "preco": 85.91
+  },
+  {
+   "ticker": "INTU",
+   "nome": "Intuit",
+   "categoria": "value",
+   "valor_intrinseco": 413.26,
+   "preco": 344.72
+  },
+  {
+   "ticker": "QCOM",
+   "nome": "Qualcomm",
+   "categoria": "value",
+   "valor_intrinseco": 197.03,
+   "preco": 164.43
+  },
+  {
+   "ticker": "MAT",
+   "nome": "Mattel",
+   "categoria": "value",
+   "valor_intrinseco": 18.46,
+   "preco": 15.48
+  },
+  {
+   "ticker": "NWN",
+   "nome": "Northwest Natural Holding",
+   "categoria": "value",
+   "valor_intrinseco": 58.77,
+   "preco": 49.96
+  },
+  {
+   "ticker": "CNH",
+   "nome": "CNH Industrial",
+   "categoria": "value",
+   "valor_intrinseco": 13.28,
+   "preco": 11.29
+  },
+  {
+   "ticker": "DIS",
+   "nome": "Walt Disney",
+   "categoria": "value",
+   "valor_intrinseco": 132.19,
+   "preco": 114.18
+  },
+  {
+   "ticker": "NVO",
+   "nome": "Novo Nordisk",
+   "categoria": "value",
+   "valor_intrinseco": 44.89,
+   "preco": 39.14
+  },
+  {
+   "ticker": "FTNT",
+   "nome": "Fortinet",
+   "categoria": "value",
+   "valor_intrinseco": 145.55,
+   "preco": 128.11
+  },
+  {
+   "ticker": "XIAO",
+   "nome": "Xiao-I ADR",
+   "categoria": "value",
+   "valor_intrinseco": 31.64,
+   "preco": 27.9
+  },
+  {
+   "ticker": "TGT",
+   "nome": "Target",
+   "categoria": "value",
+   "valor_intrinseco": 173.66,
+   "preco": 154.4
+  },
+  {
+   "ticker": "VZ",
+   "nome": "Verizon",
+   "categoria": "value",
+   "valor_intrinseco": 50.65,
+   "preco": 45.24
+  },
+  {
+   "ticker": "NEE",
+   "nome": "NextEra Energy",
+   "categoria": "value",
+   "valor_intrinseco": 94.0,
+   "preco": 84.33
+  },
+  {
+   "ticker": "KMB",
+   "nome": "Kimberly-Clark",
+   "categoria": "value",
+   "valor_intrinseco": 119.27,
+   "preco": 107.77
+  },
+  {
+   "ticker": "ADBE",
+   "nome": "Adobe",
+   "categoria": "value",
+   "valor_intrinseco": 268.3,
+   "preco": 246.14
+  },
+  {
+   "ticker": "UPWK",
+   "nome": "Upwork",
+   "categoria": "value",
+   "valor_intrinseco": 9.88,
+   "preco": 9.12
+  },
+  {
+   "ticker": "EIX",
+   "nome": "Edison International",
+   "categoria": "value",
+   "valor_intrinseco": 63.37,
+   "preco": 58.79
+  },
+  {
+   "ticker": "CVX",
+   "nome": "Chevron",
+   "categoria": "value",
+   "valor_intrinseco": 241.67,
+   "preco": 225.27
+  },
+  {
+   "ticker": "LDO",
+   "nome": "Leonardo",
+   "categoria": "value",
+   "valor_intrinseco": 55.2,
+   "preco": 51.76
+  },
+  {
+   "ticker": "GIS",
+   "nome": "General Mills",
+   "categoria": "value",
+   "valor_intrinseco": 37.0,
+   "preco": 34.75
+  },
+  {
+   "ticker": "TTE",
+   "nome": "TotalEnergies",
+   "categoria": "value",
+   "valor_intrinseco": 99.65,
+   "preco": 94.03
+  },
+  {
+   "ticker": "PEP",
+   "nome": "PepsiCo",
+   "categoria": "value",
+   "valor_intrinseco": 141.59,
+   "preco": 133.79
+  },
+  {
+   "ticker": "SBUX",
+   "nome": "Starbucks",
+   "categoria": "value",
+   "valor_intrinseco": 110.76,
+   "preco": 104.77
+  },
+  {
+   "ticker": "JNJ",
+   "nome": "Johnson & Johnson",
+   "categoria": "value",
+   "valor_intrinseco": 279.19,
+   "preco": 265.41
+  },
+  {
+   "ticker": "KO",
+   "nome": "Coca-Cola",
+   "categoria": "value",
+   "valor_intrinseco": 97.75,
+   "preco": 94.8
+  },
+  {
+   "ticker": "COP",
+   "nome": "ConocoPhillips",
+   "categoria": "value",
+   "valor_intrinseco": 147.54,
+   "preco": 144.4
+  },
+  {
+   "ticker": "INFY",
+   "nome": "Infosys ADR",
+   "categoria": "value",
+   "valor_intrinseco": 12.07,
+   "preco": 11.93
+  },
+  {
+   "ticker": "PG",
+   "nome": "Procter & Gamble",
+   "categoria": "value",
+   "valor_intrinseco": 160.48,
+   "preco": 162.06
+  },
+  {
+   "ticker": "PFE",
+   "nome": "Pfizer",
+   "categoria": "value",
+   "valor_intrinseco": 29.41,
+   "preco": 30.0
+  },
+  {
+   "ticker": "SAP",
+   "nome": "SAP",
+   "categoria": "value",
+   "valor_intrinseco": 228.0,
+   "preco": 234.07
+  },
+  {
+   "ticker": "PAYX",
+   "nome": "Paychex",
+   "categoria": "value",
+   "valor_intrinseco": 108.99,
+   "preco": 112.64
+  },
+  {
+   "ticker": "UPS",
+   "nome": "United Parcel Service",
+   "categoria": "value",
+   "valor_intrinseco": 104.66,
+   "preco": 109.17
+  },
+  {
+   "ticker": "UNH",
+   "nome": "UnitedHealth Group",
+   "categoria": "value",
+   "valor_intrinseco": 386.82,
+   "preco": 404.44
+  },
+  {
+   "ticker": "MO",
+   "nome": "Altria Group",
+   "categoria": "value",
+   "valor_intrinseco": 73.45,
+   "preco": 76.94
+  },
+  {
+   "ticker": "HSY",
+   "nome": "Hershey",
+   "categoria": "value",
+   "valor_intrinseco": 151.41,
+   "preco": 160.28
+  },
+  {
+   "ticker": "PYPL",
+   "nome": "PayPal Holdings",
+   "categoria": "value",
+   "valor_intrinseco": 56.83,
+   "preco": 60.2
+  },
+  {
+   "ticker": "LULU",
+   "nome": "Lululemon Athletica",
+   "categoria": "value",
+   "valor_intrinseco": 103.66,
+   "preco": 109.82
+  },
+  {
+   "ticker": "ACN",
+   "nome": "Accenture",
+   "categoria": "value",
+   "valor_intrinseco": 229.74,
+   "preco": 247.22
+  },
+  {
+   "ticker": "ADP",
+   "nome": "Automatic Data Processing",
+   "categoria": "value",
+   "valor_intrinseco": 271.95,
+   "preco": 296.01
+  },
+  {
+   "ticker": "LNVGY",
+   "nome": "Lenovo Group",
+   "categoria": "value",
+   "valor_intrinseco": 45.13,
+   "preco": 50.81
+  },
+  {
+   "ticker": "FRHC",
+   "nome": "Freedom Holding",
+   "categoria": "value",
+   "valor_intrinseco": 159.0,
+   "preco": 186.83
+  },
+  {
+   "ticker": "IBM",
+   "nome": "IBM",
+   "categoria": "value",
+   "valor_intrinseco": 209.35,
+   "preco": 250.04
+  },
+  {
+   "ticker": "SWK",
+   "nome": "Stanley Black & Decker",
+   "categoria": "value",
+   "valor_intrinseco": 87.31,
+   "preco": 104.62
+  },
+  {
+   "ticker": "NKE",
+   "nome": "Nike",
+   "categoria": "value",
+   "valor_intrinseco": 29.3,
+   "preco": 38.67
+  },
+  {
+   "ticker": "WSO",
+   "nome": "Watsco",
+   "categoria": "value",
+   "valor_intrinseco": 227.01,
+   "preco": 303.0
+  },
+  {
+   "ticker": "NSRGY",
+   "nome": "Nestlé ADR",
+   "categoria": "value",
+   "valor_intrinseco": 65.91,
+   "preco": 100.16
+  },
+  {
+   "ticker": "AUY",
+   "nome": "Yamana Gold",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 5.82
+  },
+  {
+   "ticker": "HSBK",
+   "nome": "Halyk Savings Bank of Kazakhstan",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 372.9
+  },
+  {
+   "ticker": "CCBN",
+   "nome": "Bank CenterCredit",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 4848.99
+  },
+  {
+   "ticker": "KZTO",
+   "nome": "KazTransOil",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 1322.0
+  },
+  {
+   "ticker": "KMGZ",
+   "nome": "NK KazMunayGaz",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 35750.0
+  },
+  {
+   "ticker": "9866",
+   "nome": "NIO ADR",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 36.4
+  },
+  {
+   "ticker": "9888",
+   "nome": "Baidu",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 83.2
+  },
+  {
+   "ticker": "SILA",
+   "nome": "(sem nome na lista)",
+   "categoria": "growth",
+   "valor_intrinseco": null,
+   "preco": 30.36
+  },
+  {
+   "ticker": "UTG",
+   "nome": "Reaves Utility Income Fund",
+   "categoria": "value",
+   "valor_intrinseco": null,
+   "preco": 36.41
+  }
+ ]
+}

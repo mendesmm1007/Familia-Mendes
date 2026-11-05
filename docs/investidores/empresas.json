@@ -142,6 +142,83 @@
       "sector": "Bebidas · Consumo defensivo",
       "moeda": "USD",
       "yahoo": "KO"
+    },
+    {
+      "ticker": "CRM",
+      "nome": "Salesforce",
+      "sector": "Software · CRM · Cloud",
+      "moeda": "USD",
+      "yahoo": "CRM"
+    },
+    {
+      "ticker": "MCO",
+      "nome": "Moody's",
+      "sector": "Ratings · Dados financeiros",
+      "moeda": "USD",
+      "yahoo": "MCO"
+    },
+    {
+      "ticker": "GE",
+      "nome": "GE Aerospace",
+      "sector": "Motores de avião · Industrial",
+      "moeda": "USD",
+      "yahoo": "GE"
+    },
+    {
+      "ticker": "CMG",
+      "nome": "Chipotle",
+      "sector": "Restauração",
+      "moeda": "USD",
+      "yahoo": "CMG"
+    },
+    {
+      "ticker": "MELI",
+      "nome": "Mercado Livre",
+      "sector": "E-commerce · Pagamentos · América Latina",
+      "moeda": "USD",
+      "yahoo": "MELI"
+    },
+    {
+      "ticker": "DPZ",
+      "nome": "Domino's Pizza",
+      "sector": "Restauração · Franchising",
+      "moeda": "USD",
+      "yahoo": "DPZ"
+    },
+    {
+      "ticker": "MCD",
+      "nome": "McDonald's",
+      "sector": "Restauração · Franchising",
+      "moeda": "USD",
+      "yahoo": "MCD"
+    },
+    {
+      "ticker": "NKE",
+      "nome": "Nike",
+      "sector": "Vestuário e calçado desportivo",
+      "moeda": "USD",
+      "yahoo": "NKE"
+    },
+    {
+      "ticker": "PEP",
+      "nome": "PepsiCo",
+      "sector": "Bebidas e snacks · Consumo defensivo",
+      "moeda": "USD",
+      "yahoo": "PEP"
+    },
+    {
+      "ticker": "SBUX",
+      "nome": "Starbucks",
+      "sector": "Restauração · Café",
+      "moeda": "USD",
+      "yahoo": "SBUX"
+    },
+    {
+      "ticker": "COST",
+      "nome": "Costco",
+      "sector": "Retalho · Clube de membros",
+      "moeda": "USD",
+      "yahoo": "COST"
     }
   ]
 }

@@ -5,42 +5,132 @@
   "sector": "Streaming · Entretenimento · Publicidade",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 09/2026), lida a partir de gravação de ecrã, e cálculo DCF de 07/2026; tese complementada pelas cartas de João Cavacas e Gonçalo Ribeirinho (2026)",
+  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 09/2026), lida a partir de gravação de ecrã, e cálculo DCF de 07/2026; tese complementada pelas cartas de João Cavacas e Gonçalo Ribeirinho (2026) · Valor justo da tabela Valores Intrínsecos da JF (05/11/2026)",
   "compilado_em": "2026-10-28",
-  "valor_justo": 93.46,
+  "valor_justo": 93.4,
   "margem_exigida_pct": 30,
-  "veredicto": "Qualidade acima da média de tudo o que a JF analisou em 2026. Wish list com gatilho activo: zona de compra entre ~65 $ (DCF) e ~68 $ (estimativa JF); quem já tem, mantém.",
+  "veredicto": "Qualidade acima da média, cerca de 29% abaixo do valor intrínseco da JF e quase na zona de compra (~65 $). Quem já tem, mantém; o reforço cumpre o preço mas o plano bloqueia-o pela tecnologia.",
   "resumo": "2025 foi o melhor ano da história: receita +15,9% para 45.183 M$, margem operacional de 29,5% (máximo), EPS +27,5% e free cash flow +37% para 9.461 M$. 325 M de subscrições e publicidade a multiplicar por 2,5 (>1.500 M$). A acção caiu 41% desde o máximo de junho de 2025 por duas razões: desaceleração (16% em 2025, 13-14% em 2026, 12% no 3.º trimestre) e o susto da Warner (proposta de 82.700 M$ com 67.200 M$ de dívida montada). Recusou subir a proposta, saiu com 2.800 M$ de indemnização e o balanço intacto, e autorizou mais 25.000 M$ de recompras.",
   "metricas": [
-    {"nome": "Receita 2025", "valor": "45.183 M$", "nota": "+15,9% (+17% sem câmbio); 2026 orientado para 51.000-51.400 M$ (+13-14%)"},
-    {"nome": "Margem operacional", "valor": "29,5%", "nota": "20,9% em 2021; orientação de 31,5% para 2026; 33,4% no 2.º trim. 2026"},
-    {"nome": "Free cash flow", "valor": "9.461 M$", "nota": "-132 M$ em 2021; ~12.500 M$ orientados para 2026"},
-    {"nome": "ROIC", "valor": "35,9%", "nota": "máximo da série; 16,5% em 2022"},
-    {"nome": "Subscrições pagas", "valor": "325 M", "nota": "receita média de 11,59 $/mês, máximo da série; deixou de divulgar trimestralmente"},
-    {"nome": "Publicidade", "valor": ">1.500 M$", "nota": "3,3% da receita; ~3.000 M$ orientados para 2026"},
-    {"nome": "Dívida líquida", "valor": "5.400 M$", "nota": "0,40x EBITDA; dívida 14.463 M$, caixa 9.062 M$; juros cobertos 17,6x"},
-    {"nome": "Recompras", "valor": "9.127 M$", "nota": "96,5% do FCF de 2025; 21.436 M$ em três anos; sem dividendos"},
-    {"nome": "Acções", "valor": "4.222 M", "nota": "-5,2% desde 2022; 4.211 M em abril de 2026"},
-    {"nome": "Avaliação (09/2026)", "valor": "~30x lucros", "nota": "FCF yield ~2,9% (~3,9% com o FCF orientado para 2026)"}
+    {
+      "nome": "Receita 2025",
+      "valor": "45.183 M$",
+      "nota": "+15,9% (+17% sem câmbio); 2026 orientado para 51.000-51.400 M$ (+13-14%)"
+    },
+    {
+      "nome": "Margem operacional",
+      "valor": "29,5%",
+      "nota": "20,9% em 2021; orientação de 31,5% para 2026; 33,4% no 2.º trim. 2026"
+    },
+    {
+      "nome": "Free cash flow",
+      "valor": "9.461 M$",
+      "nota": "-132 M$ em 2021; ~12.500 M$ orientados para 2026"
+    },
+    {
+      "nome": "ROIC",
+      "valor": "35,9%",
+      "nota": "máximo da série; 16,5% em 2022"
+    },
+    {
+      "nome": "Subscrições pagas",
+      "valor": "325 M",
+      "nota": "receita média de 11,59 $/mês, máximo da série; deixou de divulgar trimestralmente"
+    },
+    {
+      "nome": "Publicidade",
+      "valor": ">1.500 M$",
+      "nota": "3,3% da receita; ~3.000 M$ orientados para 2026"
+    },
+    {
+      "nome": "Dívida líquida",
+      "valor": "5.400 M$",
+      "nota": "0,40x EBITDA; dívida 14.463 M$, caixa 9.062 M$; juros cobertos 17,6x"
+    },
+    {
+      "nome": "Recompras",
+      "valor": "9.127 M$",
+      "nota": "96,5% do FCF de 2025; 21.436 M$ em três anos; sem dividendos"
+    },
+    {
+      "nome": "Acções",
+      "valor": "4.222 M",
+      "nota": "-5,2% desde 2022; 4.211 M em abril de 2026"
+    },
+    {
+      "nome": "Avaliação (09/2026)",
+      "valor": "~30x lucros",
+      "nota": "FCF yield ~2,9% (~3,9% com o FCF orientado para 2026)"
+    }
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer", "resultado": "Sim, +52% em 4 anos, mas a desacelerar (16% → 12%)", "estado": "ok"},
-    {"criterio": "Margens a expandir", "resultado": "Sim, operacional de 20,9% para 29,5%", "estado": "ok"},
-    {"criterio": "ROCE > WACC", "resultado": "Sim, ROIC de 35,9%", "estado": "ok"},
-    {"criterio": "Free cash flow a crescer", "resultado": "Sim, de -132 para 9.461 M$ em 4 anos", "estado": "ok"},
-    {"criterio": "Acções em circulação", "resultado": "A descer (-5,2% desde 2022)", "estado": "ok"},
-    {"criterio": "Balanço", "resultado": "Sólido: dívida líquida 0,40x EBITDA", "estado": "ok"},
-    {"criterio": "Quota de audiência", "resultado": "A cair: 8,3% → 7,9% do tempo de TV nos EUA; YouTube 13,5%", "estado": "aviso"},
-    {"criterio": "Preço face ao valor justo", "resultado": "Abaixo do valor justo, perto da zona de compra", "estado": "ok"}
+    {
+      "criterio": "Receitas a crescer",
+      "resultado": "Sim, +52% em 4 anos, mas a desacelerar (16% → 12%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Margens a expandir",
+      "resultado": "Sim, operacional de 20,9% para 29,5%",
+      "estado": "ok"
+    },
+    {
+      "criterio": "ROCE > WACC",
+      "resultado": "Sim, ROIC de 35,9%",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Free cash flow a crescer",
+      "resultado": "Sim, de -132 para 9.461 M$ em 4 anos",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Acções em circulação",
+      "resultado": "A descer (-5,2% desde 2022)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Balanço",
+      "resultado": "Sólido: dívida líquida 0,40x EBITDA",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Quota de audiência",
+      "resultado": "A cair: 8,3% → 7,9% do tempo de TV nos EUA; YouTube 13,5%",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Preço face ao valor justo",
+      "resultado": "Abaixo do valor justo, perto da zona de compra",
+      "estado": "ok"
+    }
   ],
   "tese_fonte": "Cumpre as cinco exigências, uma delas de forma quase exemplar. Vantagens competitivas: escala que nenhum concorrente de subscrição iguala (17.097 M$ de conteúdo a dividir por 325 M de subscrições, ~53 $ por subscrição), duas décadas de dados e propriedade intelectual própria; o ponto fraco são os custos de mudança (cancelar não custa nada). Sector com futuro: a TV linear ainda tem 39,3% do tempo nos EUA e continua a ceder. Alocação de capital: ROIC de 35,9%, recompras baratas em 2023 e de novo agora. Gestão: o teste da Warner (bom negócio ao preço certo, não a qualquer preço) foi passado; governação melhorou com Jay Hoag na presidência. Valor intrínseco JF: 85 $ (1.º trim. 2025), 102,50 $ (2.º), perto do mercado (3.º) e 98 $ (4.º, já sem Warner). A 76,77 $ está ~22% abaixo; a margem de 30% pede ~68 $. Quem tem, mantém; quem não tem pode começar por partes e reforçar se o mercado castigar mais um trimestre a 12%. Não esperar pelos 68 $ com o dinheiro parado. Radar: o João e o Gonçalo (3.ª maior posição, reforçou a 68,78 $) reforçaram.",
   "leitura_critica": [
-    {"titulo": "Duas âncoras de valor, conclusão igual", "texto": "O DCF de 07/2026 dá 93,46 $ (zona de compra 65,42 $); a estimativa JF de dezembro dá 98 $ (zona de compra ~68 $). A ficha usa o DCF, mais recente e mais conservador. Entre 65 e 68 $ ambos os critérios ficam cumpridos."},
-    {"titulo": "O risco real é o YouTube", "texto": "O YouTube fatura 60.000 M$ (33% mais), tem 13,5% do tempo de TV nos EUA contra 7,9% da Netflix e não paga o conteúdo. Nos últimos 12 meses a Netflix perdeu quota enquanto o YouTube ganhou. Se esta tendência continuar, nenhum ganho de margem compensa."},
-    {"titulo": "Crescimento a abrandar", "texto": "16% em 2025, 13-14% em 2026, 12% orientado no 3.º trimestre. A expansão de margem passa a depender de conter custos mais do que de crescer a receita, e o múltiplo de ~30x lucros ainda pressupõe crescimento de dois dígitos."},
-    {"titulo": "Menos visibilidade", "texto": "Deixou de divulgar subscritores trimestrais: deixa de se saber se cresce por preço ou por clientes. As recompras absorveram 96,5% do FCF de 2025, sem folga para um ano fraco."},
-    {"titulo": "Pressupostos do DCF", "texto": "O DCF assume margem EBITDA de 30% para 40% e valor terminal a 4,5% (70% do valor). A orientação de margem operacional de 31,5% em 2026 e 33,4% no 2.º trimestre vai no sentido certo, mas se estagnar nos 30-35% o valor justo desce."},
-    {"titulo": "Fiscalidade", "texto": "Taxa efectiva de imposto de 13,7% e a disputa no Brasil (619 M$ no 3.º trim. 2025) mostram que parte do lucro não está sob controlo da gestão."}
+    {
+      "titulo": "Valor justo confirmado",
+      "texto": "A tabela da JF (05/11/2026) dá 93,40 $, praticamente o DCF de 07/2026 (93,46 $); a estimativa JF de dezembro dava 98 $. A 66,39 $ está cerca de 29% abaixo; a zona de compra de 30% fica em 65,38 $. O Workolic é mais conservador: 82,45 $."
+    },
+    {
+      "titulo": "O risco real é o YouTube",
+      "texto": "O YouTube fatura 60.000 M$ (33% mais), tem 13,5% do tempo de TV nos EUA contra 7,9% da Netflix e não paga o conteúdo. Nos últimos 12 meses a Netflix perdeu quota enquanto o YouTube ganhou. Se esta tendência continuar, nenhum ganho de margem compensa."
+    },
+    {
+      "titulo": "Crescimento a abrandar",
+      "texto": "16% em 2025, 13-14% em 2026, 12% orientado no 3.º trimestre. A expansão de margem passa a depender de conter custos mais do que de crescer a receita, e o múltiplo de ~30x lucros ainda pressupõe crescimento de dois dígitos."
+    },
+    {
+      "titulo": "Menos visibilidade",
+      "texto": "Deixou de divulgar subscritores trimestrais: deixa de se saber se cresce por preço ou por clientes. As recompras absorveram 96,5% do FCF de 2025, sem folga para um ano fraco."
+    },
+    {
+      "titulo": "Pressupostos do DCF",
+      "texto": "O DCF assume margem EBITDA de 30% para 40% e valor terminal a 4,5% (70% do valor). A orientação de margem operacional de 31,5% em 2026 e 33,4% no 2.º trimestre vai no sentido certo, mas se estagnar nos 30-35% o valor justo desce."
+    },
+    {
+      "titulo": "Fiscalidade",
+      "texto": "Taxa efectiva de imposto de 13,7% e a disputa no Brasil (619 M$ no 3.º trim. 2025) mostram que parte do lucro não está sob controlo da gestão."
+    }
   ],
   "encaixe": [
     "Já tens Netflix (NFC.DE, ~2% da carteira). A regra de reforço do plano (preço abaixo do valor justo e tese intacta) cumpre-se: a análise completa confirma e reforça a tese.",
@@ -48,14 +138,42 @@
     "O João e o Gonçalo reforçaram; o Fábio não fala dela."
   ],
   "gatilhos": [
-    {"tipo": "preco_max", "valor": 93.46, "accao": "Abaixo do valor justo do DCF: reforço permitido pelo plano (sujeito aos limites)"},
-    {"tipo": "preco_max", "valor": 79.44, "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"},
-    {"tipo": "preco_max", "valor": 68.6, "accao": "Zona de compra pela estimativa JF (30% abaixo de 98 $)"},
-    {"tipo": "preco_max", "valor": 65.42, "accao": "Zona de compra pelo DCF (30% abaixo do valor justo)"},
-    {"tipo": "fundamental", "condicao": "Quota do tempo de TV nos EUA a cair mais um ano enquanto o YouTube sobe", "accao": "Tese enfraquecida: o fosso competitivo assenta na escala"},
-    {"tipo": "fundamental", "condicao": "Crescimento da receita abaixo de 10% sem expansão de margem", "accao": "Rever o múltiplo e os pressupostos do DCF"},
-    {"tipo": "fundamental", "condicao": "Nova aquisição grande financiada com dívida", "accao": "Rever a tese: disciplina da gestão"},
-    {"tipo": "fundamental", "condicao": "Publicidade a chegar aos ~3.000 M$ em 2026 e margem operacional acima de 31,5%", "accao": "Tese reforçada"}
+    {
+      "tipo": "preco_max",
+      "valor": 93.4,
+      "accao": "Abaixo do valor justo: reforço permitido pela regra de preço (sujeito aos limites do plano)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 79.39,
+      "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 65.38,
+      "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Quota do tempo de TV nos EUA a cair mais um ano enquanto o YouTube sobe",
+      "accao": "Tese enfraquecida: o fosso competitivo assenta na escala"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Crescimento da receita abaixo de 10% sem expansão de margem",
+      "accao": "Rever o múltiplo e os pressupostos do DCF"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Nova aquisição grande financiada com dívida",
+      "accao": "Rever a tese: disciplina da gestão"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Publicidade a chegar aos ~3.000 M$ em 2026 e margem operacional acima de 31,5%",
+      "accao": "Tese reforçada"
+    }
   ],
-  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro.",
+  "valor_justo_anterior": 93.46
 }

@@ -60,6 +60,17 @@ export async function radar(): Promise<Response> {
     sql<{ ficha: Empresa }[]>`SELECT ficha FROM radar_empresas`,
     sql<{ ficha: Carta }[]>`SELECT ficha FROM cartas_investidores ORDER BY investidor, periodo`,
   ]);
+  // Valores intrinsecos de terceiros (tabela JF e Holygrail/Workolic), carregados com scripts/valores_intrinsecos.py.
+  const [viRow] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'valores_intrinsecos'`;
+  // deno-lint-ignore no-explicit-any
+  let viFontes: any = {};
+  try { viFontes = JSON.parse(viRow?.payload_json ?? '{}'); } catch { /* sem valores */ }
+  const viDe = (fonte: string, t: string) => {
+    const f = viFontes[fonte];
+    // deno-lint-ignore no-explicit-any
+    const e = (f?.empresas ?? []).find((x: any) => x.ticker === t && x.valor_intrinseco != null);
+    return e ? { valor: e.valor_intrinseco, data: f.data, listas: e.listas ?? (e.categoria ? [e.categoria] : []) } : null;
+  };
   const empresas = empRows.map((r) => r.ficha);
   const cartas = cartaRows.map((r) => r.ficha);
 
@@ -128,9 +139,10 @@ export async function radar(): Promise<Response> {
     const detentores = actuais.filter((a) => a.tipo === 'posicao').length + (tu ? 1 : 0);
     return {
       ...e, tu, observacao, por_investidor: porInvestidor, detentores, tech: TECH_EMPRESAS.has(e.ticker),
+      vi: { jf: viDe('jf', e.ticker), workolic: viDe('workolic', e.ticker) },
       cotacao: cot ? { preco: cot.preco, variacao_dia_pct: cot.variacao_dia_pct, data: cot.data_fecho } : null,
     };
-  }).filter((l) => Object.keys(l.por_investidor).length || l.tu || l.observacao)
+  }).filter((l) => Object.keys(l.por_investidor).length || l.tu || l.observacao || l.vi.jf)
     .sort((a, b) => b.detentores - a.detentores || a.ticker.localeCompare(b.ticker));
 
   const temasMap = new Map<string, { investidor: string; nome: string; periodo: string; postura: string; resumo: string }[]>();

@@ -5,41 +5,124 @@
   "sector": "Pesquisa e publicidade · Cloud · YouTube · IA",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 8/09/2026) e cálculo DCF de 07/2026",
+  "documento": "Análise Fundamental, ano fiscal 2025 (24 pp., cotação de 8/09/2026) e cálculo DCF de 07/2026 · Valor justo da tabela Valores Intrínsecos da JF (05/11/2026)",
   "compilado_em": "2026-10-25",
-  "valor_justo": 330.14,
-  "valor_justo_anterior": 280,
+  "valor_justo": 360.89,
+  "valor_justo_anterior": 330.14,
   "margem_exigida_pct": 30,
-  "veredicto": "Empresa excepcional a preço exigente. Fica na wish list sem gatilho activo: quem tem mantém e não reforça.",
+  "veredicto": "Empresa excepcional cerca de 20% abaixo do valor intrínseco da JF. Quem tem mantém; o reforço cumpre a regra de preço, mas o plano bloqueia-o pelo limite por empresa.",
   "resumo": "Passou os 400 mil milhões de receita (+15%), com margem operacional estável nos 32%; a pesquisa, dada por morta, cresceu 13,4% e a Google Cloud 36%, com a margem a passar de 14,1% para 23,7%. Mas o free cash flow parou (73,3 MM$, +0,7%) porque o capex quase duplicou, e em 2026 vai para 195-205 MM$. A pergunta não é se é boa empresa, é quanto custa financiar aquilo em que se está a transformar.",
   "metricas": [
-    {"nome": "Receita", "valor": "402,8 MM$", "nota": "+15,1%; publicidade 294,7 MM$ (73%), subscrições e Cloud 108,3 MM$ (27%)"},
-    {"nome": "Margem operacional", "valor": "32,0%", "nota": "32,1% em 2024; margem bruta subiu 1,5 pp, absorvida por R&D (61,1 MM$) e coimas (6,2 MM$)"},
-    {"nome": "Google Cloud", "valor": "58,7 MM$", "nota": "+36%; margem 23,7% (35,6% no 2.º trim. 2026); carteira de encomendas 514 MM$"},
-    {"nome": "Pesquisa · YouTube · Rede", "valor": "224,5 · 40,4 · 29,8 MM$", "nota": "pesquisa +13,4%; rede de terceiros a cair 3.º ano seguido (-2%)"},
-    {"nome": "EPS diluído", "valor": "10,81 $", "nota": "+34,5%, inflado por 24,1 MM$ de mais-valias não realizadas"},
-    {"nome": "Free cash flow", "valor": "73,3 MM$", "nota": "+0,7%; 18,2% da receita (26% em 2021); -5,9 MM$ no 2.º trim. 2026"},
-    {"nome": "Capex", "valor": "91,4 MM$", "nota": "+74%; guia 195-205 MM$ em 2026, com aumento já anunciado para 2027"},
-    {"nome": "ROIC", "valor": "31,9%", "nota": "52,0% em 2021; ativo fixo líquido de 97,6 para 246,6 MM$"},
-    {"nome": "Caixa líquida · Dívida/EBITDA", "valor": "78,3 MM$ · 0,32x", "nota": "cobertura de juros acima de 200x"},
-    {"nome": "Capital novo", "valor": "~84,75 MM$", "nota": "Junho 2026, incluindo 10 MM$ de uma afiliada da Berkshire; sem recompras no 1.º semestre"},
-    {"nome": "TAC", "valor": "59,9 MM$", "nota": "20,3% da receita de publicidade (20,7% em 2024)"}
+    {
+      "nome": "Receita",
+      "valor": "402,8 MM$",
+      "nota": "+15,1%; publicidade 294,7 MM$ (73%), subscrições e Cloud 108,3 MM$ (27%)"
+    },
+    {
+      "nome": "Margem operacional",
+      "valor": "32,0%",
+      "nota": "32,1% em 2024; margem bruta subiu 1,5 pp, absorvida por R&D (61,1 MM$) e coimas (6,2 MM$)"
+    },
+    {
+      "nome": "Google Cloud",
+      "valor": "58,7 MM$",
+      "nota": "+36%; margem 23,7% (35,6% no 2.º trim. 2026); carteira de encomendas 514 MM$"
+    },
+    {
+      "nome": "Pesquisa · YouTube · Rede",
+      "valor": "224,5 · 40,4 · 29,8 MM$",
+      "nota": "pesquisa +13,4%; rede de terceiros a cair 3.º ano seguido (-2%)"
+    },
+    {
+      "nome": "EPS diluído",
+      "valor": "10,81 $",
+      "nota": "+34,5%, inflado por 24,1 MM$ de mais-valias não realizadas"
+    },
+    {
+      "nome": "Free cash flow",
+      "valor": "73,3 MM$",
+      "nota": "+0,7%; 18,2% da receita (26% em 2021); -5,9 MM$ no 2.º trim. 2026"
+    },
+    {
+      "nome": "Capex",
+      "valor": "91,4 MM$",
+      "nota": "+74%; guia 195-205 MM$ em 2026, com aumento já anunciado para 2027"
+    },
+    {
+      "nome": "ROIC",
+      "valor": "31,9%",
+      "nota": "52,0% em 2021; ativo fixo líquido de 97,6 para 246,6 MM$"
+    },
+    {
+      "nome": "Caixa líquida · Dívida/EBITDA",
+      "valor": "78,3 MM$ · 0,32x",
+      "nota": "cobertura de juros acima de 200x"
+    },
+    {
+      "nome": "Capital novo",
+      "valor": "~84,75 MM$",
+      "nota": "Junho 2026, incluindo 10 MM$ de uma afiliada da Berkshire; sem recompras no 1.º semestre"
+    },
+    {
+      "nome": "TAC",
+      "valor": "59,9 MM$",
+      "nota": "20,3% da receita de publicidade (20,7% em 2024)"
+    }
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer", "resultado": "Sim (+15,1%)", "estado": "ok"},
-    {"criterio": "Margem operacional estável ou a subir", "resultado": "Estável (32,0%)", "estado": "ok"},
-    {"criterio": "ROCE > WACC", "resultado": "Sim (31,9% vs ~10%), mas a cair", "estado": "aviso"},
-    {"criterio": "Free cash flow a crescer", "resultado": "Não (+0,7%; negativo no 2.º trim. 2026)", "estado": "falha"},
-    {"criterio": "Acções em circulação", "resultado": "Recompras paradas e capital novo emitido", "estado": "falha"},
-    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (0,32x)", "estado": "ok"}
+    {
+      "criterio": "Receitas a crescer",
+      "resultado": "Sim (+15,1%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Margem operacional estável ou a subir",
+      "resultado": "Estável (32,0%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "ROCE > WACC",
+      "resultado": "Sim (31,9% vs ~10%), mas a cair",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Free cash flow a crescer",
+      "resultado": "Não (+0,7%; negativo no 2.º trim. 2026)",
+      "estado": "falha"
+    },
+    {
+      "criterio": "Acções em circulação",
+      "resultado": "Recompras paradas e capital novo emitido",
+      "estado": "falha"
+    },
+    {
+      "criterio": "Dívida/EBITDA < 3",
+      "resultado": "Sim (0,32x)",
+      "estado": "ok"
+    }
   ],
   "tese_fonte": "Cumpre 4 das 5 exigências: fosso muito largo (91,1% de quota de pesquisa há 15 anos, leilão de anúncios, YouTube, cadeia integrada do chip ao utilizador), sector com futuro, riscos identificáveis e controláveis, e gestão sólida que recupera posições atrasadas. A quinta, a alocação de capital, fica em aberto e decide tudo. Não diz que a decisão de investir está errada: diz que ainda não há prova de que esteja certa, e a única prova directa é a margem da Google Cloud, que está a subir.",
   "leitura_critica": [
-    {"titulo": "Dois valores justos da mesma fonte", "texto": "A análise de Setembro cita 280 $ (modelo de fim de 2025, com capex de 175-185 MM$) e compra abaixo de ~196 $. O cálculo DCF de 07/2026 já usa o capex de 195-205 MM$ e dá 330,14 $. Uso o DCF por ser o mais recente. Com 280 $ a acção estaria ~15% acima do valor justo; com 330 $ está perto dele."},
-    {"titulo": "O DCF assenta no valor terminal", "texto": "84,5% do valor (3.276 de 3.877 MM$) vem do valor terminal, com crescimento perpétuo de 4,5% e WACC de 10%. O cash flow só volta a positivo em 2028; o modelo assume capex a descer de 45% para 11% da receita até 2035."},
-    {"titulo": "Lucro de 2025 não é comparável", "texto": "A 31x os lucros de 2025, ou 37x sem as mais-valias não realizadas (24,1 MM$ em 2025 e 99 MM$ só no 2.º trim. 2026). FCF yield de ~1,76% e dividendo de 0,26%."},
-    {"titulo": "Diluição em vez de recompras", "texto": "Parou as recompras (45,7 MM$ em 2025), emitiu ~84,75 MM$ de capital e acções preferenciais a 6,25%. Para quem tem a acção, é o inverso do que aconteceu nos últimos anos."},
-    {"titulo": "A Meta passa à frente na publicidade", "texto": "A eMarketer estima que em 2026 a Meta ultrapasse a Google em publicidade digital (243,5 contra 239,5 MM$). A Amazon cresce 26% em publicidade e capta intenção de compra."}
+    {
+      "titulo": "Abaixo do valor justo",
+      "texto": "A tabela da JF (05/11/2026) dá 360,89 $ (330,14 $ no DCF de 07/2026 e 280 $ na análise de Setembro). A 288,93 $ está cerca de 20% abaixo; a zona de compra de 30% para posição nova fica em ~253 $. O Workolic dá 400,37 $."
+    },
+    {
+      "titulo": "O DCF assenta no valor terminal",
+      "texto": "84,5% do valor (3.276 de 3.877 MM$) vem do valor terminal, com crescimento perpétuo de 4,5% e WACC de 10%. O cash flow só volta a positivo em 2028; o modelo assume capex a descer de 45% para 11% da receita até 2035."
+    },
+    {
+      "titulo": "Lucro de 2025 não é comparável",
+      "texto": "A 31x os lucros de 2025, ou 37x sem as mais-valias não realizadas (24,1 MM$ em 2025 e 99 MM$ só no 2.º trim. 2026). FCF yield de ~1,76% e dividendo de 0,26%."
+    },
+    {
+      "titulo": "Diluição em vez de recompras",
+      "texto": "Parou as recompras (45,7 MM$ em 2025), emitiu ~84,75 MM$ de capital e acções preferenciais a 6,25%. Para quem tem a acção, é o inverso do que aconteceu nos últimos anos."
+    },
+    {
+      "titulo": "A Meta passa à frente na publicidade",
+      "texto": "A eMarketer estima que em 2026 a Meta ultrapasse a Google em publicidade digital (243,5 contra 239,5 MM$). A Amazon cresce 26% em publicidade e capta intenção de compra."
+    }
   ],
   "encaixe": [
     "Já tens 6,3% da carteira XTB em GOOGL (752 €, +75% desde a compra), mais exposição indirecta via S&P 500 (SXR8) e MSCI World (EUNL).",
@@ -47,13 +130,41 @@
     "Leitura da fonte: quem tem mantém e não reforça a estes níveis. Com a poupança mensal negativa, não há caso para dinheiro novo."
   ],
   "gatilhos": [
-    {"tipo": "preco_max", "valor": 280, "accao": "Rever a tese: abaixo do valor justo da análise de Setembro (280 $)"},
-    {"tipo": "preco_max", "valor": 231, "accao": "Zona de compra pelo critério JF (30% abaixo do DCF de 07/2026)"},
-    {"tipo": "preco_max", "valor": 196, "accao": "Zona de compra pela análise de Setembro (30% abaixo de 280 $)"},
-    {"tipo": "fundamental", "condicao": "Margem operacional da Google Cloud a descer em 2 trimestres seguidos", "accao": "Tese enfraquecida: era a única prova de retorno do capex"},
-    {"tipo": "fundamental", "condicao": "Free cash flow trimestral negativo para além de 2026", "accao": "Tese enfraquecida"},
-    {"tipo": "fundamental", "condicao": "ROIC abaixo de 25%", "accao": "Tese enfraquecida"},
-    {"tipo": "fundamental", "condicao": "Retoma das recompras com o free cash flow a crescer", "accao": "Tese reforçada"}
+    {
+      "tipo": "preco_max",
+      "valor": 360.89,
+      "accao": "Abaixo do valor justo: reforço permitido pela regra de preço (sujeito aos limites do plano)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 306.76,
+      "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 252.62,
+      "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Margem operacional da Google Cloud a descer em 2 trimestres seguidos",
+      "accao": "Tese enfraquecida: era a única prova de retorno do capex"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Free cash flow trimestral negativo para além de 2026",
+      "accao": "Tese enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "ROIC abaixo de 25%",
+      "accao": "Tese enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Retoma das recompras com o free cash flow a crescer",
+      "accao": "Tese reforçada"
+    }
   ],
   "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
 }

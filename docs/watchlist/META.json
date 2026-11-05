@@ -5,42 +5,132 @@
   "sector": "Redes sociais · Publicidade digital · IA · Óculos inteligentes",
   "moeda": "USD",
   "fonte": "Jornada Financeira · Clube Finanças",
-  "documento": "Análise Fundamental, ano fiscal 2025 (23 pp.) e cálculo DCF de 02/2026",
+  "documento": "Análise Fundamental, ano fiscal 2025 (23 pp.) e cálculo DCF de 02/2026 · Valor justo da tabela Valores Intrínsecos da JF (05/11/2026)",
   "compilado_em": "2026-10-25",
-  "valor_justo": 691.89,
+  "valor_justo": 668.62,
   "margem_exigida_pct": 30,
-  "veredicto": "Compounder raro com quatro fossos. Perto do valor justo do DCF, sem margem de segurança. Observar.",
+  "veredicto": "Compounder raro com quatro fossos, cerca de 6% abaixo do valor intrínseco da JF: sem margem de segurança. Observar.",
   "resumo": "Dona das maiores redes sociais e de mensagens do mundo (3,58 mil milhões de pessoas por dia, cerca de 40% da população mundial), vende publicidade com margem operacional de 52% no Family of Apps. A Reality Labs perde 19 MM$ por ano a construir a próxima plataforma (óculos com IA). Em 2026 entra na maior fase de investimento da sua história: capex de 115-135 MM$, financiado em parte por dívida.",
   "metricas": [
-    {"nome": "Receita", "valor": "201,0 MM$", "nota": "+22%; 97,6% publicidade (impressões +12%, preço por anúncio +9%)"},
-    {"nome": "Family of Apps", "valor": "198,8 MM$", "nota": "lucro operacional de 102,5 MM$ (margem 52%)"},
-    {"nome": "Reality Labs", "valor": "2,2 MM$", "nota": "prejuízo operacional de 19,2 MM$; mais de 80 MM$ acumulados desde 2014"},
-    {"nome": "Margem bruta · operacional", "valor": "82,0% · 41%", "nota": "a vida útil dos servidores passou para 5,5 anos e suavizou a depreciação"},
-    {"nome": "Resultado líquido", "valor": "60,5 MM$", "nota": "-3%; encargo fiscal one-off de 15,9 MM$ (OBBBA); sem ele, acima de 76 MM$ (EPS ~29 $)"},
-    {"nome": "Pessoas por dia · ARPP", "valor": "3,58 mil M · 57,03 $", "nota": "+7% · +15%"},
-    {"nome": "Cash flow operacional", "valor": "115,8 MM$", "nota": "+27%"},
-    {"nome": "Capex", "valor": "72,2 MM$", "nota": "+84%; guia 115-135 MM$ em 2026"},
-    {"nome": "Free cash flow", "valor": "43,6 MM$", "nota": "-16%, só pelo capex"},
-    {"nome": "Remuneração em acções", "valor": "20,4 MM$", "nota": "~47% do FCF; acções em circulação só -290 M em 5 anos"},
-    {"nome": "Dívida · caixa", "valor": "58,7 · 81,6 MM$", "nota": "caixa líquida de 22,9 MM$; dívida/EBITDA 0,8x; rating AA-"},
-    {"nome": "Compromissos fora do balanço", "valor": "103,8 + 131,1 MM$", "nota": "leasing por iniciar e compromissos contratuais (30,6 MM$ em 2026)"}
+    {
+      "nome": "Receita",
+      "valor": "201,0 MM$",
+      "nota": "+22%; 97,6% publicidade (impressões +12%, preço por anúncio +9%)"
+    },
+    {
+      "nome": "Family of Apps",
+      "valor": "198,8 MM$",
+      "nota": "lucro operacional de 102,5 MM$ (margem 52%)"
+    },
+    {
+      "nome": "Reality Labs",
+      "valor": "2,2 MM$",
+      "nota": "prejuízo operacional de 19,2 MM$; mais de 80 MM$ acumulados desde 2014"
+    },
+    {
+      "nome": "Margem bruta · operacional",
+      "valor": "82,0% · 41%",
+      "nota": "a vida útil dos servidores passou para 5,5 anos e suavizou a depreciação"
+    },
+    {
+      "nome": "Resultado líquido",
+      "valor": "60,5 MM$",
+      "nota": "-3%; encargo fiscal one-off de 15,9 MM$ (OBBBA); sem ele, acima de 76 MM$ (EPS ~29 $)"
+    },
+    {
+      "nome": "Pessoas por dia · ARPP",
+      "valor": "3,58 mil M · 57,03 $",
+      "nota": "+7% · +15%"
+    },
+    {
+      "nome": "Cash flow operacional",
+      "valor": "115,8 MM$",
+      "nota": "+27%"
+    },
+    {
+      "nome": "Capex",
+      "valor": "72,2 MM$",
+      "nota": "+84%; guia 115-135 MM$ em 2026"
+    },
+    {
+      "nome": "Free cash flow",
+      "valor": "43,6 MM$",
+      "nota": "-16%, só pelo capex"
+    },
+    {
+      "nome": "Remuneração em acções",
+      "valor": "20,4 MM$",
+      "nota": "~47% do FCF; acções em circulação só -290 M em 5 anos"
+    },
+    {
+      "nome": "Dívida · caixa",
+      "valor": "58,7 · 81,6 MM$",
+      "nota": "caixa líquida de 22,9 MM$; dívida/EBITDA 0,8x; rating AA-"
+    },
+    {
+      "nome": "Compromissos fora do balanço",
+      "valor": "103,8 + 131,1 MM$",
+      "nota": "leasing por iniciar e compromissos contratuais (30,6 MM$ em 2026)"
+    }
   ],
   "checklist": [
-    {"criterio": "Receitas a crescer", "resultado": "Sim (+22%)", "estado": "ok"},
-    {"criterio": "Margem operacional elevada e estável", "resultado": "Sim (41%; 52% no Family of Apps)", "estado": "ok"},
-    {"criterio": "ROCE > WACC", "resultado": "Sim (ROE > 35%, ROIC do FoA > 50%)", "estado": "ok"},
-    {"criterio": "Free cash flow a crescer", "resultado": "Não (-16% pelo capex)", "estado": "aviso"},
-    {"criterio": "Acções em circulação", "resultado": "A descer pouco: recompras absorvidas pela SBC", "estado": "aviso"},
-    {"criterio": "Dívida/EBITDA < 3", "resultado": "Sim (0,8x)", "estado": "ok"}
+    {
+      "criterio": "Receitas a crescer",
+      "resultado": "Sim (+22%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Margem operacional elevada e estável",
+      "resultado": "Sim (41%; 52% no Family of Apps)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "ROCE > WACC",
+      "resultado": "Sim (ROE > 35%, ROIC do FoA > 50%)",
+      "estado": "ok"
+    },
+    {
+      "criterio": "Free cash flow a crescer",
+      "resultado": "Não (-16% pelo capex)",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Acções em circulação",
+      "resultado": "A descer pouco: recompras absorvidas pela SBC",
+      "estado": "aviso"
+    },
+    {
+      "criterio": "Dívida/EBITDA < 3",
+      "resultado": "Sim (0,8x)",
+      "estado": "ok"
+    }
   ],
   "tese_fonte": "Um dos compounders mais raros do mercado: quatro fossos em simultâneo (efeito de rede, activos intangíveis, custos de mudança e vantagem de custo), com o Llama em código aberto como quinta camada em construção. Fundador há mais de 20 anos no cargo, com 13% do capital e 53% dos votos. O dinheiro do Family of Apps subsidia a aposta de uma década na Reality Labs: quem acredita nos óculos inteligentes aceita o custo, quem duvida deve descontá-lo no valor intrínseco.",
   "leitura_critica": [
-    {"titulo": "Pouca margem de segurança", "texto": "O DCF de 02/2026 dá 691,89 $ por acção (equity de 1.756 MM$ / 2.538 M acções). A cotação actual está perto disso: a margem de 30% do critério JF implica comprar abaixo de ~484 $."},
-    {"titulo": "O DCF assenta no valor terminal", "texto": "89,8% do valor (1.637 de 1.822 MM$) vem do valor terminal. O cash flow é negativo até 2028 e o modelo assume capex a cair de 60% para 15% da receita até 2034, com margem EBITDA a subir para 59%. Pequenas mudanças nestes pressupostos mexem muito no resultado."},
-    {"titulo": "Qualidade do lucro", "texto": "Parte da subida de margem em 2025 vem de estender a vida útil dos servidores para 5,5 anos. Se os chips de IA ficarem obsoletos em 2-3 anos, a depreciação está subestimada (o ponto levantado por Michael Burry)."},
-    {"titulo": "Remuneração em acções", "texto": "20,4 MM$ de SBC, cerca de 47% do FCF. As recompras (26,3 MM$) servem sobretudo para anular a diluição, e foram feitas perto de máximos (preço médio de ~656 $ em 2025)."},
-    {"titulo": "Balanço a perder o estatuto de fortaleza", "texto": "Dívida bruta quadruplicou em quatro anos e pode passar os 90-100 MM$ em 2026; somam-se 235 MM$ de leasing e compromissos fora do balanço. Ainda confortável (0,8x EBITDA), mas para investimentos cujo retorno não está provado."},
-    {"titulo": "Riscos binários", "texto": "Acção antitrust da FTC para separar Instagram e WhatsApp em fase decisória; regulação europeia (DMA) já em curso numa região que pesa 23% da receita."}
+    {
+      "titulo": "Pouca margem de segurança",
+      "texto": "A tabela da JF (05/11/2026) dá 668,62 $ (691,89 $ no DCF de 02/2026). A 630 $ está cerca de 6% abaixo; a margem de 30% implica comprar abaixo de ~468 $. O Workolic dá 687,67 $."
+    },
+    {
+      "titulo": "O DCF assenta no valor terminal",
+      "texto": "89,8% do valor (1.637 de 1.822 MM$) vem do valor terminal. O cash flow é negativo até 2028 e o modelo assume capex a cair de 60% para 15% da receita até 2034, com margem EBITDA a subir para 59%. Pequenas mudanças nestes pressupostos mexem muito no resultado."
+    },
+    {
+      "titulo": "Qualidade do lucro",
+      "texto": "Parte da subida de margem em 2025 vem de estender a vida útil dos servidores para 5,5 anos. Se os chips de IA ficarem obsoletos em 2-3 anos, a depreciação está subestimada (o ponto levantado por Michael Burry)."
+    },
+    {
+      "titulo": "Remuneração em acções",
+      "texto": "20,4 MM$ de SBC, cerca de 47% do FCF. As recompras (26,3 MM$) servem sobretudo para anular a diluição, e foram feitas perto de máximos (preço médio de ~656 $ em 2025)."
+    },
+    {
+      "titulo": "Balanço a perder o estatuto de fortaleza",
+      "texto": "Dívida bruta quadruplicou em quatro anos e pode passar os 90-100 MM$ em 2026; somam-se 235 MM$ de leasing e compromissos fora do balanço. Ainda confortável (0,8x EBITDA), mas para investimentos cujo retorno não está provado."
+    },
+    {
+      "titulo": "Riscos binários",
+      "texto": "Acção antitrust da FTC para separar Instagram e WhatsApp em fase decisória; regulação europeia (DMA) já em curso numa região que pesa 23% da receita."
+    }
   ],
   "encaixe": [
     "Não tens Meta directamente; tens exposição indirecta via S&P 500 (SXR8) e MSCI World (EUNL).",
@@ -49,12 +139,42 @@
     "No Radar: o João (14,6%) e o Gonçalo (10,4%) têm-na entre as maiores posições; o Fábio alerta para a dívida."
   ],
   "gatilhos": [
-    {"tipo": "preco_max", "valor": 588, "accao": "Rever a tese com os últimos resultados (15% abaixo do valor justo)"},
-    {"tipo": "preco_max", "valor": 484, "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"},
-    {"tipo": "fundamental", "condicao": "Resultado operacional a cair em 2026 apesar da promessa da CFO", "accao": "Tese enfraquecida"},
-    {"tipo": "fundamental", "condicao": "Decisão da FTC a obrigar a separar Instagram ou WhatsApp", "accao": "Tese enfraquecida: rever o valor justo"},
-    {"tipo": "fundamental", "condicao": "Capex de 2026 acima de 135 MM$ sem aceleração da receita", "accao": "Tese enfraquecida"},
-    {"tipo": "fundamental", "condicao": "Reality Labs com perdas a diminuir e óculos com adopção mainstream", "accao": "Tese reforçada"}
+    {
+      "tipo": "preco_max",
+      "valor": 668.62,
+      "accao": "Rever a tese: chegou ao valor justo"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 568.33,
+      "accao": "Rever com os últimos resultados (15% abaixo do valor justo)"
+    },
+    {
+      "tipo": "preco_max",
+      "valor": 468.03,
+      "accao": "Zona de compra pelo critério JF (30% abaixo do valor justo)"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Resultado operacional a cair em 2026 apesar da promessa da CFO",
+      "accao": "Tese enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Decisão da FTC a obrigar a separar Instagram ou WhatsApp",
+      "accao": "Tese enfraquecida: rever o valor justo"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Capex de 2026 acima de 135 MM$ sem aceleração da receita",
+      "accao": "Tese enfraquecida"
+    },
+    {
+      "tipo": "fundamental",
+      "condicao": "Reality Labs com perdas a diminuir e óculos com adopção mainstream",
+      "accao": "Tese reforçada"
+    }
   ],
-  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro."
+  "aviso": "Leitura analítica compilada a partir de análises de terceiros. Não constitui aconselhamento financeiro.",
+  "valor_justo_anterior": 691.89
 }
