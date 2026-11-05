@@ -1,0 +1,116 @@
+# Rotina semanal de contexto (Pesquisa > Empresas > Contexto)
+
+Corre como tarefa agendada do Claude Code na nuvem (subscrição Claude, sem API paga).
+Recolhe o contexto das empresas do universo de pesquisa e o que os gestores mundiais
+publicam, e grava dois ficheiros que a app lê directamente:
+
+- `app/static/contexto/empresas.json`
+- `app/static/contexto/gestores.json`
+
+## Regras obrigatórias
+
+1. **Nenhum pedido a `sec.gov`** (EDGAR, 13F, formulário 4), directo ou por download. Notícias e agregadores que citem 13F podem ser lidos através da pesquisa web.
+2. Respeitar o `robots.txt` e os termos de cada site. Não contornar bloqueios: não se fazer passar por browser e não repetir pedidos recusados. Uma fonte bloqueada fica registada em `lacunas`.
+3. **Nunca inventar números.** Cada facto tem `fonte` (nome) e `url`. Sem fonte, o valor fica `null`.
+4. Todo o conteúdo é **leitura automática, por rever**: `"estado": "por_rever"`.
+5. PT-PT, sem emojis, frases curtas. Valores em percentagem como número (46, não "46%").
+6. Só alterar `app/static/contexto/*.json`, `web/static/contexto/*.json` (via build) e `docs/contexto/gestores_fontes.json`. Nada mais.
+
+## Universo
+
+- Empresas: `docs/investidores/empresas.json` (campo `empresas[].ticker`).
+- Gestores: `docs/contexto/gestores_fontes.json`.
+- Datas: usar `date -u +%F` como "hoje".
+
+## O que fazer em cada execução
+
+### 1. Gestores (todos, em cada execução)
+
+Para cada gestor de `gestores_fontes.json`:
+
+- Procura a publicação mais recente que o próprio gestor divulga, de acordo com `tipo_fonte`:
+  - `etf_diario`: o ficheiro de carteira do ETF activo (CSV ou Excel no site da gestora);
+  - `ficha_mensal`: a ficha mensal (factsheet) com as maiores posições;
+  - `carteira_trimestral`: a carteira trimestral publicada no site;
+  - `carta`: a última carta aos investidores;
+  - `soberano`: o ficheiro de posições do fundo;
+  - `noticias`: só pesquisa web.
+- Se a fonte for nova ou mais recente do que `data_dados` no `gestores.json` actual, actualiza:
+  - `posicoes`: só as empresas do universo, com `peso_pct` quando publicado;
+  - `movimentos`: compara com a leitura anterior ou com o que a carta diz (`reforcou`, `reduziu`, `nova`, `saiu`, `manteve`);
+  - `carta`: título, data, url, resumo em 2-3 frases, compras, vendas e o porquê, só sobre empresas do universo ou sobre o mercado.
+- Corrige `fonte_url` e `verificada` em `gestores_fontes.json` quando encontrares a fonte certa.
+- Se não houver nada novo, mantém o registo e actualiza só `verificado_em`.
+
+### 2. Empresas (no máximo 10 por execução)
+
+Escolhe, por esta ordem:
+1. as que apresentaram resultados nos últimos 7 dias;
+2. as que nunca foram lidas;
+3. as de `actualizado_em` mais antigo.
+
+Para cada uma, pesquisa no relatório anual e no trimestral (site de investidores da empresa), nas apresentações de resultados e nas notícias dos últimos 30 dias:
+
+- `regioes`: receita por região do último relatório anual, com fonte e data;
+- `riscos`: 3 a 5 riscos geopolíticos e macro concretos (Taiwan, China, tarifas, regulação, taxas, dólar, concentração de clientes), com o nível `alto`, `medio` ou `baixo`, uma frase e a fonte;
+- `noticias`: até 3 factos relevantes dos últimos 30 dias, com data e fonte;
+- `eventos`: próximos resultados (data confirmada pela empresa ou `estimada: true`) e outros eventos com data;
+- `gestores`: quais dos gestores de `gestores.json` têm a empresa e o último movimento (deriva do passo 1);
+- `veredicto`: `favoravel`, `cautela` ou `veta`, com uma frase. É só contexto: não substitui o valor intrínseco nem as regras do plano (`docs/plano_investimento.json`). Usa `veta` só para um risco concreto e grave (por exemplo, uma investigação, uma perda de licença ou uma sanção que atinja a receita principal).
+
+### 3. Macro (em cada execução)
+
+`macro`: as próximas reuniões da Fed e do BCE e outros eventos macro dos próximos 45 dias, com fonte.
+
+### 4. Gravar, publicar e confirmar
+
+```bash
+python3 -c "import json; [json.load(open(f)) for f in ['app/static/contexto/empresas.json','app/static/contexto/gestores.json','docs/contexto/gestores_fontes.json']]"
+python3 scripts/build_frontend.py
+git add app/static/contexto web/static/contexto docs/contexto/gestores_fontes.json
+git commit -m "dados(contexto): leitura semanal de AAAA-MM-DD"
+git push origin main
+```
+
+Se o `build_frontend.py` falhar, copia só os dois JSON para `web/static/contexto/`. Termina com um resumo: empresas lidas, gestores com dados novos e lacunas.
+
+## Formato
+
+`app/static/contexto/empresas.json`
+
+```json
+{
+  "_nota": "...",
+  "actualizado_em": "2026-11-08",
+  "macro": [{"data": "2026-12-09", "titulo": "Fed: decisão de taxas", "fonte": "Federal Reserve", "url": "..."}],
+  "empresas": {
+    "NVDA": {
+      "actualizado_em": "2026-11-08",
+      "estado": "por_rever",
+      "veredicto": {"nivel": "cautela", "texto": "..."},
+      "regioes": {"fonte": "Relatório anual FY2026", "url": "...", "data": "2026-02-25", "itens": [{"regiao": "EUA", "pct": 46}]},
+      "riscos": [{"titulo": "Taiwan e TSMC", "nivel": "alto", "texto": "...", "fonte": "...", "url": "..."}],
+      "noticias": [{"data": "2026-11-01", "titulo": "...", "fonte": "...", "url": "..."}],
+      "eventos": [{"data": "2026-11-19", "tipo": "resultados", "titulo": "Resultados T3 FY2027", "estimada": false, "fonte": "...", "url": "..."}],
+      "gestores": [{"gestor": "fundsmith", "peso_pct": 2.1, "movimento": "reduziu", "data": "2026-10-31", "fonte": "Ficha mensal Fundsmith", "url": "..."}]
+    }
+  }
+}
+```
+
+`app/static/contexto/gestores.json`
+
+```json
+{
+  "_nota": "...",
+  "actualizado_em": "2026-11-08",
+  "gestores": [{
+    "id": "fundsmith", "nome": "Fundsmith Equity Fund", "pessoa": "Terry Smith", "pais": "Reino Unido", "estilo": "...",
+    "tipo_fonte": "ficha_mensal", "fonte": "Ficha mensal de Outubro", "url": "...", "data_dados": "2026-10-31", "verificado_em": "2026-11-08",
+    "posicoes": [{"ticker": "MSFT", "peso_pct": 8.1}],
+    "movimentos": [{"ticker": "NVDA", "movimento": "reduziu", "nota": "..."}],
+    "carta": {"titulo": "...", "data": "...", "url": "...", "resumo": "...", "compras": ["META"], "vendas": [], "porque": "..."}
+  }],
+  "lacunas": [{"gestor": "tci", "motivo": "Não publica carteira nem cartas públicas"}]
+}
+```

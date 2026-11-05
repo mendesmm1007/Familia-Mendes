@@ -109,7 +109,8 @@ shutil.copytree(BASE_DIR / 'app' / 'static', OUT / 'static', dirs_exist_ok=True)
 """, encoding='utf-8')
 
 # Rede primeiro para as paginas (dados sempre frescos; sem rede mostra a ultima versao) e
-# cache primeiro para o CSS/imagens (versionado a cada build). A API (Supabase) e as CDN
+# cache primeiro para o CSS/imagens (versionado a cada build); o contexto semanal
+# (static/contexto) vai sempre a rede. A API (Supabase) e as CDN
 # nunca passam pela cache.
 versao = time.strftime('%Y%m%d%H%M%S')
 (OUT / 'sw.js').write_text(f"""const CACHE = 'fm-{versao}';
@@ -127,6 +128,10 @@ self.addEventListener('fetch', (e) => {{
   if (r.mode === 'navigate') {{
     e.respondWith(fetch(r).then((resp) => {{ const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; }})
       .catch(() => caches.match(r).then((m) => m || caches.match('/'))));
+    return;
+  }}
+  if (url.pathname.startsWith('/static/contexto/')) {{
+    e.respondWith(fetch(r, {{cache: 'no-store'}}).then((resp) => {{ const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; }}).catch(() => caches.match(r)));
     return;
   }}
   if (url.pathname.startsWith('/static/')) {{

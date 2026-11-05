@@ -1,0 +1,225 @@
+{
+  "_nota": "Lista de gestores seguidos pela rotina semanal (docs/contexto/ROTINA.md). fonte_url é o ponto de partida; a rotina corrige-o e regista a fonte que usou. Sem pedidos a sec.gov.",
+  "gestores": [
+    {
+      "id": "berkshire",
+      "nome": "Berkshire Hathaway",
+      "pessoa": "Warren Buffett e Greg Abel",
+      "pais": "EUA",
+      "estilo": "Valor e qualidade",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://www.berkshirehathaway.com/letters/letters.html",
+      "verificada": false
+    },
+    {
+      "id": "fundsmith",
+      "nome": "Fundsmith Equity Fund",
+      "pessoa": "Terry Smith",
+      "pais": "Reino Unido",
+      "estilo": "Qualidade, compra para manter",
+      "tipo_fonte": "ficha_mensal",
+      "fonte_url": "https://www.fundsmith.co.uk/",
+      "verificada": false
+    },
+    {
+      "id": "lindsell-train",
+      "nome": "Lindsell Train",
+      "pessoa": "Nick Train e Michael Lindsell",
+      "pais": "Reino Unido",
+      "estilo": "Qualidade, marcas e dados",
+      "tipo_fonte": "ficha_mensal",
+      "fonte_url": "https://www.lindselltrain.com/",
+      "verificada": false
+    },
+    {
+      "id": "comgest",
+      "nome": "Comgest",
+      "pessoa": "Comgest",
+      "pais": "França",
+      "estilo": "Crescimento de qualidade",
+      "tipo_fonte": "ficha_mensal",
+      "fonte_url": "https://www.comgest.com/",
+      "verificada": false
+    },
+    {
+      "id": "baillie-gifford",
+      "nome": "Baillie Gifford (Scottish Mortgage)",
+      "pessoa": "Baillie Gifford",
+      "pais": "Reino Unido",
+      "estilo": "Crescimento de longo prazo",
+      "tipo_fonte": "ficha_mensal",
+      "fonte_url": "https://www.scottishmortgage.com/",
+      "verificada": false
+    },
+    {
+      "id": "akre",
+      "nome": "Akre Capital (Akre Focus Fund)",
+      "pessoa": "Chuck Akre e equipa",
+      "pais": "EUA",
+      "estilo": "Compounders",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://www.akrefund.com/",
+      "verificada": false
+    },
+    {
+      "id": "valley-forge",
+      "nome": "Valley Forge Capital",
+      "pessoa": "Dev Kantesaria",
+      "pais": "EUA",
+      "estilo": "Monopólios de dados",
+      "tipo_fonte": "carta",
+      "fonte_url": null,
+      "verificada": false
+    },
+    {
+      "id": "pershing",
+      "nome": "Pershing Square",
+      "pessoa": "Bill Ackman",
+      "pais": "EUA",
+      "estilo": "Concentrado, activista",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://pershingsquareholdings.com/",
+      "verificada": false
+    },
+    {
+      "id": "tci",
+      "nome": "TCI Fund Management",
+      "pessoa": "Chris Hohn",
+      "pais": "Reino Unido",
+      "estilo": "Concentrado, qualidade",
+      "tipo_fonte": "carta",
+      "fonte_url": null,
+      "verificada": false
+    },
+    {
+      "id": "polen",
+      "nome": "Polen Capital",
+      "pessoa": "Polen Capital",
+      "pais": "EUA",
+      "estilo": "Crescimento de qualidade",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://www.polencapital.com/",
+      "verificada": false
+    },
+    {
+      "id": "giverny",
+      "nome": "Giverny Capital",
+      "pessoa": "François Rochon",
+      "pais": "Canadá",
+      "estilo": "Qualidade a preço razoável",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://www.givernycapital.com/",
+      "verificada": false
+    },
+    {
+      "id": "rv-capital",
+      "nome": "RV Capital",
+      "pessoa": "Robert Vinall",
+      "pais": "Suíça",
+      "estilo": "Concentrado, qualidade",
+      "tipo_fonte": "carta",
+      "fonte_url": "https://www.rvcapital.ch/",
+      "verificada": false
+    },
+    {
+      "id": "semper-augustus",
+      "nome": "Semper Augustus",
+      "pessoa": "Christopher Bloomstran",
+      "pais": "EUA",
+      "estilo": "Valor",
+      "tipo_fonte": "carta",
+      "fonte_url": null,
+      "verificada": false
+    },
+    {
+      "id": "himalaya",
+      "nome": "Himalaya Capital",
+      "pessoa": "Li Lu",
+      "pais": "EUA",
+      "estilo": "Valor",
+      "tipo_fonte": "carta",
+      "fonte_url": null,
+      "verificada": false
+    },
+    {
+      "id": "baupost",
+      "nome": "Baupost Group",
+      "pessoa": "Seth Klarman",
+      "pais": "EUA",
+      "estilo": "Valor, margem de segurança",
+      "tipo_fonte": "noticias",
+      "fonte_url": null,
+      "verificada": false
+    },
+    {
+      "id": "dodge-cox",
+      "nome": "Dodge & Cox",
+      "pessoa": "Dodge & Cox",
+      "pais": "EUA",
+      "estilo": "Valor",
+      "tipo_fonte": "carteira_trimestral",
+      "fonte_url": "https://www.dodgeandcox.com/",
+      "verificada": false
+    },
+    {
+      "id": "capital-group",
+      "nome": "Capital Group (ETF activos)",
+      "pessoa": "Capital Group",
+      "pais": "EUA",
+      "estilo": "Gestão activa, várias estratégias",
+      "tipo_fonte": "etf_diario",
+      "fonte_url": "https://www.capitalgroup.com/",
+      "verificada": false
+    },
+    {
+      "id": "jpmorgan",
+      "nome": "J.P. Morgan Asset Management (ETF activos)",
+      "pessoa": "J.P. Morgan",
+      "pais": "EUA",
+      "estilo": "Gestão activa",
+      "tipo_fonte": "etf_diario",
+      "fonte_url": "https://am.jpmorgan.com/",
+      "verificada": false
+    },
+    {
+      "id": "t-rowe",
+      "nome": "T. Rowe Price (ETF activos)",
+      "pessoa": "T. Rowe Price",
+      "pais": "EUA",
+      "estilo": "Crescimento",
+      "tipo_fonte": "etf_diario",
+      "fonte_url": "https://www.troweprice.com/",
+      "verificada": false
+    },
+    {
+      "id": "fidelity",
+      "nome": "Fidelity (ETF activos)",
+      "pessoa": "Fidelity",
+      "pais": "EUA",
+      "estilo": "Gestão activa",
+      "tipo_fonte": "etf_diario",
+      "fonte_url": "https://www.fidelity.com/",
+      "verificada": false
+    },
+    {
+      "id": "ark",
+      "nome": "ARK Invest (ARKK)",
+      "pessoa": "Cathie Wood",
+      "pais": "EUA",
+      "estilo": "Inovação, crescimento",
+      "tipo_fonte": "etf_diario",
+      "fonte_url": "https://assets.ark-funds.com/fund-documents/funds-etf-csv/ARK_INNOVATION_ETF_ARKK_HOLDINGS.csv",
+      "verificada": true
+    },
+    {
+      "id": "nbim",
+      "nome": "Norges Bank Investment Management",
+      "pessoa": "Fundo soberano da Noruega",
+      "pais": "Noruega",
+      "estilo": "Índice global, o maior investidor do mundo",
+      "tipo_fonte": "soberano",
+      "fonte_url": "https://www.nbim.no/en/investments/all-investments/",
+      "verificada": true
+    }
+  ]
+}

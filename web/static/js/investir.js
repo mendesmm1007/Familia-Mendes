@@ -145,6 +145,7 @@ function rdFechar() {
   if (p) p.classList.remove('on');
   if (o) o.classList.remove('on');
 }
+window.addEventListener('hashchange', () => { const h = location.hash.match(/^#ob-(.+)$/); if (h && document.getElementById('pqB')) pqAbrir(decodeURIComponent(h[1])); });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') rdFechar();
   const q = document.getElementById('pqQ');
@@ -342,10 +343,12 @@ const pqDesc = (v, p) => v && p ? (1 - p / v) * 100 : null;
 const pqGap = x => x.jf && x.wk ? (Math.max(x.jf, x.wk) / Math.min(x.jf, x.wk) - 1) * 100 : null;
 function carregarEmpresas() {
   Promise.all([radarDados && radarDados.empresas ? Promise.resolve(radarDados) : fetch('/api/investimentos/radar').then(r => r.json()), obterAnalise(),
-    fetch('/api/investimentos/observacao').then(r => r.json()).catch(() => ({acoes: []}))])
-    .then(([rd, an, obs]) => {
+    fetch('/api/investimentos/observacao').then(r => r.json()).catch(() => ({acoes: []})),
+    fetch('/static/contexto/empresas.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/static/contexto/gestores.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)])
+    .then(([rd, an, obs, ctx, ges]) => {
       radarDados = rd;
-      pqDados = {an, linhas: pqLinhas(rd, an, obs)};
+      pqDados = {an, linhas: pqLinhas(rd, an, obs), ctx: ctx || {empresas: {}, macro: []}, ges: ges || {gestores: []}};
       renderEmpresas(); renderRadar();
       const h = location.hash.match(/^#ob-(.+)$/);
       if (h) pqAbrir(decodeURIComponent(h[1]));
@@ -377,6 +380,57 @@ function pqEncaixe(x) {
   it.push(['manual', 'Antes da ordem: a razão numa frase no diário de decisões e 72 horas de espera.']);
   return it.map(([e, t]) => '<div class="pl-ck"><span class="ic ' + e + '">' + ({ok: '✓', viola: '✕', aviso: '!', manual: '○'}[e]) + '</span><span>' + t + '</span></div>').join('');
 }
+// Contexto semanal (docs/contexto/ROTINA.md): gestores mundiais, geopolitica e eventos. Leitura automatica, por rever.
+const PQ_MOV = {reforcou: ['Reforçou', 'pos'], nova: ['Nova posição', 'pos'], manteve: ['Manteve', 'neu'], reduziu: ['Reduziu', 'avi'], saiu: ['Saiu', 'neg']};
+const PQ_NIVEL = {alto: ['Alto', 'rd-neg'], medio: ['Médio', 'rd-avi'], baixo: ['Baixo', 'rd-pos']};
+const PQ_VERD = {favoravel: ['✓', 'pos', 'Contexto favorável'], cautela: ['!', 'avi', 'Contexto pede cautela'], veta: ['✕', 'neg', 'Contexto veta a entrada']};
+function pqGesDe(t) {
+  const c = pqDados && pqDados.ctx.empresas && pqDados.ctx.empresas[t];
+  if (c && c.gestores && c.gestores.length) return c.gestores;
+  const out = [];
+  ((pqDados && pqDados.ges.gestores) || []).forEach(g => {
+    const p = (g.posicoes || []).find(x => x.ticker === t), m = (g.movimentos || []).find(x => x.ticker === t);
+    if (p || m) out.push({gestor: g.id, peso_pct: p ? p.peso_pct : null, movimento: m ? m.movimento : (p ? 'manteve' : null), data: g.data_dados, fonte: g.fonte, url: g.url});
+  });
+  return out;
+}
+function pqGesMini(t) {
+  const G = pqGesDe(t); if (!G.length) return '';
+  const c = G.filter(g => g.movimento === 'reforcou' || g.movimento === 'nova').length, v = G.filter(g => g.movimento === 'reduziu' || g.movimento === 'saiu').length;
+  return ' · ' + G.length + ' gestores' + (c ? ' <b style="color:var(--success);">↑' + c + '</b>' : '') + (v ? ' <b style="color:var(--danger);">↓' + v + '</b>' : '');
+}
+const pqLink = (f, u) => f ? (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(f) + '</a>' : esc(f)) : '';
+function pqContextoEmpresa(x) {
+  const C = (pqDados.ctx.empresas || {})[x.t], G = pqGesDe(x.t), nomeG = id => { const g = (pqDados.ges.gestores || []).find(k => k.id === id); return g ? g.nome : id; };
+  const hoje = new Date().toISOString().slice(0, 10);
+  let h = '<div class="rdd-sec pq-ctxs"><h4>Contexto <span class="pq-auto">leitura automática · por rever' + (C && C.actualizado_em ? ' · ' + p2data(C.actualizado_em) : '') + '</span></h4>';
+  if (!C && !G.length) return h + '<div class="cx-alert dash">Ainda sem leitura para esta empresa. A rotina semanal lê 10 empresas por semana e os gestores todas as semanas.</div></div>';
+  if (C && C.veredicto && PQ_VERD[C.veredicto.nivel]) {
+    const V = PQ_VERD[C.veredicto.nivel];
+    h += '<div class="pq-verd"><span class="rdc-av ' + V[1] + '">' + V[0] + '</span><div><b>' + V[2] + '</b><div class="rd-txt">' + esc(C.veredicto.texto || '') + '</div><div class="q">É só contexto: não muda o valor intrínseco nem as regras do plano.</div></div></div>';
+  }
+  h += '<div class="pq-g2"><div>';
+  if (G.length) {
+    const n = k => G.filter(g => k.includes(g.movimento)).length, c = n(['reforcou', 'nova']), r = n(['reduziu']), s = n(['saiu']), m = G.length - c - r - s, w = v => (v / G.length * 100).toFixed(1) + '%';
+    h += '<div class="pq-sub">Gestores mundiais · ' + G.length + ' de ' + (pqDados.ges.gestores || []).length + ' acompanhados</div>' +
+      '<div class="pq-cons"><i style="width:' + w(c) + ';background:var(--success);"></i><i style="width:' + w(m) + ';background:var(--text-4);"></i><i style="width:' + w(r) + ';background:var(--warning);"></i><i style="width:' + w(s) + ';background:var(--danger);"></i></div>' +
+      '<div class="cx-leg" style="margin-bottom:6px;"><span><b style="background:var(--success)"></b>' + c + ' compraram</span><span><b style="background:var(--text-4)"></b>' + m + ' mantiveram</span><span><b style="background:var(--warning)"></b>' + r + ' reduziram</span><span><b style="background:var(--danger)"></b>' + s + ' saíram</span></div>' +
+      G.map(g => { const M = PQ_MOV[g.movimento] || ['Tem', 'neu']; return '<div class="an-row"><span>' + esc(nomeG(g.gestor)) + (g.peso_pct != null ? ' <span class="q">· ' + p2pc(g.peso_pct) + ' da carteira</span>' : '') + '<div class="q">' + pqLink(g.fonte, g.url) + (g.data ? ' · ' + p2data(g.data) : '') + '</div></span><b class="rd-pill rd-' + M[1] + '">' + M[0] + '</b></div>'; }).join('');
+  } else h += '<div class="pq-sub">Gestores mundiais</div><div class="q">Nenhum dos gestores acompanhados publica posição nesta empresa.</div>';
+  h += '</div><div>';
+  const ev = [].concat((C && C.eventos) || [], (pqDados.ctx.macro || []).map(m => Object.assign({tipo: 'macro'}, m))).filter(e => e.data >= hoje).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 5);
+  h += '<div class="pq-sub">Próximos eventos</div>' + (ev.length ? ev.map(e => '<div class="pq-ev"><span class="dt">' + p2data(e.data).slice(0, 5) + '</span><span>' + esc(e.titulo) + (e.estimada ? ' <span class="q">(data estimada)</span>' : '') + '</span><span class="rd-pill ' + (e.tipo === 'resultados' ? 'rd-avi' : e.tipo === 'regulacao' ? 'rd-neg' : 'rd-cin') + '">' + ({resultados: 'resultados', regulacao: 'regulação', macro: 'macro'}[e.tipo] || esc(e.tipo || '')) + '</span></div>').join('') : '<div class="q">Sem eventos com data.</div>');
+  if (C && C.noticias && C.noticias.length) h += '<div class="pq-sub" style="margin-top:12px;">Últimos 30 dias</div>' + C.noticias.map(n => '<div class="pq-nt"><span class="q">' + p2data(n.data) + ' · ' + pqLink(n.fonte, n.url) + '</span>' + esc(n.titulo) + '</div>').join('');
+  h += '</div></div>';
+  if (C && (C.regioes || (C.riscos && C.riscos.length))) {
+    h += '<div class="pq-g2"><div>';
+    if (C.regioes && C.regioes.itens) h += '<div class="pq-sub">Receita por região</div>' + C.regioes.itens.map(r => '<div class="pq-reg"><span>' + esc(r.regiao) + '</span><span class="br"><i style="width:' + Math.min(100, r.pct || 0) + '%;"></i></span><span class="num">' + (r.pct != null ? p2pc(r.pct) : '—') + '</span></div>').join('') + '<div class="q">' + pqLink(C.regioes.fonte, C.regioes.url) + (C.regioes.data ? ' · ' + p2data(C.regioes.data) : '') + '</div>';
+    h += '</div><div>';
+    if (C.riscos && C.riscos.length) h += '<div class="pq-sub">Riscos geopolíticos e macro</div>' + C.riscos.map(r => { const N = PQ_NIVEL[r.nivel] || ['—', 'rd-cin']; return '<div class="pq-risk"><div><b>' + esc(r.titulo) + '</b> <span class="rd-pill ' + N[1] + '">' + N[0] + '</span></div><div class="rd-txt">' + esc(r.texto || '') + '</div><div class="q">' + pqLink(r.fonte, r.url) + '</div></div>'; }).join('');
+    h += '</div></div>';
+  }
+  return h + '</div>';
+}
 function pqDescTxt(x) { return x.desc == null ? 'sem valor' : (x.desc >= 0 ? '−' : '+') + Math.round(Math.abs(x.desc)) + '%'; }
 function pqBusca() {
   const n = pqNorm(pqQ).trim(), L = pqDados.linhas;
@@ -397,7 +451,7 @@ function renderEmpresas() {
 function pqLinha(x) {
   return '<div class="pq-row' + (x.t === pqSel ? ' sel' : '') + '" role="option" tabindex="0" data-t="' + esc(x.t) + '" aria-selected="' + (x.t === pqSel) + '" onclick="pqAbrir(\'' + esc(x.t) + '\')" onkeydown="if(event.key===\'Enter\')pqAbrir(\'' + esc(x.t) + '\')">' +
     '<span class="tk">' + esc(x.t) + '</span><span class="nm">' + esc(x.nome) + (x.tens != null ? ' <span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '') +
-    '<small>' + esc(x.sector) + (x.ficha ? ' · com análise' : '') + '</small></span><span class="pq-d ' + x.grp + '">' + pqDescTxt(x) + '</span></div>';
+    '<small>' + esc(x.sector) + (x.ficha ? ' · com análise' : '') + pqGesMini(x.t) + '</small></span><span class="pq-d ' + x.grp + '">' + pqDescTxt(x) + '</span></div>';
 }
 function pqLista() {
   const base = pqBusca(), f = PQ_FILTROS.find(k => k[0] === pqFiltro)[2], l = base.filter(f);
@@ -468,6 +522,7 @@ function pqFicha() {
     kv('Zona de compra', pqPx(x.z, x.moeda), x.vj ? '30% abaixo de ' + pqPx(x.vj, x.moeda) : 'precisa de valor intrínseco') + '</div>';
   h += '<div class="rdd-sec"><h4>Preço face ao valor</h4>' + (pqRegua(x) || '<div class="q">Sem valor intrínseco em nenhuma das fontes.</div>') +
     (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (x.prud ? 'Pela regra prudente conta o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
+  h += pqContextoEmpresa(x);
   h += '<div class="rdd-sec"><h4>O que o plano diz</h4><div class="an-row"><span>Estado</span><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span></div>' +
     (x.est[3] ? '<div class="an-row"><span>Porquê</span><b style="color:var(--warning);text-align:right;">' + esc(x.est[3]) + '</b></div>' : '') +
     (s ? '<div class="an-row"><span>Entra a</span><b>' + pqPx(s.preco_entrada, x.moeda) + '</b></div>' : '') + '<div style="margin-top:8px;">' + pqEncaixe(x) + '</div>' +

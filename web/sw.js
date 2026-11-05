@@ -1,4 +1,4 @@
-const CACHE = 'fm-20261105205250';
+const CACHE = 'fm-20261105211942';
 const PRECACHE = ['/static/css/main.css', '/static/img/icons/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -13,6 +13,10 @@ self.addEventListener('fetch', (e) => {
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r).then((resp) => { const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; })
       .catch(() => caches.match(r).then((m) => m || caches.match('/'))));
+    return;
+  }
+  if (url.pathname.startsWith('/static/contexto/')) {
+    e.respondWith(fetch(r, {cache: 'no-store'}).then((resp) => { const c = resp.clone(); caches.open(CACHE).then((x) => x.put(r, c)); return resp; }).catch(() => caches.match(r)));
     return;
   }
   if (url.pathname.startsWith('/static/')) {
