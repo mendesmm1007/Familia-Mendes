@@ -34,6 +34,7 @@ import { relatorioMensal } from './routes/relatorio.ts';
 import * as analise from './routes/analise.ts';
 import * as observacao from './routes/observacao.ts';
 import { radar } from './routes/radar.ts';
+import * as decisoes from './routes/decisoes.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-04-plano-v2' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-05-plano-realocacao' });
 
   // Gate de autenticação: exige sessão de utilizador Supabase válida.
   if (!(await verificarAuth(req))) return erro('Não autenticado', 401);
@@ -140,6 +141,9 @@ Deno.serve(async (req) => {
       if (seg[1] === 'analise' && m === 'GET') return await analise.analiseInvestimentos();
       if (seg[1] === 'observacao' && seg.length === 2 && m === 'GET') return await observacao.listar();
       if (seg[1] === 'radar' && m === 'GET') return await radar();
+      if (seg[1] === 'decisoes' && seg.length === 2 && m === 'GET') return await decisoes.listar();
+      if (seg[1] === 'decisoes' && seg.length === 2 && m === 'POST') return await decisoes.criar(await body(req));
+      if (seg[1] === 'decisoes' && seg.length === 3 && m === 'PUT') return await decisoes.actualizar(Number(seg[2]), await body(req));
       if (seg[1] === 'observacao' && seg.length === 3 && m === 'PUT') return await observacao.guardar(seg[2], await body(req));
       if (seg[1] === 'observacao' && seg.length === 3 && m === 'DELETE') return await observacao.apagar(seg[2]);
       if (seg[1] === 'saldo' && m === 'POST') return await acoes.saldoCorretora(await body(req));

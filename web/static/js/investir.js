@@ -345,46 +345,155 @@ function carregarPlano() {
   planoCarregado = true;
   obterAnalise().then(renderPlano).catch(e => { planoCarregado = false; errorState('plConteudo', e, carregarPlano, 'Não foi possível carregar o plano'); });
 }
-const PL_EST = {ok: ['Cumpre', 'rd-pos'], aviso: ['Perto do limite', 'rd-avi'], viola: ['Não cumpre', 'rd-neg']};
-function plVerificacoes(v, so) {
-  const l = so ? v.filter(x => x.estado !== 'ok') : v;
-  return l.map(x => '<div class="pl-ver"><span class="rd-pill ' + PL_EST[x.estado][1] + '">' + PL_EST[x.estado][0] + '</span><span><b>' + esc(x.regra) + '</b>' +
-    (x.nota ? '<div class="q">' + esc(x.nota) + '</div>' : '') + '</span><span class="vv"><b>' + esc(x.valor) + '</b><div class="q">' + esc(x.limite) + '</div></span></div>').join('');
+// Plano v2: alocacao, limites, aportes, regras e diario de decisoes. Pesos em % das posicoes XTB.
+const p2pc = v => (Math.round(v * 10) / 10).toLocaleString('pt-PT') + '%';
+const p2data = s => s.split('-').reverse().join('/');
+const p2num = s => parseFloat(String(s).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+const P2_EST = {ok: ['Cumpre', 'rd-pos'], aviso: ['Perto', 'rd-avi'], viola: ['Não cumpre', 'rd-neg']};
+// Dinheiro novo fora da tecnologia e do nucleo baixa cada peso na proporcao do total (precos constantes).
+function p2Diluir(d) {
+  const T = d.carteira.posicoes.reduce((s, x) => s + x.valor, 0);
+  const N = d.realocacao && d.realocacao.fases ? d.realocacao.fases.necessario_fase1 : 0;
+  return {T, N, depois: v => v * T / (T + N), precisa: (v, lim) => v <= lim ? 0 : T * (v / lim - 1)};
 }
+// Meses de aportes para juntar um montante, com o valor temporario ate a data do plano.
+function p2MesesPara(valor, ap) {
+  let m = 0, s = 0; const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1);
+  const lim = ap.temporario ? +ap.temporario.ate.replace('-', '') : 0;
+  while (s < valor && m < 120) {
+    s += d.getFullYear() * 100 + d.getMonth() + 1 <= lim ? ap.temporario.mensal : ap.mensal; m++;
+    if (s < valor) d.setMonth(d.getMonth() + 1);
+  }
+  return {meses: m, ate: d.toLocaleDateString('pt-PT', {month: '2-digit', year: 'numeric'})};
+}
+function p2Barra(v, lim) {
+  const esc_ = Math.max(lim * 1.6, v, 1), ok = v <= lim;
+  return '<div class="rl-bar"><i style="width:' + Math.min(100, v / esc_ * 100).toFixed(1) + '%;background:' + (ok ? 'var(--success)' : 'var(--danger)') + ';"></i><b style="left:' + (lim / esc_ * 100).toFixed(1) + '%;"></b></div>';
+}
+function p2Ck(est, t, s) {
+  return '<div class="p2-rv"><span class="pl-ck"><span class="ic ' + est + '">' + ({ok: '✓', viola: '✕', aviso: '!', manual: '○'}[est]) + '</span></span><div><b>' + t + '</b><div class="q">' + s + '</div></div></div>';
+}
+
 function renderPlano(d) {
   const el = document.getElementById('plConteudo');
   const P = d.plano;
   if (!P) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Ainda não há plano definido.</div>'; return; }
-  const p = P.plano, pr = P.projeccao, o = p.objectivo, al = p.alocacao, e = v => fmtEurVal(v);
-  const lista = arr => '<ul class="pl-list">' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-  let h = '<div class="pl-hero"><div><div class="pl-k">Objectivo</div><div class="pl-tt">' + esc(o.descricao) + '</div>' +
-    '<div class="pl-sub">Versão ' + p.versao + ' · aprovado em ' + esc(p.aprovado_em.split('-').reverse().join('/')) + ' · próxima revisão ' + esc(p.proxima_revisao.split('-').reverse().join('/')) + '</div></div>' +
-    '<div class="pl-princ">' + esc(p.principio) + '</div></div>';
+  const p = P.plano, al = p.alocacao, c = d.carteira, D = p2Diluir(d), R = P.resumo, e = v => fmtEurVal(v);
+  let h = '<div class="pl-hero"><div><div class="pl-k">Plano de investimento · versão ' + p.versao + '</div><div class="pl-tt">' + esc(p.objectivo.descricao) + '</div>' +
+    '<div class="pl-sub">Aprovado em ' + p2data(p.aprovado_em) + ' · próxima revisão ' + p2data(p.proxima_revisao) + (al.estilo ? ' · estilo ' + esc(al.estilo) : '') + (p.benchmarks ? ' · benchmarks MSCI World e S&amp;P 500' : '') + '</div>' +
+    '<div class="p2-score"><span class="n neg">' + R.viola + '</span> não cumprem <span class="n avi">' + R.aviso + '</span> perto <span class="n pos">' + R.ok + '</span> cumprem</div></div>' +
+    '<div class="pl-princ">' + esc(p.principio) + '<div style="margin-top:8px;color:var(--text-3);font-size:11.5px;">' + esc(al.transicao) + '</div></div></div>';
 
-  h += '<div class="card pl-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;"><div><div class="card-title">Projecção do objectivo</div><div style="font-size:12px;color:var(--text-3);margin-top:4px;">Com as regras actuais cobres ' + e(pr.cenarios[0].cobre_mensal) + ' de ' + e(pr.alvo_mensal) + '/mês aos ' + o.idade_alvo + ' anos.</div></div><a href="/objetivos" class="btn btn-secondary btn-sm">Ver no Objectivo</a></div>';
+  if (c.disponivel && al.nucleo_max_pct != null) {
+    const seg = (cls, v, t) => v > 0.05 ? '<i class="' + cls + '" style="width:' + v + '%;" title="' + t + ' ' + p2pc(v) + '">' + (v >= 7 ? p2pc(v) : '') + '</i>' : '';
+    const nuD = D.depois(c.nucleo_pct), teD = D.depois(c.tematico_pct);
+    h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Alocação · hoje vs plano</div><span>' + e(D.T) + ' em posições · a liquidez XTB fica fora</span></div>' +
+      '<div class="p2-al"><span class="l">Hoje</span><div class="p2-stk">' + seg('nu', c.nucleo_pct, 'Núcleo') + seg('te', c.tematico_pct, 'Temáticos') + seg('in', c.individual_pct, 'Acções individuais') + '</div>' +
+      (D.N > 0 ? '<span class="l">Depois da fase 1</span><div class="p2-stk">' + seg('nu', nuD, 'Núcleo') + seg('te', teD, 'Temáticos') + seg('in', 100 - nuD - teD, 'Acções individuais') + '</div>' : '') +
+      '<span class="l">Plano</span><div class="p2-stk">' + seg('nu', al.nucleo_max_pct, 'Núcleo') + seg('in', al.satelite_alvo_pct, 'Acções individuais') + '</div></div>' +
+      '<div class="cx-leg" style="margin-top:10px;"><span><b style="background:#10b981"></b>Núcleo S&amp;P 500 e ETF globais · máx. ' + al.nucleo_max_pct + '%</span><span><b style="background:#f59e0b"></b>Temáticos · sem aportes, diluem-se</span><span><b style="background:#6366f1"></b>Acções individuais · alvo ' + al.satelite_alvo_pct + '%, máx. ' + al.max_empresas + ' empresas</span></div>' +
+      (D.N > 0 ? '<div class="cx-alert dash">Fase 1: <b>' + e(D.N) + '</b> em acções individuais fora da tecnologia levam o núcleo a ' + al.nucleo_max_pct + '%. Os temáticos ficam em ' + p2pc(teD) + ': só chegam ao alvo com a fase 2 e o tempo.</div>' : '') + '</div>';
+  }
 
-  h += '<div class="card pl-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title">Cumprimento hoje</div>' +
-    '<div style="font-size:12px;"><span style="color:var(--danger);font-weight:600;">' + P.resumo.viola + ' não cumpre</span> · <span style="color:var(--warning);font-weight:600;">' + P.resumo.aviso + ' perto do limite</span> · <span style="color:var(--success);font-weight:600;">' + P.resumo.ok + ' cumpre</span></div></div>' +
-    '<div style="margin-top:10px;">' + plVerificacoes(P.verificacoes) + '</div>' +
-    '<div style="font-size:11.5px;color:var(--text-3);margin-top:10px;">' + esc(al.transicao) + '</div></div>';
+  const lims = P.verificacoes.filter(v => /^Empresa|^Tema|^Tecnologia|^Número/.test(v.regra));
+  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Limites de risco</div><span>empresas contadas por transparência (o que vem dentro dos ETF)</span></div><div class="p2-lims">' +
+    lims.map(v => {
+      const n = p2num(v.valor), lim = p2num(v.limite), emp = /^Número/.test(v.regra), dp = D.depois(n);
+      return '<div class="p2-lim"><div class="h"><span>' + esc(v.regra.replace('Empresa: ', '').replace(' (estimada)', '').replace('Tema: ', 'Tema ')) + '</span><span class="rd-pill ' + P2_EST[v.estado][1] + '">' + P2_EST[v.estado][0] + '</span></div>' +
+        '<div class="v"><b style="color:' + (v.estado === 'viola' ? 'var(--danger)' : 'var(--text-1)') + ';">' + esc(v.valor) + '</b><span>' + esc(v.limite.replace(' por transparência', '')) + '</span></div>' +
+        (emp ? '<div class="p2-slots">' + Array.from({length: lim}, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</div>' : p2Barra(n, lim)) +
+        '<div class="q">' + (emp ? Math.max(0, lim - n) + ' lugares livres para fichas novas' : (v.nota ? esc(v.nota) + (D.N > 0 ? ' · ' : '') : '') + (D.N > 0 ? 'depois da fase 1: <b style="color:' + (dp <= lim ? 'var(--success)' : 'var(--danger)') + ';">' + p2pc(dp) + '</b>' : '')) + '</div></div>';
+    }).join('') + '</div></div>';
 
-  h += '<div class="pl-grid">' +
-    '<div class="card pl-card"><div class="card-title">Alocação e risco</div><div class="pl-tags">' +
-      (al.nucleo_max_pct != null ? '<span>Núcleo ≤ ' + al.nucleo_max_pct + '%</span><span>Acções ~' + al.satelite_alvo_pct + '% · máx. ' + al.max_empresas + ' empresas</span>' : '<span>Núcleo ≥ ' + al.nucleo_min_pct + '%</span><span>Satélite ≤ ' + al.satelite_max_pct + '%</span>') + '<span>Empresa ≤ ' + al.max_por_empresa_pct + '%' + (al.empresa_por_transparencia ? ' por transparência' : '') + '</span><span>Tema ≤ ' + al.max_por_tema_pct + '%</span><span>Tecnologia ≤ ' + al.tecnologia_max_pct + '%</span><span>Queda tolerada ' + p.perfil.queda_maxima_tolerada_pct + '%</span></div>' +
-      '<div class="pl-txt"><b>Núcleo.</b> ' + esc(al.nucleo) + '</div><div class="pl-txt"><b>Satélite.</b> ' + esc(al.satelite) + '</div><div class="pl-txt">' + esc(p.perfil.descricao) + '</div></div>' +
-    '<div class="card pl-card"><div class="card-title">Aportes</div><div class="pl-tags"><span>' + e(p.aportes.mensal) + '/mês</span><span>mín. ' + e(p.aportes.anual_minimo) + '/ano</span></div>' +
-      '<div class="pl-txt">' + esc(p.aportes.regra) + '</div><div class="pl-txt"><b>Destino.</b> ' + esc(p.aportes.destino) + '</div>' +
-      '<div class="pl-txt"><b>Meses sem rendimento suficiente.</b> ' + (p.aportes.fonte_defice === 'a confirmar' ? '<span style="color:var(--warning);">Fonte a confirmar.</span>' : esc(p.aportes.fonte_defice)) + '</div></div>' +
-    '<div class="card pl-card"><div class="card-title">Antes de comprar</div>' + lista(p.entrada) + '</div>' +
-    '<div class="card pl-card"><div class="card-title">Quando vender</div>' + lista(p.saida) + '<div class="card-title" style="margin-top:14px;">Comportamento</div>' + lista(p.comportamento) + '</div>' +
-    '<div class="card pl-card"><div class="card-title">Reserva para oportunidades</div><div class="pl-tags"><span>' + e(p.reserva.montante_inicial) + '</span><span>máx. ' + p.reserva.max_por_oportunidade_pct + '% por oportunidade = ' + e(p.reserva.montante_inicial * p.reserva.max_por_oportunidade_pct / 100) + '</span></div>' +
-      '<div class="pl-txt">' + esc(p.reserva.descricao) + '</div><div class="pl-txt"><b>Bolsa.</b> ' + esc(p.reserva.bolsa) + '</div><div class="pl-txt"><b>Imobiliário.</b> ' + esc(p.reserva.imobiliario) + '</div><div class="pl-txt">' + esc(p.reserva.regra) + '</div></div>' +
-    '<div class="card pl-card"><div class="card-title">Crédito e revisão</div><div class="pl-tags"><span>' + e(p.credito.total) + '</span><span>' + String(p.credito.taxa_pct).replace('.', ',') + '% fixa até ' + esc(p.credito.taxa_fixa_ate.split('-').reverse().join('/')) + '</span></div>' +
-      '<div class="pl-txt">' + esc(p.revisao) + '</div></div>' +
-  '</div>';
-  h += '<div style="font-size:11px;color:var(--text-4);margin:8px 4px 10px;line-height:1.6;">Plano em docs/plano_investimento.json, carregado com scripts/plano.py. Projecções com retorno constante; os mercados não o são. Não constitui aconselhamento financeiro.</div>';
+  const ap = p.aportes, A = P.aportes;
+  if (A) {
+    const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const porMes = {}; A.meses.forEach(x => { porMes[x.mes] = x.valor; });
+    const mensal = ap.temporario && A.ano * 100 + A.mes <= +ap.temporario.ate.replace('-', '') ? ap.temporario.mensal : ap.mensal;
+    const falta = Math.max(0, ap.anual_minimo - A.depositado), resto = 13 - A.mes, comRitmo = A.depositado + resto * mensal;
+    const maxV = Math.max(mensal, ...A.meses.map(x => x.valor));
+    h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Aportes de ' + A.ano + '</div><span>depósitos na XTB · mínimo ' + e(ap.anual_minimo) + '/ano' + (ap.temporario ? ' · ' + e(ap.temporario.mensal) + '/mês até ' + p2data(ap.temporario.ate) + ' (' + esc(ap.temporario.fonte) + ')' : '') + '</span></div>' +
+      '<div class="p2-apk"><div><div class="cx-lbl">Depositado</div><div class="cx-v">' + e(A.depositado) + '</div><div class="cx-sub">' + p2pc(A.depositado / ap.anual_minimo * 100) + ' do mínimo anual</div></div>' +
+      '<div><div class="cx-lbl">Falta até 31/12</div><div class="cx-v" style="color:' + (falta > 0 ? 'var(--danger)' : 'var(--success)') + ';">' + e(falta) + '</div><div class="cx-sub">' + (falta > 0 ? e(falta / resto) + '/mês ' + (resto === 1 ? 'no mês que resta' : 'nos ' + resto + ' meses que restam') : 'mínimo do ano cumprido') + '</div></div>' +
+      '<div><div class="cx-lbl">Ao ritmo do plano</div><div class="cx-v" style="color:' + (comRitmo >= ap.anual_minimo ? 'var(--success)' : 'var(--warning)') + ';">' + e(comRitmo) + '</div><div class="cx-sub">' + resto + ' × ' + e(mensal) + (comRitmo < ap.anual_minimo ? ' · ficam ' + e(ap.anual_minimo - comRitmo) + ' por cumprir' : '') + '</div></div></div>' +
+      '<div class="p2-mes">' + meses.map((n, i) => {
+        const v = porMes[i + 1] || 0, fut = i + 1 >= A.mes;
+        return '<div class="' + (fut ? 'fut' : v ? '' : 'zero') + '"><div class="col"><i style="height:' + (v / maxV * 100).toFixed(1) + '%;"></i>' + (fut && !v ? '<s style="height:' + (mensal / maxV * 100).toFixed(1) + '%;"></s>' : '') + '</div><div class="v">' + (v ? Math.round(v).toLocaleString('pt-PT') : fut ? '' : '0') + '</div><div class="m">' + n + '</div></div>';
+      }).join('') + '</div>' +
+      '<div class="cx-leg" style="margin-top:8px;"><span><b style="background:var(--accent)"></b>Depositado</span><span><b style="border:1px dashed var(--text-3);background:none"></b>Previsto pelo plano</span>' + (A.extracto_ate ? '<span>extracto XTB importado até ' + p2data(A.extracto_ate) + '</span>' : '') + '</div>' +
+      '<div class="cx-alert gold"><b>Meses sem rendimento suficiente.</b> ' + esc(ap.fonte_defice) + '</div></div>';
+  }
+
+  const lst = (t, arr) => '<div class="card pl-card"><div class="card-title">' + t + '</div><ol class="p2-ol">' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>';
+  h += '<div class="pl-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));">' + lst('Antes de comprar', p.entrada) + lst('Quando vender', p.saida) + lst('Comportamento', p.comportamento) + '</div>';
+
+  h += '<div class="card pl-card" id="p2Diario"><div class="cx-head"><div class="card-title">Diário de decisões</div><span>cada compra, venda ou excepção fica escrita, com a razão numa frase</span></div>' +
+    '<form class="p2-form" onsubmit="p2Registar(event)"><select id="dTipo"><option value="compra">Compra</option><option value="venda">Venda</option><option value="excepcao">Excepção</option></select>' +
+    '<input id="dTicker" placeholder="Empresa ou ETF (ex.: V)" maxlength="20" required><input id="dValor" type="number" min="0" step="0.01" placeholder="Valor (€)">' +
+    '<input id="dRazao" class="w" placeholder="Razão da decisão, numa frase" minlength="10" maxlength="400" required><button class="btn btn-primary btn-sm" type="submit">Registar</button></form>' +
+    '<div class="cx-sub" id="dMsg" style="margin:6px 0 12px;">Ao registar, a app verifica a ficha e os limites e marca a ordem para daqui a 72 horas. Quando a compra ou venda aparecer no extracto XTB importado, a decisão passa a executada.</div>' +
+    '<div id="dLista"><div class="cx-sub">A carregar…</div></div></div>';
+
+  const O = d.baldes && d.baldes.oportunidades;
+  h += '<div class="pl-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));">' +
+    (O ? '<div class="card pl-card"><div class="card-title">Reserva para oportunidades</div><div class="pl-tags"><span>' + e(O.hoje) + ' hoje</span><span>' + Math.round(100 / O.max_pct) + ' tranches de ' + e(O.tranche) + '</span><span>parada custa ≈ ' + e(O.custo_mensal) + '/mês</span></div>' +
+      '<div class="pl-txt"><b>Bolsa.</b> ' + esc(O.bolsa) + '</div><div class="pl-txt"><b>Imobiliário.</b> ' + esc(O.imobiliario) + '</div><div class="pl-txt">' + esc(O.regra) + '</div></div>' : '') +
+    '<div class="card pl-card"><div class="card-title">Crédito e revisão</div><div class="pl-tags"><span>' + e(p.credito.total) + '</span><span>' + String(p.credito.taxa_pct).replace('.', ',') + '% fixa até ' + p2data(p.credito.taxa_fixa_ate) + '</span><span>revisão Nov-Dez</span></div>' +
+      '<div class="pl-txt">' + esc(p.revisao) + '</div><div class="pl-txt"><a href="/objetivos" style="color:var(--accent-ink);font-weight:600;">Projecção do objectivo no Objectivo</a></div></div></div>';
+  h += '<div style="font-size:11px;color:var(--text-4);margin:8px 4px 10px;line-height:1.6;">Plano em docs/plano_investimento.json, carregado com scripts/plano.py. "Depois da fase 1" assume preços constantes. Não constitui aconselhamento financeiro.</div>';
   el.innerHTML = h;
+  p2CarregarDiario(p);
 }
+
+const P2_TIPO = {compra: 'Compra', venda: 'Venda', excepcao: 'Excepção'};
+const P2_ESTD = {pendente: ['Pendente', 'rd-avi'], executada: ['Executada', 'rd-pos'], cancelada: ['Cancelada', 'rd-cin']};
+let p2Plano = null;
+function p2CarregarDiario(p) {
+  if (p) p2Plano = p;
+  fetch('/api/investimentos/decisoes').then(r => r.json()).then(r => p2Diario(r.decisoes || []))
+    .catch(e => errorState('dLista', e, () => p2CarregarDiario(), 'Não foi possível carregar o diário'));
+}
+function p2Diario(lista) {
+  const e = v => fmtEurVal(v), agora = new Date();
+  const hist = ((p2Plano && p2Plano.historico) || []).slice().reverse();
+  const dt = s => p2data(s.slice(0, 10)) + (s.length > 10 ? ' ' + s.slice(11, 16) : '');
+  const linhas = lista.map(x => {
+    const v = x.verificacao || {}, falta = x.estado === 'pendente' ? new Date(x.ordem_apos) - agora : 0;
+    return '<tr><td>' + dt(x.criada_em) + '</td><td><b>' + P2_TIPO[x.tipo] + ' ' + esc(x.ticker) + '</b>' + (x.valor ? '<div class="q">' + e(x.valor) + '</div>' : '') + '</td>' +
+      '<td>' + esc(x.razao) + (x.nota ? '<div class="q">' + esc(x.nota) + '</div>' : '') + '</td>' +
+      '<td class="r">' + (v.estado ? '<span class="rd-pill ' + P2_EST[v.estado][1] + '" title="' + esc((v.itens || []).join(' ')) + '">' + (v.estado === 'ok' ? 'Cumpre' : v.estado === 'aviso' ? 'Atenção' : 'Fora do plano') + '</span><div class="q" style="max-width:240px;margin-left:auto;">' + esc((v.itens || []).join(' ')) + '</div>' : '—') + '</td>' +
+      '<td class="r"><span class="rd-pill ' + P2_ESTD[x.estado][1] + '">' + P2_ESTD[x.estado][0] + '</span>' +
+        (x.estado === 'pendente' ? '<div class="q">' + (falta > 0 ? 'ordem a partir de ' + dt(x.ordem_apos) : 'pode dar a ordem') + '</div><div style="margin-top:4px;white-space:nowrap;"><button class="btn btn-ghost btn-sm" onclick="p2Estado(' + x.id + ',\'executada\')">Executada</button><button class="btn btn-ghost btn-sm" onclick="p2Estado(' + x.id + ',\'cancelada\')">Cancelar</button></div>' :
+          x.executada_em ? '<div class="q">' + p2data(x.executada_em) + '</div>' : '') + '</td></tr>';
+  });
+  const planos = hist.map((x, i) => '<tr><td>' + p2data(x.aprovado_em) + '</td><td><b>Plano v' + x.versao + '</b></td><td>' + esc(x.motivo || 'Primeira versão do plano.') + '</td><td class="r">—</td><td class="r"><span class="rd-pill ' + (i === 0 ? 'rd-pos">Em vigor' : 'rd-cin">Substituído') + '</span></td></tr>');
+  document.getElementById('dLista').innerHTML = '<div class="cx-wrap"><table class="cx-table" style="min-width:720px;"><thead><tr><th>Data</th><th>Decisão</th><th>Razão</th><th class="r">Plano</th><th class="r">Estado</th></tr></thead><tbody>' +
+    linhas.join('') + planos.join('') + '</tbody></table></div>' +
+    (lista.length ? '' : '<div class="cx-alert dash">Ainda não há compras ou vendas registadas.</div>');
+}
+function p2Registar(ev) {
+  ev.preventDefault();
+  const msg = document.getElementById('dMsg'), btn = ev.target.querySelector('button');
+  const b = {tipo: document.getElementById('dTipo').value, ticker: document.getElementById('dTicker').value, valor: document.getElementById('dValor').value || null, razao: document.getElementById('dRazao').value};
+  btn.disabled = true;
+  fetch('/api/investimentos/decisoes', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)})
+    .then(r => r.json().then(j => ({ok: r.ok, j})))
+    .then(({ok, j}) => {
+      if (!ok) { msg.innerHTML = '<span style="color:var(--danger);">' + esc(j.erro || 'Erro ao registar') + '</span>'; return; }
+      const v = j.verificacao;
+      msg.innerHTML = '<span style="color:' + (v.estado === 'ok' ? 'var(--success)' : v.estado === 'aviso' ? 'var(--warning)' : 'var(--danger)') + ';font-weight:600;">Registada. ' + esc(v.itens.join(' ')) + '</span> A ordem fica para daqui a 72 horas.';
+      ev.target.reset(); p2CarregarDiario();
+    })
+    .catch(() => { msg.innerHTML = '<span style="color:var(--danger);">Erro de ligação.</span>'; })
+    .finally(() => { btn.disabled = false; });
+}
+function p2Estado(id, estado) {
+  if (estado === 'cancelada' && !confirm('Cancelar esta decisão?')) return;
+  fetch('/api/investimentos/decisoes/' + id, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({estado})})
+    .then(r => { if (!r.ok) throw new Error(); p2CarregarDiario(); })
+    .catch(() => alert('Não foi possível actualizar a decisão.'));
+}
+
 // Projeccao unica do objectivo (pagina Objectivo).
 function plProjeccao(d) {
   const P = d.plano;
@@ -409,15 +518,6 @@ function plProjeccao(d) {
 
   return h;
 }
-function plResumoAnalise(d) {
-  const P = d.plano;
-  if (!P) return '';
-  const cor = P.resumo.viola ? 'var(--danger)' : P.resumo.aviso ? 'var(--warning)' : 'var(--success)';
-  return '<div class="card" style="padding:16px 18px;margin-bottom:14px;border-left:3px solid ' + cor + ';"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">' +
-    '<div class="card-title">Cumprimento do plano de investimento</div><span style="font-size:12.5px;color:var(--accent-ink);font-weight:600;cursor:pointer;" onclick="invTab(\'plano\')">Ver plano</span></div>' +
-    (P.resumo.viola + P.resumo.aviso ? '<div style="margin-top:8px;">' + plVerificacoes(P.verificacoes, true) + '</div>' : '<div style="font-size:12.5px;color:var(--success);margin-top:6px;">Todas as regras cumpridas.</div>') + '</div>';
-}
-
 // Lista de verificacao do plano para uma empresa do Radar (painel lateral).
 function plChecklist(e) {
   const pl = radarDados && radarDados.plano;
@@ -444,65 +544,6 @@ function carregarAnalise() {
   analiseCarregada = true;
   obterAnalise().then(renderRealocacao)
     .catch(e => { analiseCarregada = false; errorState('anConteudo', e, carregarAnalise, 'Não foi possível carregar a análise'); });
-}
-// Realocacao da carteira dentro das regras do plano.
-function anRealocacao(d) {
-  const R = d.realocacao;
-  if (!R) return '';
-  const e = v => fmtEurVal(v), pc = v => String(v).replace('.', ',') + '%';
-  const px = (v, m) => v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
-  const passo = (n, titulo, corpo) => '<div class="rl-passo"><div class="rl-n">' + n + '</div><div><div class="rl-t">' + titulo + '</div>' + corpo + '</div></div>';
-  let h = '<div class="card" style="padding:18px 20px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:4px;">Como realocar a carteira</div>' +
-    '<div style="font-size:11.5px;color:var(--text-4);margin-bottom:14px;">Dentro das regras do plano: os limites corrigem-se com dinheiro novo no núcleo, sem vender; o satélite só recebe quando uma ficha cumpre as regras de entrada.</div>';
-
-  h += '<div class="rl-estado">' + R.estado.map(x => {
-    const ok = x.actual <= x.limite, w = Math.min(100, x.actual / Math.max(x.limite * 1.4, x.actual) * 100), lim = x.limite / Math.max(x.limite * 1.4, x.actual) * 100;
-    return '<div class="rl-lim"><div class="rl-lim-h"><span>' + esc(x.nome) + '</span><b style="color:' + (ok ? 'var(--success)' : 'var(--danger)') + ';">' + pc(x.actual) + '</b></div>' +
-      '<div class="rl-bar"><i style="width:' + w.toFixed(1) + '%;background:' + (ok ? 'var(--success)' : 'var(--danger)') + ';"></i><b style="left:' + lim.toFixed(1) + '%;"></b></div>' +
-      '<div class="rl-lim-f">máx. ' + x.limite + '%' + (x.excesso_eur > 0 ? ' · ' + e(x.excesso_eur) + ' acima do limite' : '') + '</div></div>';
-  }).join('') + '</div>';
-
-  const P = R.proposta, F = R.fases;
-  if (F) {
-    const pa = R.proximo_aporte;
-    h += passo(1, F.fase === 1 ? 'Fase 1: aportes 100% em acções individuais' : 'Fase 2: ' + F.divisao.nucleo + '% S&P 500 · ' + F.divisao.individuais + '% acções individuais',
-      '<div class="rl-txt">' + (F.fase === 1 ? 'O núcleo está em <b>' + pc(F.nucleo_pct) + '</b> (máx. ' + F.nucleo_max + '%). Faltam <b>' + e(F.necessario_fase1) + '</b> em acções individuais para descer a ' + F.nucleo_max + '%: cerca de <b>' + F.meses_fase1 + (F.meses_fase1 === 1 ? ' mês' : ' meses') + '</b> de aportes de ' + e(F.aporte_mes) + '. ' : '') +
-      (F.tech_acima ? 'Com a tecnologia acima do limite, só entram empresas fora da tecnologia. ' : '') + '</div>' +
-      '<div class="rl-txt"><b>Próximo aporte (' + e(pa.valor) + '):</b> ' + (pa.liquidez ? esc(pa.nota) : 'elegíveis ' + pa.destino.map(esc).join(', ') + '.') + '</div>');
-  } else if (P && P.necessario > 0) {
-    h += passo(1, 'Próximos aportes: só núcleo, ' + P.composicao.map(c => c.pct + '% ' + esc(c.nome) + ' (' + esc(c.ticker.replace(/\.(DE|NL)$/, '')) + ')').join(' + '),
-      '<div class="rl-txt">São precisos <b>' + e(P.necessario) + '</b> de dinheiro novo para cumprir os limites: <b>' + P.meses + (P.meses === 1 ? ' mês' : ' meses') + '</b> de aportes de ' + e(R.mensal) + '. ' +
-      'Depois: tecnologia ' + pc(P.depois.tecnologia) + ', ' + P.depois.temas.map(t => esc(t.nome) + ' ' + pc(t.pct)).join(', ') + ', satélite ' + pc(P.depois.satelite) + '.</div>' +
-      '<div class="rl-tab">' + R.destinos.map(x => '<div><span><b>' + esc(x.ticker.replace(/\.(DE|NL)$/, '')) + '</b> ' + esc(x.nome) + ' <span class="q">· ~' + x.tech_pct + '% tecnologia</span></span><span>' +
-        (x.necessario == null ? 'não corrige' : e(x.necessario) + ' · ' + x.meses + (x.meses === 1 ? ' mês' : ' meses')) + '</span></div>').join('') + '</div>' +
-      '<div class="rl-txt q">A proposta junta diversificação global (MSCI World) com menos peso de tecnologia americana (World ex USA). Só Europa corrige igual, mas concentra numa região; o S&P 500 é o mais lento, por ter mais tecnologia.</div>' +
-      (R.caixa_xtb.usar > 0 ? '<div class="rdc-sig avi" style="margin-top:10px;"><i></i><span>Atalho: há ' + e(R.caixa_xtb.disponivel) + ' parados na XTB, reserva de oportunidade para bolsa. Investir já ' + e(R.caixa_xtb.usar) + ' no núcleo corrige os limites hoje, sem tocar no fundo de emergência.</span></div>' : ''));
-  } else {
-    h += passo(1, 'Aportes: núcleo, sem correcções pendentes', '<div class="rl-txt">Os limites estão cumpridos. Os ' + e(R.mensal) + '/mês vão para o núcleo, excepto quando uma ficha cumprir as regras de entrada.</div>');
-  }
-
-  const S = R.satelite || [];
-  h += passo(2, 'Satélite: a que preço cada ficha pode entrar',
-    '<div class="rl-tab">' + S.map(f => '<div' + (f.cumpre && !f.bloqueio ? ' class="ok"' : '') + ' onclick="rdAbrir(\'' + esc(f.ticker) + '\')" style="cursor:pointer;"><span><b>' + esc(f.ticker) + '</b> ' + esc(f.nome) + (f.tens ? ' <span class="rd-pill rd-neu">Tens</span>' : '') +
-      '<div class="q">' + esc(f.regra) + ' ≤ ' + px(f.preco_entrada, f.moeda) + (f.bloqueio ? ' · <span style="color:var(--warning);">' + esc(f.bloqueio) + '</span>' : '') + '</div></span>' +
-      '<span style="text-align:right;">' + px(f.preco, f.moeda) + '<div class="q">' + (f.cumpre ? (f.bloqueio ? 'preço cumpre, limite bloqueia' : '<b style="color:var(--success);">cumpre a regra de entrada</b>') : 'precisa de cair ' + pc(f.queda_pct)) + '</div></span></div>').join('') + '</div>' +
-    ((R.sem_ficha || []).length ? '<div class="rl-txt q" style="margin-top:8px;">Sem ficha com valor justo (não podem receber dinheiro até haver uma): ' + R.sem_ficha.map(x => esc(x.ticker) + (x.tens ? ' (tens)' : ' (' + x.favor + ' investidores a favor)')).join(', ') + '.</div>' : ''));
-
-  const rv = R.revisao;
-  const itens = [];
-  if (rv.perdas.length) itens.push('Realizar perdas para compensar mais-valias: ' + rv.perdas.map(p => esc(p.nome) + ' (' + e(p.perda_eur) + ')').join(', ') + '.');
-  else itens.push('Sem posições em perda para optimização fiscal; ganhos latentes de ' + e(rv.ganhos_latentes) + ' ficam por realizar (mais-valias a 28%).');
-  if (rv.acima12.length) itens.push('Aparar para 10%: ' + rv.acima12.map(p => esc(p.nome) + ' (' + pc(p.peso) + ')').join(', ') + '.');
-  else itens.push('Nenhuma empresa acima de 12%: nada a aparar.');
-  if (rv.residuais.length) itens.push('Posições residuais a decidir (manter com tese ou fechar): ' + rv.residuais.map(p => esc(p.nome) + ' (' + e(p.valor) + ')').join(', ') + '.');
-  itens.push('Rever as teses com gatilhos fundamentais activos nas fichas e o estado dos limites depois dos aportes.');
-  h += passo(3, 'Revisão anual (Novembro-Dezembro)', '<ul class="pl-list">' + itens.map(x => '<li>' + x + '</li>').join('') + '</ul>');
-
-  h += passo(4, 'Reserva para oportunidades (' + e(R.reserva.tranche) + ' por oportunidade)',
-    '<div class="rl-txt">' + (R.reserva.elegiveis.length ? 'Elegíveis agora: <b>' + R.reserva.elegiveis.join(', ') + '</b>.' :
-      'Nenhuma ficha está hoje na zona de compra dentro dos limites: a reserva fica parada. A mais próxima é ' + (S.find(f => !f.tens) ? esc(S.find(f => !f.tens).nome) + ', que precisa de cair ' + pc(S.find(f => !f.tens).queda_pct) : '—') + '.') +
-    ' Imobiliário: só com análise do negócio e retorno acima do custo do crédito.</div>');
-  return h + '</div>';
 }
 // Posicoes, candidatas e temas cruzados com as fichas de observacao e o Radar de investidores.
 function anContexto(d) {
@@ -545,40 +586,93 @@ function anContexto(d) {
   }
   return h;
 }
-// Investimentos > Realocacao: cumprimento do plano, alertas, como realocar, contexto das analises, diversificacao.
+// Investimentos > Realocacao: proximo aporte, fichas por via, o que os aportes corrigem, revisao anual e reserva.
 function renderRealocacao(d) {
-  const e = v => fmtEurVal(v);
-  const c = d.carteira;
-  const kpi = (l, v, sub, cor) => '<div class="an-kpi"><div class="l">' + l + '</div><div class="v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>';
+  const el = document.getElementById('anConteudo');
+  const R = d.realocacao, P = d.plano;
+  if (!R || !P) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Sem plano ou carteira para realocar.</div>'; return; }
+  const e = v => fmtEurVal(v), F = R.fases, pa = R.proximo_aporte, al = P.plano.alocacao, ap = P.plano.aportes, D = p2Diluir(d), V = P.verificacoes, S = R.satelite || [];
+  const px = (v, m) => v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
   let h = '';
-  h += plResumoAnalise(d);
 
-  if (d.alertas.length) h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--warning);"><div class="card-title" style="margin-bottom:8px;">Pontos de atenção</div><ul class="an-list">' +
-    d.alertas.map(a => '<li>' + esc(a) + '</li>').join('') + '</ul></div>';
-
-  h += anRealocacao(d);
-  h += anContexto(d);
-
-  if (c.disponivel && c.posicoes.length) {
-    const lim = (d.plano && d.plano.plano.alocacao) || {nucleo_min_pct: 50, satelite_max_pct: 50, tecnologia_max_pct: 50};
-    const sat = +(c.tematico_pct + c.individual_pct).toFixed(1);
-    const corG = {nucleo: '#10b981', tematico: '#f59e0b', individual: '#f43f5e'};
-    const nomeG = {nucleo: 'Núcleo diversificado', tematico: 'Temático tech/semis', individual: 'Acção individual'};
-    h += '<div class="card" style="padding:16px 18px;margin-bottom:14px;"><div class="card-title" style="margin-bottom:10px;">Carteira XTB: diversificação</div><div class="an-kpis" style="margin-bottom:12px;">' +
-      (lim.nucleo_max_pct != null
-        ? kpi('Núcleo', c.nucleo_pct + '%', 'plano: máx. ' + lim.nucleo_max_pct + '%', c.nucleo_pct <= lim.nucleo_max_pct ? 'var(--success)' : 'var(--danger)') +
-          kpi('Acções individuais', c.individual_pct + '%', 'alvo ~' + lim.satelite_alvo_pct + '% · temáticos ' + c.tematico_pct + '% (sem aportes)', c.individual_pct >= lim.satelite_alvo_pct * 0.95 ? 'var(--success)' : 'var(--warning)')
-        : kpi('Núcleo', c.nucleo_pct + '%', 'plano: mín. ' + lim.nucleo_min_pct + '%', c.nucleo_pct >= lim.nucleo_min_pct ? 'var(--success)' : 'var(--danger)') +
-          kpi('Satélite', sat + '%', 'temáticos ' + c.tematico_pct + '% · individuais ' + c.individual_pct + '% · máx. ' + lim.satelite_max_pct + '%', sat <= lim.satelite_max_pct ? 'var(--success)' : 'var(--danger)')) +
-      kpi('Tecnologia (est.)', c.tech_estimado_pct + '%', 'plano: máx. ' + lim.tecnologia_max_pct + '% · MSCI World ~27%', c.tech_estimado_pct <= lim.tecnologia_max_pct ? 'var(--success)' : 'var(--danger)') +
-      kpi('Posições efectivas', String(c.posicoes_efectivas), 'diversificação real da carteira') + '</div>' +
-      c.posicoes.map(p => '<div class="an-row"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="color:' + corG[p.grupo] + ';">■</span> ' + esc(p.nome) + ' <span style="color:var(--text-4);font-size:10.5px;">' + nomeG[p.grupo] + '</span></span><span style="white-space:nowrap;">' + e(p.valor) + ' <b style="display:inline-block;min-width:44px;text-align:right;">' + p.peso.toFixed(1) + '%</b></span></div>').join('') + '</div>';
+  if (pa) {
+    h += '<div class="p2-hero card"><div><div class="cx-lbl">Próximo aporte</div><div class="p2-big">' + e(pa.valor) + ' <span>→ ' + (pa.liquidez ? 'fica em liquidez na XTB' : esc(pa.destino.join(', '))) + '</span></div>' +
+      '<div class="pl-txt">' + (pa.liquidez ? 'Nenhuma ficha cumpre hoje as regras de entrada. A liquidez na XTB passa a <b>' + e(R.caixa_xtb.disponivel + pa.valor) + '</b>, pronta para a primeira ficha que entrar na zona de compra.' : 'Cumprem as regras de entrada: <b>' + esc(pa.destino.join(', ')) + '</b>. A ordem segue o diário de decisões: razão numa frase e 72 horas de espera.') + '</div></div>' +
+      (F ? '<div class="p2-fase">' + (F.fase === 1
+        ? '<div class="h"><span><b>Fase 1</b> · 100% acções individuais' + (F.tech_acima ? ', só fora da tecnologia' : '') + '</span><span>faltam ' + e(F.necessario_fase1) + '</span></div>' +
+          '<div class="q">~' + F.meses_fase1 + (F.meses_fase1 === 1 ? ' mês' : ' meses') + ' de ' + e(F.aporte_mes) + ' · núcleo de ' + p2pc(F.nucleo_pct) + ' para ' + F.nucleo_max + '%</div>' +
+          '<div class="q" style="margin-top:6px;">Depois: fase 2, ' + F.divisao.nucleo + '% S&amp;P 500 (SXR8) e ' + F.divisao.individuais + '% acções individuais.</div>'
+        : '<div class="h"><span><b>Fase 2</b> · ' + F.divisao.nucleo + '% S&amp;P 500 e ' + F.divisao.individuais + '% acções individuais</span></div><div class="q">Núcleo em ' + p2pc(F.nucleo_pct) + ' (máx. ' + F.nucleo_max + '%).' + (F.tech_acima ? ' Com a tecnologia acima do limite, só empresas fora da tecnologia.' : '') + '</div>') + '</div>' : '') + '</div>';
   }
 
-  h += '<div class="card" style="padding:16px 20px;margin-bottom:14px;border-left:3px solid var(--success);"><div class="card-title" style="margin-bottom:8px;">Sugestões</div><ul class="an-list">' +
-    d.sugestoes.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  const grupos = [
+    ['Podem receber · fora da tecnologia', S.filter(f => !f.bloqueio)],
+    ['Bloqueadas pelo limite por empresa', S.filter(f => f.bloqueio && /transpar/.test(f.bloqueio))],
+    ['Bloqueadas enquanto a tecnologia estiver acima de ' + al.tecnologia_max_pct + '%', S.filter(f => f.bloqueio && /tecnologia/.test(f.bloqueio))],
+    ['Outros bloqueios', S.filter(f => f.bloqueio && !/transpar|tecnologia/.test(f.bloqueio))],
+  ];
+  const linha = f => {
+    const dist = f.cumpre ? 0 : f.queda_pct, w = Math.max(3, 100 - Math.min(100, dist * 2));
+    return '<tr style="cursor:pointer;" onclick="rdAbrir(\'' + esc(f.ticker) + '\')"><td><b>' + esc(f.ticker) + '</b> ' + esc(f.nome) + (f.tens ? '<span class="cx-chip">tens</span>' : '') + '<div class="q">' + esc(f.regra) + (f.bloqueio ? ' · ' + esc(f.bloqueio) : '') + '</div></td>' +
+      '<td class="r">' + px(f.preco, f.moeda) + '</td><td class="r">' + px(f.preco_entrada, f.moeda) + '<div class="q">valor justo ' + px(f.valor_justo, f.moeda) + '</div></td>' +
+      '<td style="min-width:150px;"><div class="p2-dist"><i style="width:' + w + '%;background:' + (f.cumpre ? 'var(--success)' : 'var(--accent)') + ';"></i></div><div class="q">' + (f.cumpre ? 'preço na zona' : 'precisa de cair ' + p2pc(dist)) + '</div></td>' +
+      '<td class="r">' + (f.cumpre && !f.bloqueio ? '<span class="rd-pill rd-pos">Elegível</span>' : f.bloqueio ? '<span class="rd-pill rd-avi">Bloqueada</span>' : '<span class="rd-pill rd-neu">À espera</span>') + '</td></tr>';
+  };
+  const livres = grupos[0][1], nEmp = p2num((V.find(v => /^Número/.test(v.regra)) || {valor: '0'}).valor);
+  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Fichas · quem pode receber o próximo aporte</div><span>ordenadas pela distância à zona de compra · clica para ver a ficha</span></div>' +
+    '<div class="cx-wrap"><table class="cx-table" style="min-width:720px;"><thead><tr><th>Empresa</th><th class="r">Preço</th><th class="r">Entra a</th><th>Distância</th><th class="r">Estado</th></tr></thead><tbody>' +
+    grupos.filter(g => g[1].length).map(g => '<tr class="grp"><td colspan="5">' + g[0] + ' <span class="q" style="font-weight:500;">· ' + g[1].length + '</span></td></tr>' + g[1].slice().sort((a, b) => (a.cumpre ? 0 : a.queda_pct) - (b.cumpre ? 0 : b.queda_pct)).map(linha).join('')).join('') +
+    ((R.sem_ficha || []).length ? '<tr class="grp"><td colspan="5">Sem ficha com valor justo · não podem receber</td></tr>' + R.sem_ficha.map(x => '<tr><td><b>' + esc(x.ticker) + '</b> ' + esc(x.nome) + (x.tens ? '<span class="cx-chip">tens</span>' : '') + '</td><td colspan="3" class="q">' + (x.tens ? 'posição actual sem valor justo' : x.favor + ' investidores do Radar a favor') + '</td><td class="r"><span class="rd-pill rd-cin">Sem ficha</span></td></tr>').join('') : '') +
+    '</tbody></table></div>' +
+    (pa && pa.liquidez ? '<div class="cx-alert gold"><b>O que trava os aportes.</b> ' + (livres.length ? 'Só há ' + livres.length + (livres.length === 1 ? ' ficha' : ' fichas') + ' sem bloqueio (' + livres.map(f => esc(f.nome) + ' a ' + p2pc(f.queda_pct)).join(', ') + ' da zona de compra).' : 'Nenhuma ficha está livre de bloqueios.') +
+      ' Faltam fichas de negócios estáveis de qualidade, fora da tecnologia: é o trabalho da aba Pesquisa. Há ' + Math.max(0, al.max_empresas - nEmp) + ' lugares livres em ' + al.max_empresas + ' empresas.</div>' : '') + '</div>';
+
+  const viola = V.filter(v => /^Empresa/.test(v.regra) && v.estado === 'viola').map(v => ({nome: v.regra.replace('Empresa: ', ''), actual: p2num(v.valor), limite: p2num(v.limite), nota: v.nota}));
+  const est = R.estado.concat(viola);
+  if (est.length) {
+    const lento = viola.filter(x => D.depois(x.actual) > x.limite)[0];
+    h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">O que os aportes corrigem, sem vender</div><span>dinheiro novo fora da tecnologia e do núcleo · preços constantes</span></div>' +
+      '<div class="cx-wrap"><table class="cx-table" style="min-width:640px;"><thead><tr><th>Limite</th><th class="r">Hoje</th><th class="r">Máx.</th>' + (D.N > 0 ? '<th class="r">Depois da fase 1</th>' : '') + '<th class="r">Dinheiro novo para cumprir</th><th class="r">Quando</th></tr></thead><tbody>' +
+      est.map(x => {
+        const dp = D.depois(x.actual), nec = D.precisa(x.actual, x.limite), q = p2MesesPara(nec, ap);
+        return '<tr><td>' + esc(x.nome.replace('Tema: ', 'Tema ')) + '</td><td class="r cx-neg">' + p2pc(x.actual) + '</td><td class="r">' + x.limite + '%</td>' + (D.N > 0 ? '<td class="r ' + (dp <= x.limite ? 'cx-pos' : 'cx-neg') + '">' + p2pc(dp) + '</td>' : '') +
+          '<td class="r">' + e(nec) + '</td><td class="r">' + q.meses + (q.meses === 1 ? ' mês' : ' meses') + ' · ' + q.ate + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (lento ? '<div class="cx-alert dash">' + esc(lento.nome) + ' é o limite mais lento: mesmo depois da fase 1 fica acima de ' + lento.limite + '%' + (lento.nota ? ' (' + esc(lento.nota) + ')' : '') + '. Não recebe mais dinheiro até lá.</div>' : '') + '</div>';
+  }
+
+  const rv = R.revisao, va = V.find(v => /^Aportes/.test(v.regra)), mes = new Date().getMonth() + 1, emCurso = mes >= 11;
+  const depositado = va ? p2num(va.valor) : 0, falta = Math.max(0, ap.anual_minimo - depositado);
+  const ind = d.carteira.posicoes.filter(x => x.grupo === 'individual').sort((a, b) => b.peso - a.peso)[0];
+  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Revisão anual · Novembro-Dezembro' + (emCurso ? ' <span class="cx-chip ap">em curso</span>' : '') + '</div><span>o único momento do ano para vender ou mudar regras</span></div><div class="p2-rvg">' +
+    p2Ck(falta > 0 ? 'viola' : 'ok', 'Aportes de ' + new Date().getFullYear(), falta > 0 ? 'Faltam ' + e(falta) + ' para o mínimo de ' + e(ap.anual_minimo) + '. Conta o que está importado da XTB; novos depósitos entram com a próxima importação.' : 'Mínimo do ano cumprido.') +
+    p2Ck(rv.acima12.length ? 'viola' : 'ok', 'Aparar acima de 12% (posição directa)', rv.acima12.length ? 'Aparar para 10%: ' + rv.acima12.map(p => esc(p.nome) + ' ' + p2pc(p.peso)).join(', ') + '.' : 'Nenhuma posição directa acima de 12%' + (ind ? ' (a maior é ' + esc(ind.nome) + ', ' + p2pc(ind.peso) + ')' : '') + '. A exposição por transparência corrige-se com aportes.') +
+    p2Ck(rv.perdas.length ? 'manual' : 'ok', 'Perdas para compensar mais-valias', rv.perdas.length ? rv.perdas.map(p => esc(p.nome) + ' ' + e(p.perda_eur)).join(', ') + '. Ganhos latentes de ' + e(rv.ganhos_latentes) + ' ficam por realizar (mais-valias a 28%).' : 'Sem posições em perda. Ganhos latentes de ' + e(rv.ganhos_latentes) + ' ficam por realizar.') +
+    (rv.residuais.length ? p2Ck('manual', 'Posições residuais', rv.residuais.map(p => esc(p.nome) + ' (' + e(p.valor) + ')').join(', ') + ': manter ou fechar.') : '') +
+    p2Ck('manual', 'Teses e valores justos', 'Confirmar as fichas com mais de 12 meses e os gatilhos de venda activos.') +
+    p2Ck('ok', 'Regras do plano', 'Plano v' + P.plano.versao + ' aprovado em ' + p2data(P.plano.aprovado_em) + '. Próxima revisão em ' + p2data(P.plano.proxima_revisao) + '.') +
+    '</div></div>';
+
+  const O = d.baldes && d.baldes.oportunidades;
+  if (O) {
+    const prox = livres.slice().sort((a, b) => a.queda_pct - b.queda_pct)[0];
+    h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Reserva para oportunidades</div><span>' + e(O.hoje) + ' · BPI sem o chão + liquidez XTB · crédito a ' + String(O.taxa_credito).replace('.', ',') + '%</span></div>' +
+      '<div class="bd-tranches">' + Array.from({length: Math.round(100 / O.max_pct)}, (_, i) => '<span' + ((i + 1) * O.tranche <= O.usado + 0.01 ? ' class="usada"' : '') + '>' + e(O.tranche) + '</span>').join('') + '</div>' +
+      '<div class="pl-txt">' + (R.reserva.elegiveis.length ? 'Elegíveis agora: <b>' + R.reserva.elegiveis.map(esc).join(', ') + '</b>. Até ' + e(O.tranche) + ' por oportunidade, registada no diário de decisões.' :
+        'Nenhuma oportunidade cumpre as regras: a reserva fica parada (≈ ' + e(O.custo_mensal) + '/mês de juros).' + (prox ? ' A mais próxima sem bloqueio é <b>' + esc(prox.nome) + '</b>, a ' + p2pc(prox.queda_pct) + ' da zona de compra.' : '')) + '</div></div>';
+  }
+
+  const nCtx = (d.posicoes_contexto || []).length + (d.candidatas || []).length + (d.temas_carteira || []).length;
+  if (nCtx) h += '<div class="card" style="padding:14px 18px;margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><div class="card-title">Contexto das análises</div><div class="cx-sub">As tuas acções à luz das cartas (' + (d.posicoes_contexto || []).length + '), empresas que os investidores favorecem (' + (d.candidatas || []).length + ') e temas de mercado (' + (d.temas_carteira || []).length + ')</div></div>' +
+    '<button class="btn btn-secondary btn-sm" onclick="p2Contexto(this)">Mostrar</button></div><div id="p2Ctx" style="display:none;margin-top:14px;"></div></div>';
   h += '<div style="font-size:11px;color:var(--text-4);line-height:1.6;padding:0 4px 8px;"><b>' + esc(d.aviso) + '</b></div>';
-  document.getElementById('anConteudo').innerHTML = h;
+  el.innerHTML = h;
+}
+function p2Contexto(btn) {
+  const c = document.getElementById('p2Ctx'), abrir = c.style.display === 'none';
+  if (abrir && !c.innerHTML) c.innerHTML = anContexto(anDados);
+  c.style.display = abrir ? '' : 'none';
+  btn.textContent = abrir ? 'Esconder' : 'Mostrar';
 }
 
 // Objectivo: situacao de partida e os tres baldes do plano (seguranca, oportunidades, crescimento).

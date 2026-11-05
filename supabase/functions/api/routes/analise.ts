@@ -309,6 +309,10 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
   const [dep] = await sql<{ s: number; ult: string | null }[]>`
     SELECT coalesce(sum(valor), 0)::float AS s, to_char(max(data), 'YYYY-MM-DD') AS ult FROM movimentos_corretora
     WHERE tipo = 'deposito' AND moeda = 'EUR' AND date_part('year', data) = ${ano}`;
+  const depMes = await sql<{ m: number; v: number }[]>`
+    SELECT date_part('month', data)::int AS m, sum(valor)::float AS v FROM movimentos_corretora
+    WHERE tipo = 'deposito' AND moeda = 'EUR' AND date_part('year', data) = ${ano} GROUP BY 1 ORDER BY 1`;
+  const [ultMov] = await sql<{ ult: string | null }[]>`SELECT to_char(max(data), 'YYYY-MM-DD') AS ult FROM movimentos_corretora`;
   const aportado = r2(Number(dep?.s ?? 0)), esperado = ap.mensal * mes;
   v.push({ regra: `Aportes de ${ano}`, valor: `${pt(aportado)} €`, limite: `${pt(esperado)} € até ${String(mes).padStart(2, '0')}/${ano} · ${pt(ap.anual_minimo)} € no ano`,
     estado: aportado >= esperado ? 'ok' : aportado >= esperado - ap.mensal ? 'aviso' : 'viola',
@@ -326,6 +330,7 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
   const comReserva = plano.reserva ? Math.round(fv(o.retorno_alvo, ap.anual_minimo, inv + plano.reserva.montante_inicial) / deflator * o.taxa_retirada / 12) : null;
   return {
     plano, verificacoes: v,
+    aportes: { ano, mes, depositado: aportado, meses: depMes.map((x) => ({ mes: x.m, valor: r2(Number(x.v)) })), extracto_ate: ultMov?.ult ?? null },
     resumo: { viola: v.filter((x) => x.estado === 'viola').length, aviso: v.filter((x) => x.estado === 'aviso').length, ok: v.filter((x) => x.estado === 'ok').length },
     projeccao: {
       anos: n, capital_hoje: Math.round(inv), alvo_mensal: o.despesa_mensal_alvo, alvo_capital_nominal: Math.round(alvoNominal),

@@ -71,7 +71,7 @@
   ],
   "saida": [
     "Vende-se quando a tese quebra (gatilho fundamental da ficha activo), não porque o preço caiu.",
-    "Posição acima de 12% da carteira: apara-se para 10% na revisão anual.",
+    "Posição directa acima de 12% da carteira: apara-se para 10% na revisão anual. A exposição que vem de dentro dos ETF não obriga a vender: corrige-se com aportes.",
     "Vendas por optimização fiscal só na revisão anual (Novembro-Dezembro), realizando perdas no mesmo ano."
   ],
   "reserva": {
@@ -102,6 +102,11 @@
       "versao": 2,
       "aprovado_em": "2026-11-04",
       "motivo": "Revisão anual: núcleo só S&P 500 até 40%, satélite em acções individuais quality growth (máx. 8), limite por empresa contado por transparência."
+    },
+    {
+      "versao": 2,
+      "aprovado_em": "2026-11-05",
+      "motivo": "Clarificação: aparar acima de 12% conta só a posição directa; a exposição por transparência corrige-se com aportes."
     }
   ],
   "benchmarks": [
