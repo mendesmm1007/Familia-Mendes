@@ -145,7 +145,11 @@ function rdFechar() {
   if (p) p.classList.remove('on');
   if (o) o.classList.remove('on');
 }
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') rdFechar(); });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') rdFechar();
+  const q = document.getElementById('pqQ');
+  if (ev.key === '/' && q && q.offsetParent && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) { ev.preventDefault(); q.focus(); }
+});
 
 let radarInv = null, radarTemaFiltro = 'todos';
 const RD_TOM_TEMA = {alerta: 'neg', oportunidade: 'pos', justifica_se: 'pos', contradicao: 'avi', ceptico_do_alarmismo: 'neu', caso_a_caso: 'neu', optimizar: 'neu', ignorar_o_incontrolavel: 'cin', comprar: 'neu', arrendar: 'neu', priorizar: 'avi', paciencia: 'pos'};
@@ -282,20 +286,25 @@ function renderRadar() {
   document.getElementById('rdConteudo').innerHTML = h + aviso;
 }
 
-// Pesquisa > Empresas: contexto do dinheiro, uma tabela com as duas fontes de valor intrinseco e a analise no painel lateral.
+// Pesquisa > Empresas: pesquisa e lista a esquerda, analise completa da empresa a direita (no telemovel, uma de cada vez).
 const PQ_FAVOR = ['reforcar', 'nova'], PQ_CONTRA = ['cautela', 'reduzir', 'vendida'];
 const PQ_LISTA = {quality_growth: 'Quality Growth', dividend_growth: 'Dividend Growth', garp: 'GARP', growth: 'Growth', value: 'Value'};
 const PQ_COR = {jf: '#c9a84c', wk: '#3b82f6'};
-let pqDados = null, pqFiltro = 'todas';
+const PQ_GRP = [['zona', 'Zona de compra'], ['abaixo', 'Abaixo do valor'], ['acima', 'Acima do valor'], ['sem', 'Sem valor intrínseco']];
+const PQ_FILTROS = [['todas', 'Todas', () => true], ['nt', 'Fora da tecnologia', x => !x.tech], ['tens', 'As que tens', x => x.tens != null],
+  ['ficha', 'Com análise', x => x.ficha], ['abaixo', 'Abaixo do valor', x => x.grp === 'zona' || x.grp === 'abaixo']];
+let pqDados = null, pqFiltro = 'todas', pqQ = '', pqSel = null, pqDet = false, pqOrdem = [];
 const pqPx = (v, m) => v == null ? '—' : v.toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + (m === 'EUR' ? ' €' : ' $');
 const pqEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
 const pqListas = v => v && v.listas ? v.listas.map(l => PQ_LISTA[l] || l).join(' · ') : '';
+const pqNorm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function pqLinhas(rd, an, obs) {
   const sat = {};
   ((an && an.realocacao && an.realocacao.satelite) || []).forEach(f => { sat[f.ticker] = f; });
   const transp = {};
   ((an && an.plano && an.plano.verificacoes) || []).filter(v => /^Empresa: /.test(v.regra)).forEach(v => { transp[v.regra.slice(9).toLowerCase()] = p2num(v.valor); });
   const fichas = {}; ((obs && obs.acoes) || []).forEach(a => { fichas[a.ticker] = a; });
+  const limDiv = an && an.plano && an.plano.plano.valor_intrinseco ? an.plano.plano.valor_intrinseco.divergencia_prudente_pct : null;
   return rd.empresas.map(c => {
     const o = c.observacao, s = sat[c.ticker], f = fichas[c.ticker], preco = c.cotacao ? c.cotacao.preco : null;
     let fav = 0, con = 0, man = 0;
@@ -312,40 +321,25 @@ function pqLinhas(rd, an, obs) {
       else est = ['À espera do preço', 'rd-neu', 1, s ? 'precisa de cair ' + p2pc(s.queda_pct) + (s.prudente ? ' (valor mais baixo das fontes)' : '') : ''];
     } else est = ['Sem análise', 'rd-cin', 3, 'sem análise não se compra'];
     const ck = (f && f.checklist) || [];
-    return {t: c.ticker, nome: c.nome, sector: c.sector || '', moeda: c.moeda || 'USD', preco, tech: !!c.tech, tens: c.tu ? c.tu.peso : null,
+    return {t: c.ticker, nome: c.nome, sector: c.sector || '', moeda: c.moeda || 'USD', preco, dv: c.cotacao ? c.cotacao.variacao_dia_pct : null, tech: !!c.tech, tens: c.tu ? c.tu.peso : null,
       ficha: f && f.valor_justo ? f : null, data: o && o.compilado_em, est, s, fav, con, man, inv: c.por_investidor || {},
       jf: c.vi && c.vi.jf ? c.vi.jf.valor : (o && o.valor_justo) || null, wk: c.vi && c.vi.workolic ? c.vi.workolic.valor : null,
       jfl: pqListas(c.vi && c.vi.jf), wkl: pqListas(c.vi && c.vi.workolic), jfData: c.vi && c.vi.jf && c.vi.jf.data, wkData: c.vi && c.vi.workolic && c.vi.workolic.data,
       ckOk: ck.filter(x => x.estado === 'ok').length, ckN: ck.length, riscos: ((f && f.leitura_critica) || []).length,
       transp: transp[(c.nome || '').split(' ')[0].toLowerCase()] != null ? transp[(c.nome || '').split(' ')[0].toLowerCase()] : null};
+  }).map(x => {
+    const g = pqGap(x);
+    x.prud = limDiv != null && g != null && g >= limDiv && x.wk < x.jf;
+    x.vj = x.prud ? x.wk : (x.jf || x.wk);
+    x.z = x.vj ? x.vj * 0.7 : null;
+    x.desc = pqDesc(x.vj, x.preco);
+    x.grp = x.desc == null ? 'sem' : x.preco <= x.z ? 'zona' : x.desc > 0 ? 'abaixo' : 'acima';
+    x.busca = pqNorm(x.t + ' ' + x.nome + ' ' + x.sector + ' ' + (x.tech ? 'tecnologia' : ''));
+    return x;
   });
 }
 const pqDesc = (v, p) => v && p ? (1 - p / v) * 100 : null;
 const pqGap = x => x.jf && x.wk ? (Math.max(x.jf, x.wk) / Math.min(x.jf, x.wk) - 1) * 100 : null;
-function pqFonte(x, k) {
-  const v = x[k];
-  if (v == null) return '<span class="q">sem valor</span>';
-  const d = pqDesc(v, x.preco), l = k === 'jf' ? x.jfl : x.wkl;
-  return '<b>' + pqPx(v, x.moeda) + '</b><div class="q">' + (d == null ? '' : '<span style="color:' + (d >= 30 ? 'var(--success)' : d >= 0 ? 'var(--warning)' : 'var(--danger)') + ';font-weight:600;">' + p2pc(Math.abs(d)) + (d >= 0 ? ' abaixo' : ' acima') + '</span>') + (l ? ' · ' + esc(l) : '') + '</div>';
-}
-function pqSelo(x) {
-  const g = pqGap(x);
-  return g == null ? '<span class="cx-chip">1 fonte</span>' : g >= 25 ? '<span class="rd-pill rd-neg">divergem ' + Math.round(g) + '%</span>' : g >= 10 ? '<span class="rd-pill rd-avi">divergem ' + Math.round(g) + '%</span>' : '<span class="rd-pill rd-pos">alinhadas</span>';
-}
-function pqQual(x) {
-  if (!x.ficha) return '<span class="q">sem análise</span>';
-  return '<span class="pq-q">' + Array.from({length: x.ckN}, (_, i) => '<i' + (i < x.ckOk ? ' class="on"' : '') + '></i>').join('') + '</span> <b>' + x.ckOk + '/' + x.ckN + '</b><div class="q">' + x.riscos + ' riscos na leitura crítica</div>';
-}
-function pqIdade(x) {
-  if (!x.data) return '';
-  const dias = Math.round((new Date() - new Date(x.data)) / 864e5);
-  return '<div class="q">análise de ' + p2data(x.data) + (dias > 365 ? ' · <span style="color:var(--danger);">desactualizada</span>' : '') + (x.jfData ? ' · valor de ' + p2data(x.jfData) : '') + '</div>';
-}
-function pqPasso(x) {
-  if (!x.ficha) return x.tech ? '<span class="q">depois</span>' : '<span class="btn-mini" title="Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela.">Enviar análise</span>';
-  if (x.est[2] === 0) return '<a class="btn-mini pri" href="/investimentos?tab=plano&decidir=' + encodeURIComponent(x.t) + '#p2Diario" onclick="event.stopPropagation();">Registar decisão</a>';
-  return '<span class="btn-mini">Ver análise</span>';
-}
 function carregarEmpresas() {
   Promise.all([radarDados && radarDados.empresas ? Promise.resolve(radarDados) : fetch('/api/investimentos/radar').then(r => r.json()), obterAnalise(),
     fetch('/api/investimentos/observacao').then(r => r.json()).catch(() => ({acoes: []}))])
@@ -369,29 +363,6 @@ function pqContexto(an) {
     k('Elegíveis hoje', String(el), (F && F.fase === 1 ? 'fase 1 precisa de ' + pqEur(F.necessario_fase1) + (F.tech_acima ? ' fora da tecnologia' : '') + ' · ' : '') + livres + ' lugares livres', el ? 'var(--success)' : '') +
     k('Situação', pqEur(si.poupanca_mensal || 0) + '/mês', 'poupança média' + (A ? ' · aportes de ' + A.ano + ': ' + pqEur(A.depositado) + ' de ' + pqEur(min) : ''), (si.poupanca_mensal || 0) < 0 ? 'var(--danger)' : 'var(--success)') + '</div>';
 }
-function renderEmpresas() {
-  const L = pqDados.linhas, an = pqDados.an;
-  const filtros = {todas: () => true, ficha: x => x.ficha, sem: x => !x.ficha, nt: x => !x.tech, tens: x => x.tens != null};
-  const nomes = [['todas', 'Todas'], ['ficha', 'Com análise'], ['sem', 'Sem análise'], ['nt', 'Fora da tecnologia'], ['tens', 'As que tens']];
-  const ord = x => [x.est[2] === 2 ? 1.5 : x.est[2], x.tech ? 1 : 0, -(pqDesc(x.jf || x.wk, x.preco) == null ? -999 : pqDesc(x.jf || x.wk, x.preco))];
-  const lista = L.filter(filtros[pqFiltro]).sort((a, b) => { const A = ord(a), B = ord(b); for (let i = 0; i < 3; i++) if (A[i] !== B[i]) return A[i] - B[i]; return 0; });
-  const vi = an.plano && an.plano.plano.valor_intrinseco;
-  let h = pqContexto(an);
-  h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Universo de pesquisa</div><span>' + (vi ? esc(vi.regra) : 'o plano usa o valor da Jornada Financeira') + '</span></div>' +
-    '<div class="pq-chips">' + nomes.map(([k, n]) => '<button class="' + (pqFiltro === k ? 'on' : '') + '" onclick="pqFiltro=\'' + k + '\';renderEmpresas()">' + n + ' · ' + L.filter(filtros[k]).length + '</button>').join('') + '</div>' +
-    '<div class="cx-wrap"><table class="pq-t"><thead><tr><th>Empresa</th><th class="r">Preço</th><th class="r" style="color:#a8862f;">Jornada Financeira</th><th class="r" style="color:#2563eb;">Workolic</th><th class="r">Fontes</th><th>Qualidade</th><th class="r">Entra a</th><th class="r">Plano</th><th class="r"></th></tr></thead><tbody>' +
-    lista.map(x => {
-      const s = x.s;
-      return '<tr onclick="pqAbrir(\'' + esc(x.t) + '\')"><td><b>' + esc(x.t) + '</b> ' + esc(x.nome) + (x.tens != null ? ' <span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '') +
-        '<div class="q">' + esc(x.sector) + ' · ' + (x.tech ? 'tecnologia' : 'fora da tecnologia') + '</div>' + pqIdade(x) + '</td>' +
-        '<td class="r d2" data-l="Preço">' + pqPx(x.preco, x.moeda) + '</td><td class="r d2" data-l="Jornada Financeira">' + pqFonte(x, 'jf') + '</td><td class="r d2" data-l="Workolic">' + pqFonte(x, 'wk') + '</td>' +
-        '<td class="r d2" data-l="Fontes">' + pqSelo(x) + '</td><td class="d2" data-l="Qualidade">' + pqQual(x) + '</td>' +
-        '<td class="r d2" data-l="Entra a">' + (s ? pqPx(s.preco_entrada, x.moeda) + '<div class="q">' + (s.tens ? 'reforço ≤ valor justo' : 'nova: 30% abaixo') + (s.prudente ? ' · valor mais baixo das fontes' : '') + '</div>' : '<span class="q">—</span>') + '</td>' +
-        '<td class="r" data-l="Plano"><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span>' + (x.est[3] ? '<div class="pq-why">' + esc(x.est[3]) + '</div>' : '') + '</td><td class="r">' + pqPasso(x) + '</td></tr>';
-    }).join('') + '</tbody></table></div>' +
-    '<div class="q" style="margin-top:10px;">Clica numa empresa para abrir a análise completa. Valores intrínsecos: Jornada Financeira (tabela Valores Intrínsecos, Quality Growth e Dividend Growth) e Workolic (Holygrail AI). Para uma ficha nova, envia a análise (PDF, texto ou vídeo).</div></div>';
-  document.getElementById('pqConteudo').innerHTML = h;
-}
 // Encaixe no plano calculado com os dados de hoje (substitui o texto fixo das fichas).
 function pqEncaixe(x) {
   const an = pqDados.an, T = (an.carteira.posicoes || []).reduce((s, p) => s + p.valor, 0), tech = an.carteira.tech_estimado_pct, F = an.realocacao && an.realocacao.fases;
@@ -406,21 +377,97 @@ function pqEncaixe(x) {
   it.push(['manual', 'Antes da ordem: a razão numa frase no diário de decisões e 72 horas de espera.']);
   return it.map(([e, t]) => '<div class="pl-ck"><span class="ic ' + e + '">' + ({ok: '✓', viola: '✕', aviso: '!', manual: '○'}[e]) + '</span><span>' + t + '</span></div>').join('');
 }
+function pqDescTxt(x) { return x.desc == null ? 'sem valor' : (x.desc >= 0 ? '−' : '+') + Math.round(Math.abs(x.desc)) + '%'; }
+function pqBusca() {
+  const n = pqNorm(pqQ).trim(), L = pqDados.linhas;
+  if (!n) return L.slice();
+  const ini = x => pqNorm(x.t).startsWith(n) || pqNorm(x.nome).startsWith(n) ? 0 : 1;
+  return L.filter(x => x.busca.includes(n)).sort((a, b) => ini(a) - ini(b));
+}
+function renderEmpresas() {
+  const svg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) +
+    '<div class="pq-b' + (pqDet ? ' det' : '') + '" id="pqB"><div class="card pq-lst"><div class="pq-cab"><label class="pq-srch">' + svg +
+    '<input id="pqQ" type="search" placeholder="Pesquisar empresa, ticker ou sector" autocomplete="off" aria-label="Pesquisar empresa" oninput="pqQ=this.value;pqLista()" onkeydown="pqTecla(event)"><kbd>/</kbd></label>' +
+    '<div class="pq-chips" id="pqChips"></div></div><div class="pq-rows" id="pqRows" role="listbox" aria-label="Empresas"></div></div>' +
+    '<article class="card pq-fic" id="pqFic" aria-live="polite"></article></div>';
+  document.getElementById('pqQ').value = pqQ;
+  pqLista();
+}
+function pqLinha(x) {
+  return '<div class="pq-row' + (x.t === pqSel ? ' sel' : '') + '" role="option" tabindex="0" data-t="' + esc(x.t) + '" aria-selected="' + (x.t === pqSel) + '" onclick="pqAbrir(\'' + esc(x.t) + '\')" onkeydown="if(event.key===\'Enter\')pqAbrir(\'' + esc(x.t) + '\')">' +
+    '<span class="tk">' + esc(x.t) + '</span><span class="nm">' + esc(x.nome) + (x.tens != null ? ' <span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '') +
+    '<small>' + esc(x.sector) + (x.ficha ? ' · com análise' : '') + '</small></span><span class="pq-d ' + x.grp + '">' + pqDescTxt(x) + '</span></div>';
+}
+function pqLista() {
+  const base = pqBusca(), f = PQ_FILTROS.find(k => k[0] === pqFiltro)[2], l = base.filter(f);
+  document.getElementById('pqChips').innerHTML = PQ_FILTROS.map(([k, n, fn]) => '<button class="' + (pqFiltro === k ? 'on' : '') + '" onclick="pqFiltro=\'' + k + '\';pqLista()">' + n + ' · ' + base.filter(fn).length + '</button>').join('');
+  let h = '';
+  if (!l.length) {
+    h = '<div class="pq-vazio">' + (pqQ.trim() ? '<b>"' + esc(pqQ.trim()) + '" não está no universo de pesquisa.</b> Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela.' : 'Nenhuma empresa neste filtro.') + '</div>';
+    pqOrdem = [];
+  } else if (pqQ.trim()) { pqOrdem = l; h = l.map(pqLinha).join(''); }
+  else {
+    pqOrdem = [];
+    PQ_GRP.forEach(([g, n]) => {
+      const G = l.filter(x => x.grp === g).sort((a, b) => (b.desc == null ? -999 : b.desc) - (a.desc == null ? -999 : a.desc));
+      if (G.length) { pqOrdem.push(...G); h += '<div class="pq-grp">' + n + ' · ' + G.length + '</div>' + G.map(pqLinha).join(''); }
+    });
+  }
+  document.getElementById('pqRows').innerHTML = h;
+  if (!pqSel || !pqDados.linhas.find(x => x.t === pqSel)) pqSel = pqOrdem.length ? pqOrdem[0].t : null;
+  if (document.getElementById('pqFic').dataset.t !== pqSel) pqFicha();
+}
+function pqTecla(ev) {
+  const i = pqOrdem.findIndex(x => x.t === pqSel);
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    const n = pqOrdem[Math.max(0, Math.min(pqOrdem.length - 1, i + (ev.key === 'ArrowDown' ? 1 : -1)))];
+    if (n) { pqSel = n.t; pqMarcar(); pqFicha(); }
+  } else if (ev.key === 'Enter' && pqOrdem.length) { ev.preventDefault(); pqAbrir(i >= 0 ? pqSel : pqOrdem[0].t); }
+  else if (ev.key === 'Escape' && pqQ) { pqQ = ''; ev.target.value = ''; pqLista(); }
+}
+function pqMarcar() {
+  document.querySelectorAll('#pqRows .pq-row').forEach(r => { const on = r.dataset.t === pqSel; r.classList.toggle('sel', on); r.setAttribute('aria-selected', on); if (on) r.scrollIntoView({block: 'nearest'}); });
+}
 function pqAbrir(t) {
-  if (!pqDados) return;
-  const x = pqDados.linhas.find(r => r.t === t);
-  if (!x) return;
-  const f = x.ficha, s = x.s, g = pqGap(x);
-  const caixa = k => {
-    const v = x[k], d = pqDesc(v, x.preco), l = k === 'jf' ? x.jfl : x.wkl, data = k === 'jf' ? x.jfData : x.wkData;
-    return '<div class="pq-vc"><div><span class="pq-dot" style="background:' + PQ_COR[k] + ';"></span><b>' + (k === 'jf' ? 'Jornada Financeira' : 'Workolic') + '</b>' + (k === 'jf' ? ' <span class="cx-chip ap">usado pelo plano</span>' : '') + '</div>' +
-      '<div class="v">' + pqPx(v, x.moeda) + '</div><div class="q">' + (v == null ? 'sem valor nesta fonte' : '<span style="color:' + (d >= 0 ? 'var(--success)' : 'var(--danger)') + ';font-weight:600;">' + p2pc(Math.abs(d)) + (d >= 0 ? ' abaixo' : ' acima') + '</span>' + (l ? ' · ' + esc(l) : '')) + '</div>' +
-      '<div class="q">' + (k === 'jf' ? 'Tabela Valores Intrínsecos' : 'Holygrail AI · Portfólio Workolic') + (data ? ' · ' + p2data(data) : '') + '</div></div>';
-  };
-  let h = '<div class="rdd-h"><div><div class="rdc-tk" style="font-size:22px;">' + esc(x.t) + '</div><div class="rdc-nm" style="font-size:12.5px;">' + esc(x.nome) + (x.sector ? ' · ' + esc(x.sector) : '') + ' · preço ' + pqPx(x.preco, x.moeda) + '</div></div>' +
-    '<button class="rdd-x" onclick="rdFechar()" aria-label="Fechar">×</button></div><div class="rdd-b">';
-  h += '<div class="rdd-sec"><h4>Valor intrínseco por fonte</h4><div class="pq-vcs">' + caixa('jf') + caixa('wk') + '</div>' +
-    (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (s && s.prudente ? 'Pela regra prudente, o preço de entrada usa o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
+  pqSel = t; pqDet = true;
+  if (!pqDados || !document.getElementById('pqB')) return;
+  pqMarcar(); pqFicha();
+  document.getElementById('pqB').classList.add('det');
+  history.replaceState(null, '', location.pathname + location.search + '#ob-' + encodeURIComponent(t));
+  if (window.matchMedia('(max-width: 860px)').matches) document.getElementById('pqB').scrollIntoView({block: 'start'});
+}
+function pqVoltar() {
+  pqDet = false;
+  document.getElementById('pqB').classList.remove('det');
+  history.replaceState(null, '', location.pathname + location.search);
+  const r = document.querySelector('#pqRows .pq-row.sel'); if (r) r.scrollIntoView({block: 'center'});
+}
+function pqRegua(x) {
+  if (!x.vj || !x.preco) return '';
+  const vs = [x.preco, x.z, x.jf, x.wk].filter(v => v), lo = Math.min(...vs) * 0.85, hi = Math.max(...vs) * 1.08, p = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + '%';
+  return '<div class="pq-rg" role="img" aria-label="Preço ' + pqPx(x.preco, x.moeda) + ', zona de compra até ' + pqPx(x.z, x.moeda) + '"><div class="tr"></div><div class="zn" style="width:' + p(x.z) + ';"></div>' +
+    (x.jf ? '<div class="vk" style="left:' + p(x.jf) + ';background:' + PQ_COR.jf + ';"></div><div class="lb" style="left:' + p(x.jf) + ';">JF ' + pqPx(x.jf, x.moeda) + '</div>' : '') +
+    (x.wk ? '<div class="vk" style="left:' + p(x.wk) + ';background:' + PQ_COR.wk + ';"></div><div class="lb wk" style="left:' + p(x.wk) + ';">Workolic ' + pqPx(x.wk, x.moeda) + '</div>' : '') +
+    '<div class="pr" style="left:' + p(x.preco) + ';"></div></div>' +
+    '<div class="cx-leg"><span><b style="background:var(--success-dim);width:12px;"></b>Zona de compra (30% abaixo do valor)</span><span><b style="background:' + PQ_COR.jf + ';width:2px;height:11px;"></b>Jornada Financeira</span><span><b style="background:' + PQ_COR.wk + ';width:2px;height:11px;"></b>Workolic</span><span><b style="background:var(--text-1);border-radius:50%;"></b>Preço hoje</span></div>';
+}
+function pqFicha() {
+  const el = document.getElementById('pqFic'), x = pqDados.linhas.find(r => r.t === pqSel);
+  el.dataset.t = pqSel || '';
+  if (!x) { el.innerHTML = '<div class="pq-vazio">Escolhe uma empresa na lista.</div>'; return; }
+  const f = x.ficha, s = x.s, g = pqGap(x), GN = Object.fromEntries(PQ_GRP);
+  const kv = (l, v, sub) => '<div><span class="q">' + l + '</span><b>' + v + '</b><span class="q">' + sub + '</span></div>';
+  let h = '<button class="btn btn-secondary btn-sm pq-voltar" onclick="pqVoltar()">← Voltar à lista</button>' +
+    '<div class="pq-fh"><div><div class="tk">' + esc(x.t) + '</div><h2>' + esc(x.nome) + '</h2><div class="q">' + esc(x.sector) + ' · ' + (x.tech ? 'tecnologia' : 'fora da tecnologia') + (x.data ? ' · análise de ' + p2data(x.data) : '') + '</div></div>' +
+    '<div class="pq-fe"><span class="pq-d ' + x.grp + '">' + GN[x.grp] + (x.desc != null ? ' · ' + pqDescTxt(x) : '') + '</span>' + (x.tens != null ? '<span class="cx-chip">tens ' + p2pc(x.tens) + '</span>' : '') + '</div></div>' +
+    '<div class="pq-kv">' + kv('Preço hoje', pqPx(x.preco, x.moeda), x.dv != null ? (x.dv > 0 ? '+' : '') + p2pc(x.dv) + ' no dia' : '') +
+    kv('<span class="pq-dot" style="background:' + PQ_COR.jf + ';"></span>Jornada Financeira', pqPx(x.jf, x.moeda), x.jf ? (x.jfl || 'Valores Intrínsecos') + (x.jfData ? ' · ' + p2data(x.jfData) : '') : 'sem valor nesta fonte') +
+    kv('<span class="pq-dot" style="background:' + PQ_COR.wk + ';"></span>Workolic', pqPx(x.wk, x.moeda), x.wk ? (x.prud ? 'conta este valor (mais baixo)' : (x.wkl || 'Holygrail AI')) + (x.wkData ? ' · ' + p2data(x.wkData) : '') : 'sem valor nesta fonte') +
+    kv('Zona de compra', pqPx(x.z, x.moeda), x.vj ? '30% abaixo de ' + pqPx(x.vj, x.moeda) : 'precisa de valor intrínseco') + '</div>';
+  h += '<div class="rdd-sec"><h4>Preço face ao valor</h4>' + (pqRegua(x) || '<div class="q">Sem valor intrínseco em nenhuma das fontes.</div>') +
+    (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (x.prud ? 'Pela regra prudente conta o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
   h += '<div class="rdd-sec"><h4>O que o plano diz</h4><div class="an-row"><span>Estado</span><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span></div>' +
     (x.est[3] ? '<div class="an-row"><span>Porquê</span><b style="color:var(--warning);text-align:right;">' + esc(x.est[3]) + '</b></div>' : '') +
     (s ? '<div class="an-row"><span>Entra a</span><b>' + pqPx(s.preco_entrada, x.moeda) + '</b></div>' : '') + '<div style="margin-top:8px;">' + pqEncaixe(x) + '</div>' +
@@ -440,11 +487,7 @@ function pqAbrir(t) {
     const a = x.inv[i.id].actual || {};
     return '<div class="rdd-ev"><div class="per"><span class="rdc-av ' + rdTom(a) + '">' + rdIniciais(i.nome) + '</span> ' + esc(i.nome) + ' <b class="rd-pill rd-' + rdTom(a) + '">' + rdRotulo(a) + '</b></div><div>' + esc(a.nota || '') + '</div></div>';
   }).join('') + '</div>';
-  h += '</div>';
-  const [painel, ov] = rdGarantirPainel();
-  if (painel.parentElement !== document.body) { document.body.appendChild(ov); document.body.appendChild(painel); }
-  painel.innerHTML = h; painel.scrollTop = 0;
-  painel.classList.add('on'); ov.classList.add('on');
+  el.innerHTML = h;
 }
 
 // ── Análise por horizonte ──
