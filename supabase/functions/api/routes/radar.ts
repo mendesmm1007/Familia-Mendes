@@ -6,6 +6,7 @@ import { json } from '../../_shared/http.ts';
 import { obterPrecos } from '../../_shared/market_data.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { listar as listarObservacao } from './observacao.ts';
+import { TECH_EMPRESAS } from '../../_shared/transparencia.ts';
 
 let _pronta: Promise<void> | null = null;
 function garantirTabelas(): Promise<void> {
@@ -93,7 +94,7 @@ export async function radar(): Promise<Response> {
       lucro_pct: minhas[0].lucro_total_pct, xtb: minhas.map((a) => a.ticker),
     } : null;
     const o = fichasObs.get(e.ticker);
-    const observacao = o ? { estado: o.estado, valor_justo: o.valor_justo ?? null, desconto_pct: o.desconto_pct ?? null, veredicto: o.veredicto ?? '' } : null;
+    const observacao = o ? { estado: o.estado, valor_justo: o.valor_justo ?? null, preco_compra: o.preco_compra ?? null, desconto_pct: o.desconto_pct ?? null, veredicto: o.veredicto ?? '', compilado_em: o.compilado_em ?? null } : null;
 
     // deno-lint-ignore no-explicit-any
     const porInvestidor: Record<string, any> = {};
@@ -126,7 +127,7 @@ export async function radar(): Promise<Response> {
 
     const detentores = actuais.filter((a) => a.tipo === 'posicao').length + (tu ? 1 : 0);
     return {
-      ...e, tu, observacao, por_investidor: porInvestidor, detentores,
+      ...e, tu, observacao, por_investidor: porInvestidor, detentores, tech: TECH_EMPRESAS.has(e.ticker),
       cotacao: cot ? { preco: cot.preco, variacao_dia_pct: cot.variacao_dia_pct, data: cot.data_fecho } : null,
     };
   }).filter((l) => Object.keys(l.por_investidor).length || l.tu || l.observacao)

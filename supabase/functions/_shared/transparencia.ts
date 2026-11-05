@@ -23,3 +23,6 @@ export function porTransparencia(pesos: Record<string, number>): Record<string, 
   }
   return out;
 }
+
+// Empresas que contam para o limite de tecnologia do plano (a Netflix conta; FICO, Visa e Mastercard nao).
+export const TECH_EMPRESAS = new Set(['GOOGL', 'META', 'MSFT', 'NVDA', 'AAPL', 'ASML', 'ADBE', 'ORCL', 'NFLX', 'AMZN', 'UBER', 'SPOT']);

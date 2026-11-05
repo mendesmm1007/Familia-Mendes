@@ -19,16 +19,21 @@
 }
 </style>
 <div class="tabs" style="margin-bottom:20px;">
-  <button class="tab-btn active" data-tab="fichas" onclick="pesqTab('fichas')">Fichas</button>
-  <button class="tab-btn" data-tab="radar" onclick="pesqTab('radar')">Radar de investidores</button>
+  <button class="tab-btn active" data-tab="empresas" onclick="pesqTab('empresas')">Empresas</button>
+  <button class="tab-btn" data-tab="investidores" onclick="pesqTab('investidores')">Investidores</button>
+  <button class="tab-btn" data-tab="temas" onclick="pesqTab('temas')">Temas</button>
   <button class="tab-btn" data-tab="documentos" onclick="pesqTab('documentos')">Documentos</button>
 </div>
 
-<div id="tabFichas">
-  <div id="obConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+<div id="tabEmpresas">
+  <div id="pqConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+  <div id="obConteudo"></div>
 </div>
-<div id="tabRadar" style="display:none;">
-  <div id="rdConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+<div id="tabInvestidores" style="display:none;">
+  <div id="rdInvConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+</div>
+<div id="tabTemas" style="display:none;">
+  <div id="rdTemConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
 </div>
 <div id="tabDocumentos" style="display:none;">
 <div class="card" style="margin-bottom:16px;">
@@ -173,20 +178,22 @@ async function eliminarWorkolic(id, nome) {
 
 
 
-// ── Sub-abas (/pesquisa?tab=radar abre directamente a sub-aba; os enderecos antigos redireccionam para aqui) ──
-const PESQ_TABS = ['fichas', 'radar', 'documentos'];
+// ── Sub-abas (/pesquisa?tab=temas abre directamente a sub-aba; fichas e radar sao enderecos antigos) ──
+const PESQ_TABS = ['empresas', 'investidores', 'temas', 'documentos'];
+const PESQ_ANTIGAS = {fichas: 'empresas', radar: 'investidores'};
 const pesqCarregado = {};
 function pesqTab(tab) {
-  if (!PESQ_TABS.includes(tab)) tab = 'fichas';
+  tab = PESQ_ANTIGAS[tab] || tab;
+  if (!PESQ_TABS.includes(tab)) tab = 'empresas';
   document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   PESQ_TABS.forEach(t => { document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none'; });
   if (!pesqCarregado[tab]) {
     pesqCarregado[tab] = true;
-    if (tab === 'fichas') carregarObservacao();
-    if (tab === 'radar') carregarRadar();
+    if (tab === 'empresas') { pesqCarregado.investidores = pesqCarregado.temas = true; carregarEmpresas(); }
+    if ((tab === 'investidores' || tab === 'temas') && !pesqCarregado.empresas) { pesqCarregado.investidores = pesqCarregado.temas = true; carregarRadar(); }
     if (tab === 'documentos') loadWorkolic();
   }
-  history.replaceState(null, '', tab === 'fichas' ? location.pathname : '?tab=' + tab);
+  history.replaceState(null, '', (tab === 'empresas' ? location.pathname : '?tab=' + tab) + location.hash);
 }
 pesqTab(new URLSearchParams(location.search).get('tab') || 'fichas');
 lucide.createIcons();

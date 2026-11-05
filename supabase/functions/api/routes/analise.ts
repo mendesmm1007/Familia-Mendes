@@ -10,7 +10,7 @@ import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaE
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { radar as radarResp } from './radar.ts';
-import { porTransparencia, RADAR_EMPRESA } from '../../_shared/transparencia.ts';
+import { porTransparencia, RADAR_EMPRESA, TECH_EMPRESAS } from '../../_shared/transparencia.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -343,7 +343,6 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
 // ── Realocacao: onde e como pôr cada euro dentro das regras do plano ──
 // Nucleo candidato: ETF globais ja na carteira; a exposicao a tecnologia vem de PERFIL_ATIVO.
 // Empresas que contam para o limite de tecnologia (mesmo criterio de PERFIL_ATIVO, que conta a Netflix como tecnologia).
-const TECH_EMPRESAS = new Set(['GOOGL', 'META', 'MSFT', 'NVDA', 'AAPL', 'ASML', 'ADBE', 'ORCL', 'NFLX', 'AMZN', 'UBER', 'SPOT']);
 const NUCLEO_DESTINOS: { ticker: string; nome: string }[] = [
   { ticker: 'EUNL.DE', nome: 'MSCI World' }, { ticker: 'EXUS.DE', nome: 'MSCI World ex USA' },
   { ticker: 'IMAE.NL', nome: 'MSCI Europe' }, { ticker: 'SXR8.DE', nome: 'S&P 500' },

@@ -12,45 +12,6 @@
 </div>
 
 <div id="tabCarteira">
-<style>
-  .cx-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:12px;}
-  .cx-kpi{padding:14px 16px;}
-  .cx-lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:700;}
-  .cx-v{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0 2px;letter-spacing:-.01em;}
-  .cx-v small{font-size:12px;color:var(--text-3);font-weight:600;}
-  .cx-sub{font-size:12px;color:var(--text-3);}
-  .cx-strip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:12px;color:var(--text-2);padding:10px 16px;margin-bottom:16px;font-variant-numeric:tabular-nums;}
-  .cx-strip b{color:var(--text-1);}
-  .cx-sec{padding:18px 20px;margin-bottom:16px;}
-  .cx-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;margin-bottom:16px;}
-  .cx-grid2 > .cx-sec{margin-bottom:0;}
-  .cx-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
-  .cx-head > span{font-size:11.5px;color:var(--text-3);}
-  .cx-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;}
-  .cx-row .q{font-size:11.5px;color:var(--text-3);}
-  .cx-wrap{overflow-x:auto;}
-  .cx-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
-  .cx-table th{text-align:left;font-size:11px;color:var(--text-3);font-weight:600;padding:6px 8px 6px 0;white-space:nowrap;}
-  .cx-table td{padding:9px 8px 9px 0;border-top:1px solid var(--border);}
-  .cx-table .r{text-align:right;}
-  .cx-table tr.grp td{background:var(--bg-tertiary);border-top:1px solid var(--border-hover);font-weight:700;}
-  .cx-table tr.t td{border-top:1px solid var(--border-hover);font-weight:700;}
-  .cx-table td.hm{font-size:12px;}
-  .cx-chip{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;margin-left:6px;background:var(--bg-tertiary);color:var(--text-3);}
-  .cx-chip.ap{background:var(--accent-dim);color:var(--accent-ink);}
-  .cx-stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 10px;background:var(--bg-tertiary);}
-  .cx-stack i{display:block;height:100%;}
-  .cx-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-2);}
-  .cx-leg span{display:inline-flex;align-items:center;gap:5px;}
-  .cx-leg b{width:8px;height:8px;border-radius:2px;display:inline-block;}
-  .cx-alert{font-size:12.5px;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.45;}
-  .cx-alert.gold{background:var(--accent-dim);color:var(--text-1);}
-  .cx-alert.dash{border:1px dashed var(--border-hover);color:var(--text-2);}
-  .cx-pos{color:var(--success);} .cx-neg{color:var(--danger);}
-  @media (max-width:1180px){.cx-kpis{grid-template-columns:repeat(3,minmax(0,1fr));}}
-  @media (max-width:560px){.cx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
-</style>
-
 <div class="cx-kpis">
   <div class="card cx-kpi"><div class="cx-lbl">Valor da carteira</div><div class="cx-v" id="kValor">—</div><div class="cx-sub" id="kValorSub"></div></div>
   <div class="card cx-kpi"><div class="cx-lbl">Resultado total</div><div class="cx-v" id="kLucro">—</div><div class="cx-sub" id="kLucroSub"></div></div>
