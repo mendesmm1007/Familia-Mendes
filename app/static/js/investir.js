@@ -404,6 +404,7 @@ function pqGesMini(t) {
   const c = G.filter(g => g.movimento === 'reforcou' || g.movimento === 'nova').length, v = G.filter(g => g.movimento === 'reduziu' || g.movimento === 'saiu').length;
   return ' · ' + G.length + ' gestores' + (c ? ' <b style="color:var(--success);">↑' + c + '</b>' : '') + (v ? ' <b style="color:var(--danger);">↓' + v + '</b>' : '');
 }
+const pqUsd = v => v >= 1e9 ? (v / 1e9).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' MM$' : v >= 1e6 ? (v / 1e6).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' M$' : Math.round(v / 1e3).toLocaleString('pt-PT') + ' mil $';
 const pqLink = (f, u) => f ? (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(f) + '</a>' : esc(f)) : '';
 function pqContextoEmpresa(x) {
   const C = (pqDados.ctx.empresas || {})[x.t], G = pqGesDe(x.t), nomeG = id => { const g = (pqDados.ges.gestores || []).find(k => k.id === id); return g ? g.nome : id; };
@@ -425,6 +426,12 @@ function pqContextoEmpresa(x) {
   h += '</div><div>';
   const ev = [].concat((C && C.eventos) || [], (pqDados.ctx.macro || []).map(m => Object.assign({tipo: 'macro'}, m))).filter(e => e.data >= hoje).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 5);
   h += '<div class="pq-sub">Próximos eventos</div>' + (ev.length ? ev.map(e => '<div class="pq-ev"><span class="dt">' + p2data(e.data).slice(0, 5) + '</span><span>' + esc(e.titulo) + (e.estimada ? ' <span class="q">(data estimada)</span>' : '') + '</span><span class="rd-pill ' + (e.tipo === 'resultados' ? 'rd-avi' : e.tipo === 'regulacao' ? 'rd-neg' : 'rd-cin') + '">' + ({resultados: 'resultados', regulacao: 'regulação', macro: 'macro'}[e.tipo] || esc(e.tipo || '')) + '</span></div>').join('') : '<div class="q">Sem eventos com data.</div>');
+  const I = C && C.insiders;
+  if (I) {
+    const op = (o, t) => o && o.n != null ? '<div class="an-row"><span>' + t + '</span><b>' + o.n + (o.n === 1 ? ' operação' : ' operações') + (o.valor_usd != null ? ' · ' + pqUsd(o.valor_usd) : '') + '</b></div>' : '';
+    h += '<div class="pq-sub" style="margin-top:12px;">Administradores · últimos ' + (I.periodo_dias || 90) + ' dias</div>' + op(I.compras, 'Compras') + op(I.vendas, 'Vendas' + (I.programadas ? ' (programadas)' : '')) +
+      (I.leitura ? '<div class="rd-txt" style="margin-top:4px;">' + esc(I.leitura) + '</div>' : '') + '<div class="q">' + pqLink(I.fonte, I.url) + '</div>';
+  }
   if (C && C.noticias && C.noticias.length) h += '<div class="pq-sub" style="margin-top:12px;">Últimos 30 dias</div>' + C.noticias.map(n => '<div class="pq-nt"><span class="q">' + p2data(n.data) + ' · ' + pqLink(n.fonte, n.url) + '</span>' + esc(n.titulo) + '</div>').join('');
   h += '</div></div>';
   if (C && (C.regioes || (C.riscos && C.riscos.length))) {

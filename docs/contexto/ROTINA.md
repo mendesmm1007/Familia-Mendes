@@ -68,6 +68,7 @@ Para cada uma, pesquisa no relatório anual e no trimestral (site de investidore
 - `regioes`: receita por região do último relatório anual, com fonte e data;
 - `riscos`: 3 a 5 riscos geopolíticos e macro concretos (Taiwan, China, tarifas, regulação, taxas, dólar, concentração de clientes), com o nível `alto`, `medio` ou `baixo`, uma frase e a fonte;
 - `noticias`: até 3 factos relevantes dos últimos 30 dias, com data e fonte;
+- `insiders`: compras e vendas dos administradores nos últimos 90 dias, a partir de comunicados, imprensa financeira e agregadores públicos (nunca `sec.gov`). Indica o número de operações, o valor aproximado e se as vendas são planos programados (10b5-1). As compras em mercado aberto pelo CEO ou pelo CFO são o sinal mais forte; as vendas programadas valem pouco. Sem fonte, `null`;
 - `eventos`: próximos resultados (data confirmada pela empresa ou `estimada: true`) e outros eventos com data;
 - `gestores`: quais dos gestores de `gestores.json` têm a empresa e o último movimento (deriva do passo 1);
 - `veredicto`: `favoravel`, `cautela` ou `veta`, com uma frase. É só contexto: não substitui o valor intrínseco nem as regras do plano (`docs/plano_investimento.json`). Usa `veta` só para um risco concreto e grave (por exemplo, uma investigação, uma perda de licença ou uma sanção que atinja a receita principal).
@@ -103,6 +104,7 @@ Objecto `empresas`
       "regioes": {"fonte": "Relatório anual FY2026", "url": "...", "data": "2026-02-25", "itens": [{"regiao": "EUA", "pct": 46}]},
       "riscos": [{"titulo": "Taiwan e TSMC", "nivel": "alto", "texto": "...", "fonte": "...", "url": "..."}],
       "noticias": [{"data": "2026-11-01", "titulo": "...", "fonte": "...", "url": "..."}],
+      "insiders": {"periodo_dias": 90, "compras": {"n": 0, "valor_usd": null}, "vendas": {"n": 14, "valor_usd": 1200000}, "programadas": true, "leitura": "Vendas quase todas programadas (10b5-1): sinal fraco.", "fonte": "...", "url": "..."},
       "eventos": [{"data": "2026-11-19", "tipo": "resultados", "titulo": "Resultados T3 FY2027", "estimada": false, "fonte": "...", "url": "..."}],
       "gestores": [{"gestor": "fundsmith", "peso_pct": 2.1, "movimento": "reduziu", "data": "2026-10-31", "fonte": "Ficha mensal Fundsmith", "url": "..."}]
     }
