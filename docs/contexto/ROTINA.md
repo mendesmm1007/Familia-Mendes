@@ -20,6 +20,15 @@ Este ficheiro é a fonte do procedimento: `scripts/contexto.py enviar` copia-o p
 5. PT-PT, sem emojis, frases curtas. Valores em percentagem como número (46, não "46%").
 6. Só gravar através do `PUT`. Não guardar o token em lado nenhum nem o mostrar no resumo.
 
+## Como trabalhar (obrigatório)
+
+- **A execução é longa e completa.** Conta com 30 a 90 minutos. Só termina quando os 22 gestores e as 10 empresas do passo 2 tiverem um estado: `lido`, `sem_novidade` ou `lacuna` com motivo.
+- **Uma fonte recusada nunca pára a execução.** Se um site devolver 403, 404 ou erro, não repitas esse pedido: passa a outra fonte da mesma empresa ou gestor (pesquisa web, apresentação de resultados, comunicado, outra página do mesmo site, imprensa financeira) e continua. Regista a recusa em `lacunas` e segue para o item seguinte.
+- Usa `WebSearch` para encontrar as fontes e `WebFetch` para as ler; `curl` só para ficheiros CSV ou Excel e para a app.
+- **Grava à medida que avanças:** um `PUT` depois dos gestores e outro depois de cada 3 empresas. Assim, uma interrupção não perde o trabalho já feito. Cada `PUT` leva os objectos completos (leitura anterior mais o que já leste).
+- Classes de acções da mesma empresa contam como a empresa do universo: `GOOG` e `GOOGL` são a Alphabet; `BRK.A` e `BRK.B` são a Berkshire. Soma os pesos e indica as classes na `nota`.
+- No fim, `lacunas` tem uma linha por cada gestor ou empresa não lido, com o motivo concreto.
+
 ## Universo
 
 - Empresas: `universo.empresas` do `GET` (ticker, nome, sector).
@@ -75,7 +84,7 @@ Monta os três objectos completos (`empresas`, `gestores`, `fontes`), valida-os 
 curl -sS -X PUT "$URL" -H "X-Rotina-Token: $TOKEN" -H "Content-Type: application/json" --data @leitura.json
 ```
 
-A resposta tem de ser `{"ok": true, ...}`. Se for erro, corrige o JSON e tenta mais uma vez. Termina com um resumo: empresas lidas, gestores com dados novos e lacunas.
+A resposta tem de ser `{"ok": true, ...}`. Se for erro, corrige o JSON e tenta mais uma vez. Termina com um resumo: uma tabela com o estado de cada gestor e de cada empresa da execução, e o número de lacunas.
 
 ## Formato
 
