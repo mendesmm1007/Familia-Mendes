@@ -56,17 +56,23 @@ export interface Calendario {
 
 const dia = (unix?: number) => unix ? new Date(unix * 1000).toISOString().slice(0, 10) : null;
 
-export async function lerCalendario(symbol: string): Promise<Calendario> {
+// deno-lint-ignore no-explicit-any
+export async function quoteSummary(symbol: string, modulos: string[]): Promise<any> {
   const pedir = async () => {
     const s = await abrirSessao();
     return fetch(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}` +
-      `?modules=calendarEvents,earningsHistory,earningsTrend,financialData,recommendationTrend&crumb=${encodeURIComponent(s.crumb)}`, { headers: { 'User-Agent': UA, cookie: s.cookie } });
+      `?modules=${modulos.join(',')}&crumb=${encodeURIComponent(s.crumb)}`, { headers: { 'User-Agent': UA, cookie: s.cookie } });
   };
   let r = await pedir();
   if (r.status === 401 || r.status === 403) { await r.body?.cancel(); sessao = null; r = await pedir(); }
   if (!r.ok) throw new Error(`Yahoo quoteSummary ${symbol}: HTTP ${r.status}`);
   const res = (await r.json())?.quoteSummary?.result?.[0];
   if (!res) throw new Error(`Yahoo quoteSummary ${symbol}: vazio`);
+  return res;
+}
+
+export async function lerCalendario(symbol: string): Promise<Calendario> {
+  const res = await quoteSummary(symbol, ['calendarEvents', 'earningsHistory', 'earningsTrend', 'financialData', 'recommendationTrend']);
   const hoje = new Date().toISOString().slice(0, 10);
   const e = res.calendarEvents?.earnings ?? {};
   const prox = dia(e.earningsDate?.[0]?.raw);

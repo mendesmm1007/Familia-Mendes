@@ -5,7 +5,7 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { obterFechosDiarios, yahooSymbol } from '../../_shared/market_data.ts';
 import { calcular, eOferta, type Mov, type Serie } from '../../_shared/desempenho.ts';
 import { PERFIL_ATIVO } from './analise.ts';
-import { EMPRESA, PESOS_ETF } from '../../_shared/transparencia.ts';
+import { EMPRESA, PESOS_ETF, techDoActivo } from '../../_shared/transparencia.ts';
 import { beta, custoLiquidez, fechosMensais } from '../../_shared/risco.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 
@@ -78,7 +78,7 @@ export async function desempenho(): Promise<Response> {
   const blocos: Record<string, number> = {};
   for (const x of pos) blocos[x.grupo] = (blocos[x.grupo] ?? 0) + x.valor / total * 100;
   const al = plano?.alocacao ?? {};
-  const tech = pos.reduce((t, x) => t + x.valor / total * (PERFIL_ATIVO[x.ticker]?.tech ?? (x.grupo === 'oferta' ? 0 : 0.3)), 0);
+  const tech = pos.reduce((t, x) => t + x.valor / total * (x.grupo === 'oferta' ? 0 : techDoActivo(x.ticker, PERFIL_ATIVO[x.ticker])), 0);
   const temas = Object.values(al.temas ?? {}).map((t) => {
     const tt = t as { nome: string; ativos: string[] };
     return { nome: tt.nome, valor: Math.round(pos.filter((x) => tt.ativos.includes(x.ticker)).reduce((s, x) => s + x.valor, 0) / total * 1000) / 10, max: al.max_por_tema_pct ?? null };

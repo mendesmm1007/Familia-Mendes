@@ -26,3 +26,28 @@ export function porTransparencia(pesos: Record<string, number>): Record<string, 
 
 // Empresas que contam para o limite de tecnologia do plano (a Netflix conta; FICO, Visa e Mastercard nao).
 export const TECH_EMPRESAS = new Set(['GOOGL', 'META', 'MSFT', 'NVDA', 'AAPL', 'ASML', 'ADBE', 'ORCL', 'NFLX', 'AMZN', 'UBER', 'SPOT', 'CRM']);
+
+// Ticker da XTB (NVDA.US, NFC.DE) -> ticker do Radar (NVDA, NFLX).
+export function tickerRadar(ticker: string): string {
+  const emp = EMPRESA[ticker];
+  if (emp) { const r = Object.entries(RADAR_EMPRESA).find(([, n]) => n === emp); if (r) return r[0]; }
+  return ticker.replace(/\.[A-Z]{1,3}$/, '');
+}
+
+// Peso de tecnologia de um activo: o perfil do ETF quando existe; numa accao, 1 se estiver na lista do plano.
+export function techDoActivo(ticker: string, perfil?: { tech: number }): number {
+  return perfil?.tech ?? (TECH_EMPRESAS.has(tickerRadar(ticker)) ? 1 : 0);
+}
+
+// Regiao aproximada dos ETF por indice (a rever na revisao anual; fonte: composicao publicada dos indices, Nov/2026).
+export const REGIOES_ETF_DATA = '2026-11';
+export const REGIOES_ETF: Record<string, Record<string, number>> = {
+  'SXR8.DE': { EUA: 100 },
+  'EUNL.DE': { EUA: 72, Europa: 15, 'Ásia': 6, Outros: 7 },
+  'EXUS.DE': { Europa: 57, 'Ásia': 24, Outros: 19 },
+  'IMAE.NL': { Europa: 100 },
+  'VVSM.DE': { EUA: 78, 'Ásia': 13, Europa: 9 },
+  'SEC0.DE': { EUA: 74, 'Ásia': 18, Europa: 8 },
+  'XAIX.DE': { EUA: 85, 'Ásia': 8, Europa: 7 },
+  'GOAI.DE': { EUA: 74, 'Ásia': 16, Europa: 10 },
+};

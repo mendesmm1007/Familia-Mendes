@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/static/css/investir.css?v=BUILD">
 <div class="tabs" style="margin-bottom:20px;">
   <button class="tab-btn active" data-tab="carteira" onclick="invTab('carteira')">Carteira</button>
+  <button class="tab-btn" data-tab="raiox" onclick="invTab('raiox')">Raio-X</button>
   <button class="tab-btn" data-tab="plano" onclick="invTab('plano')">Plano</button>
   <button class="tab-btn" data-tab="realocacao" onclick="invTab('realocacao')">Realocação</button>
 </div>
@@ -89,7 +90,10 @@
 </div>
 </div><!-- /tabCarteira -->
 
+<div id="tabRaiox" style="display:none;"><div id="rxAba"></div></div>
+
 <div id="tabPlano" style="display:none;">
+  <div id="rvSec"></div>
   <div id="plConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
 </div>
 
@@ -100,6 +104,7 @@
 
 {% block scripts %}
 <script src="/static/js/investir.js?v=BUILD"></script>
+<script src="/static/js/raiox.js?v=BUILD"></script>
 <script>
 const MESES_C = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const GRUPOS = [['nucleo', 'Núcleo', '#3B6E8F'], ['tematico', 'Satélite · ETF temáticos', '#C9A84C'], ['individual', 'Satélite · acções', '#247A4C'], ['oferta', 'Oferta', '#8F8C83']];
@@ -336,6 +341,9 @@ function invTab(tab) {
   document.getElementById('tabCarteira').style.display = tab === 'carteira' ? '' : 'none';
   document.getElementById('tabPlano').style.display = tab === 'plano' ? '' : 'none';
   document.getElementById('tabRealocacao').style.display = tab === 'realocacao' ? '' : 'none';
+  document.getElementById('tabRaiox').style.display = tab === 'raiox' ? '' : 'none';
+  if (tab === 'raiox') rxRender('rxAba');
+  if (tab === 'plano') rvRender('rvSec');
   if (tab === 'plano' && !planoCarregado) carregarPlano();
   if (tab === 'realocacao' && !analiseCarregada) carregarAnalise();
   history.replaceState(null, '', tab === 'carteira' ? location.pathname : '?tab=' + tab);
@@ -369,7 +377,7 @@ async function editarSaldo() {
 
 
 const _tabInicial = new URLSearchParams(location.search).get('tab');
-if (['plano', 'realocacao'].includes(_tabInicial)) invTab(_tabInicial);
+if (['raiox', 'plano', 'realocacao'].includes(_tabInicial)) invTab(_tabInicial);
 lucide.createIcons();
 </script>
 {% endblock %}

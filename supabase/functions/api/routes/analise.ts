@@ -11,7 +11,7 @@ import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaE
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { radar as radarResp } from './radar.ts';
-import { porTransparencia, RADAR_EMPRESA, TECH_EMPRESAS } from '../../_shared/transparencia.ts';
+import { porTransparencia, RADAR_EMPRESA, TECH_EMPRESAS, techDoActivo } from '../../_shared/transparencia.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -639,7 +639,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   const posicoes: { ticker: string; nome: string; valor: number; grupo: string; tech: number }[] = (px?.ativos ?? []).map(
     (a: { ticker: string; nome: string; valor_atual_eur: number }) => ({
       ticker: a.ticker, nome: a.nome, valor: a.valor_atual_eur,
-      grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: PERFIL_ATIVO[a.ticker]?.tech ?? 0.3,
+      grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: techDoActivo(a.ticker, PERFIL_ATIVO[a.ticker]),
     }));
   // Pesos sobre as posicoes; o caixa do Plano de Investimento so entra no valor da carteira.
   const carteiraPos = posicoes.reduce((s, p) => s + p.valor, 0);
