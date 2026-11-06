@@ -7,7 +7,9 @@ const XTB_TO_YAHOO: Record<string, string> = {
 };
 
 export function yahooSymbol(ticker: string, override?: string | null): string {
-  return override || XTB_TO_YAHOO[ticker] || ticker;
+  if (override) return override;
+  if (XTB_TO_YAHOO[ticker]) return XTB_TO_YAHOO[ticker];
+  return ticker.endsWith('.US') ? ticker.slice(0, -3) : ticker;
 }
 
 interface Chart { ts: number[]; closes: number[]; marketState: string; regiao: string; regularPrice: number | null }

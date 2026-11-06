@@ -31,7 +31,9 @@ def _yahoo_ticker(xtb_ticker, db_override=None):
     """Converte ticker XTB para Yahoo Finance. Usa override da DB se disponível."""
     if db_override:
         return db_override
-    return XTB_TO_YAHOO.get(xtb_ticker, xtb_ticker)
+    if xtb_ticker in XTB_TO_YAHOO:
+        return XTB_TO_YAHOO[xtb_ticker]
+    return xtb_ticker[:-3] if xtb_ticker.endswith('.US') else xtb_ticker
 
 
 def _mercado_aberto():
