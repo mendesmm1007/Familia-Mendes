@@ -1,5 +1,6 @@
 // Cartões de crédito + Liquidez Real — porto de cartoes.py (leituras).
 import { sql } from '../../_shared/db.ts';
+import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
 import { json } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { liquidezPropria } from '../../_shared/liquidez.ts';
@@ -98,11 +99,9 @@ export async function liquidezReal(): Promise<Response> {
   }
 
   const corrs = await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`;
-  for (const s of corrs) {
-    const cents = Math.round(s.saldo * 100);
-    activos += cents;
-    detalhe.corretora += centimosToEur(cents);
-  }
+  const centsCorr = corrs.reduce((s, c) => s + Math.round(c.saldo * 100), 0) - Math.round(await caixaPlanoXtb() * 100);
+  activos += centsCorr;
+  detalhe.corretora += centimosToEur(centsCorr);
 
   let facturasPendentes = 0;
   const fechadas = await sql<FactRow[]>`SELECT * FROM facturas_cartao WHERE estado = 'fechada'`;

@@ -1,5 +1,6 @@
 // Património — porto de api.py (dashboard/patrimonio + patrimonio-mensal).
 import { sql } from '../../_shared/db.ts';
+import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
@@ -37,7 +38,7 @@ async function valorCarteira(): Promise<number> {
       if (a.moeda === 'USD' && eurusd > 0) v = v / eurusd;
       valor += v;
     }
-    return valor;
+    return valor + await caixaPlanoXtb();
   } catch (_) {
     return 0;
   }
@@ -74,7 +75,7 @@ export async function patrimonio(): Promise<Response> {
     if (s.moeda === 'EUR') saldoCorretoras += s.saldo;
     else if (s.moeda === 'USD' && eurusd > 0) saldoCorretoras += s.saldo / eurusd;
   }
-  saldoCorretoras = r2(saldoCorretoras);
+  saldoCorretoras = r2(saldoCorretoras - await caixaPlanoXtb());
 
   const activosTotais = r2(activosLiquidos + valorCart + saldoCorretoras);
   const patrimonioV = r2(activosTotais - passivosCc);
@@ -113,7 +114,8 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
   }
 
   const todasTi = await sql<TI[]>`SELECT ativo_id, data, tipo, quantidade, preco_unitario FROM transacoes_investimento ORDER BY data`;
-  const saldoCorrActual = (await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`).reduce((s, x) => s + x.saldo, 0);
+  const caixaPlano = await caixaPlanoXtb();
+  const saldoCorrActual = (await sql<{ saldo: number }[]>`SELECT saldo FROM saldos_corretora WHERE moeda = 'EUR'`).reduce((s, x) => s + x.saldo, 0) - caixaPlano;
 
   // Bens contam a partir da data de inicio; creditos com condicoes pelo capital em divida de cada mes.
   const bensRows = await lerBens();
@@ -166,7 +168,7 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
       if (t.tipo === 'compra') { custos.set(aid, custos.get(aid)! + t.quantidade * t.preco_unitario); qtds.set(aid, qtds.get(aid)! + t.quantidade); }
       else if (t.tipo === 'venda') { if (qtds.get(aid)! > 0) custos.set(aid, custos.get(aid)! - t.quantidade * (custos.get(aid)! / qtds.get(aid)!)); qtds.set(aid, qtds.get(aid)! - t.quantidade); }
     }
-    const valorCusto = [...custos.values()].filter((c) => c > 0).reduce((s, c) => s + c, 0);
+    const valorCusto = [...custos.values()].filter((c) => c > 0).reduce((s, c) => s + c, 0) + caixaPlano;
     const valorInvest = k === ultimo && carteiraMercado > 0 ? carteiraMercado : valorCusto;
     const bm = bensMes(k, fimMes);
 

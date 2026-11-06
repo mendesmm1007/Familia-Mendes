@@ -1,5 +1,6 @@
 // Investimentos (carteira XTB) — porto de api.py (ativos/carteira/transacoes/precos).
 import { sql } from '../../_shared/db.ts';
+import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroSeguinte } from '../../_shared/periodo.ts';
 import { obterFechosMensais, obterPrecos, obterTaxaCambio, obterVariacaoPeriodos, yahooSymbol } from '../../_shared/market_data.ts';
@@ -174,11 +175,7 @@ export async function precos(): Promise<Response> {
 
   const eurA = resultado.filter((r) => r.moeda === 'EUR'), usdA = resultado.filter((r) => r.moeda === 'USD');
   const somar = (arr: PrecoLinha[], k: 'valor_atual' | 'valor_investido' | 'lucro_total') => arr.reduce((s, r) => s + r[k], 0);
-  // Caixa dentro do Plano de Investimento da XTB (transferido e ainda nao investido): a XTB nao o
-  // mostra nos fundos livres, por isso conta como posicao EUR e sai da liquidez.
-  const [pl] = await sql<{ v: number }[]>`
-    SELECT coalesce(sum(valor), 0)::float8 AS v FROM movimentos_corretora WHERE corretora = 'xtb' AND moeda = 'EUR' AND produto = 'plano'`.catch(() => [{ v: 0 }]);
-  const caixaPlano = r2(Math.max(0, Number(pl?.v ?? 0)));
+  const caixaPlano = await caixaPlanoXtb();
   const totaisEur = { valor_atual: r2(somar(eurA, 'valor_atual') + caixaPlano), valor_investido: r2(somar(eurA, 'valor_investido') + caixaPlano), lucro_total: r2(somar(eurA, 'lucro_total')) } as Record<string, number>;
   totaisEur.lucro_total_pct = r2(totaisEur.valor_investido > 0 ? totaisEur.lucro_total / totaisEur.valor_investido * 100 : 0);
   const totaisUsd = { valor_atual: r2(somar(usdA, 'valor_atual')), valor_investido: r2(somar(usdA, 'valor_investido')), lucro_total: r2(somar(usdA, 'lucro_total')) } as Record<string, number>;

@@ -1,5 +1,6 @@
 // Endpoints de acção (escrita) — categorizar, recategorizar, ajuste, ativo.
 import { sql } from '../../_shared/db.ts';
+import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { eurToCentimos } from '../../_shared/money.ts';
 import { emit } from '../../_shared/event_store.ts';
@@ -56,11 +57,7 @@ export async function saldoCorretora(body: Record<string, unknown>): Promise<Res
   if (saldo === undefined || saldo === null) return erro('Saldo não fornecido');
   let v = Number(saldo);
   // O valor introduzido sao os fundos livres; a BD guarda o caixa total da conta (com o do Plano de Investimento).
-  if (moeda === 'EUR') {
-    const [pl] = await sql<{ v: number }[]>`
-      SELECT coalesce(sum(valor), 0)::float8 AS v FROM movimentos_corretora WHERE corretora = 'xtb' AND moeda = 'EUR' AND produto = 'plano'`.catch(() => [{ v: 0 }]);
-    v = Math.round((v + Math.max(0, Number(pl?.v ?? 0))) * 100) / 100;
-  }
+  if (moeda === 'EUR') v = Math.round((v + await caixaPlanoXtb()) * 100) / 100;
   const [ex] = await sql<{ id: number }[]>`SELECT id FROM saldos_corretora WHERE corretora = 'xtb' AND moeda = ${moeda} LIMIT 1`;
   if (ex) await sql`UPDATE saldos_corretora SET saldo = ${v}, atualizado_em = NOW() WHERE id = ${ex.id}`;
   else await sql`INSERT INTO saldos_corretora (corretora, moeda, saldo, atualizado_em) VALUES ('xtb', ${moeda}, ${v}, NOW())`;

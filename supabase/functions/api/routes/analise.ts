@@ -611,11 +611,13 @@ export async function analiseInvestimentos(): Promise<Response> {
       ticker: a.ticker, nome: a.nome, valor: a.valor_atual_eur,
       grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: PERFIL_ATIVO[a.ticker]?.tech ?? 0.3,
     }));
-  const carteiraValor = posicoes.reduce((s, p) => s + p.valor, 0);
-  const pesos = posicoes.map((p) => ({ ...p, valor: r2(p.valor), peso: carteiraValor > 0 ? r1(p.valor / carteiraValor * 100) : 0 }))
+  // Pesos sobre as posicoes; o caixa do Plano de Investimento so entra no valor da carteira.
+  const carteiraPos = posicoes.reduce((s, p) => s + p.valor, 0);
+  const carteiraValor = carteiraPos + Number(px?.saldos?.caixa_plano_eur ?? 0);
+  const pesos = posicoes.map((p) => ({ ...p, valor: r2(p.valor), peso: carteiraPos > 0 ? r1(p.valor / carteiraPos * 100) : 0 }))
     .sort((a, c) => c.valor - a.valor);
   const pesoGrupo = (g: string) => r1(pesos.filter((p) => p.grupo === g).reduce((s, p) => s + p.peso, 0));
-  const techPct = carteiraValor > 0 ? r1(posicoes.reduce((s, p) => s + p.valor * p.tech, 0) / carteiraValor * 100) : 0;
+  const techPct = carteiraPos > 0 ? r1(posicoes.reduce((s, p) => s + p.valor * p.tech, 0) / carteiraPos * 100) : 0;
   const hhi = pesos.reduce((s, p) => s + (p.peso / 100) ** 2, 0);
 
   const liquidez = b.banco + b.xtbCash - b.reserva;

@@ -4,6 +4,7 @@
 // - a liquidez na XTB e reserva de oportunidade para bolsa.
 // Fonte unica para o fundo de emergencia, o coach, o relatorio e a analise de investimentos.
 import { sql } from './db.ts';
+import { caixaPlanoXtb } from './xtb_plano.ts';
 
 export const CONTAS_RESERVA = ['bpi'];
 const CHAO_PADRAO = 18000, DESPESA_PADRAO = 3000;
@@ -29,18 +30,19 @@ export async function objectivoEmergencia(): Promise<{ meses: number; despesa_me
 export async function liquidezPropria(): Promise<{
   banco: number; xtbCash: number; reserva: number; reservaBanco: number; reservaBolsa: number; chao: number; emprestimos: number; propria: number;
 }> {
-  const [contas, [xtb], [emp], cfg] = await Promise.all([
+  const [contas, [xtb], [emp], cfg, plano] = await Promise.all([
     sql<{ conta: string; tipo: string; saldo_centimos: number }[]>`SELECT conta, tipo, saldo_centimos FROM saldos_conta`,
     sql<{ eur: number }[]>`SELECT coalesce(sum(saldo) FILTER (WHERE moeda = 'EUR'), 0) AS eur FROM saldos_corretora WHERE corretora = 'xtb'`,
     sql<{ c: number }[]>`SELECT coalesce(sum(valor_centimos), 0)::bigint AS c FROM bens WHERE grupo = 'passivo' AND categoria = 'emprestimo'`,
     configPatrimonio(),
+    caixaPlanoXtb(),
   ]);
   const banco = contas.filter((c) => c.tipo === 'asset').reduce((s, c) => s + c.saldo_centimos, 0) / 100;
   const saldoReserva = contas.filter((c) => cfg.contas.includes(c.conta) && c.tipo === 'asset').reduce((s, c) => s + c.saldo_centimos, 0) / 100;
   const emprestimos = Number(emp?.c ?? 0) / 100;
   const chao = Math.max(0, Math.min(cfg.chao, saldoReserva));
   const reservaBanco = Math.max(0, Math.min(saldoReserva - chao, emprestimos));
-  const xtbCash = Number(xtb?.eur ?? 0);
+  const xtbCash = Math.round((Number(xtb?.eur ?? 0) - plano) * 100) / 100;
   const reserva = reservaBanco + xtbCash;
   const r2 = (n: number) => Math.round(n * 100) / 100;
   return { banco, xtbCash, reserva: r2(reserva), reservaBanco: r2(reservaBanco), reservaBolsa: r2(xtbCash), chao: r2(chao), emprestimos, propria: r2(banco + xtbCash - reserva) };

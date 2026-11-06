@@ -105,7 +105,8 @@ export async function balanco(): Promise<Response> {
   const totalReservaContas = reservaContas.reduce((s, c) => s + c.saldo, 0);
   const totalProprias = proprias.reduce((s, c) => s + c.saldo, 0);
   const totalCartoes = -cartoes.reduce((s, c) => s + c.saldo, 0);
-  const xtbEur = corretora.filter((c) => c.moeda === 'EUR').reduce((s, c) => s + c.saldo, 0);
+  const caixaPlano = Number(px?.saldos?.caixa_plano_eur ?? 0);
+  const xtbEur = corretora.filter((c) => c.moeda === 'EUR').reduce((s, c) => s + c.saldo, 0) - caixaPlano;
   const xtbUsdEur = corretora.filter((c) => c.moeda === 'USD').reduce((s, c) => s + c.saldo, 0) / eurusd;
   const xtbLiq = xtbEur + xtbUsdEur;
 
@@ -115,9 +116,11 @@ export async function balanco(): Promise<Response> {
     ticker: a.ticker as string, nome: a.nome as string, valor: Number(a.valor_atual_eur) || 0, custo: Number(a.valor_investido_eur) || 0,
     grupo: PERFIL_ATIVO[a.ticker]?.grupo ?? 'individual', tech: PERFIL_ATIVO[a.ticker]?.tech ?? 0.3,
   })).filter((p) => p.valor > 0);
-  const carteira = posicoes.reduce((s, p) => s + p.valor, 0);
-  const carteiraCusto = posicoes.reduce((s, p) => s + p.custo, 0);
-  const pct = (v: number) => carteira > 0 ? r1(v / carteira * 100) : 0;
+  // Pesos sobre as posicoes; o caixa do plano so entra nos totais da carteira.
+  const carteiraPos = posicoes.reduce((s, p) => s + p.valor, 0);
+  const carteira = carteiraPos + caixaPlano;
+  const carteiraCusto = posicoes.reduce((s, p) => s + p.custo, 0) + caixaPlano;
+  const pct = (v: number) => carteiraPos > 0 ? r1(v / carteiraPos * 100) : 0;
   const al = planoInv?.alocacao;
   const limites: { nome: string; regra: string; valor: number; limite: number; tipo: 'min' | 'max'; nota?: string }[] = [];
   if (al && carteira > 0) {
@@ -132,7 +135,7 @@ export async function balanco(): Promise<Response> {
       limites.push({ nome: `Tema ${t.nome}`, regra: `máximo ${al.max_por_tema_pct}%`, valor: pct(posicoes.filter((p) => t.ativos.includes(p.ticker)).reduce((s, p) => s + p.valor, 0)), limite: al.max_por_tema_pct, tipo: 'max' });
     }
     if (al.empresa_por_transparencia) {
-      const tr = porTransparencia(Object.fromEntries(posicoes.map((p) => [p.ticker, p.valor / carteira * 100])));
+      const tr = porTransparencia(Object.fromEntries(posicoes.map((p) => [p.ticker, p.valor / carteiraPos * 100])));
       const [emp, x] = Object.entries(tr).sort((a, b) => b[1].total - a[1].total)[0] ?? [];
       if (emp && x) limites.push({ nome: `${emp} por transparência`, regra: `máximo ${al.max_por_empresa_pct}% · directa ${Math.round(x.directa * 10) / 10}%`, valor: Math.round(x.total * 10) / 10, limite: al.max_por_empresa_pct, tipo: 'max' });
     } else {
