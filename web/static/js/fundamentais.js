@@ -299,10 +299,10 @@ function fdSeccaoAvaliacao(x) {
 }
 
 // ── Radar qualidade x preco ──
-let fdRadarVar = (() => { try { return localStorage.getItem('fdRadarVar') || 'A'; } catch (_) { return 'A'; } })(), fdRadarChart = null;
-// Escolha temporaria entre as tres versoes do radar (fica a que o Alexandre escolher).
+let fdRadarVar = (() => { try { return localStorage.getItem('fdRadarVar') === 'B' ? 'B' : 'A'; } catch (_) { return 'A'; } })(), fdRadarChart = null;
+// Duas vistas do radar (escolhidas a 2026-11-06): dispersao e matriz 3x3; a escolha fica no browser.
 function fdRadarEscolha() {
-  return '<div class="pq-chips" style="margin:0 0 10px;">' + [['A', 'Dispersão'], ['B', 'Matriz'], ['C', 'Lista']].map(([k, n]) =>
+  return '<div class="pq-chips" style="margin:0 0 10px;">' + [['A', 'Dispersão'], ['B', 'Matriz']].map(([k, n]) =>
     '<button class="' + (fdRadarVar === k ? 'on' : '') + '" onclick="fdRadarVar=\'' + k + '\';try{localStorage.setItem(\'fdRadarVar\',\'' + k + '\')}catch(_){};fdRender()">' + n + '</button>').join('') + '</div>';
 }
 function fdRadarDados() {
@@ -320,7 +320,6 @@ function fdMudancas(L) {
 function fdRadar(el) {
   const L = fdRadarDados();
   if (fdRadarVar === 'B') return fdRadarMatriz(el, L);
-  if (fdRadarVar === 'C') return fdRadarLista(el, L);
   el.innerHTML = fdRadarEscolha() + '<div class="card fd-card fd-cmp"><div class="cx-head"><div class="card-title">Qualidade × preço</div><span>' + L.length + ' empresas · toca num ponto para abrir a ficha</span></div>' +
     '<div class="fd-chart fd-radar"><canvas id="fdRadarC" role="img" aria-label="Dispersão de qualidade face ao preço"></canvas></div>' +
     '<div class="cx-leg"><span><b style="background:var(--accent);border-radius:50%;"></b>Tens</span><span><b style="background:var(--text-4);border-radius:50%;"></b>Não tens</span><span><b style="background:var(--success-dim);width:14px;"></b>Qualidade ≥ 80 e barata</span></div>' +
@@ -353,11 +352,4 @@ function fdRadarMatriz(el, L) {
     lin.map(([lk, ln, lf]) => '<div class="fd-mx-l">' + ln + '</div>' + col.map(([ck, , cf]) => '<div class="fd-mx-c' + (lk === 'alta' && ck === 'barata' ? ' alvo' : '') + '">' +
       L.filter(r => lf(r) && cf(r)).sort((a, b) => b.p - a.p).map(r => '<button class="fd-mx-t' + (r.tens ? ' tens' : '') + '" onclick="fdAbrir(\'' + esc(r.t) + '\')" title="' + esc(r.nome) + ': qualidade ' + r.q + ', ' + esc(r.cat) + '">' + esc(r.t) + '</button>').join('') + '</div>').join('')).join('') +
     '</div><div class="cx-leg" style="margin-top:8px;"><span><b style="background:var(--accent);"></b>Tens</span><span><b style="background:var(--success-dim);width:14px;"></b>Qualidade alta e barata</span></div>' + fdMudancas(L) + '</div>';
-}
-function fdRadarLista(el, L) {
-  const ord = L.slice().sort((a, b) => (b.q / 100 + (b.p + 2) / 4) - (a.q / 100 + (a.p + 2) / 4));
-  el.innerHTML = fdRadarEscolha() + '<div class="card fd-card fd-cmp"><div class="cx-head"><div class="card-title">Qualidade × preço</div><span>ordenadas pela soma das duas</span></div>' +
-    ord.map(r => '<div class="fd-rl" role="button" tabindex="0" onclick="fdAbrir(\'' + esc(r.t) + '\')"><span class="tk">' + esc(r.t) + (r.tens ? ' <span class="rs-m tenho">Tenho</span>' : '') + '</span>' +
-      '<span class="fd-br"><i style="width:' + r.q + '%;"></i></span><span class="num">' + r.q + '</span>' +
-      '<span class="fd-cat c' + Math.round(r.p) + '">' + esc(r.cat) + '</span>' + (r.m ? '<span class="q">mudou</span>' : '<span></span>') + '</div>').join('') + fdMudancas(L) + '</div>';
 }
