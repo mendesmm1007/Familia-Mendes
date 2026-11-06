@@ -36,6 +36,7 @@ import * as observacao from './routes/observacao.ts';
 import { radar } from './routes/radar.ts';
 import * as decisoes from './routes/decisoes.ts';
 import * as contexto from './routes/contexto.ts';
+import { fundamentais } from './routes/fundamentais.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-yahoo-us-generico' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-fundamentais' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -148,6 +149,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'observacao' && seg.length === 2 && m === 'GET') return await observacao.listar();
       if (seg[1] === 'radar' && m === 'GET') return await radar();
       if (seg[1] === 'contexto' && seg.length === 2 && m === 'GET') return await contexto.paraApp();
+      if (seg[1] === 'fundamentais' && seg.length === 2 && m === 'GET') return await fundamentais(url);
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'GET') return await decisoes.listar();
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'POST') return await decisoes.criar(await body(req));
       if (seg[1] === 'decisoes' && seg.length === 3 && m === 'PUT') return await decisoes.actualizar(Number(seg[2]), await body(req));

@@ -437,3 +437,60 @@
 .pq-b .pq-lst{padding:0;}
 .pq-ctxs .an-row{align-items:center;}
 .pq-ctxs .an-row>.rd-pill{align-self:center;flex:none;margin-top:0;}
+/* Pesquisa · Tabela de analise, Comparar e numeros da ficha (fundamentais.js) */
+.cx-alert.green{background:var(--success-dim);color:var(--text-1);}
+.cx-alert.red{background:var(--danger-dim);color:var(--text-1);}
+.fd-vistas{margin:0 0 12px;}
+.fd-card{padding:0;overflow:hidden;}
+.fd-cab{padding:12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:10px;}
+.fd-cab .pq-chips{margin:0;} .fd-cab .pq-srch{max-width:420px;}
+.fd-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.fd-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;font-variant-numeric:tabular-nums;}
+.fd-t th,.fd-t td{padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.fd-t thead th{position:sticky;top:0;background:var(--bg-card);font-size:11px;color:var(--text-3);font-weight:600;z-index:1;}
+.fd-t thead th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;}
+.fd-t thead th[aria-sort="ascending"],.fd-t thead th[aria-sort="descending"]{color:var(--text-1);}
+.fd-t .r{text-align:right;}
+.fd-t .fd-emp{position:sticky;left:0;background:var(--bg-card);text-align:left;z-index:2;min-width:150px;max-width:190px;box-shadow:1px 0 0 var(--border);}
+.fd-t thead .fd-emp{z-index:3;}
+.fd-t tbody tr{cursor:pointer;}
+.fd-t tbody tr:hover td,.fd-t tbody tr:hover th{background:var(--bg-tertiary);}
+.fd-t tbody tr:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;}
+.fd-t .fd-emp .tk{font-size:11.5px;font-weight:700;color:var(--text-3);margin-right:6px;}
+.fd-t .fd-emp .nm{font-size:12.5px;font-weight:600;color:var(--text-1);}
+.fd-t .fd-emp .q{display:block;font-weight:400;}
+.fd-t .fd-emp .cx-chip{font-size:10px;}
+.fd-t td.fd-v,.fd-leg i.v{background:var(--success-dim);color:var(--success);}
+.fd-t td.fd-a,.fd-leg i.a{background:var(--warning-dim);color:var(--warning);}
+.fd-t td.fd-r,.fd-leg i.r{background:var(--danger-dim);color:var(--danger);}
+.fd-t td.fd-v,.fd-t td.fd-a,.fd-t td.fd-r{font-weight:600;}
+.fd-leg{padding:10px 12px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-2);align-items:center;}
+.fd-leg span{display:inline-flex;align-items:center;gap:5px;}
+.fd-leg i{width:14px;height:10px;border-radius:3px;display:inline-block;}
+.fd-leg p{flex-basis:100%;margin:2px 0 0;font-size:11px;color:var(--text-4);line-height:1.5;}
+.fd-cmp{padding:14px 16px;display:flex;flex-direction:column;gap:12px;}
+.fd-cmp-cab{display:flex;flex-direction:column;gap:10px;}
+.fd-cmp-cab .pq-chips{margin:0;}
+.fd-tks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.fd-tk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--border-hover);}
+.fd-tk i{width:9px;height:9px;border-radius:50%;background:var(--c);}
+.fd-tk button{font:inherit;font-size:15px;line-height:1;border:0;background:none;color:var(--text-3);cursor:pointer;padding:0 4px;}
+.fd-tks select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:999px;border:1px dashed var(--border-hover);background:var(--bg-primary);color:var(--text-2);}
+.fd-base{font-size:12px;color:var(--text-2);display:inline-flex;gap:6px;align-items:center;}
+.fd-chart{position:relative;height:280px;}
+.fd-chart-s{height:190px;margin:12px 0 8px;}
+.fd-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;}
+.fd-nota{font-size:11px;color:var(--text-4);margin:0;}
+.fd-hist{font-size:12px;} .fd-hist td:first-child{white-space:nowrap;}
+.fd-hist .fd-12m{background:var(--bg-primary);font-weight:600;}
+.fd-dcf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.fd-dcf>div{background:var(--bg-primary);border-radius:var(--radius-md);padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+.fd-dcf b{font-family:var(--font-display);font-size:17px;font-variant-numeric:tabular-nums;}
+@media (max-width:560px){
+  .fd-chart{height:220px;}
+  .fd-dcf{grid-template-columns:minmax(0,1fr);}
+  .fd-t .fd-emp{min-width:110px;max-width:130px;white-space:normal;}
+  .fd-t .fd-emp .nm{display:none;}
+  .fd-cmp{padding:12px;}
+}
+.fd-cmp .cx-table td:first-child{white-space:nowrap;}

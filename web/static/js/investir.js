@@ -148,7 +148,7 @@ function rdFechar() {
 window.addEventListener('hashchange', () => { const h = location.hash.match(/^#ob-(.+)$/); if (h && document.getElementById('pqB')) pqAbrir(decodeURIComponent(h[1])); });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') rdFechar();
-  const q = document.getElementById('pqQ');
+  const q = document.getElementById('pqQ') || document.getElementById('fdQ');
   if (ev.key === '/' && q && q.offsetParent && !/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) { ev.preventDefault(); q.focus(); }
 });
 
@@ -452,7 +452,13 @@ function pqBusca() {
 }
 function renderEmpresas() {
   const svg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-  document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) +
+  const vistas = typeof fdVistas === 'function' ? fdVistas() : '';
+  if (vistas && pqVista !== 'lista') {
+    document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + vistas + '<div id="fdConteudo"></div>';
+    fdRender();
+    return;
+  }
+  document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + vistas +
     '<div class="pq-b' + (pqDet ? ' det' : '') + '" id="pqB"><div class="card pq-lst"><div class="pq-cab"><label class="pq-srch">' + svg +
     '<input id="pqQ" type="search" placeholder="Pesquisar empresa, ticker ou sector" autocomplete="off" aria-label="Pesquisar empresa" oninput="pqQ=this.value;pqLista()" onkeydown="pqTecla(event)"><kbd>/</kbd></label>' +
     '<div class="pq-chips" id="pqChips"></div></div><div class="pq-rows" id="pqRows" role="listbox" aria-label="Empresas"></div></div>' +
@@ -534,6 +540,7 @@ function pqFicha() {
     kv('Zona de compra', pqPx(x.z, x.moeda), x.vj ? '30% abaixo de ' + pqPx(x.vj, x.moeda) : 'precisa de valor intrínseco') + '</div>';
   h += '<div class="rdd-sec"><h4>Preço face ao valor</h4>' + (pqRegua(x) || '<div class="q">Sem valor intrínseco em nenhuma das fontes.</div>') +
     (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (x.prud ? 'Pela regra prudente conta o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
+  if (typeof fdSeccaoFicha === 'function') h += fdSeccaoFicha(x);
   h += pqContextoEmpresa(x);
   h += '<div class="rdd-sec"><h4>O que o plano diz</h4><div class="an-row"><span>Estado</span><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span></div>' +
     (x.est[3] ? '<div class="an-row"><span>Porquê</span><b style="color:var(--warning);text-align:right;">' + esc(x.est[3]) + '</b></div>' : '') +
@@ -555,6 +562,7 @@ function pqFicha() {
     return '<div class="rdd-ev"><div class="per"><span class="rdc-av ' + rdTom(a) + '">' + rdIniciais(i.nome) + '</span> ' + esc(i.nome) + ' <b class="rd-pill rd-' + rdTom(a) + '">' + rdRotulo(a) + '</b></div><div>' + esc(a.nota || '') + '</div></div>';
   }).join('') + '</div>';
   el.innerHTML = h;
+  if (typeof fdDesenharFicha === 'function') fdDesenharFicha(x);
 }
 
 // ── Análise por horizonte ──
