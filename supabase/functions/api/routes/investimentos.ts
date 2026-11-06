@@ -174,7 +174,12 @@ export async function precos(): Promise<Response> {
 
   const eurA = resultado.filter((r) => r.moeda === 'EUR'), usdA = resultado.filter((r) => r.moeda === 'USD');
   const somar = (arr: PrecoLinha[], k: 'valor_atual' | 'valor_investido' | 'lucro_total') => arr.reduce((s, r) => s + r[k], 0);
-  const totaisEur = { valor_atual: r2(somar(eurA, 'valor_atual')), valor_investido: r2(somar(eurA, 'valor_investido')), lucro_total: r2(somar(eurA, 'lucro_total')) } as Record<string, number>;
+  // Caixa dentro do Plano de Investimento da XTB (transferido e ainda nao investido): a XTB nao o
+  // mostra nos fundos livres, por isso conta como posicao EUR e sai da liquidez.
+  const [pl] = await sql<{ v: number }[]>`
+    SELECT coalesce(sum(valor), 0)::float8 AS v FROM movimentos_corretora WHERE corretora = 'xtb' AND moeda = 'EUR' AND produto = 'plano'`.catch(() => [{ v: 0 }]);
+  const caixaPlano = r2(Math.max(0, Number(pl?.v ?? 0)));
+  const totaisEur = { valor_atual: r2(somar(eurA, 'valor_atual') + caixaPlano), valor_investido: r2(somar(eurA, 'valor_investido') + caixaPlano), lucro_total: r2(somar(eurA, 'lucro_total')) } as Record<string, number>;
   totaisEur.lucro_total_pct = r2(totaisEur.valor_investido > 0 ? totaisEur.lucro_total / totaisEur.valor_investido * 100 : 0);
   const totaisUsd = { valor_atual: r2(somar(usdA, 'valor_atual')), valor_investido: r2(somar(usdA, 'valor_investido')), lucro_total: r2(somar(usdA, 'lucro_total')) } as Record<string, number>;
   totaisUsd.lucro_total_pct = r2(totaisUsd.valor_investido > 0 ? totaisUsd.lucro_total / totaisUsd.valor_investido * 100 : 0);
@@ -208,6 +213,7 @@ export async function precos(): Promise<Response> {
   const saldos = await sql<{ moeda: string; saldo: number }[]>`SELECT moeda, saldo FROM saldos_corretora WHERE corretora = 'xtb'`;
   let saldoEur = 0, saldoUsd = 0;
   for (const s of saldos) { if (s.moeda === 'EUR') saldoEur = s.saldo; else if (s.moeda === 'USD') saldoUsd = s.saldo; }
+  saldoEur = r2(saldoEur - caixaPlano);
   const saldoUsdEur = eurusd > 0 ? r2(saldoUsd / eurusd) : 0;
   const saldoTotalEur = r2(saldoEur + saldoUsdEur);
 
@@ -219,7 +225,7 @@ export async function precos(): Promise<Response> {
       lucro_ultimo_dia: r2(totalLucroUltimoDia), cagr_anualizado_pct: cagr, anos_holding_medio: anosHoldingMedio,
     },
     totais_eur: totaisEur, totais_usd: totaisUsd,
-    saldos: { eur: r2(saldoEur), usd: r2(saldoUsd), usd_em_eur: saldoUsdEur, total_eur: saldoTotalEur },
+    saldos: { eur: r2(saldoEur), usd: r2(saldoUsd), usd_em_eur: saldoUsdEur, total_eur: saldoTotalEur, caixa_plano_eur: caixaPlano },
     patrimonio_total: r2(totalValorAtual + saldoTotalEur),
     eurusd: r4(eurusd), num_ativos: resultado.length, mercado_aberto: mercadoAberto, estado_mercado: estadoMercado, mercados,
   });

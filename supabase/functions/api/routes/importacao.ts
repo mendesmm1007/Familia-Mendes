@@ -661,7 +661,7 @@ const ETF_PREFIXES = ['EUNL', 'SXR8', 'XAIX', 'GOAI', 'EXUS', 'SEC0', 'VVSM', 'I
 // Comment, Symbol/Ticker, Amount (ordem e idioma dos tipos variam). Lida aqui de forma
 // deterministica: e a fonte do saldo de caixa (soma dos Amount) e das
 // compras/vendas/dividendos, sem depender da IA.
-export type MovCaixa = { id_externo: string; data: string; tipo: string; valor: number; simbolo: string; descricao: string };
+export type MovCaixa = { id_externo: string; data: string; tipo: string; valor: number; simbolo: string; descricao: string; produto?: string };
 type LinhaXtb = { data: string; ticker: string; tipo: string; quantidade: number; preco: number; nome: string; categoria?: string; comment?: string };
 
 function celulasCsv(linha: string, delim: string): string[] {
@@ -717,6 +717,7 @@ export function parseCaixaXtb(texto: string): { movimentos: MovCaixa[] } | null 
     const col = (...nomes: string[]) => cab.findIndex((c) => nomes.includes(c));
     const iId = col('id'), iTipo = col('type', 'tipo'), iData = col('time', 'data', 'hora', 'date');
     const iValor = col('amount', 'montante', 'valor'), iSimb = col('symbol', 'simbolo', 'ticker'), iCom = col('comment', 'comentario');
+    const iProd = col('product', 'produto');
     if (iId < 0 || iTipo < 0 || iData < 0 || iValor < 0) continue;
 
     const movimentos: MovCaixa[] = [];
@@ -730,6 +731,7 @@ export function parseCaixaXtb(texto: string): { movimentos: MovCaixa[] } | null 
         valor: Math.round(parseValorPt(c[iValor] ?? '0') * 100) / 100,
         simbolo: iSimb >= 0 ? (c[iSimb] ?? '') : '',
         descricao: [c[iTipo], iCom >= 0 ? c[iCom] : ''].filter(Boolean).join(' · '),
+        produto: iProd >= 0 && /investment plan|plano/.test(semAcentos(c[iProd] ?? '')) ? 'plano' : '',
       });
     }
     return movimentos.length ? { movimentos } : null;
@@ -793,6 +795,7 @@ function garantirMovCorretora(): Promise<void> {
       importacao_id integer REFERENCES importacoes(id) ON DELETE CASCADE,
       criada_em timestamptz NOT NULL DEFAULT now(), UNIQUE (corretora, id_externo))`;
     await sql`ALTER TABLE movimentos_corretora ENABLE ROW LEVEL SECURITY`;
+    await sql`ALTER TABLE movimentos_corretora ADD COLUMN IF NOT EXISTS produto text NOT NULL DEFAULT ''`;
   })().catch((e) => { _movCorretoraPronta = null; throw e; }));
 }
 
@@ -985,10 +988,10 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
     for (const m of caixa) {
       if (!/^\d+$/.test(String(m.id_externo)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(m.data)) || !isFinite(Number(m.valor))) continue;
       const r = await sql`
-        INSERT INTO movimentos_corretora (corretora, id_externo, data, tipo, valor, moeda, simbolo, descricao, importacao_id)
+        INSERT INTO movimentos_corretora (corretora, id_externo, data, tipo, valor, moeda, simbolo, descricao, importacao_id, produto)
         VALUES ('xtb', ${String(m.id_externo)}, ${String(m.data)}, ${String(m.tipo ?? 'outro')}, ${Number(m.valor)}, ${moedaConta},
-                ${String(m.simbolo ?? '')}, ${String(m.descricao ?? '')}, ${impId})
-        ON CONFLICT (corretora, id_externo) DO UPDATE SET moeda = EXCLUDED.moeda, tipo = EXCLUDED.tipo, valor = EXCLUDED.valor, simbolo = EXCLUDED.simbolo
+                ${String(m.simbolo ?? '')}, ${String(m.descricao ?? '')}, ${impId}, ${m.produto === 'plano' ? 'plano' : ''})
+        ON CONFLICT (corretora, id_externo) DO UPDATE SET moeda = EXCLUDED.moeda, tipo = EXCLUDED.tipo, valor = EXCLUDED.valor, simbolo = EXCLUDED.simbolo, produto = EXCLUDED.produto
         RETURNING (xmax = 0) AS novo`;
       if (r[0]?.novo) caixaNovos += 1;
     }

@@ -54,7 +54,13 @@ export async function saldoCorretora(body: Record<string, unknown>): Promise<Res
   const moeda = (body.moeda as string) || 'EUR';
   const saldo = body.saldo;
   if (saldo === undefined || saldo === null) return erro('Saldo não fornecido');
-  const v = Number(saldo);
+  let v = Number(saldo);
+  // O valor introduzido sao os fundos livres; a BD guarda o caixa total da conta (com o do Plano de Investimento).
+  if (moeda === 'EUR') {
+    const [pl] = await sql<{ v: number }[]>`
+      SELECT coalesce(sum(valor), 0)::float8 AS v FROM movimentos_corretora WHERE corretora = 'xtb' AND moeda = 'EUR' AND produto = 'plano'`.catch(() => [{ v: 0 }]);
+    v = Math.round((v + Math.max(0, Number(pl?.v ?? 0))) * 100) / 100;
+  }
   const [ex] = await sql<{ id: number }[]>`SELECT id FROM saldos_corretora WHERE corretora = 'xtb' AND moeda = ${moeda} LIMIT 1`;
   if (ex) await sql`UPDATE saldos_corretora SET saldo = ${v}, atualizado_em = NOW() WHERE id = ${ex.id}`;
   else await sql`INSERT INTO saldos_corretora (corretora, moeda, saldo, atualizado_em) VALUES ('xtb', ${moeda}, ${v}, NOW())`;
