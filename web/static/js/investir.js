@@ -453,17 +453,20 @@ function pqBusca() {
 function renderEmpresas() {
   const svg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const vistas = typeof fdVistas === 'function' ? fdVistas() : '';
+  const cal = typeof rsRenderCal === 'function' ? '<div id="rsCal"></div>' : '';
   if (vistas && pqVista !== 'lista') {
-    document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + vistas + '<div id="fdConteudo"></div>';
+    document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + cal + vistas + '<div id="fdConteudo"></div>';
+    if (cal) rsRenderCal();
     fdRender();
     return;
   }
-  document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + vistas +
+  document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + cal + vistas +
     '<div class="pq-b' + (pqDet ? ' det' : '') + '" id="pqB"><div class="card pq-lst"><div class="pq-cab"><label class="pq-srch">' + svg +
     '<input id="pqQ" type="search" placeholder="Pesquisar empresa, ticker ou sector" autocomplete="off" aria-label="Pesquisar empresa" oninput="pqQ=this.value;pqLista()" onkeydown="pqTecla(event)"><kbd>/</kbd></label>' +
     '<div class="pq-chips" id="pqChips"></div></div><div class="pq-rows" id="pqRows" role="listbox" aria-label="Empresas"></div></div>' +
     '<article class="card pq-fic" id="pqFic" aria-live="polite"></article></div>';
   document.getElementById('pqQ').value = pqQ;
+  if (cal) rsRenderCal();
   pqLista();
 }
 function pqLinha(x) {
@@ -541,6 +544,7 @@ function pqFicha() {
   h += '<div class="rdd-sec"><h4>Preço face ao valor</h4>' + (pqRegua(x) || '<div class="q">Sem valor intrínseco em nenhuma das fontes.</div>') +
     (g != null && g >= 25 ? '<div class="cx-alert gold"><b>As fontes divergem ' + Math.round(g) + '%.</b> ' + (x.prud ? 'Pela regra prudente conta o valor mais baixo (' + pqPx(Math.min(x.jf, x.wk), x.moeda) + ').' : 'O valor mais baixo é o da Jornada Financeira, que o plano já usa.') + ' Antes de decidir, a análise tem de explicar a diferença.</div>' : '') + '</div>';
   if (typeof fdSeccaoFicha === 'function') h += fdSeccaoFicha(x);
+  if (typeof rsSeccaoFicha === 'function') h += rsSeccaoFicha(x);
   h += pqContextoEmpresa(x);
   h += '<div class="rdd-sec"><h4>O que o plano diz</h4><div class="an-row"><span>Estado</span><span class="rd-pill ' + x.est[1] + '">' + x.est[0] + '</span></div>' +
     (x.est[3] ? '<div class="an-row"><span>Porquê</span><b style="color:var(--warning);text-align:right;">' + esc(x.est[3]) + '</b></div>' : '') +
@@ -563,6 +567,7 @@ function pqFicha() {
   }).join('') + '</div>';
   el.innerHTML = h;
   if (typeof fdDesenharFicha === 'function') fdDesenharFicha(x);
+  if (typeof rsDesenharFicha === 'function') rsDesenharFicha(x);
 }
 
 // ── Análise por horizonte ──

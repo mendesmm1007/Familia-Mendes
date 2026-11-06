@@ -6,7 +6,7 @@ publicam. A rotina não tem acesso ao repositório nem à base de dados: fala s�
 através de `https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/api/_rotina/contexto`,
 com o cabeçalho `X-Rotina-Token` (o token vem no pedido da rotina).
 
-- `GET` devolve `{rotina, universo, fontes, empresas, gestores}`: este procedimento, as empresas, os gestores a seguir e a última leitura.
+- `GET` devolve `{rotina, universo, fontes, empresas, gestores, resultados, resultados_pendentes}`: este procedimento, as empresas, os gestores a seguir, a última leitura e as empresas que divulgaram resultados nos últimos 7 dias.
 - `PUT` com `{empresas, gestores, fontes}` grava a nova leitura. Pode enviar só uma ou duas chaves.
 
 Este ficheiro é a fonte do procedimento: `scripts/contexto.py enviar` copia-o para a app.
@@ -73,13 +73,28 @@ Para cada uma, pesquisa no relatório anual e no trimestral (site de investidore
 - `gestores`: quais dos gestores de `gestores.json` têm a empresa e o último movimento (deriva do passo 1);
 - `veredicto`: `favoravel`, `cautela` ou `veta`, com uma frase. É só contexto: não substitui o valor intrínseco nem as regras do plano (`docs/plano_investimento.json`). Usa `veta` só para um risco concreto e grave (por exemplo, uma investigação, uma perda de licença ou uma sanção que atinja a receita principal).
 
+### 2b. Resultados trimestrais (em cada execução)
+
+Para cada empresa de `resultados_pendentes` (divulgou nos últimos 7 dias; `trimestre_fim` é o fecho do trimestre), lê o comunicado de resultados, a apresentação e a chamada com analistas (site de investidores da empresa e imprensa financeira; nunca `sec.gov`). Os números (receita, EPS, estimativas, margens, FCF) já vêm do Yahoo: **não os repitas**. Escreve só o que exige ler o relatório:
+
+- `guidance`: `estado` (`subiu`, `manteve`, `baixou` ou `sem`, se a empresa não dá guidance) e `texto` com o número dado e o anterior;
+- `segmentos`: receita por segmento ou região do trimestre, com a variação face ao ano anterior;
+- `indicadores`: 2 a 4 indicadores do negócio que a empresa destaca (ex.: Azure, utilizadores activos, reservas, mesmas lojas), cada um com `avaliacao` (`positivo`, `neutro`, `negativo`) e uma frase;
+- `riscos`: 2 a 4 riscos referidos no trimestre;
+- `swot`: `forcas`, `fraquezas`, `oportunidades`, `ameacas` (1 a 3 frases curtas cada);
+- `conclusao`: 2 a 3 frases sobre o trimestre;
+- `impacto_tese`: o que muda (ou não) para quem tem a empresa a longo prazo, numa frase. É contexto: não muda o valor intrínseco nem as regras do plano;
+- `fontes`: título e url de cada fonte usada.
+
+Se não encontrares o relatório, não escrevas a empresa e regista-a em `lacunas`. Envia só as empresas lidas: a app junta por trimestre e guarda os 8 mais recentes.
+
 ### 3. Macro (em cada execução)
 
 `macro`: as próximas reuniões da Fed e do BCE e outros eventos macro dos próximos 45 dias, com fonte.
 
 ### 4. Gravar e confirmar
 
-Monta os três objectos completos (`empresas`, `gestores`, `fontes`), valida-os com `python3 -c "import json; json.load(open('x.json'))"` e envia:
+Monta os objectos completos (`empresas`, `gestores`, `fontes`) e, se houve resultados lidos, `resultados`, valida-os com `python3 -c "import json; json.load(open('x.json'))"` e envia:
 
 ```bash
 curl -sS -X PUT "$URL" -H "X-Rotina-Token: $TOKEN" -H "Content-Type: application/json" --data @leitura.json
@@ -130,3 +145,23 @@ Objecto `gestores`
 ```
 
 Objecto `fontes`: o mesmo formato de `docs/contexto/gestores_fontes.json`, `{"_nota": "...", "gestores": [...]}`.
+
+Objecto `resultados` (só as empresas lidas nesta execução)
+
+```json
+{
+  "actualizado_em": "2026-11-08",
+  "empresas": {
+    "MSFT": [{
+      "trimestre_fim": "2026-09-30", "data_divulgacao": "2026-10-28",
+      "guidance": {"estado": "manteve", "texto": "Receita do T2 entre ... e ...; antes ..."},
+      "segmentos": [{"nome": "Intelligent Cloud", "valor": "32,1 MM$", "variacao_pct": 21, "nota": "Azure +38%"}],
+      "indicadores": [{"nome": "Azure", "valor": "+38%", "avaliacao": "positivo", "frase": "..."}],
+      "riscos": ["Capex de ... compromete o FCF de 2027"],
+      "swot": {"forcas": ["..."], "fraquezas": ["..."], "oportunidades": ["..."], "ameacas": ["..."]},
+      "conclusao": "...", "impacto_tese": "...",
+      "fontes": [{"titulo": "Comunicado de resultados T1 FY2027", "url": "..."}]
+    }]
+  }
+}
+```

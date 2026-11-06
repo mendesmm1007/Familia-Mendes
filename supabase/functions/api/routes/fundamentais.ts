@@ -45,7 +45,7 @@ async function emLotes<T>(itens: T[], n: number, f: (x: T) => Promise<void>): Pr
   await Promise.all(Array.from({ length: Math.min(n, itens.length) }, async () => { while (i < itens.length) await f(itens[i++]); }));
 }
 
-async function retornoAlvo(): Promise<number> {
+export async function retornoAlvo(): Promise<number> {
   const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`;
   try { return Number(JSON.parse(r?.payload_json ?? '{}')?.objectivo?.retorno_alvo) || 0.14; } catch (_) { return 0.14; }
 }

@@ -3,8 +3,11 @@
 // a app le em /investimentos/contexto. A rotina nao tem acesso ao repositorio nem a BD.
 import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
+import { pendentesRotina } from './resultados.ts';
 
-const CHAVES_ROTINA = ['empresas', 'gestores', 'fontes'] as const;
+const CHAVES_ROTINA = ['empresas', 'gestores', 'fontes', 'resultados'] as const;
+const GUIDANCE = ['subiu', 'manteve', 'baixou', 'sem'];
+const AVALIACAO = ['positivo', 'neutro', 'negativo'];
 const LIMITE_BYTES = 3_000_000;
 
 let _pronta: Promise<void> | null = null;
@@ -49,7 +52,10 @@ function tokenValido(req: Request): boolean {
 // GET: procedimento, universo, fontes e a ultima leitura. PUT: grava empresas, gestores e/ou fontes.
 export async function rotina(req: Request): Promise<Response> {
   if (!tokenValido(req)) return erro('Token inválido', 401);
-  if (req.method === 'GET') return json(await ler(['rotina', 'universo', 'fontes', 'empresas', 'gestores']));
+  if (req.method === 'GET') {
+    const d = await ler(['rotina', 'universo', 'fontes', 'empresas', 'gestores', 'resultados']);
+    return json({ ...d, resultados_pendentes: await pendentesRotina().catch(() => []) });
+  }
   if (req.method !== 'PUT') return erro('Método não suportado', 405);
   const texto = await req.text();
   if (texto.length > LIMITE_BYTES) return erro('Corpo demasiado grande', 413);
@@ -64,14 +70,47 @@ export async function rotina(req: Request): Promise<Response> {
     if (k === 'empresas' && typeof (v as { empresas?: unknown }).empresas !== 'object') return erro('"empresas.empresas" em falta', 400);
     if (k === 'gestores' && !Array.isArray((v as { gestores?: unknown }).gestores)) return erro('"gestores.gestores" tem de ser uma lista', 400);
     if (k === 'fontes' && !Array.isArray((v as { gestores?: unknown }).gestores)) return erro('"fontes.gestores" tem de ser uma lista', 400);
+    if (k === 'resultados') { const m = validarResultados(v); if (m) return erro(m, 400); }
   }
   await garantirTabela();
   for (const k of CHAVES_ROTINA) {
     if (corpo[k] === undefined) continue;
+    if (k === 'resultados') corpo[k] = juntarResultados((await ler(['resultados'])).resultados, corpo[k]);
     await sql`INSERT INTO contexto_dados (chave, dados, actualizado_em) VALUES (${k}, ${JSON.stringify(semSec(corpo[k]))}::text::jsonb, now())
       ON CONFLICT (chave) DO UPDATE SET dados = EXCLUDED.dados, actualizado_em = now()`;
     gravadas.push(k);
   }
   if (!gravadas.length) return erro('Nada para gravar: envia empresas, gestores ou fontes', 400);
   return json({ ok: true, gravadas });
+}
+
+// resultados = {empresas: {TICKER: [{trimestre_fim, data_divulgacao, guidance, segmentos, indicadores, riscos, swot, conclusao, impacto_tese, fontes}]}}
+// deno-lint-ignore no-explicit-any
+export function validarResultados(v: any): string | null {
+  if (!v.empresas || typeof v.empresas !== 'object' || Array.isArray(v.empresas)) return '"resultados.empresas" tem de ser um objecto';
+  for (const [t, lista] of Object.entries(v.empresas)) {
+    if (!Array.isArray(lista)) return `"resultados.empresas.${t}" tem de ser uma lista`;
+    // deno-lint-ignore no-explicit-any
+    for (const r of lista as any[]) {
+      if (!r || typeof r.trimestre_fim !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(r.trimestre_fim)) return `${t}: trimestre_fim (AAAA-MM-DD) em falta`;
+      if (r.guidance && !GUIDANCE.includes(r.guidance.estado)) return `${t}: guidance.estado tem de ser ${GUIDANCE.join(', ')}`;
+      for (const i of r.indicadores ?? []) if (!AVALIACAO.includes(i?.avaliacao)) return `${t}: indicadores[].avaliacao tem de ser ${AVALIACAO.join(', ')}`;
+    }
+  }
+  return null;
+}
+
+// Junta por empresa e trimestre: o mesmo trimestre e substituido, os outros ficam (ultimos 8).
+// deno-lint-ignore no-explicit-any
+export function juntarResultados(antes: any, novo: any): unknown {
+  const emp: Record<string, unknown[]> = { ...((antes && antes.empresas) || {}) };
+  // deno-lint-ignore no-explicit-any
+  for (const [t, lista] of Object.entries(novo.empresas) as [string, any[]][]) {
+    // deno-lint-ignore no-explicit-any
+    const m = new Map(((emp[t] ?? []) as any[]).map((r) => [r.trimestre_fim, r]));
+    for (const r of lista) m.set(r.trimestre_fim, r);
+    // deno-lint-ignore no-explicit-any
+    emp[t] = [...m.values()].sort((a: any, b: any) => a.trimestre_fim < b.trimestre_fim ? 1 : -1).slice(0, 8);
+  }
+  return { ...novo, empresas: emp };
 }

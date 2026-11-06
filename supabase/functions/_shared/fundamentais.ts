@@ -33,9 +33,9 @@ const BALANCO: [keyof Ttm & string, string][] = [
 ];
 
 const UA = { 'User-Agent': 'Mozilla/5.0' };
-type Ponto = { asOfDate: string; currencyCode?: string; reportedValue: { raw: number } };
+export type Ponto = { asOfDate: string; currencyCode?: string; reportedValue: { raw: number } };
 
-async function serie(symbol: string, tipos: string[]): Promise<Record<string, Ponto[]>> {
+export async function serie(symbol: string, tipos: string[]): Promise<Record<string, Ponto[]>> {
   const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}` +
     `?type=${tipos.join(',')}&period1=946684800&period2=${Math.floor(Date.now() / 1000) + 86400}`;
   const r = await fetch(url, { headers: UA });

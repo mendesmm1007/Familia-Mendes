@@ -494,3 +494,31 @@
   .fd-cmp{padding:12px;}
 }
 .fd-cmp .cx-table td:first-child{white-space:nowrap;}
+/* Pesquisa · calendario e ultimos resultados (resultados.js) */
+.rs-cal{padding:14px 16px;margin-bottom:12px;}
+.rs-cal .cx-head{margin-bottom:6px;}
+.rs-sem{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);font-weight:700;padding:10px 0 4px;}
+.rs-lin{display:grid;grid-template-columns:62px 52px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 6px;border-top:1px solid var(--border);font-size:12.5px;cursor:pointer;border-radius:6px;}
+.rs-lin:hover{background:var(--bg-tertiary);}
+.rs-lin:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;}
+.rs-lin .dt{font-weight:700;font-variant-numeric:tabular-nums;} .rs-lin .dt small{font-weight:400;color:var(--text-4);}
+.rs-lin .tk{font-weight:700;color:var(--text-3);font-size:11.5px;}
+.rs-lin .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.rs-lin .est{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2);white-space:nowrap;}
+.rs-lin .est small{display:block;color:var(--text-4);font-size:10.5px;}
+.rs-vaz{font-size:12px;color:var(--text-4);padding:4px 6px 2px;}
+.rs-m{font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;vertical-align:1px;}
+.rs-m.tenho{background:var(--accent);color:var(--accent-fg);} .rs-m.acomp{background:var(--bg-tertiary);color:var(--text-2);}
+.rs-m.conc{background:var(--warning-dim);color:var(--warning);}
+.pq-kv b.rs-positivo{color:var(--success);} .pq-kv b.rs-negativo{color:var(--danger);}
+.rs-ind{margin-top:10px;} .rs-iv{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;}
+.rs-swot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:12.5px;}
+.rs-swot>div{border-radius:var(--radius-md);padding:8px 10px;background:var(--bg-primary);display:flex;flex-direction:column;gap:4px;}
+.rs-swot b{font-size:11px;text-transform:uppercase;letter-spacing:.05em;}
+.rs-swot .forcas b,.rs-swot .oportunidades b{color:var(--success);} .rs-swot .fraquezas b,.rs-swot .ameacas b{color:var(--danger);}
+@media (max-width:560px){
+  .rs-lin{grid-template-columns:50px 44px minmax(0,1fr);}
+  .rs-lin .est{grid-column:2 / -1;text-align:left;}
+  .rs-lin .nm{white-space:normal;}
+  .rs-swot{grid-template-columns:minmax(0,1fr);}
+}
