@@ -1,7 +1,7 @@
 // Pesquisa · Empresas: Tabela de Analise, Comparador e numeros da ficha (historico + DCF invertido).
 // Dados de /api/investimentos/fundamentais (Yahoo; anos gravados na BD). Depende de investir.js.
 let pqVista = 'lista', fdDados = null, fdPedido = null, fdFalhou = false, fdOrd = ['desc', -1], fdCmpChart = null, fdFicChart = null;
-let fdCmp = {t: null, m: 'receita', base: false};
+let fdCmp = {t: null, m: 'receita', base: false}, fdQualMin = 0;
 const FD_COR = ['#C9A84C', '#3B6E8F', '#247A4C', '#B4532A'];
 
 function fdCarregar() {
@@ -27,8 +27,16 @@ const fdMin = (v, bom, med) => v == null ? '' : v >= bom ? 'v' : v >= med ? 'a' 
 const FD_COLS = [
   {k: 'desc', n: 'vs valor', d: -1, v: x => x.desc == null ? null : x.desc / 100, f: (v, x) => pqDescTxt(x), c: v => v == null ? '' : v >= 0.3 ? 'v' : v >= 0 ? 'a' : 'r',
     t: 'Preço face ao valor intrínseco (JF; Workolic quando a regra prudente se aplica). Verde: na zona de compra.'},
+  {k: 'qualidade', n: 'Qualidade', d: -1, v: (x, F) => F.avaliacao ? F.avaliacao.qualidade.score : null, f: v => v == null ? '—' : String(v), c: v => v == null ? '' : v >= 80 ? 'v' : v >= 60 ? 'a' : 'r',
+    t: 'Score de qualidade 0-100: crescimento, rentabilidade, solidez e accionista.'},
+  {k: 'preco_cat', n: 'Preço', d: -1, v: (x, F) => F.avaliacao ? F.avaliacao.preco.valor : null, f: (v, x, F) => F.avaliacao && F.avaliacao.preco.categoria || '—',
+    c: v => v == null ? '' : v >= 0.5 ? 'v' : v > -0.5 ? 'a' : 'r', t: 'Categoria de preço: desconto face ao valor JF (50%), múltiplos face à mediana própria (25%) e ao sector (25%).'},
   {k: 'pl', n: 'P/L', d: 1, v: (x, F) => F.actual.pl, f: (v, x, F) => fdX(v) + (F.actual.lucro_extra ? '*' : ''), c: (v, F) => fdRel(v, F.medias.pl), med: 'pl'},
   {k: 'pl_futuro', n: 'P/L fut.', d: 1, v: (x, F) => F.actual.pl_futuro, c: (v, F) => fdRel(v, F.medias.pl), med: 'pl'},
+  {k: 'peg', n: 'PEG', d: 1, v: (x, F) => F.avaliacao ? F.avaliacao.peg : null, c: v => v == null ? '' : v <= 1.5 ? 'v' : v <= 2.5 ? 'a' : 'r',
+    t: 'P/L futuro a dividir pelo crescimento esperado do EPS.'},
+  {k: 'vs_sector', n: 'vs sector', d: 1, v: (x, F) => F.avaliacao && F.avaliacao.preco.razao_sector != null ? F.avaliacao.preco.razao_sector - 1 : null, f: v => fdPs(v),
+    c: v => v == null ? '' : v <= -0.1 ? 'v' : v <= 0.1 ? 'a' : 'r', t: 'Múltiplos (P/L, P/FCL, EV/EBITDA) face à mediana do grupo de sector, sem a própria empresa.'},
   {k: 'p_fcf', n: 'P/FCL', d: 1, v: (x, F) => F.actual.p_fcf, c: (v, F) => fdRel(v, F.medias.p_fcf), med: 'p_fcf'},
   {k: 'ev_ebitda', n: 'EV/EBITDA', d: 1, v: (x, F) => F.actual.ev_ebitda, c: (v, F) => fdRel(v, F.medias.ev_ebitda), med: 'ev_ebitda'},
   {k: 'p_vpa', n: 'P/VPA', d: 1, v: (x, F) => F.actual.p_vpa, c: (v, F) => fdRel(v, F.medias.p_vpa), med: 'p_vpa'},
@@ -51,7 +59,7 @@ function pqMudarVista(v) {
   renderEmpresas();
 }
 function fdVistas() {
-  return '<div class="pq-chips fd-vistas" role="tablist" aria-label="Vista">' + [['lista', 'Lista e ficha'], ['tabela', 'Tabela de análise'], ['comparar', 'Comparar']]
+  return '<div class="pq-chips fd-vistas" role="tablist" aria-label="Vista">' + [['lista', 'Lista e ficha'], ['tabela', 'Tabela de análise'], ['radar', 'Radar'], ['comparar', 'Comparar']]
     .map(([k, n]) => '<button role="tab" aria-selected="' + (pqVista === k) + '" class="' + (pqVista === k ? 'on' : '') + '" onclick="pqMudarVista(\'' + k + '\')">' + n + '</button>').join('') + '</div>';
 }
 function fdRender() {
@@ -63,7 +71,7 @@ function fdRender() {
     if (!fdFalhou) fdCarregar().then(fdRender, fdRender);
     return;
   }
-  if (pqVista === 'tabela') fdTabela(el); else fdComparar(el);
+  if (pqVista === 'tabela') fdTabela(el); else if (pqVista === 'radar') fdRadar(el); else fdComparar(el);
 }
 
 // ── Tabela de Análise ──
@@ -76,11 +84,12 @@ function fdTabela(el) {
   const svg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   el.innerHTML = '<div class="card fd-card"><div class="fd-cab"><label class="pq-srch">' + svg +
     '<input id="fdQ" type="search" placeholder="Pesquisar empresa, ticker ou sector" autocomplete="off" aria-label="Pesquisar empresa" oninput="pqQ=this.value;fdLinhasTabela()"></label>' +
-    '<div class="pq-chips" id="fdChips"></div></div><div class="fd-wrap"><table class="fd-t"><thead id="fdHead"></thead><tbody id="fdBody"></tbody></table></div>' +
+    '<div class="pq-chips" id="fdChips"></div><div class="fd-barra"><div class="pq-chips" id="fdQual"></div><button class="btn btn-secondary btn-sm" onclick="fdGlossario()">Glossário</button></div></div><div class="fd-wrap"><table class="fd-t"><thead id="fdHead"></thead><tbody id="fdBody"></tbody></table></div>' +
     '<div class="fd-leg"><span><i class="v"></i>melhor</span><span><i class="a"></i>neutro</span><span><i class="r"></i>pior</span>' +
     '<p>Múltiplos (P/L, P/L futuro, P/FCL, EV/EBITDA, P/VPA): face à mediana da própria empresa nos anos guardados; verde 10% ou mais abaixo, vermelho 10% ou mais acima. ' +
     'Qualidade com limites fixos: FCF yield 4% / 2,5%; margem operacional 25% / 15%; ROIC 20% / 10%; dívida líquida até 1x / 2,5x o EBITDA; crescimento 10% / 5% ao ano. ' +
     '<b>Cresc. exigido</b>: crescimento do FCF, em 10 anos e depois 3%, que o preço de hoje exige para render ' + fdP(fdDados.retorno_alvo) + ' ao ano; verde quando fica abaixo do que a receita já cresceu. ' +
+    '<b>Qualidade</b> 80 / 60; <b>Preço</b> e <b>vs sector</b> explicados no glossário; <b>PEG</b> até 1,5 / 2,5. ' +
     '* lucro inclui ganhos fora da operação (o P/L parece mais baixo do que é). Fonte: ' + esc(fdDados.fonte) + ', revisto semanalmente; o histórico cresce um ano por exercício.</p></div></div>';
   document.getElementById('fdQ').value = pqQ;
   fdLinhasTabela();
@@ -92,7 +101,10 @@ function fdLinhasTabela() {
     '<th class="r" scope="col"' + (c.t ? ' title="' + esc(c.t) + '"' : '') + ' aria-sort="' + (fdOrd[0] === c.k ? (fdOrd[1] > 0 ? 'ascending' : 'descending') : 'none') + '"><button onclick="fdOrdenar(\'' + c.k + '\')">' + c.n +
     (fdOrd[0] === c.k ? (fdOrd[1] > 0 ? ' ↑' : ' ↓') : '') + '</button></th>').join('') + '</tr>';
   const E = fdDados.empresas, col = FD_COLS.find(c => c.k === fdOrd[0]);
-  const linhas = base.filter(filtro).map(x => ({x, F: E[x.t] && !E[x.t].erro ? E[x.t] : null}));
+  document.getElementById('fdQual').innerHTML = [[0, 'Qualquer qualidade'], [60, 'Qualidade ≥ 60'], [80, 'Qualidade ≥ 80']].map(([k, n]) =>
+    '<button class="' + (fdQualMin === k ? 'on' : '') + '" onclick="fdQualMin=' + k + ';fdLinhasTabela()">' + n + '</button>').join('');
+  const qOk = x => !fdQualMin || (E[x.t] && E[x.t].avaliacao && E[x.t].avaliacao.qualidade.score >= fdQualMin);
+  const linhas = base.filter(filtro).filter(qOk).map(x => ({x, F: E[x.t] && !E[x.t].erro ? E[x.t] : null}));
   const val = r => r.F || col.k === 'desc' ? col.v(r.x, r.F || {}) : null;
   linhas.sort((a, b) => { const va = val(a), vb = val(b); return va == null ? 1 : vb == null ? -1 : (va - vb) * fdOrd[1]; });
   document.getElementById('fdBody').innerHTML = linhas.map(({x, F}) => {
@@ -140,7 +152,7 @@ function fdComparar(el) {
     '</div><div class="pq-chips">' + FD_MET.map(([k, n]) => '<button class="' + (fdCmp.m === k ? 'on' : '') + '" onclick="fdCmp.m=\'' + k + '\';fdRender()">' + n + '</button>').join('') + '</div>' +
     (absoluto && tipo !== 'n' ? '<label class="fd-base"><input type="checkbox" ' + (base ? 'checked' : '') + (moedas.size > 1 ? ' disabled' : '') + ' onchange="fdCmp.base=this.checked;fdRender()"> Base 100 no primeiro ano' + (moedas.size > 1 ? ' (moedas diferentes)' : '') + '</label>' : '') +
     '</div>' + (sel.length ? '<div class="fd-chart"><canvas id="fdCmpChart" role="img" aria-label="' + esc(M[1]) + ' por ano"></canvas></div><div class="fd-wrap"><table class="cx-table" id="fdCmpTab"></table></div>' : '<div class="pq-vazio">Escolhe até 4 empresas.</div>') +
-    '<p class="fd-nota">Anos fiscais de cada empresa (a Apple fecha em Setembro, a Microsoft em Junho). Fonte: ' + esc(fdDados.fonte) + '; o histórico cresce um ano por exercício.</p></div>';
+    '<p class="fd-nota"><button class="fd-glink" onclick="fdGlossario()">Glossário</button> Anos fiscais de cada empresa (a Apple fecha em Setembro, a Microsoft em Junho). Fonte: ' + esc(fdDados.fonte) + '; o histórico cresce um ano por exercício.</p></div>';
   if (!sel.length) return;
   const anos = [...new Set(sel.flatMap(t => E[t].historico.map(fdAno)))].sort();
   const serie = t => {
@@ -176,10 +188,10 @@ function fdSeccaoFicha(x) {
   }
   const F = fdDados.empresas[x.t];
   if (!F || F.erro) return '<div class="rdd-sec"><h4>Números</h4><div class="q">Sem números do Yahoo para esta empresa' + (F && F.erro ? ' (' + esc(F.erro) + ')' : '') + '.</div></div>';
-  const A = F.actual, H = F.historico, m = F.moeda, D = F.dcf, T = F.ttm || {};
+  const A = F.actual, H = F.historico, m = F.moeda, D = F.dcf, T = F.ttm || {}, AV = fdSeccaoAvaliacao(x);
   const kv = (l, v, sub) => '<div><span class="q">' + l + '</span><b>' + v + '</b><span class="q">' + sub + '</span></div>';
   const med = k => F.medias[k] != null ? 'mediana ' + fdX(F.medias[k]) + ' (' + H.filter(h => h[k] != null).length + ' anos)' : 'sem mediana';
-  let h = '<div class="rdd-sec"><h4>Números · ' + esc(fdDados.fonte) + '</h4><div class="pq-kv">' +
+  let h = AV + '<div class="rdd-sec"><h4>Números · ' + esc(fdDados.fonte) + ' <button class="fd-glink" onclick="fdGlossario()">Glossário</button></h4><div class="pq-kv">' +
     kv('P/L', fdX(A.pl) + (A.lucro_extra ? '*' : ''), med('pl')) + kv('P/FCL', fdX(A.p_fcf), med('p_fcf')) +
     kv('ROIC', fdP(A.roic), 'margem operacional ' + fdP(A.margem_op)) + kv('Dívida líquida', A.divida_liq_ebitda == null ? '—' : A.divida_liq_ebitda < 0 ? 'caixa líquida' : fdX(A.divida_liq_ebitda) + 'x', 'face ao EBITDA') + '</div>' +
     (A.lucro_extra ? '<div class="q" style="margin-top:6px;">* O lucro líquido dos últimos 12 meses está acima do resultado operacional: inclui ganhos fora da operação e o P/L parece mais baixo do que é.</div>' : '');
@@ -217,4 +229,135 @@ function fdDesenharFicha(x) {
   ]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {labels: {boxWidth: 10, font: {size: 11}}},
     tooltip: {callbacks: {label: k => ' ' + k.dataset.label + ': ' + fdNum(k.raw, 1) + ' MM' + fdSim(F.moeda)}}},
     scales: {x: {grid: {display: false}}, y: {ticks: {font: {size: 10}, callback: v => fdNum(v, 0) + ' MM'}}}}});
+}
+
+// ── Glossario (painel unico: Tabela, Comparar e ficha) ──
+const FD_GLOSS = [
+  ['Qualidade (0-100)', 'A qualidade do negócio em 4 blocos: crescimento, rentabilidade, solidez e accionista.', 'Acima de 80 é qualidade alta. A decomposição está na ficha.', 'Usa só os anos guardados (4 por agora): um ano excepcional pesa muito.'],
+  ['Preço (5 níveis)', 'Junta o desconto face ao valor JF (50%), os múltiplos face à mediana própria (25%) e face ao sector (25%).', 'Muito barata ou barata = abaixo do que é normal para a empresa e para os pares.', 'Não substitui a zona de compra do plano (30% abaixo do valor justo).'],
+  ['vs valor', 'Distância entre o preço e o valor justo (JF; Workolic se a regra prudente se aplicar).', '−30% ou mais = zona de compra do plano.', 'O valor justo é de terceiros e tem data; confirma-a na ficha.'],
+  ['P/L', 'Preço a dividir pelo lucro por acção dos últimos 12 meses.', 'Quanto pagas por cada euro de lucro. Compara com a mediana da própria empresa.', 'Ganhos ou perdas fora da operação distorcem-no (marcado com *).'],
+  ['P/L futuro', 'Preço a dividir pelo lucro esperado pelos analistas para os próximos 12 meses.', 'Abaixo do P/L actual = espera-se que o lucro cresça.', 'Depende das estimativas, que falham sobretudo em viragens de ciclo.'],
+  ['PEG', 'P/L futuro a dividir pelo crescimento esperado do EPS (em pontos percentuais).', 'Perto de 1 = o preço está em linha com o crescimento; acima de 2,5 = caro para o crescimento.', 'Crescimentos muito altos de um só ano dão PEG baixo enganador.'],
+  ['vs sector', 'Média dos múltiplos (P/L, P/FCL, EV/EBITDA) face à mediana do grupo de sector, sem a própria empresa.', 'Negativo = mais barata do que os pares.', 'Grupos com menos de 3 empresas não têm comparação. Negócios diferentes dentro do mesmo grupo.'],
+  ['P/FCL', 'Valor de mercado a dividir pelo free cash flow dos últimos 12 meses.', 'Quanto pagas por cada euro de caixa que sobra depois do investimento.', 'Capex elevado (ex.: centros de dados) deprime o FCF e faz parecer cara uma empresa que está a investir.'],
+  ['EV/EBITDA', 'Valor da empresa (mercado + dívida líquida) a dividir pelo EBITDA.', 'Compara empresas com dívidas diferentes.', 'Ignora o capex e os impostos.'],
+  ['P/VPA', 'Valor de mercado a dividir pelo capital próprio.', 'Útil em bancos e seguradoras.', 'Recompras fortes reduzem o capital próprio e fazem-no disparar (ou ficar negativo).'],
+  ['FCF yield', 'Free cash flow a dividir pelo valor de mercado (o inverso do P/FCL).', 'Acima de 4% é caixa abundante face ao preço.', 'Igual ao P/FCL: sensível ao capex do ano.'],
+  ['Margem operacional', 'Resultado operacional a dividir pela receita.', 'Acima de 25% indica poder de preço.', 'Varia muito entre sectores: compara com os pares.'],
+  ['ROIC', 'Resultado operacional depois de impostos a dividir pelo capital investido.', 'Acima de 20% é um negócio que cria valor com pouco capital.', 'Aquisições grandes e recompras mudam o denominador.'],
+  ['Dívida líquida / EBITDA', 'Dívida menos caixa, a dividir pelo EBITDA.', 'Até 1x é confortável; "caixa líquida" = tem mais caixa do que dívida.', 'Leases e compromissos fora do balanço não entram.'],
+  ['Receita/ano e FCF/acção/ano', 'Crescimento médio anual (CAGR) nos anos guardados.', 'Acima de 10% é crescimento forte.', 'Com 3-4 anos, um ano anormal pesa muito.'],
+  ['Cresc. exigido', 'Crescimento anual do FCF, durante 10 anos (depois 3%), que o preço de hoje exige para render o retorno alvo do plano.', 'Abaixo do que a receita já cresceu = o preço exige menos do que a empresa já fez.', 'Exagera quando o FCF está deprimido por investimento.'],
+  ['Consenso dos analistas', 'Recomendações e preço-alvo médio dos analistas que seguem a empresa (Yahoo).', 'Contexto apenas.', 'Os analistas raramente recomendam vender; nunca entra nas regras do plano.'],
+];
+function fdGlossario() {
+  let el = document.getElementById('fdGloss');
+  if (!el) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="fdGloss" class="fd-gloss" role="dialog" aria-modal="true" aria-label="Glossário" onclick="if(event.target===this)fdGlossFechar()"><div class="fd-gloss-p">' +
+      '<div class="fd-gloss-c"><b>Glossário</b><button class="btn btn-secondary btn-sm" onclick="fdGlossFechar()">Fechar</button></div><div class="fd-gloss-l">' +
+      FD_GLOSS.map(([n, m, l, e]) => '<div class="fd-gloss-i"><b>' + n + '</b><div>' + m + '</div><div><span class="q">Como se lê:</span> ' + l + '</div><div><span class="q">Quando engana:</span> ' + e + '</div></div>').join('') + '</div></div></div>');
+    el = document.getElementById('fdGloss');
+  }
+  el.classList.add('on');
+  document.addEventListener('keydown', fdGlossEsc);
+}
+function fdGlossFechar() { const el = document.getElementById('fdGloss'); if (el) el.classList.remove('on'); document.removeEventListener('keydown', fdGlossEsc); }
+function fdGlossEsc(e) { if (e.key === 'Escape') fdGlossFechar(); }
+
+// ── Ficha: qualidade, preco e consenso ──
+const FD_REC = {strong_buy: 'compra forte', buy: 'compra', hold: 'manter', underperform: 'abaixo do mercado', sell: 'vender', strong_sell: 'venda forte', none: '—'};
+function fdSeccaoAvaliacao(x) {
+  const F = fdDados && fdDados.empresas[x.t], A = F && F.avaliacao;
+  if (!A) return '';
+  const Q = A.qualidade, P = A.preco, S = P.sinais, N = A.analistas;
+  const cor = v => v == null ? '' : v >= 80 ? 'cx-pos' : v >= 60 ? '' : 'cx-neg';
+  const fv = (i) => i.valor == null ? '—' : i.nome.startsWith('Anos') ? fdP(i.valor) : i.nome.startsWith('Dívida') ? (i.valor < 0 ? 'caixa líquida' : fdX(i.valor) + 'x') : i.nome.startsWith('Tendência') ? (i.valor >= 0 ? '+' : '') + fdNum(i.valor * 100, 1) + ' pp' : fdP(i.valor);
+  const sn = v => v == null ? '<span class="q">sem dados</span>' : '<b class="' + (v >= 0.5 ? 'cx-pos' : v <= -0.5 ? 'cx-neg' : '') + '">' + (v > 0 ? '+' : '') + fdNum(v, 1) + '</b>';
+  let h = '<div class="rdd-sec"><h4>Qualidade e preço <button class="fd-glink" onclick="fdGlossario()">Glossário</button></h4><div class="fd-av">' +
+    '<div><span class="q">Qualidade</span><b class="' + cor(Q.score) + '">' + (Q.score == null ? '—' : Q.score + '/100') + '</b>' +
+    Q.blocos.map(b => '<div class="fd-bl"><span>' + b.nome + '</span><span class="fd-br"><i style="width:' + (b.max ? b.pontos / b.max * 100 : 0).toFixed(0) + '%;"></i></span><span class="num">' + fdNum(b.pontos, 0) + '/' + fdNum(b.peso, 0) + '</span></div>').join('') + '</div>' +
+    '<div><span class="q">Preço</span><b class="' + (P.valor == null ? '' : P.valor >= 0.5 ? 'cx-pos' : P.valor <= -0.5 ? 'cx-neg' : '') + '">' + (P.categoria || '—') + '</b>' +
+    '<div class="an-row"><span>Desconto face ao valor justo <span class="q">' + fdNum(P.pesos.jf * 100, 0) + '%</span><div class="q">' + (A.desconto == null ? 'sem valor justo' : fdP(Math.abs(A.desconto)) + (A.desconto >= 0 ? ' abaixo de ' : ' acima de ') + pqPx(A.valor_justo, x.moeda)) + '</div></span>' + sn(S.jf) + '</div>' +
+    '<div class="an-row"><span>Múltiplos face à mediana própria <span class="q">' + fdNum(P.pesos.proprio * 100, 0) + '%</span><div class="q">' + (P.razao_propria == null ? 'sem histórico' : fdPs(P.razao_propria - 1) + ' face à mediana') + '</div></span>' + sn(S.proprio) + '</div>' +
+    '<div class="an-row"><span>Múltiplos face ao sector <span class="q">' + fdNum(P.pesos.sector * 100, 0) + '%</span><div class="q">' + (P.sector ? fdPs(P.razao_sector - 1) + ' face a ' + esc(A.grupo) + ' (' + P.sector.n + ' pares)' : esc(A.grupo) + ': menos de 2 pares') + '</div></span>' + sn(S.sector) + '</div>' +
+    '<div class="an-row"><span>PEG<div class="q">' + (A.crescimento_eps_esperado != null ? 'crescimento esperado do EPS ' + fdPs(A.crescimento_eps_esperado) + '/ano' : 'sem estimativa') + '</div></span><b>' + fdX(A.peg) + '</b></div>' +
+    '</div></div>';
+  h += '<details class="fd-det"><summary>Decomposição do score</summary>' + Q.blocos.map(b => '<div class="pq-sub" style="margin-top:8px;">' + b.nome + ' · ' + fdNum(b.pontos, 1) + ' de ' + fdNum(b.max, 1) + '</div>' +
+    b.itens.map(i => '<div class="an-row"><span>' + i.nome + '<div class="q">' + i.regra + '</div></span><b>' + fv(i) + ' <span class="q">' + (i.pontos == null ? 'sem dados' : fdNum(i.pontos, 1) + '/' + fdNum(i.max, 1)) + '</span></b></div>').join('')).join('') +
+    (Q.cobertura < 1 ? '<div class="q" style="margin-top:6px;">Faltam dados em ' + fdNum((1 - Q.cobertura) * 100, 0) + '% dos pesos: o score é a proporção dos pontos possíveis.</div>' : '') + '</details>';
+  if (A.mudanca) h += '<div class="cx-alert dash">Desde ' + p2data(A.mudanca.desde) + ': preço ' + esc(A.mudanca.categoria_antes || '—') + ' → ' + esc(P.categoria || '—') + ', qualidade ' + (A.mudanca.score_antes ?? '—') + ' → ' + (Q.score ?? '—') + '.</div>';
+  if (N && N.n) {
+    const tot = N.compra_forte + N.compra + N.manter + N.vender + N.vender_forte, w = v => (tot ? v / tot * 100 : 0).toFixed(1) + '%';
+    h += '<div class="pq-sub" style="margin-top:14px;">Consenso dos analistas · ' + N.n + ' analistas · só contexto</div>' +
+      '<div class="pq-cons"><i style="width:' + w(N.compra_forte + N.compra) + ';background:var(--success);"></i><i style="width:' + w(N.manter) + ';background:var(--text-4);"></i><i style="width:' + w(N.vender + N.vender_forte) + ';background:var(--danger);"></i></div>' +
+      '<div class="cx-leg" style="margin-bottom:6px;"><span><b style="background:var(--success)"></b>' + (N.compra_forte + N.compra) + ' comprar</span><span><b style="background:var(--text-4)"></b>' + N.manter + ' manter</span><span><b style="background:var(--danger)"></b>' + (N.vender + N.vender_forte) + ' vender</span></div>' +
+      '<div class="an-row"><span>Preço-alvo médio<div class="q">entre ' + pqPx(N.alvo_baixo, x.moeda) + ' e ' + pqPx(N.alvo_alto, x.moeda) + ' · recomendação média: ' + (FD_REC[N.recomendacao] || esc(N.recomendacao || '—')) + '</div></span><b>' + pqPx(N.alvo_medio, x.moeda) + (N.potencial != null ? ' <span class="' + (N.potencial >= 0 ? 'cx-pos' : 'cx-neg') + '">' + fdPs(N.potencial) + '</span>' : '') + '</b></div>' +
+      '<div class="q">Os analistas raramente recomendam vender. Não entra nas regras do plano.</div>';
+  }
+  return h + '</div>';
+}
+
+// ── Radar qualidade x preco ──
+let fdRadarVar = (() => { try { return localStorage.getItem('fdRadarVar') || 'A'; } catch (_) { return 'A'; } })(), fdRadarChart = null;
+// Escolha temporaria entre as tres versoes do radar (fica a que o Alexandre escolher).
+function fdRadarEscolha() {
+  return '<div class="pq-chips" style="margin:0 0 10px;">' + [['A', 'Dispersão'], ['B', 'Matriz'], ['C', 'Lista']].map(([k, n]) =>
+    '<button class="' + (fdRadarVar === k ? 'on' : '') + '" onclick="fdRadarVar=\'' + k + '\';try{localStorage.setItem(\'fdRadarVar\',\'' + k + '\')}catch(_){};fdRender()">' + n + '</button>').join('') + '</div>';
+}
+function fdRadarDados() {
+  const E = fdDados.empresas;
+  return pqDados.linhas.filter(x => E[x.t] && E[x.t].avaliacao && E[x.t].avaliacao.qualidade.score != null && E[x.t].avaliacao.preco.valor != null)
+    .map(x => { const A = E[x.t].avaliacao; return {t: x.t, nome: x.nome, tens: x.tens != null, q: A.qualidade.score, p: A.preco.valor, cat: A.preco.categoria, m: A.mudanca}; });
+}
+function fdMudancas(L) {
+  const M = L.filter(r => r.m);
+  const d0 = Object.values(fdDados.empresas).map(e => e.avaliacao && e.avaliacao.mudanca && e.avaliacao.mudanca.desde).filter(Boolean)[0];
+  return '<div class="pq-sub" style="margin-top:14px;">O que mudou desde a semana passada</div>' + (M.length ? M.map(r => '<div class="an-row" role="button" tabindex="0" style="cursor:pointer;" onclick="fdAbrir(\'' + esc(r.t) + '\')"><span><b>' + esc(r.t) + '</b> ' + esc(r.nome) + '</span><span>' +
+    (r.m.categoria_antes !== r.cat ? esc(r.m.categoria_antes || '—') + ' → <b>' + esc(r.cat) + '</b>' : esc(r.cat)) + (r.m.score_antes != null && r.m.score_antes !== r.q ? ' · qualidade ' + r.m.score_antes + ' → <b>' + r.q + '</b>' : '') + '</span></div>').join('')
+    : '<div class="q">' + (d0 ? 'Sem mudanças de categoria nem de score.' : 'O registo começou hoje; as mudanças aparecem a partir da próxima semana.') + '</div>');
+}
+function fdRadar(el) {
+  const L = fdRadarDados();
+  if (fdRadarVar === 'B') return fdRadarMatriz(el, L);
+  if (fdRadarVar === 'C') return fdRadarLista(el, L);
+  el.innerHTML = fdRadarEscolha() + '<div class="card fd-card fd-cmp"><div class="cx-head"><div class="card-title">Qualidade × preço</div><span>' + L.length + ' empresas · toca num ponto para abrir a ficha</span></div>' +
+    '<div class="fd-chart fd-radar"><canvas id="fdRadarC" role="img" aria-label="Dispersão de qualidade face ao preço"></canvas></div>' +
+    '<div class="cx-leg"><span><b style="background:var(--accent);border-radius:50%;"></b>Tens</span><span><b style="background:var(--text-4);border-radius:50%;"></b>Não tens</span><span><b style="background:var(--success-dim);width:14px;"></b>Qualidade ≥ 80 e barata</span></div>' +
+    fdMudancas(L) + '</div>';
+  if (fdRadarChart) fdRadarChart.destroy();
+  const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#C9A84C';
+  const txt = getComputedStyle(document.documentElement).getPropertyValue('--text-2').trim() || '#555';
+  const zona = {id: 'zona', beforeDatasetsDraw(c) {
+    const {ctx, chartArea: a, scales: {x, y}} = c;
+    ctx.save(); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--success-dim').trim() || 'rgba(36,122,76,.12)';
+    ctx.fillRect(x.getPixelForValue(0.5), a.top, a.right - x.getPixelForValue(0.5), y.getPixelForValue(80) - a.top); ctx.restore();
+  }};
+  const rotulos = {id: 'rot', afterDatasetsDraw(c) {
+    const {ctx} = c; ctx.save(); ctx.font = '600 10.5px system-ui, sans-serif'; ctx.fillStyle = txt; ctx.textAlign = 'center';
+    c.data.datasets.forEach((d, i) => c.getDatasetMeta(i).data.forEach((pt, j) => ctx.fillText(d.data[j].t, pt.x, pt.y - 8))); ctx.restore();
+  }};
+  const ds = (tens) => ({data: L.filter(r => r.tens === tens).map(r => ({x: r.p, y: r.q, t: r.t, cat: r.cat})), pointRadius: tens ? 6 : 4.5, pointHoverRadius: 7,
+    backgroundColor: tens ? acc : 'rgba(143,140,131,0.55)', borderColor: tens ? acc : 'rgba(143,140,131,0.9)', label: tens ? 'Tens' : 'Não tens'});
+  fdRadarChart = new Chart(document.getElementById('fdRadarC'), {type: 'scatter', data: {datasets: [ds(false), ds(true)]}, plugins: [zona, rotulos],
+    options: {responsive: true, maintainAspectRatio: false, onClick: (e, els) => { if (els.length) { const p = fdRadarChart.data.datasets[els[0].datasetIndex].data[els[0].index]; fdAbrir(p.t); } },
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: k => ' ' + k.raw.t + ': qualidade ' + k.raw.y + ', ' + k.raw.cat}}},
+      scales: {x: {min: -2.2, max: 2.2, title: {display: true, text: 'muito cara  ←  preço  →  muito barata', font: {size: 11}}, ticks: {stepSize: 1, font: {size: 10}, callback: v => ({'-2': 'muito cara', '-1': 'cara', '0': 'neutra', '1': 'barata', '2': 'muito barata'})[v] ?? ''}},
+        y: {min: Math.max(0, Math.floor(Math.min(...L.map(r => r.q)) / 10) * 10 - 5), max: 102, title: {display: true, text: 'qualidade', font: {size: 11}}, ticks: {font: {size: 10}}}}}});
+}
+function fdRadarMatriz(el, L) {
+  const lin = [['alta', 'Qualidade alta (≥ 80)', r => r.q >= 80], ['media', 'Média (60-79)', r => r.q >= 60 && r.q < 80], ['baixa', 'Baixa (< 60)', r => r.q < 60]];
+  const col = [['barata', 'Barata', r => r.p >= 0.5], ['neutra', 'Neutra', r => r.p > -0.5 && r.p < 0.5], ['cara', 'Cara', r => r.p <= -0.5]];
+  el.innerHTML = fdRadarEscolha() + '<div class="card fd-card fd-cmp"><div class="cx-head"><div class="card-title">Qualidade × preço</div><span>' + L.length + ' empresas · toca numa para abrir a ficha</span></div>' +
+    '<div class="fd-mx"><div></div>' + col.map(c => '<div class="fd-mx-h">' + c[1] + '</div>').join('') +
+    lin.map(([lk, ln, lf]) => '<div class="fd-mx-l">' + ln + '</div>' + col.map(([ck, , cf]) => '<div class="fd-mx-c' + (lk === 'alta' && ck === 'barata' ? ' alvo' : '') + '">' +
+      L.filter(r => lf(r) && cf(r)).sort((a, b) => b.p - a.p).map(r => '<button class="fd-mx-t' + (r.tens ? ' tens' : '') + '" onclick="fdAbrir(\'' + esc(r.t) + '\')" title="' + esc(r.nome) + ': qualidade ' + r.q + ', ' + esc(r.cat) + '">' + esc(r.t) + '</button>').join('') + '</div>').join('')).join('') +
+    '</div><div class="cx-leg" style="margin-top:8px;"><span><b style="background:var(--accent);"></b>Tens</span><span><b style="background:var(--success-dim);width:14px;"></b>Qualidade alta e barata</span></div>' + fdMudancas(L) + '</div>';
+}
+function fdRadarLista(el, L) {
+  const ord = L.slice().sort((a, b) => (b.q / 100 + (b.p + 2) / 4) - (a.q / 100 + (a.p + 2) / 4));
+  el.innerHTML = fdRadarEscolha() + '<div class="card fd-card fd-cmp"><div class="cx-head"><div class="card-title">Qualidade × preço</div><span>ordenadas pela soma das duas</span></div>' +
+    ord.map(r => '<div class="fd-rl" role="button" tabindex="0" onclick="fdAbrir(\'' + esc(r.t) + '\')"><span class="tk">' + esc(r.t) + (r.tens ? ' <span class="rs-m tenho">Tenho</span>' : '') + '</span>' +
+      '<span class="fd-br"><i style="width:' + r.q + '%;"></i></span><span class="num">' + r.q + '</span>' +
+      '<span class="fd-cat c' + Math.round(r.p) + '">' + esc(r.cat) + '</span>' + (r.m ? '<span class="q">mudou</span>' : '<span></span>') + '</div>').join('') + fdMudancas(L) + '</div>';
 }

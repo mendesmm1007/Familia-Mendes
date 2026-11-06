@@ -6,6 +6,8 @@ import { obterFechosDiarios, yahooSymbol } from '../../_shared/market_data.ts';
 import { calcular, eOferta, type Mov, type Serie } from '../../_shared/desempenho.ts';
 import { PERFIL_ATIVO } from './analise.ts';
 import { EMPRESA, PESOS_ETF } from '../../_shared/transparencia.ts';
+import { beta, custoLiquidez, fechosMensais } from '../../_shared/risco.ts';
+import { lerParametros } from '../../_shared/parametros.ts';
 
 const BENCH: Record<string, { nome: string; yahoo: string }> = {
   msci_world: { nome: 'MSCI World', yahoo: 'EUNL.DE' },
@@ -16,7 +18,7 @@ interface Ativo { id: number; ticker: string; nome: string; moeda: string; yahoo
 
 export async function desempenho(): Promise<Response> {
   const hoje = hojeISO();
-  const [ativos, tis, deps, saldos, [pl]] = await Promise.all([
+  const [ativos, tis, deps, saldos, [pl], fluxosLiq, P] = await Promise.all([
     sql<Ativo[]>`SELECT id, ticker, nome, moeda, yahoo_ticker FROM ativos`,
     sql<{ ativo_id: number; data: string; tipo: string; quantidade: number; preco_unitario: number }[]>`
       SELECT ativo_id, to_char(data, 'YYYY-MM-DD') AS data, tipo, quantidade, preco_unitario FROM transacoes_investimento
@@ -25,6 +27,10 @@ export async function desempenho(): Promise<Response> {
       SELECT to_char(data, 'YYYY-MM-DD') AS data, valor FROM movimentos_corretora WHERE tipo IN ('deposito', 'levantamento') ORDER BY data`,
     sql<{ moeda: string; saldo: number }[]>`SELECT moeda, saldo FROM saldos_corretora WHERE corretora = 'xtb'`,
     sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`,
+    sql<{ data: string; valor: number; moeda: string }[]>`
+      SELECT to_char(data, 'YYYY-MM-DD') AS data, valor::float AS valor, moeda FROM movimentos_corretora
+      WHERE tipo IN ('deposito', 'levantamento', 'compra', 'venda') ORDER BY data`,
+    lerParametros(),
   ]);
   const porId = new Map(ativos.map((a) => [a.id, a]));
   const usados = [...new Set(tis.map((t) => t.ativo_id))].map((id) => porId.get(id)).filter((a): a is Ativo => !!a);
@@ -80,6 +86,39 @@ export async function desempenho(): Promise<Response> {
   const r1 = (n: number | null) => n == null ? null : Math.round(n * 1000) / 10;
   const r2 = (n: number) => Math.round(n * 100) / 100;
 
+  // Teste de stress: beta mensal (3 anos, em EUR) de cada posicao face ao S&P 500 (SXR8).
+  const choque = P.stress_queda_sp ?? 0.3;
+  const spM = fechosMensais(bench.sp500 ?? []);
+  const betas = pos.map((x) => {
+    const a = usados.find((u) => u.ticker === x.ticker)!;
+    const b = beta(fechosMensais(precos[x.ticker] ?? [], a.moeda === 'USD' ? eurusd : undefined), spM);
+    return { ticker: x.ticker, peso: x.valor / total, beta: b.beta, meses: b.meses };
+  });
+  const betaCart = betas.reduce((s, b) => s + b.peso * (b.beta ?? 1), 0);
+  const tolerada = plano?.perfil?.queda_maxima_tolerada_pct ?? null;
+  const stress = {
+    choque: r1(choque), beta: Math.round(betaCart * 100) / 100,
+    queda_activos: r1(betaCart * choque), perda_eur: r2(total * betaCart * choque),
+    queda_com_liquidez: r1(total * betaCart * choque / (total + liquidez)), tolerada,
+    sem_historia: betas.filter((b) => b.beta == null).map((b) => b.ticker),
+    posicoes: betas.map((b) => ({ ticker: b.ticker, peso: r1(b.peso), beta: b.beta == null ? null : Math.round(b.beta * 100) / 100, meses: b.meses })).sort((a, b) => (b.beta ?? 0) - (a.beta ?? 0)),
+  };
+
+  // Satelite (accoes individuais) face ao mesmo dinheiro no SXR8, nas mesmas datas.
+  const ind = new Set(pos.filter((x) => x.grupo === 'individual').map((x) => x.ticker));
+  const movInd = movs.filter((m) => (PERFIL_ATIVO[m.ticker]?.grupo ?? 'individual') === 'individual' && !oferta.has(m.ticker));
+  const rs = movInd.length ? calcular({ movs: movInd, precos, eurusd, bench: { sp500: bench.sp500 }, depositos: [], liquidez: 0, hoje }) : null;
+  const satelite = rs ? {
+    inicio: rs.inicio, anos: Math.round(rs.anos_decorridos * 100) / 100, posicoes: [...ind],
+    valor: r2(rs.meses[rs.meses.length - 1].valor), se_fosse_sxr8: r2(rs.se_fosse.sp500.activos),
+    twr_total: r1(rs.twr_total), twr_anual: r1(rs.twr_anual), sxr8_anual: r1(rs.bench_anual.sp500 ?? null),
+  } : null;
+
+  // Liquidez parada: depositos - compras + vendas, face ao mesmo dinheiro no SXR8 nas mesmas datas.
+  const fxDia = (d: string) => { let v = eurusd.length ? eurusd[0].c : 1; for (const x of eurusd) { if (x.d > d) break; v = x.c; } return v; };
+  const cl = custoLiquidez(fluxosLiq.map((f) => ({ data: f.data, valor: f.moeda === 'USD' ? f.valor / fxDia(f.data) : f.valor })), bench.sp500 ?? []);
+  const liquidez_parada = cl ? { reconstruida: r2(cl.liquidez), saldo_actual: r2(liquidez), no_sxr8: r2(cl.no_indice), diferenca: r2(cl.no_indice - cl.liquidez) } : null;
+
   return json({
     data: hoje, inicio: r.inicio, anos_decorridos: Math.round(r.anos_decorridos * 100) / 100,
     benchmarks: Object.fromEntries(Object.entries(BENCH).map(([k, b]) => [k, b.nome])),
@@ -98,6 +137,7 @@ export async function desempenho(): Promise<Response> {
     meses: r.meses.map((m) => ({ mes: m.mes, parcial: m.parcial, valor: r2(m.valor), investido: r2(m.investido), ganho: r2(m.ganho), r: r1(m.r), bench: Object.fromEntries(Object.entries(m.bench).map(([k, v]) => [k, { r: r1(v.r), valor: r2(v.valor) }])) })),
     composicao: { blocos: Object.fromEntries(Object.entries(blocos).map(([k, v]) => [k, r1(v / 100)])), posicoes: pos.map((x) => ({ ticker: x.ticker, grupo: x.grupo, aportes: x.aportes, peso: r1(x.valor / total) })) },
     plano_limites: { tecnologia: Math.round(tech * 1000) / 10, tecnologia_max: al.tecnologia_max_pct ?? null, temas, empresa_max: al.max_por_empresa_pct ?? null },
+    stress, satelite, liquidez_parada,
     transparencia: Object.entries(expo).map(([empresa, v]) => ({ empresa, directa: r1(v.directa / 100), total: r1(v.total / 100) })).sort((a, b) => (b.total ?? 0) - (a.total ?? 0)),
   });
 }

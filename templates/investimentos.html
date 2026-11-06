@@ -74,6 +74,13 @@
   </div>
 </div>
 
+<div class="card cx-sec" id="discCard" style="display:none;">
+  <div class="cx-head"><div class="card-title">Teste de stress e disciplina</div><span>factos para a revisão anual, não sinais de compra ou venda</span></div>
+  <div class="cx-grid3" id="disc"></div>
+  <div class="cx-wrap" id="discBetas" style="display:none;margin-top:10px;"></div>
+  <div style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="btnBetas" onclick="toggleBetas()">Ver o beta de cada posição</button></div>
+</div>
+
 <div class="card cx-sec">
   <div class="cx-head"><div class="card-title">Rentabilidade mensal</div><span>% ponderada no tempo · verde ganha, vermelho perde</span></div>
   <div class="cx-wrap"><table class="cx-table" style="min-width:820px;" id="heatmap"></table></div>
@@ -226,7 +233,7 @@ function carregarDesempenho() {
     document.getElementById('kVol').textContent = pctn(r.volatilidade);
     document.getElementById('kVolSub').textContent = 'volatilidade · queda máx. ' + pctn(r.queda_maxima);
     desenharEvolucao(); desenharAnual(); desenharRisco(); desenharMensal();
-    desenharTabela(); desenharComposicao();
+    desenharTabela(); desenharComposicao(); desenharDisciplina();
   }).catch(e => { document.getElementById('evoEmpty').style.display = ''; errorState('evoEmpty', e, carregarDesempenho, 'Não foi possível calcular o desempenho'); });
 }
 
@@ -261,6 +268,25 @@ function desenharAnual() {
   h += '<tr class="t"><td>Anualizado</td><td class="r ' + cc(r.twr_anual) + '">' + pctn(r.twr_anual) + '</td><td class="r">' + pctn(r.bench_anual.msci_world) + '</td><td class="r">' + pctn(r.bench_anual.sp500) + '</td><td class="r ' + cc(dif) + '">' + pctc(dif).replace('%', ' pp') + '</td><td class="r ' + cc(ganho) + '">' + (ganho > 0 ? '+' : '') + e0(ganho) + '</td></tr>';
   document.getElementById('rentAnualBody').innerHTML = h;
 }
+
+function desenharDisciplina() {
+  const S = DES.stress, A = DES.satelite, L = DES.liquidez_parada;
+  if (!S && !A && !L) return;
+  document.getElementById('discCard').style.display = '';
+  const bloco = (t, v, cls, sub) => '<div class="disc-b"><div class="cx-lbl">' + t + '</div><div class="v ' + (cls || '') + '">' + v + '</div><div class="cx-sub">' + sub + '</div></div>';
+  let h = '';
+  if (S) h += bloco('Se o S&amp;P 500 cair ' + pctn(S.choque, 0), '−' + pctn(S.queda_activos), S.tolerada != null && S.queda_activos > S.tolerada ? 'cx-neg' : '',
+    'beta da carteira ' + S.beta.toLocaleString('pt-PT') + ' · cerca de ' + e0(S.perda_eur) + (S.tolerada != null ? ' · o plano tolera ' + S.tolerada + '%' : '') + ' · com a liquidez: −' + pctn(S.queda_com_liquidez) +
+    (S.sem_historia.length ? ' · sem 18 meses de história: ' + S.sem_historia.join(', ') + ' (beta 1)' : ''));
+  if (A) { const d = A.valor - A.se_fosse_sxr8; h += bloco('Acções individuais face ao SXR8', (d >= 0 ? '+' : '−') + e0(Math.abs(d)), cc(d),
+    e0(A.valor) + ' hoje; o mesmo dinheiro, nas mesmas datas, no SXR8 daria ' + e0(A.se_fosse_sxr8) + '. Ponderada no tempo: ' + pctc(A.twr_anual) + '/ano face a ' + pctc(A.sxr8_anual) + ' (desde ' + A.inicio.split('-').reverse().join('/') + ', ' + A.anos.toLocaleString('pt-PT') + ' anos).'); }
+  if (L) h += bloco('Custo da liquidez à espera', L.diferenca >= 0 ? '−' + e0(L.diferenca) : '+' + e0(-L.diferenca), L.diferenca > 0 ? 'cx-neg' : 'cx-pos',
+    e0(L.reconstruida) + ' em liquidez (saldo real ' + e0(L.saldo_actual) + '); se cada depósito tivesse ido para o SXR8 no próprio dia, seriam ' + e0(L.no_sxr8) + '. Não inclui os juros da liquidez.');
+  document.getElementById('disc').innerHTML = h;
+  if (S) document.getElementById('discBetas').innerHTML = '<table class="cx-table" style="min-width:360px;"><thead><tr><th>Posição</th><th class="r">Peso</th><th class="r">Beta</th><th class="r">Queda estimada</th></tr></thead><tbody>' +
+    S.posicoes.map(p => '<tr><td>' + esc(p.ticker) + '</td><td class="r">' + pctn(p.peso) + '</td><td class="r">' + (p.beta == null ? '—' : p.beta.toLocaleString('pt-PT')) + '</td><td class="r">' + (p.beta == null ? '—' : '−' + pctn(p.beta * S.choque)) + '</td></tr>').join('') + '</tbody></table><div class="cx-sub" style="margin-top:6px;">Beta das rentabilidades mensais em EUR face ao SXR8, últimos 36 meses. É história, não garantia: numa crise as correlações sobem.</div>';
+}
+function toggleBetas() { const w = document.getElementById('discBetas'), on = w.style.display === 'none'; w.style.display = on ? '' : 'none'; document.getElementById('btnBetas').textContent = on ? 'Esconder o beta de cada posição' : 'Ver o beta de cada posição'; }
 
 function desenharRisco() {
   const r = DES.resumo;

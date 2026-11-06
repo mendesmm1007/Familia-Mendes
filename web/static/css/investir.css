@@ -522,3 +522,46 @@
   .rs-lin .nm{white-space:normal;}
   .rs-swot{grid-template-columns:minmax(0,1fr);}
 }
+/* Investimentos · teste de stress e disciplina */
+.cx-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.disc-b{background:var(--bg-primary);border-radius:var(--radius-md);padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0;}
+.disc-b .v{font-family:var(--font-display);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}
+.disc-b .cx-sub{line-height:1.45;}
+@media (max-width:860px){.cx-grid3{grid-template-columns:minmax(0,1fr);}}
+/* Pesquisa · fase 2: qualidade, preco e glossario */
+.fd-barra{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.fd-barra .pq-chips{margin:0;}
+.fd-glink{font:inherit;font-size:11px;font-weight:600;color:var(--accent-ink);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-transform:none;letter-spacing:0;}
+.fd-av{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;}
+.fd-av>div{background:var(--bg-primary);border-radius:var(--radius-md);padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fd-av>div>b{font-family:var(--font-display);font-size:20px;font-variant-numeric:tabular-nums;}
+.fd-bl{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12px;}
+.fd-br{height:7px;border-radius:4px;background:var(--bg-tertiary);overflow:hidden;} .fd-br i{display:block;height:100%;background:var(--accent-secondary);}
+.fd-bl .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-3);}
+.fd-det{margin-top:10px;font-size:12.5px;} .fd-det summary{cursor:pointer;font-weight:600;color:var(--text-2);}
+.fd-gloss{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:200;justify-content:flex-end;}
+.fd-gloss.on{display:flex;}
+.fd-gloss-p{background:var(--bg-card);width:min(440px,100%);height:100%;overflow-y:auto;padding:16px 18px;box-shadow:-8px 0 24px rgba(0,0,0,.15);}
+.fd-gloss-c{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px;position:sticky;top:-16px;background:var(--bg-card);padding:6px 0;}
+.fd-gloss-i{padding:10px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.5;display:flex;flex-direction:column;gap:3px;color:var(--text-2);}
+.fd-gloss-i b{color:var(--text-1);font-size:13px;}
+@media (max-width:860px){.fd-av{grid-template-columns:minmax(0,1fr);}}
+@media (max-width:560px){.fd-gloss{align-items:flex-end;} .fd-gloss-p{width:100%;height:85vh;border-radius:14px 14px 0 0;}}
+.fd-radar{height:440px;}
+.fd-mx{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:6px;}
+.fd-mx-h{font-size:11px;font-weight:700;color:var(--text-3);text-align:center;text-transform:uppercase;letter-spacing:.05em;}
+.fd-mx-l{font-size:11.5px;font-weight:600;color:var(--text-2);display:flex;align-items:center;}
+.fd-mx-c{background:var(--bg-primary);border-radius:var(--radius-md);padding:8px;min-height:64px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;}
+.fd-mx-c.alvo{background:var(--success-dim);outline:1px solid var(--success);}
+.fd-mx-t{font:inherit;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--border-hover);background:var(--bg-card);color:var(--text-2);cursor:pointer;}
+.fd-mx-t.tens{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);}
+.fd-rl{display:grid;grid-template-columns:120px minmax(0,1fr) 34px 96px 46px;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--border);font-size:12.5px;cursor:pointer;}
+.fd-rl:hover{background:var(--bg-tertiary);} .fd-rl .tk{font-weight:700;} .fd-rl .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
+.fd-cat{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;text-align:center;}
+.fd-cat.c2,.fd-cat.c1{background:var(--success-dim);color:var(--success);} .fd-cat.c0{background:var(--warning-dim);color:var(--warning);}
+.fd-cat.c-1,.fd-cat.c-2{background:var(--danger-dim);color:var(--danger);}
+@media (max-width:560px){
+  .fd-radar{height:380px;}
+  .fd-mx{grid-template-columns:62px repeat(3,minmax(0,1fr));gap:4px;} .fd-mx-c{padding:5px;} .fd-mx-t{font-size:10.5px;padding:2px 6px;}
+  .fd-rl{grid-template-columns:70px minmax(0,1fr) 28px 84px;} .fd-rl>span:last-child{display:none;}
+}

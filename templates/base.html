@@ -51,6 +51,7 @@
         'extractos' if _p.startswith('/extractos') else
         'historico' if _p.startswith('/historico') else
         'categorias' if _p.startswith('/categorias') else
+        'pressupostos' if _p.startswith('/pressupostos') else
         'auditoria' if _p.startswith('/auditoria') else
         'casa' if _p.startswith('/casa') else '' %}
     <nav class="sidebar-nav" aria-label="Navegação principal">
@@ -90,6 +91,9 @@
       </a>
       <a href="/categorias" data-tip="Categorias" class="nav-item {% if active_page == 'categorias' %}active{% endif %}">
         <i data-lucide="tags" class="nav-icon"></i> <span class="nav-label">Categorias</span>
+      </a>
+      <a href="/pressupostos" data-tip="Pressupostos" class="nav-item {% if active_page == 'pressupostos' %}active{% endif %}">
+        <i data-lucide="sliders-horizontal" class="nav-icon"></i> <span class="nav-label">Pressupostos</span>
       </a>
       <a href="/auditoria" data-tip="Auditoria" class="nav-item {% if active_page == 'auditoria' %}active{% endif %}">
         <i data-lucide="shield-check" class="nav-icon"></i> <span class="nav-label">Auditoria</span>

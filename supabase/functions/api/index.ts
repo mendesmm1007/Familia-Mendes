@@ -38,6 +38,7 @@ import * as decisoes from './routes/decisoes.ts';
 import * as contexto from './routes/contexto.ts';
 import { fundamentais } from './routes/fundamentais.ts';
 import { resultados } from './routes/resultados.ts';
+import { gravarParametro, listarParametros, reporParametro } from '../_shared/parametros.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
   try {
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-resultados' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-fase2-mvp' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -136,6 +137,15 @@ Deno.serve(async (req) => {
       if (seg.length === 2 && m === 'POST') return await bens.criarBem(await body(req));
       if (seg.length === 3 && /^\d+$/.test(seg[2]) && m === 'PUT') return await bens.editarBem(Number(seg[2]), await body(req));
       if (seg.length === 3 && /^\d+$/.test(seg[2]) && m === 'DELETE') return await bens.apagarBem(Number(seg[2]));
+    }
+
+    // ── Pressupostos (parametros com fonte e data) ──
+    if (seg[0] === 'parametros') {
+      if (seg.length === 1 && m === 'GET') return json({ parametros: await listarParametros() });
+      try {
+        if (seg.length === 2 && m === 'PUT') return json({ ok: true, parametro: await gravarParametro(seg[1], await body(req)) });
+        if (seg.length === 2 && m === 'DELETE') { await reporParametro(seg[1]); return json({ ok: true }); }
+      } catch (e) { return erro((e as Error).message, 400); }
     }
 
     // ── Investimentos ──

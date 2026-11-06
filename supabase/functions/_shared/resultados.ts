@@ -47,6 +47,11 @@ export interface Calendario {
   ultima_divulgacao: string | null;
   historico_eps: { fim: string; eps_real: number | null; eps_est: number | null }[];
   estimativa_trimestre: { fim: string; eps_est: number | null; receita_est: number | null } | null;
+  analistas?: {
+    alvo_medio: number | null; alvo_alto: number | null; alvo_baixo: number | null; n: number | null; recomendacao: string | null;
+    compra_forte: number; compra: number; manter: number; vender: number; vender_forte: number;
+    crescimento_eps_ano: number | null; crescimento_eps_seguinte: number | null;
+  } | null;
 }
 
 const dia = (unix?: number) => unix ? new Date(unix * 1000).toISOString().slice(0, 10) : null;
@@ -55,7 +60,7 @@ export async function lerCalendario(symbol: string): Promise<Calendario> {
   const pedir = async () => {
     const s = await abrirSessao();
     return fetch(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}` +
-      `?modules=calendarEvents,earningsHistory,earningsTrend&crumb=${encodeURIComponent(s.crumb)}`, { headers: { 'User-Agent': UA, cookie: s.cookie } });
+      `?modules=calendarEvents,earningsHistory,earningsTrend,financialData,recommendationTrend&crumb=${encodeURIComponent(s.crumb)}`, { headers: { 'User-Agent': UA, cookie: s.cookie } });
   };
   let r = await pedir();
   if (r.status === 401 || r.status === 403) { await r.body?.cancel(); sessao = null; r = await pedir(); }
@@ -74,6 +79,16 @@ export async function lerCalendario(symbol: string): Promise<Calendario> {
       .map((h: { quarter: { fmt: string }; epsActual?: { raw?: number }; epsEstimate?: { raw?: number } }) =>
         ({ fim: h.quarter.fmt, eps_real: h.epsActual?.raw ?? null, eps_est: h.epsEstimate?.raw ?? null })),
     estimativa_trimestre: t0?.endDate ? { fim: t0.endDate, eps_est: t0.earningsEstimate?.avg?.raw ?? null, receita_est: t0.revenueEstimate?.avg?.raw ?? null } : null,
+    analistas: (() => {
+      const f = res.financialData ?? {}, rt = res.recommendationTrend?.trend?.[0] ?? {};
+      const tr = (p: string) => (res.earningsTrend?.trend ?? []).find((t: { period?: string }) => t.period === p)?.growth?.raw ?? null;
+      return {
+        alvo_medio: f.targetMeanPrice?.raw ?? null, alvo_alto: f.targetHighPrice?.raw ?? null, alvo_baixo: f.targetLowPrice?.raw ?? null,
+        n: f.numberOfAnalystOpinions?.raw ?? null, recomendacao: f.recommendationKey ?? null,
+        compra_forte: rt.strongBuy ?? 0, compra: rt.buy ?? 0, manter: rt.hold ?? 0, vender: rt.sell ?? 0, vender_forte: rt.strongSell ?? 0,
+        crescimento_eps_ano: tr('0y'), crescimento_eps_seguinte: tr('+1y'),
+      };
+    })(),
   };
 }
 

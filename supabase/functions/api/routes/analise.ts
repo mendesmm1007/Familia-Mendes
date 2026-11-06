@@ -1,6 +1,7 @@
 // Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
 // investimentos pelos baldes do plano. Gastos/rendimentos pela regra partilhada.
 import { liquidezPropria, objectivoEmergencia } from '../../_shared/liquidez.ts';
+import { lerParametros } from '../../_shared/parametros.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroRotulo, mesFinanceiroBounds, labelMesFinanceiroPt } from '../../_shared/periodo.ts';
@@ -208,6 +209,7 @@ export async function otimizacao(desde = ''): Promise<Response> {
 
 // ── Analise de investimentos: baldes do plano (seguranca, oportunidades, crescimento) ──
 // Pressupostos nominais anuais (medias historicas de longo prazo, nao garantidas).
+// Valores por defeito; em cada pedido sao substituidos pelos da pagina Pressupostos (aplicarParametros).
 const CLASSES = {
   liquidez: { retorno: 0.02, vol: 0.0 },
   obrigacoes: { retorno: 0.03, vol: 0.05 },
@@ -216,8 +218,20 @@ const CLASSES = {
 // Carteira modelo de longo prazo: referencia para a distancia ao retorno alvo do plano.
 const MODELO = { liquidez: 0, obrigacoes: 0.2, accoes: 0.8 };
 // Volatilidade da carteira real: nucleo como accoes globais; satelite (individuais e tematicos) mais concentrado.
-const VOL_NUCLEO = 0.16, VOL_SATELITE = 0.28, CORR_NS = 0.8;
-const INFLACAO = 0.02;
+let VOL_NUCLEO = 0.16, VOL_SATELITE = 0.28, CORR_NS = 0.8;
+let INFLACAO = 0.025;
+
+function aplicarParametros(p: Record<string, number>) {
+  CLASSES.liquidez.retorno = p.retorno_liquidez ?? CLASSES.liquidez.retorno;
+  CLASSES.obrigacoes.retorno = p.retorno_obrigacoes ?? CLASSES.obrigacoes.retorno;
+  CLASSES.obrigacoes.vol = p.vol_obrigacoes ?? CLASSES.obrigacoes.vol;
+  CLASSES.accoes.retorno = p.retorno_accoes ?? CLASSES.accoes.retorno;
+  CLASSES.accoes.vol = p.vol_accoes ?? CLASSES.accoes.vol;
+  VOL_NUCLEO = p.vol_accoes ?? VOL_NUCLEO;
+  VOL_SATELITE = p.vol_satelite ?? VOL_SATELITE;
+  CORR_NS = p.corr_nucleo_satelite ?? CORR_NS;
+  INFLACAO = p.inflacao_reserva ?? INFLACAO;
+}
 
 // Exposicao aproximada a tecnologia por activo (look-through dos indices).
 export const PERFIL_ATIVO: Record<string, { grupo: 'nucleo' | 'tematico' | 'individual'; tech: number }> = {
@@ -246,24 +260,35 @@ function mulberry32(seed: number) {
   };
 }
 
-function simular(inicial: number, mensal: number, anos: number, retorno: number, vol: number, caminhos = 2000, alvo = 0) {
+// despesaAnualHoje > 0: regista em cada caminho o primeiro mes em que o capital cobre a despesa
+// (actualizada pela inflacao) a taxa de retirada; o horizonte estende-se 20 anos para la do alvo.
+function simular(inicial: number, mensal: number, anos: number, retorno: number, vol: number, inflacao: number, caminhos = 2000, alvo = 0, despesaAnualHoje = 0, swr = 0.04) {
   const rnd = mulberry32(42);
   const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-12)) * Math.cos(2 * Math.PI * rnd());
   const mu = Math.log(1 + retorno) / 12 - (vol * vol) / 24, sig = vol / Math.sqrt(12);
-  const finais: number[] = [];
+  const finais: number[] = [], chegada: number[] = [];
+  const meses = despesaAnualHoje > 0 ? (anos + 20) * 12 : anos * 12;
   for (let p = 0; p < caminhos; p++) {
-    let v = inicial;
-    for (let m = 0; m < anos * 12; m++) v = v * Math.exp(mu + sig * gauss()) + mensal;
-    finais.push(v);
+    let v = inicial, cheg = Infinity;
+    for (let m = 0; m < meses; m++) {
+      v = v * Math.exp(mu + sig * gauss()) + mensal;
+      if (m === anos * 12 - 1) finais.push(v);
+      if (cheg === Infinity && despesaAnualHoje > 0 && v >= despesaAnualHoje * Math.pow(1 + inflacao, (m + 1) / 12) / swr) cheg = m + 1;
+    }
+    if (anos <= 0) finais.push(v);
+    if (despesaAnualHoje > 0) chegada.push(cheg);
   }
+  chegada.sort((a, c) => a - c);
+  const qc = (x: number) => { const m = chegada[Math.floor(x * (chegada.length - 1))]; return m === Infinity ? null : m; };
   finais.sort((a, c) => a - c);
   const q = (x: number) => finais[Math.floor(x * (finais.length - 1))];
   const aportado = inicial + mensal * anos * 12;
-  const deflator = Math.pow(1 + INFLACAO, anos);
+  const deflator = Math.pow(1 + inflacao, anos);
   return {
     anos, aportado: Math.round(aportado), p10: Math.round(q(0.1)), p50: Math.round(q(0.5)), p90: Math.round(q(0.9)),
     p50_real: Math.round(q(0.5) / deflator), prob_perda: r1(finais.filter((v) => v < aportado).length / finais.length * 100),
     prob_alvo: alvo > 0 ? r1(finais.filter((v) => v >= alvo).length / finais.length * 100) : null,
+    meses_independencia: despesaAnualHoje > 0 ? { p10: qc(0.1), p50: qc(0.5), p90: qc(0.9) } : null,
   };
 }
 
@@ -320,7 +345,7 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
   v.push({ regra: 'Fundo de emergência', valor: faltaFe > 0 ? `faltam ${pt(r2(faltaFe))} €` : 'completo', limite: 'completo', estado: faltaFe > 0 ? 'aviso' : 'ok' });
 
   // Projeccao do objectivo: capital investido hoje + aportes anuais, ate ao ano alvo.
-  const n = o.ano_alvo - ano, inv = carteiraValor + xtbCash, deflator = Math.pow(1 + o.inflacao, n);
+  const n = o.ano_alvo - ano, inv = carteiraValor + xtbCash, deflator = Math.pow(1 + (o.inflacao ?? INFLACAO), n);
   const alvoNominal = o.despesa_mensal_alvo * 12 * deflator / o.taxa_retirada;
   const fv = (r: number, c: number, base = inv) => base * Math.pow(1 + r, n) + c * ((Math.pow(1 + r, n) - 1) / r);
   const cenario = (r: number) => { const cap = fv(r, ap.anual_minimo); return { retorno: r1(r * 100), capital: Math.round(cap), cobre_mensal: Math.round(cap / deflator * o.taxa_retirada / 12) }; };
@@ -501,12 +526,16 @@ function baldesPlano(
   const n = o.ano_alvo - Number(hojeISO().slice(0, 4));
   const ws = Math.max(0, Math.min(1, satelitePct / 100)), wn = 1 - ws;
   const vol = Math.sqrt((wn * VOL_NUCLEO) ** 2 + (ws * VOL_SATELITE) ** 2 + 2 * CORR_NS * wn * ws * VOL_NUCLEO * VOL_SATELITE);
-  const deflator = Math.pow(1 + o.inflacao, n), alvoNominal = o.despesa_mensal_alvo * 12 * deflator / o.taxa_retirada;
+  const inf = o.inflacao ?? INFLACAO;
+  const deflator = Math.pow(1 + inf, n), alvoNominal = o.despesa_mensal_alvo * 12 * deflator / o.taxa_retirada;
   const cenario = (nome: string, r: number) => {
-    const s = simular(carteiraValor, ap.mensal, n, r, vol, 2000, alvoNominal);
+    const s = simular(carteiraValor, ap.mensal, n, r, vol, inf, 2000, alvoNominal, o.despesa_mensal_alvo * 12, o.taxa_retirada);
     const mensal = (v: number) => Math.round(v / deflator * o.taxa_retirada / 12);
+    const quando = (m: number | null) => { if (m == null) return null; const d = new Date(); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 7); };
+    const M = s.meses_independencia;
     return { nome, retorno: r1(r * 100), aportado: s.aportado, p10: s.p10, p50: s.p50, p90: s.p90,
-      mensal_p10: mensal(s.p10), mensal_p50: mensal(s.p50), mensal_p90: mensal(s.p90), prob_alvo: s.prob_alvo };
+      mensal_p10: mensal(s.p10), mensal_p50: mensal(s.p50), mensal_p90: mensal(s.p90), prob_alvo: s.prob_alvo,
+      independencia: M ? { cedo: quando(M.p10), mediana: quando(M.p50), tarde: quando(M.p90), horizonte: n + 20 } : null };
   };
   const P = rl?.proposta;
   const crescimento = {
@@ -596,6 +625,7 @@ function contextoAnalises(rd: any, pesos: { ticker: string; nome: string; valor:
 }
 
 export async function analiseInvestimentos(): Promise<Response> {
+  aplicarParametros(await lerParametros());
   const b = await base();
 
   // deno-lint-ignore no-explicit-any

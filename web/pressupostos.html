@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- App instalavel (iPhone: Safari > Partilhar > Adicionar ao ecra principal) -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/img/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Família Mendes">
+  <meta name="theme-color" content="#171715">
+  <title>Pressupostos · Família Mendes</title>
+  <script>(function(){var t='light';try{t=localStorage.getItem('theme')||'light';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='11' fill='%23C9A84C'/><path d='M14 36 V22 L24 30 L34 22 V36' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M12 23 L24 12 L36 23' stroke='%23171715' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="/app-config.js"></script>
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
+</head>
+<body>
+
+<div class="app-layout" id="appLayout">
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="/" class="logo-mark">
+        <div class="logo-icon">
+          <img src="/static/img/familia-mendes-logo.jpg" alt="Família Mendes">
+        </div>
+        <div class="logo-text">
+          Família Mendes
+          <span>Gestão Financeira</span>
+        </div>
+      </a>
+    </div>
+
+    
+    
+    <nav class="sidebar-nav" aria-label="Navegação principal">
+      <span class="nav-section-label">Geral</span>
+      <a href="/" data-tip="Finanças" class="nav-item ">
+        <i data-lucide="wallet" class="nav-icon"></i> <span class="nav-label">Finanças</span>
+      </a>
+
+      <span class="nav-section-label">Património</span>
+      <a href="/patrimonio" data-tip="Património" class="nav-item ">
+        <i data-lucide="landmark" class="nav-icon"></i> <span class="nav-label">Património</span>
+      </a>
+      <a href="/objetivos" data-tip="Objectivo" class="nav-item ">
+        <i data-lucide="flag" class="nav-icon"></i> <span class="nav-label">Objectivo</span>
+      </a>
+      <a href="/investimentos" data-tip="Investimentos" class="nav-item ">
+        <i data-lucide="trending-up" class="nav-icon"></i> <span class="nav-label">Investimentos</span>
+      </a>
+      <a href="/pesquisa" data-tip="Pesquisa" class="nav-item ">
+        <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
+      </a>
+
+      <span class="nav-section-label">Casa</span>
+      <a href="/casa" data-tip="Casa" class="nav-item ">
+        <i data-lucide="home" class="nav-icon"></i> <span class="nav-label">Casa</span>
+      </a>
+
+      <span class="nav-section-label">Dados &amp; Config</span>
+      <a href="/importar" data-tip="Importar" class="nav-item ">
+        <i data-lucide="upload" class="nav-icon"></i> <span class="nav-label">Importar</span>
+      </a>
+      <a href="/extractos" data-tip="Extractos" class="nav-item ">
+        <i data-lucide="calendar-check" class="nav-icon"></i> <span class="nav-label">Extractos</span>
+      </a>
+      <a href="/historico" data-tip="Histórico" class="nav-item ">
+        <i data-lucide="history" class="nav-icon"></i> <span class="nav-label">Histórico</span>
+      </a>
+      <a href="/categorias" data-tip="Categorias" class="nav-item ">
+        <i data-lucide="tags" class="nav-icon"></i> <span class="nav-label">Categorias</span>
+      </a>
+      <a href="/pressupostos" data-tip="Pressupostos" class="nav-item active">
+        <i data-lucide="sliders-horizontal" class="nav-icon"></i> <span class="nav-label">Pressupostos</span>
+      </a>
+      <a href="/auditoria" data-tip="Auditoria" class="nav-item ">
+        <i data-lucide="shield-check" class="nav-icon"></i> <span class="nav-label">Auditoria</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip" title="Alexandre">
+        <div class="user-avatar">A</div>
+        <div class="user-meta">
+          <strong>Alexandre</strong>
+          <span>v1.0.0</span>
+        </div>
+      </div>
+      <button class="collapse-btn" id="collapseBtn" onclick="toggleCollapse()" aria-label="Colapsar menu" title="Colapsar menu">
+        <i data-lucide="panel-left-close" id="collapseIcon" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="top-bar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="topbar-btn menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <i data-lucide="menu" style="width:18px;height:18px;"></i>
+        </button>
+        <h1 class="page-title">Pressupostos</h1>
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" title="Alternar tema" onclick="toggleTheme()" id="themeBtn">
+          <i data-lucide="sun" style="width:16px;height:16px;" id="themeIcon"></i>
+        </button>
+        <span class="topbar-date" id="topbarDate"></span>
+        <button class="topbar-btn" title="Atualizar dados" onclick="location.reload()">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+        </button>
+        <button class="topbar-btn" title="Sair" onclick="if(window.fmLogout)window.fmLogout()">
+          <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      
+<style>
+.ps-intro { font-size: 13px; color: var(--text-3); line-height: 1.5; margin: 0 0 16px; max-width: 760px; }
+.ps-grupo { margin-bottom: 16px; padding: 0; overflow: hidden; }
+.ps-grupo > .card-title { display: block; padding: 14px 16px 6px; }
+.ps-lin { display: grid; grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 1.6fr) 130px auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); }
+.ps-lin .nm { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.ps-lin .nm small { display: block; font-weight: 400; color: var(--text-4); font-size: 11.5px; line-height: 1.4; margin-top: 2px; }
+.ps-lin input { width: 100%; font: inherit; font-size: 13px; color: var(--text-1); background: var(--bg-primary); border: 1px solid var(--border-hover); border-radius: var(--radius-md); padding: 7px 9px; }
+.ps-lin input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ps-val { position: relative; } .ps-val span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-4); }
+.ps-val input { padding-right: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.ps-acc { display: flex; gap: 6px; justify-content: flex-end; }
+.ps-velho { color: var(--warning); font-size: 11px; font-weight: 600; display: block; margin-top: 3px; }
+.ps-cab { display: grid; grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 1.6fr) 130px auto; gap: 10px; padding: 0 16px 6px; font-size: 11px; color: var(--text-4); font-weight: 600; }
+@media (max-width: 760px) {
+  .ps-cab { display: none; }
+  .ps-lin { grid-template-columns: minmax(0, 1fr) 110px; }
+  .ps-lin .nm { grid-column: 1 / -1; }
+  .ps-lin .ps-fonte { grid-column: 1 / -1; grid-row: 3; }
+  .ps-lin .ps-data { grid-column: 1; grid-row: 2; }
+  .ps-lin .ps-val { grid-column: 2; grid-row: 2; }
+  .ps-acc { grid-column: 1 / -1; }
+}
+</style>
+<p class="ps-intro">Valores de mercado e convenções usados nas projecções, no score de qualidade e na categoria de preço. Cada um tem fonte e data: quando passa de 12 meses, aparece um aviso para o rever. O objectivo, o retorno alvo e a inflação do plano mudam-se no plano de investimento, não aqui.</p>
+<div id="psLista"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+<div class="fetch-bar" id="fetchBar" aria-hidden="true"></div>
+
+<script>
+lucide.createIcons();
+
+// Date
+const _d = new Date();
+document.getElementById('topbarDate').textContent = _d.toLocaleDateString('pt-PT', {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+
+// Sidebar mobile
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// Colapsar sidebar (desktop) — estado persistido
+function applyCollapseIcon(collapsed) {
+  const icon = document.getElementById('collapseIcon');
+  if (icon) {
+    icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+    lucide.createIcons();
+  }
+  const btn = document.getElementById('collapseBtn');
+  if (btn) btn.title = collapsed ? 'Expandir menu' : 'Colapsar menu';
+  // Tooltip nativo so quando colapsado (evita clipping do overflow da nav)
+  document.querySelectorAll('.nav-item[data-tip]').forEach(a => {
+    if (collapsed) a.setAttribute('title', a.getAttribute('data-tip'));
+    else a.removeAttribute('title');
+  });
+}
+function toggleCollapse() {
+  const layout = document.getElementById('appLayout');
+  const collapsed = layout.classList.toggle('collapsed');
+  localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0');
+  applyCollapseIcon(collapsed);
+}
+(function() {
+  const collapsed = localStorage.getItem('sidebarCollapsed') === '1';
+  if (collapsed) document.getElementById('appLayout').classList.add('collapsed');
+  applyCollapseIcon(collapsed);
+})();
+
+// Theme toggle
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+  updateThemeIcon(next);
+  updateChartDefaults(next);
+}
+function updateThemeIcon(theme) {
+  const iconEl = document.getElementById('themeIcon');
+  if (iconEl) iconEl.setAttribute('data-lucide', theme === 'light' ? 'moon' : 'sun');
+  lucide.createIcons();
+}
+function updateChartDefaults(theme) {
+  Chart.defaults.color = theme === 'dark' ? '#A3A199' : '#6B6962';
+  Chart.defaults.borderColor = theme === 'dark' ? 'rgba(237,236,231,0.07)' : 'rgba(23,23,21,0.07)';
+}
+(function() {
+  updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'light');
+})();
+
+Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
+updateChartDefaults(document.documentElement.getAttribute('data-theme') || 'light');
+
+// ── Toasts: saída animada, sem duplicados; erros ficam mais tempo
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const chave = type + '|' + msg;
+  const igual = [...c.children].find(t => t.dataset.chave === chave && !t.classList.contains('saindo'));
+  if (igual) { clearTimeout(igual._timer); igual._timer = setTimeout(() => fecharToast(igual), type === 'error' ? 6000 : 3500); return; }
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.dataset.chave = chave;
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.innerHTML = '<span class="toast-dot"></span><span class="toast-msg">' + msg + '</span>' +
+    '<button class="toast-close" aria-label="Fechar"><i data-lucide="x" style="width:14px;height:14px;"></i></button>';
+  t.querySelector('.toast-close').onclick = () => fecharToast(t);
+  c.appendChild(t);
+  while (c.children.length > 4) c.firstElementChild.remove();
+  lucide.createIcons();
+  t._timer = setTimeout(() => fecharToast(t), type === 'error' ? 6000 : 3500);
+}
+function fecharToast(t) {
+  if (!t || t.classList.contains('saindo')) return;
+  clearTimeout(t._timer);
+  t.classList.add('saindo');
+  t.addEventListener('animationend', () => t.remove(), { once: true });
+  setTimeout(() => t.remove(), 400);
+}
+const toast = showToast;
+
+// ── Modais: foco entra no diálogo, fica preso (Tab) e volta à origem;
+//    Esc e clique fora fecham só o de cima, sem chegar a atalhos da página.
+const _modais = [];
+const _FOCAVEIS = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+function _focaveis(el) { return [...el.querySelectorAll(_FOCAVEIS)].filter(e => e.offsetParent !== null); }
+function _modalAbriu(ov) {
+  if (_modais.includes(ov)) return;
+  ov._origem = document.activeElement;
+  _modais.push(ov);
+  const box = ov.querySelector('.modal-box') || ov;
+  box.setAttribute('role', ov.dataset.role || 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  const titulo = box.querySelector('.modal-title, .dlg-title');
+  if (titulo) { titulo.id = titulo.id || ('t' + Math.random().toString(36).slice(2)); box.setAttribute('aria-labelledby', titulo.id); }
+  if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+  requestAnimationFrame(() => {
+    const f = _focaveis(box);
+    const alvo = box.querySelector('[autofocus]') || f.find(e => e.matches('input,select,textarea')) || f.find(e => !e.matches('.modal-header button')) || box;
+    alvo.focus({ preventScroll: true });
+  });
+}
+function _modalFechou(ov) {
+  const i = _modais.indexOf(ov);
+  if (i === -1) return;
+  _modais.splice(i, 1);
+  if (typeof ov._aoFechar === 'function') ov._aoFechar();
+  const o = ov._origem;
+  if (o && document.contains(o) && typeof o.focus === 'function') o.focus({ preventScroll: true });
+}
+function _vigiarModal(ov) {
+  if (ov._vigiado) return;
+  ov._vigiado = true;
+  new MutationObserver(() => ov.classList.contains('show') ? _modalAbriu(ov) : _modalFechou(ov))
+    .observe(ov, { attributes: true, attributeFilter: ['class'] });
+  let inicio = null;
+  ov.addEventListener('mousedown', e => { inicio = e.target; });
+  ov.addEventListener('click', e => {
+    if (e.target === ov && inicio === ov && _modais[_modais.length - 1] === ov) ov.classList.remove('show');
+  });
+  if (ov.classList.contains('show')) _modalAbriu(ov);
+}
+document.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+  if (n.nodeType !== 1) return;
+  if (n.matches('.modal-overlay')) _vigiarModal(n);
+  n.querySelectorAll && n.querySelectorAll('.modal-overlay').forEach(_vigiarModal);
+}))).observe(document.body, { childList: true, subtree: true });
+function abrirModal(id) { document.getElementById(id).classList.add('show'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.addEventListener('keydown', function(e) {
+  const topo = _modais[_modais.length - 1];
+  if (topo) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); topo.classList.remove('show'); return; }
+    if (e.key === 'Tab') {
+      const f = _focaveis(topo.querySelector('.modal-box') || topo);
+      if (!f.length) { e.preventDefault(); return; }
+      const primeiro = f[0], ultimo = f[f.length - 1];
+      if (!topo.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+      else if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    }
+    return;
+  }
+  if (e.key === 'Escape' && typeof closeSidebar === 'function') closeSidebar();
+}, true);
+
+// ── Diálogos da plataforma em vez de confirm()/prompt() do navegador
+function _dialogo({ titulo, mensagem, confirmarTexto, cancelarTexto, perigo, campo }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.dataset.role = 'alertdialog';
+    ov.innerHTML =
+      '<div class="modal-box dlg-box">' +
+        (titulo ? '<div class="dlg-title"></div>' : '') +
+        '<div class="dlg-msg"></div>' +
+        (campo ? '<input class="form-control dlg-input" autocomplete="off">' : '') +
+        '<div class="dlg-footer">' +
+          '<button type="button" class="btn btn-secondary" data-r="0"></button>' +
+          '<button type="button" class="btn ' + (perigo ? 'btn-danger-solid' : 'btn-primary') + '" data-r="1"></button>' +
+        '</div>' +
+      '</div>';
+    if (titulo) ov.querySelector('.dlg-title').textContent = titulo;
+    ov.querySelector('.dlg-msg').textContent = mensagem || '';
+    ov.querySelector('[data-r="0"]').textContent = cancelarTexto || 'Cancelar';
+    ov.querySelector('[data-r="1"]').textContent = confirmarTexto || (perigo ? 'Apagar' : 'Confirmar');
+    const input = ov.querySelector('.dlg-input');
+    if (input) {
+      input.type = campo.tipo || 'text';
+      if (campo.tipo === 'number') input.step = 'any';
+      input.value = campo.valor == null ? '' : campo.valor;
+      input.setAttribute('autofocus', '');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fechar(true); } });
+    } else {
+      ov.querySelector(perigo ? '[data-r="0"]' : '[data-r="1"]').setAttribute('autofocus', '');
+    }
+    let resultado = null;
+    function fechar(ok) {
+      resultado = ok ? (input ? input.value : true) : (input ? null : false);
+      ov.classList.remove('show');
+    }
+    ov._aoFechar = () => {
+      resolve(resultado === null && !input ? false : resultado);
+      setTimeout(() => ov.remove(), 300);
+    };
+    ov.querySelector('[data-r="0"]').onclick = () => fechar(false);
+    ov.querySelector('[data-r="1"]').onclick = () => fechar(true);
+    document.body.appendChild(ov);
+    _vigiarModal(ov);
+    requestAnimationFrame(() => ov.classList.add('show'));
+  });
+}
+const _PERIGO = /\b(apagar|eliminar|remover|limpar)\b/i;
+// confirmar('Apagar este bem?') -> Promise<boolean>. Botão de perigo para apagar/eliminar/remover.
+function confirmar(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto,
+    perigo: opts.perigo != null ? opts.perigo : _PERIGO.test(mensagem) });
+}
+// pedirValor('Novo valor (€):', {valor, tipo}) -> Promise<string|null> (null = cancelado)
+function pedirValor(mensagem, opts = {}) {
+  return _dialogo({ mensagem, titulo: opts.titulo, confirmarTexto: opts.confirmarTexto || 'Guardar',
+    campo: { tipo: opts.tipo, valor: opts.valor } });
+}
+
+// ── Erros em linguagem simples (nunca mensagens técnicas)
+function friendlyError(err) {
+  const m = String((err && err.message) || err || '');
+  if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return 'Sem ligação ao servidor. Verifica a internet e tenta de novo.';
+  if (/\b401\b|sess[aã]o/i.test(m)) return 'A sessão expirou. Entra de novo.';
+  if (/\b403\b/.test(m)) return 'Sem permissão para esta operação.';
+  if (/\b404\b/.test(m)) return 'Não encontrado. Pode já ter sido apagado.';
+  if (/\b(429)\b/.test(m)) return 'Demasiados pedidos seguidos. Espera um pouco e tenta de novo.';
+  if (/\b5\d\d\b|timeout|timed out/i.test(m)) return 'O servidor não respondeu como devia. Tenta de novo daqui a pouco.';
+  const tecnico = /TypeError|ReferenceError|SyntaxError|undefined|null|JSON|Unexpected token|is not a function|Cannot read|NaN|\bat\s+\w+\s*\(/i;
+  if (m && !tecnico.test(m) && m.length < 220) return m;
+  return 'Algo correu mal. Tenta de novo.';
+}
+// errorState(el, err, () => carregar()) mostra o erro no sítio do conteúdo, com Tentar de novo
+function errorState(el, err, retry, titulo) {
+  if (typeof el === 'string') el = document.getElementById(el);
+  if (!el) return;
+  el.innerHTML = '<div class="error-state" role="alert">' +
+    '<div class="error-state-icon"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></div>' +
+    '<div class="error-state-title">' + esc(titulo || 'Não foi possível carregar') + '</div>' +
+    '<div class="error-state-sub">' + esc(friendlyError(err)) + '</div>' +
+    (retry ? '<button class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Tentar de novo</button>' : '') +
+    '</div>';
+  if (retry) el.querySelector('button').onclick = retry;
+  lucide.createIcons();
+}
+
+// Rede de segurança: falhas não tratadas aparecem como aviso em linguagem simples
+window.addEventListener('unhandledrejection', e => {
+  const r = e.reason;
+  if (r && r.name === 'AbortError') return;
+  showToast(esc(friendlyError(r)), 'error');
+});
+
+// ── Linha dourada de progresso enquanto há pedidos à API (só se passar de 250 ms)
+(function() {
+  const orig = window.fetch.bind(window);
+  const barra = document.getElementById('fetchBar');
+  let activos = 0, timer = null;
+  function fim() {
+    if (--activos > 0) return;
+    clearTimeout(timer); timer = null;
+    if (barra.classList.contains('on')) {
+      barra.classList.replace('on', 'fim');
+      setTimeout(() => { if (!activos) barra.classList.remove('fim'); }, 500);
+    }
+  }
+  window.fetch = function(url, opts) {
+    const api = typeof url === 'string' && (url.indexOf('/api/') === 0 || url.indexOf('/functions/v1/') !== -1);
+    if (!api) return orig(url, opts);
+    if (activos++ === 0) timer = setTimeout(() => { barra.classList.remove('fim'); barra.classList.add('on'); }, 250);
+    return orig(url, opts).finally(fim);
+  };
+})();
+
+// ── KPIs contam até ao valor (uma vez por cartão; respeita reduzir movimento)
+(function() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const RE_EUR = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?€$/;
+  const RE_PCT = /^(-?)[\d\s.  ]+(?:,(\d+))?\s?%$/;
+  function animar(el) {
+    if (el.dataset.cu || el.children.length) return;
+    const txt = el.textContent.trim();
+    const eur = RE_EUR.test(txt), pct = !eur && RE_PCT.test(txt);
+    if (!eur && !pct) return;
+    const dec = ((eur ? RE_EUR : RE_PCT).exec(txt)[2] || '').length;
+    const alvo = parseFloat(txt.replace(/[^\d,-]/g, '').replace(',', '.'));
+    if (!isFinite(alvo) || alvo === 0) return;
+    el.dataset.cu = '1';
+    const fmt = new Intl.NumberFormat('pt-PT', eur
+      ? { style: 'currency', currency: 'EUR', minimumFractionDigits: dec, maximumFractionDigits: dec }
+      : { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const t0 = performance.now(), dur = 700;
+    function passo(t) {
+      if (el.textContent !== el._cuUltimo && el._cuUltimo !== undefined) return;  // a página mudou o valor
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el._cuUltimo = k < 1 ? fmt.format(alvo * e) + (pct ? '%' : '') : txt;
+      el.textContent = el._cuUltimo;
+      if (k < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+  }
+  new MutationObserver(ms => ms.forEach(m => {
+    const el = m.target.nodeType === 1 ? m.target.closest('.kpi-value') : m.target.parentElement && m.target.parentElement.closest('.kpi-value');
+    if (el && el._cuUltimo === undefined) animar(el);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+
+// Format EUR
+function fmtEur(centimos) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(centimos / 100);
+}
+function fmtEurVal(euros) {
+  return new Intl.NumberFormat('pt-PT', {style:'currency',currency:'EUR'}).format(euros);
+}
+
+// Format date
+function fmtData(iso) {
+  if (!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return d+'/'+m+'/'+y;
+}
+
+// Escape HTML to prevent XSS
+function esc(str) {
+  if (!str) return '';
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Fetch com error handling: a mensagem do servidor chega ao chamador
+function apiFetch(url, opts) {
+  return fetch(url, opts).then(r => r.text().then(txt => {
+    let d = null;
+    try { d = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) throw new Error((d && (d.erro || d.error)) || ('Erro ' + r.status));
+    return d;
+  }));
+}
+</script>
+
+
+<script>
+let PS = [];
+const psFmt = (p, v) => p.unidade === '%' ? +(v * 100).toFixed(4) : v;
+const psLer = (p, v) => p.unidade === '%' ? v / 100 : v;
+const psSuf = p => p.unidade === '%' ? '%' : p.unidade === 'x' ? 'x' : p.unidade === 'pts' ? 'pts' : '';
+function psVelho(d) { return (Date.now() - Date.parse(d)) / 86400e3 > 365; }
+
+function psCarregar() {
+  fetch('/api/parametros').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(d => { PS = d.parametros || []; psRender(); })
+    .catch(e => errorState('psLista', e, psCarregar, 'Não foi possível ler os pressupostos'));
+}
+function psRender() {
+  const grupos = [...new Set(PS.map(p => p.grupo))];
+  document.getElementById('psLista').innerHTML = grupos.map(g => '<div class="card ps-grupo"><span class="card-title">' + esc(g) + '</span>' +
+    '<div class="ps-cab"><span>Pressuposto</span><span style="text-align:right;">Valor</span><span>Fonte</span><span>Data</span><span></span></div>' +
+    PS.filter(p => p.grupo === g).map(p => '<div class="ps-lin" id="ps-' + p.chave + '">' +
+      '<div class="nm">' + esc(p.nome) + '<small>' + esc(p.descricao) + '</small>' + (psVelho(p.actualizado_em) ? '<span class="ps-velho">Mais de 12 meses: rever</span>' : '') + '</div>' +
+      '<label class="ps-val"><input type="number" step="any" inputmode="decimal" aria-label="Valor de ' + esc(p.nome) + '" value="' + psFmt(p, p.valor) + '"><span>' + psSuf(p) + '</span></label>' +
+      '<input class="ps-fonte" type="text" aria-label="Fonte de ' + esc(p.nome) + '" value="' + esc(p.fonte) + '">' +
+      '<input class="ps-data" type="date" aria-label="Data de ' + esc(p.nome) + '" value="' + esc(p.actualizado_em) + '">' +
+      '<div class="ps-acc"><button class="btn btn-primary btn-sm" onclick="psGuardar(\'' + p.chave + '\')">Guardar</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="psRepor(\'' + p.chave + '\')" title="Voltar ao valor por defeito">Repor</button></div></div>').join('') + '</div>').join('');
+}
+function psGuardar(chave) {
+  const p = PS.find(x => x.chave === chave), el = document.getElementById('ps-' + chave);
+  const v = Number(el.querySelector('.ps-val input').value), fonte = el.querySelector('.ps-fonte').value.trim(), data = el.querySelector('.ps-data').value;
+  if (!Number.isFinite(v)) return alert('Valor inválido');
+  if (!fonte) return alert('Indica a fonte');
+  fetch('/api/parametros/' + chave, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: psLer(p, v), fonte, actualizado_em: data})})
+    .then(r => r.json()).then(d => { if (d.erro) throw new Error(d.erro); Object.assign(p, d.parametro); psRender(); })
+    .catch(e => alert('Não foi possível guardar: ' + e.message));
+}
+function psRepor(chave) {
+  fetch('/api/parametros/' + chave, {method: 'DELETE'}).then(r => r.json()).then(() => psCarregar())
+    .catch(e => alert('Não foi possível repor: ' + e.message));
+}
+psCarregar();
+</script>
+
+
+</body>
+</html>

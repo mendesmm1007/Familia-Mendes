@@ -433,6 +433,9 @@ async function processFile(fileOriginal, tipo) {
         xtbHash = data.hash;
         xtbNomeFicheiro = data.nome_ficheiro;
         renderPreviewXTB();
+        const pv = document.getElementById('previewXTB'), al0 = document.getElementById('xtbAlavancados');
+        if (al0) al0.remove();
+        if (data.alerta_alavancados && data.alerta_alavancados.length) pv.insertAdjacentHTML('afterbegin', '<div id="xtbAlavancados" role="alert" style="background:var(--danger-dim);color:var(--text-1);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;line-height:1.45;"><b>Produtos alavancados no extracto (CFD, swap ou rollover).</b> Estão fora do plano de investimento. Confirma antes de importar.<div style="margin-top:4px;color:var(--text-3);">' + data.alerta_alavancados.map(esc).join('<br>') + '</div></div>');
       })
       .catch(() => showToast('Erro ao processar ficheiro.', 'error'));
   }

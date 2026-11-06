@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% set active_page = 'pressupostos' %}
+{% block title %}Pressupostos{% endblock %}
+{% block page_title %}Pressupostos{% endblock %}
+
+{% block content %}
+<style>
+.ps-intro { font-size: 13px; color: var(--text-3); line-height: 1.5; margin: 0 0 16px; max-width: 760px; }
+.ps-grupo { margin-bottom: 16px; padding: 0; overflow: hidden; }
+.ps-grupo > .card-title { display: block; padding: 14px 16px 6px; }
+.ps-lin { display: grid; grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 1.6fr) 130px auto; gap: 10px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); }
+.ps-lin .nm { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.ps-lin .nm small { display: block; font-weight: 400; color: var(--text-4); font-size: 11.5px; line-height: 1.4; margin-top: 2px; }
+.ps-lin input { width: 100%; font: inherit; font-size: 13px; color: var(--text-1); background: var(--bg-primary); border: 1px solid var(--border-hover); border-radius: var(--radius-md); padding: 7px 9px; }
+.ps-lin input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.ps-val { position: relative; } .ps-val span { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-4); }
+.ps-val input { padding-right: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.ps-acc { display: flex; gap: 6px; justify-content: flex-end; }
+.ps-velho { color: var(--warning); font-size: 11px; font-weight: 600; display: block; margin-top: 3px; }
+.ps-cab { display: grid; grid-template-columns: minmax(0, 1.4fr) 110px minmax(0, 1.6fr) 130px auto; gap: 10px; padding: 0 16px 6px; font-size: 11px; color: var(--text-4); font-weight: 600; }
+@media (max-width: 760px) {
+  .ps-cab { display: none; }
+  .ps-lin { grid-template-columns: minmax(0, 1fr) 110px; }
+  .ps-lin .nm { grid-column: 1 / -1; }
+  .ps-lin .ps-fonte { grid-column: 1 / -1; grid-row: 3; }
+  .ps-lin .ps-data { grid-column: 1; grid-row: 2; }
+  .ps-lin .ps-val { grid-column: 2; grid-row: 2; }
+  .ps-acc { grid-column: 1 / -1; }
+}
+</style>
+<p class="ps-intro">Valores de mercado e convenções usados nas projecções, no score de qualidade e na categoria de preço. Cada um tem fonte e data: quando passa de 12 meses, aparece um aviso para o rever. O objectivo, o retorno alvo e a inflação do plano mudam-se no plano de investimento, não aqui.</p>
+<div id="psLista"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let PS = [];
+const psFmt = (p, v) => p.unidade === '%' ? +(v * 100).toFixed(4) : v;
+const psLer = (p, v) => p.unidade === '%' ? v / 100 : v;
+const psSuf = p => p.unidade === '%' ? '%' : p.unidade === 'x' ? 'x' : p.unidade === 'pts' ? 'pts' : '';
+function psVelho(d) { return (Date.now() - Date.parse(d)) / 86400e3 > 365; }
+
+function psCarregar() {
+  fetch('/api/parametros').then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(d => { PS = d.parametros || []; psRender(); })
+    .catch(e => errorState('psLista', e, psCarregar, 'Não foi possível ler os pressupostos'));
+}
+function psRender() {
+  const grupos = [...new Set(PS.map(p => p.grupo))];
+  document.getElementById('psLista').innerHTML = grupos.map(g => '<div class="card ps-grupo"><span class="card-title">' + esc(g) + '</span>' +
+    '<div class="ps-cab"><span>Pressuposto</span><span style="text-align:right;">Valor</span><span>Fonte</span><span>Data</span><span></span></div>' +
+    PS.filter(p => p.grupo === g).map(p => '<div class="ps-lin" id="ps-' + p.chave + '">' +
+      '<div class="nm">' + esc(p.nome) + '<small>' + esc(p.descricao) + '</small>' + (psVelho(p.actualizado_em) ? '<span class="ps-velho">Mais de 12 meses: rever</span>' : '') + '</div>' +
+      '<label class="ps-val"><input type="number" step="any" inputmode="decimal" aria-label="Valor de ' + esc(p.nome) + '" value="' + psFmt(p, p.valor) + '"><span>' + psSuf(p) + '</span></label>' +
+      '<input class="ps-fonte" type="text" aria-label="Fonte de ' + esc(p.nome) + '" value="' + esc(p.fonte) + '">' +
+      '<input class="ps-data" type="date" aria-label="Data de ' + esc(p.nome) + '" value="' + esc(p.actualizado_em) + '">' +
+      '<div class="ps-acc"><button class="btn btn-primary btn-sm" onclick="psGuardar(\'' + p.chave + '\')">Guardar</button>' +
+      '<button class="btn btn-secondary btn-sm" onclick="psRepor(\'' + p.chave + '\')" title="Voltar ao valor por defeito">Repor</button></div></div>').join('') + '</div>').join('');
+}
+function psGuardar(chave) {
+  const p = PS.find(x => x.chave === chave), el = document.getElementById('ps-' + chave);
+  const v = Number(el.querySelector('.ps-val input').value), fonte = el.querySelector('.ps-fonte').value.trim(), data = el.querySelector('.ps-data').value;
+  if (!Number.isFinite(v)) return alert('Valor inválido');
+  if (!fonte) return alert('Indica a fonte');
+  fetch('/api/parametros/' + chave, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valor: psLer(p, v), fonte, actualizado_em: data})})
+    .then(r => r.json()).then(d => { if (d.erro) throw new Error(d.erro); Object.assign(p, d.parametro); psRender(); })
+    .catch(e => alert('Não foi possível guardar: ' + e.message));
+}
+function psRepor(chave) {
+  fetch('/api/parametros/' + chave, {method: 'DELETE'}).then(r => r.json()).then(() => psCarregar())
+    .catch(e => alert('Não foi possível repor: ' + e.message));
+}
+psCarregar();
+</script>
+{% endblock %}

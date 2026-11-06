@@ -653,6 +653,12 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   return json({ ok: true, importadas, duplicadas_ignoradas: duplicadasIgnoradas, saldo_actualizado: saldoActualizado ? saldoFinal : null, pagamentos_cartoes: pagamentosCartoes, importacao_id: imp.id, categorizacao: relatorioCat, transferencias: transferenciasInfo });
 }
 
+// Produtos alavancados (CFD, swap/rollover de posicoes alavancadas): so se assinalam, nunca se importam em silencio.
+export function produtosAlavancados(texto: string): string[] {
+  return texto.split(/\r?\n/).filter((l) => /\bCFDs?\b|alavanc|leverag|\bswap\b|rollover|overnight fee|stop ?out|margin call/i.test(l))
+    .map((l) => l.trim().slice(0, 160)).slice(0, 5);
+}
+
 // ── Importação XTB (investimentos) via Claude ──
 const ETF_PREFIXES = ['EUNL', 'SXR8', 'XAIX', 'GOAI', 'EXUS', 'SEC0', 'VVSM', 'IMAE'];
 
@@ -864,7 +870,7 @@ export async function importarXtbIA(req: Request): Promise<Response> {
     const { saldo, novos, desde } = await saldoPorMovimentos(movs, moeda);
     const linhas = posicoes ? [...posicoes, ...linhasDeCaixa(movs, true)] : linhasDeCaixa(movs);
     return json({
-      linhas, caixa: movs, caixa_novos: novos, conta_xtb: contaXtb, snapshot: posicoes !== null,
+      linhas, caixa: movs, caixa_novos: novos, conta_xtb: contaXtb, snapshot: posicoes !== null, alerta_alavancados: produtosAlavancados(texto),
       saldo: movs.length ? saldo : null, saldo_origem: 'movimentos', saldo_desde: desde, saldo_suspeito: false, moeda_conta: moeda,
       hash, nome_ficheiro: file.name || 'xtb',
     });
@@ -905,7 +911,8 @@ export async function importarXtbIA(req: Request): Promise<Response> {
       const variantes = [alvo, alvo.replace('.', ','), Math.trunc(Number(parsed.saldo)).toString()];
       saldoSuspeito = !variantes.some((v) => prep.texto!.includes(v));
     }
-    return json({ linhas, saldo: parsed.saldo ?? null, saldo_suspeito: saldoSuspeito, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb' });
+    const textoXtb = prep.texto ?? (mt === 'application/pdf' ? '' : new TextDecoder().decode(buf));
+    return json({ linhas, saldo: parsed.saldo ?? null, saldo_suspeito: saldoSuspeito, moeda_conta: parsed.moeda_conta ?? 'EUR', hash, nome_ficheiro: file.name || 'xtb', alerta_alavancados: produtosAlavancados(textoXtb) });
   } catch (e) {
     return erro(String(e).slice(0, 200), 400);
   }

@@ -1,0 +1,67 @@
+// Pressupostos editaveis com fonte e data (pagina Pressupostos). Os valores por defeito ficam aqui;
+// o que o utilizador muda grava-se em objetivos.parametros como {chave: {valor, fonte, actualizado_em}}.
+import { sql } from './db.ts';
+
+export interface Parametro {
+  chave: string; grupo: string; nome: string; valor: number; unidade: '%' | 'x' | 'pts' | 'n';
+  fonte: string; actualizado_em: string; descricao: string;
+}
+
+const INICIAL = 'Pressuposto inicial da app';
+export const PARAMETROS_PADRAO: Parametro[] = [
+  { chave: 'retorno_liquidez', grupo: 'Projecções', nome: 'Retorno da liquidez', valor: 0.02, unidade: '%', fonte: INICIAL + ' (média histórica de longo prazo)', actualizado_em: '2026-10-25', descricao: 'Retorno nominal anual usado nos cenários da carteira modelo.' },
+  { chave: 'retorno_obrigacoes', grupo: 'Projecções', nome: 'Retorno das obrigações', valor: 0.03, unidade: '%', fonte: INICIAL + ' (média histórica de longo prazo)', actualizado_em: '2026-10-25', descricao: 'Retorno nominal anual das obrigações na carteira modelo.' },
+  { chave: 'vol_obrigacoes', grupo: 'Projecções', nome: 'Volatilidade das obrigações', valor: 0.05, unidade: '%', fonte: INICIAL, actualizado_em: '2026-10-25', descricao: 'Desvio-padrão anual.' },
+  { chave: 'retorno_accoes', grupo: 'Projecções', nome: 'Retorno das acções globais', valor: 0.07, unidade: '%', fonte: INICIAL + ' (média histórica das acções globais)', actualizado_em: '2026-10-25', descricao: 'Cenário "média histórica" ao lado do retorno alvo do plano.' },
+  { chave: 'vol_accoes', grupo: 'Projecções', nome: 'Volatilidade das acções globais', valor: 0.16, unidade: '%', fonte: INICIAL, actualizado_em: '2026-10-25', descricao: 'Desvio-padrão anual; também a do núcleo.' },
+  { chave: 'vol_satelite', grupo: 'Projecções', nome: 'Volatilidade do satélite', valor: 0.28, unidade: '%', fonte: INICIAL, actualizado_em: '2026-10-25', descricao: 'Acções individuais e temáticos, mais concentrados.' },
+  { chave: 'corr_nucleo_satelite', grupo: 'Projecções', nome: 'Correlação núcleo / satélite', valor: 0.8, unidade: 'n', fonte: INICIAL, actualizado_em: '2026-10-25', descricao: 'Entre 0 e 1.' },
+  { chave: 'inflacao_reserva', grupo: 'Projecções', nome: 'Inflação (se o plano não tiver)', valor: 0.025, unidade: '%', fonte: 'Plano de investimento v2', actualizado_em: '2026-11-04', descricao: 'Só se usa quando o plano não define a inflação.' },
+  { chave: 'dcf_g_terminal', grupo: 'Empresas', nome: 'Crescimento na perpetuidade (DCF invertido)', valor: 0.03, unidade: '%', fonte: INICIAL + ' (próximo do crescimento nominal de longo prazo)', actualizado_em: '2026-11-06', descricao: 'Crescimento do FCF depois dos 10 anos.' },
+  { chave: 'stress_queda_sp', grupo: 'Risco', nome: 'Queda do S&P 500 no teste de stress', valor: 0.30, unidade: '%', fonte: INICIAL + ' (correcção forte; 2008 e 2020 foram maiores)', actualizado_em: '2026-11-06', descricao: 'Choque aplicado com o beta de cada posição.' },
+  { chave: 'score_peso_crescimento', grupo: 'Score de qualidade', nome: 'Peso do crescimento', valor: 30, unidade: 'pts', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Receita e FCF por acção por ano.' },
+  { chave: 'score_peso_rentabilidade', grupo: 'Score de qualidade', nome: 'Peso da rentabilidade', valor: 35, unidade: 'pts', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'ROIC, margem operacional e a sua tendência.' },
+  { chave: 'score_peso_solidez', grupo: 'Score de qualidade', nome: 'Peso da solidez', valor: 25, unidade: 'pts', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Dívida líquida/EBITDA e anos com FCF positivo.' },
+  { chave: 'score_peso_accionista', grupo: 'Score de qualidade', nome: 'Peso do accionista', valor: 10, unidade: 'pts', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Recompras face a diluição.' },
+  { chave: 'preco_peso_jf', grupo: 'Categoria de preço', nome: 'Peso do desconto face ao valor JF', valor: 0.5, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Os três pesos são renormalizados quando falta um sinal.' },
+  { chave: 'preco_peso_proprio', grupo: 'Categoria de preço', nome: 'Peso dos múltiplos face à mediana própria', valor: 0.25, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'P/L, P/FCL e EV/EBITDA face à mediana dos anos guardados.' },
+  { chave: 'preco_peso_sector', grupo: 'Categoria de preço', nome: 'Peso dos múltiplos face ao sector', valor: 0.25, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Mediana do grupo de sector, sem a própria empresa.' },
+];
+
+type Override = { valor: number; fonte?: string; actualizado_em?: string };
+
+async function lerOverrides(): Promise<Record<string, Override>> {
+  const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'parametros'`;
+  try { return JSON.parse(r?.payload_json ?? '{}') ?? {}; } catch (_) { return {}; }
+}
+
+export async function listarParametros(): Promise<Parametro[]> {
+  const o = await lerOverrides();
+  return PARAMETROS_PADRAO.map((p) => o[p.chave] ? { ...p, valor: o[p.chave].valor, fonte: o[p.chave].fonte ?? p.fonte, actualizado_em: o[p.chave].actualizado_em ?? p.actualizado_em } : p);
+}
+
+export async function lerParametros(): Promise<Record<string, number>> {
+  return Object.fromEntries((await listarParametros()).map((p) => [p.chave, p.valor]));
+}
+
+export async function gravarParametro(chave: string, b: { valor?: unknown; fonte?: unknown; actualizado_em?: unknown }): Promise<Parametro> {
+  const p = PARAMETROS_PADRAO.find((x) => x.chave === chave);
+  if (!p) throw new Error('Parâmetro desconhecido');
+  const valor = Number(b.valor);
+  if (!Number.isFinite(valor)) throw new Error('Valor inválido');
+  const fonte = String(b.fonte ?? '').trim();
+  if (!fonte) throw new Error('Indica a fonte');
+  const data = String(b.actualizado_em ?? new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const o = await lerOverrides();
+  o[chave] = { valor, fonte, actualizado_em: data };
+  await sql`INSERT INTO objetivos (chave, payload_json) VALUES ('parametros', ${JSON.stringify(o)})
+    ON CONFLICT (chave) DO UPDATE SET payload_json = EXCLUDED.payload_json`;
+  return { ...p, valor, fonte, actualizado_em: data };
+}
+
+export async function reporParametro(chave: string): Promise<void> {
+  const o = await lerOverrides();
+  delete o[chave];
+  await sql`INSERT INTO objetivos (chave, payload_json) VALUES ('parametros', ${JSON.stringify(o)})
+    ON CONFLICT (chave) DO UPDATE SET payload_json = EXCLUDED.payload_json`;
+}

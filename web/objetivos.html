@@ -81,6 +81,9 @@
       <a href="/categorias" data-tip="Categorias" class="nav-item ">
         <i data-lucide="tags" class="nav-icon"></i> <span class="nav-label">Categorias</span>
       </a>
+      <a href="/pressupostos" data-tip="Pressupostos" class="nav-item ">
+        <i data-lucide="sliders-horizontal" class="nav-icon"></i> <span class="nav-label">Pressupostos</span>
+      </a>
       <a href="/auditoria" data-tip="Auditoria" class="nav-item ">
         <i data-lucide="shield-check" class="nav-icon"></i> <span class="nav-label">Auditoria</span>
       </a>
@@ -159,7 +162,7 @@
 
 <div id="obTudo">
 <div class="card ob-hero">
-  <div><div class="ob-lbl">Independência financeira</div><div class="ob-big" id="hFi">—</div><div class="ob-sub" id="hFiSub"></div></div>
+  <div><div class="ob-lbl">Independência financeira</div><div class="ob-big" id="hFi">—</div><div class="ob-sub" id="hFiSub"></div><div class="ob-sub" id="hFiMc" style="margin-top:4px;"></div></div>
   <div><div class="ob-lbl" id="hCobLbl">Cobertura</div><div class="ob-big" id="hCob">—</div><div class="ob-sub" id="hCobSub"></div></div>
   <div><div class="ob-lbl">Resultado mensal</div><div class="ob-big" id="hRes">—</div><div class="ob-sub" id="hResSub"></div></div>
 </div>
@@ -565,7 +568,7 @@ function apiFetch(url, opts) {
 </script>
 
 
-<script src="/static/js/projeccao.js?v=20261106224148"></script>
+<script src="/static/js/projeccao.js?v=20261106230637"></script>
 <script>
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const eur0 = new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
@@ -589,7 +592,19 @@ function params(modo) {
   };
 }
 
+// Data da independencia em intervalo: Monte Carlo do servidor (pressupostos do plano e volatilidade da carteira).
+// Nao segue as alavancas desta pagina, que usam uma projeccao deterministica.
+function carregarIntervalo() {
+  fetch('/api/investimentos/analise').then(r => r.ok ? r.json() : null).then(a => {
+    const c = a && a.baldes && a.baldes.crescimento && a.baldes.crescimento.cenarios && a.baldes.crescimento.cenarios[0], I = c && c.independencia;
+    if (!I) return;
+    const m = v => v ? ym(v) : 'depois de ' + (new Date().getFullYear() + I.horizonte);
+    document.getElementById('hFiMc').innerHTML = 'Com a volatilidade da carteira (Monte Carlo, pressupostos do plano): <b>' + m(I.mediana) + '</b> na mediana, entre ' + m(I.cedo) + ' e ' + m(I.tarde) + ' em 80% dos casos.';
+  }).catch(() => {});
+}
+
 function carregar() {
+  carregarIntervalo();
   fetch('/api/objetivos/plano').then(r => r.json()).then(d => {
     if (d.erro) throw new Error(d.erro);
     D = d;

@@ -5,6 +5,9 @@ import { sql } from '../../_shared/db.ts';
 import { json } from '../../_shared/http.ts';
 import { obterPrecos } from '../../_shared/market_data.ts';
 import { lerYahoo, calcular, type Ano, type Ttm } from '../../_shared/fundamentais.ts';
+import { lerParametros } from '../../_shared/parametros.ts';
+import { grupoDe } from '../../_shared/grupos_sector.ts';
+import { categoriaPreco, medianasSector, peg, scoreQualidade, sinalJf, sinalMultiplos, type Multiplos } from '../../_shared/avaliacao.ts';
 
 const VALIDADE_MS = 6 * 86400e3;
 const EM_PARALELO = 6;
@@ -59,6 +62,7 @@ export async function fundamentais(url: URL): Promise<Response> {
   const velhas = empresas.filter((e) => forcar || !estado.has(e.ticker) || Date.now() - estado.get(e.ticker)! > VALIDADE_MS);
   await emLotes(velhas, EM_PARALELO, refrescar);
 
+  const P = await lerParametros();
   const [anosR, ttmR, precos, retorno] = await Promise.all([
     sql<{ ticker: string; dados: Ano }[]>`SELECT ticker, dados FROM fundamentais_anuais ORDER BY ticker, fim`,
     sql<{ ticker: string; dados: Ttm; erro: string | null; actualizado_em: Date }[]>`SELECT ticker, dados, erro, actualizado_em FROM fundamentais_ttm`,
@@ -81,7 +85,75 @@ export async function fundamentais(url: URL): Promise<Response> {
     const d = t.dados, par = `${d.moeda}${d.moeda_preco}=X`;
     const taxa = d.moeda === d.moeda_preco ? 1 : fx[par]?.preco ?? null;
     if (taxa == null) { out[e.ticker] = { erro: 'sem câmbio ' + par }; continue; }
-    out[e.ticker] = { ...calcular(anos, d, precos[e.ticker]?.preco ?? null, taxa, retorno), actualizado_em: t.actualizado_em, aviso: t.erro };
+    out[e.ticker] = { ...calcular(anos, d, precos[e.ticker]?.preco ?? null, taxa, retorno, P.dcf_g_terminal), actualizado_em: t.actualizado_em, aviso: t.erro };
   }
+  await avaliar(empresas, out as Record<string, Calculado>, precos, P);
   return json({ retorno_alvo: retorno, fonte: 'Yahoo Finance', empresas: out });
+}
+
+// ── Fase 2: score de qualidade, categoria de preco, PEG, consenso e registo de mudancas ──
+type Calculado = ReturnType<typeof calcular> & { erro?: string; [k: string]: unknown };
+
+// Valor justo com a regra do plano: JF (ou a ficha); se as fontes divergirem mais do limite e o Workolic for mais baixo, conta o Workolic.
+async function valoresJustos(): Promise<(t: string) => number | null> {
+  const [vi, pl] = await Promise.all([
+    sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'valores_intrinsecos'`,
+    sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'plano_investimento'`,
+  ]);
+  const fichas = new Map((await sql<{ ticker: string; ficha: { valor_justo?: number } }[]>`SELECT ticker, ficha FROM acoes_observacao`.catch(() => []))
+    .map((r) => [r.ticker, r.ficha?.valor_justo ?? null]));
+  // deno-lint-ignore no-explicit-any
+  let f: any = {}, plano: any = {};
+  try { f = JSON.parse(vi[0]?.payload_json ?? '{}'); } catch (_) { /* sem valores */ }
+  try { plano = JSON.parse(pl[0]?.payload_json ?? '{}'); } catch (_) { /* sem plano */ }
+  const limite = plano?.valor_intrinseco?.divergencia_prudente_pct ?? null;
+  // deno-lint-ignore no-explicit-any
+  const de = (fonte: string, t: string) => (f[fonte]?.empresas ?? []).find((x: any) => x.ticker === t && x.valor_intrinseco != null)?.valor_intrinseco ?? null;
+  return (t: string) => {
+    const jf = de('jf', t) ?? fichas.get(t) ?? null, wk = de('workolic', t);
+    if (jf && wk && limite != null && (Math.max(jf, wk) / Math.min(jf, wk) - 1) * 100 >= limite && wk < jf) return wk;
+    return jf ?? wk;
+  };
+}
+
+async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, precos: Record<string, { preco: number }>, P: Record<string, number>): Promise<void> {
+  await sql`CREATE TABLE IF NOT EXISTS pesquisa_historico (
+    ticker text NOT NULL, data date NOT NULL, score integer, preco_valor double precision, categoria text,
+    PRIMARY KEY (ticker, data))`;
+  await sql`ALTER TABLE pesquisa_historico ENABLE ROW LEVEL SECURITY`;
+  const vj = await valoresJustos();
+  const analistas = new Map((await sql<{ ticker: string; dados: { calendario?: { analistas?: Record<string, number | string | null> } } }[]>`SELECT ticker, dados FROM resultados_estado`.catch(() => []))
+    .map((r) => [r.ticker, r.dados?.calendario?.analistas ?? null]));
+  const ok = empresas.filter((e) => out[e.ticker] && !out[e.ticker].erro);
+  const mult = (c: Calculado): Multiplos => ({ pl: c.actual.pl, p_fcf: c.actual.p_fcf, ev_ebitda: c.actual.ev_ebitda });
+  const porGrupo = new Map<string, { ticker: string; m: Multiplos }[]>();
+  for (const e of ok) { const g = grupoDe(e.ticker); porGrupo.set(g, [...(porGrupo.get(g) ?? []), { ticker: e.ticker, m: mult(out[e.ticker]) }]); }
+  const hoje = new Date().toISOString().slice(0, 10), semana = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
+  const antes = new Map((await sql<{ ticker: string; data: Date; score: number | null; categoria: string | null }[]>`
+    SELECT DISTINCT ON (ticker) ticker, data, score, categoria FROM pesquisa_historico WHERE data <= ${semana} ORDER BY ticker, data DESC`).map((r) => [r.ticker, r]));
+
+  for (const e of ok) {
+    const c = out[e.ticker], A = c.actual, grupo = grupoDe(e.ticker);
+    const q = scoreQualidade(A, c.historico, { crescimento: P.score_peso_crescimento, rentabilidade: P.score_peso_rentabilidade, solidez: P.score_peso_solidez, accionista: P.score_peso_accionista });
+    const valorJusto = vj(e.ticker), preco = precos[e.ticker]?.preco ?? A.preco;
+    const desc = valorJusto && preco ? 1 - preco / valorJusto : null;
+    const sector = medianasSector(e.ticker, porGrupo.get(grupo) ?? []);
+    const sp = sinalMultiplos(mult(c), c.medias), ss = sinalMultiplos(mult(c), sector);
+    const sinais = { jf: sinalJf(desc), proprio: sp.sinal, sector: ss.sinal };
+    const cat = categoriaPreco(sinais, { jf: P.preco_peso_jf, proprio: P.preco_peso_proprio, sector: P.preco_peso_sector });
+    const an = analistas.get(e.ticker) ?? null;
+    const pg = peg(A.pl_futuro, (an?.crescimento_eps_ano as number) ?? null, (an?.crescimento_eps_seguinte as number) ?? null);
+    const ant = antes.get(e.ticker);
+    c.avaliacao = {
+      grupo, qualidade: q, valor_justo: valorJusto, desconto: desc,
+      preco: { ...cat, sinais, razao_propria: sp.razao, razao_sector: ss.razao, sector, pesos: { jf: P.preco_peso_jf, proprio: P.preco_peso_proprio, sector: P.preco_peso_sector } },
+      peg: pg.peg, crescimento_eps_esperado: pg.crescimento,
+      analistas: an ? { ...an, potencial: an.alvo_medio != null && preco ? (an.alvo_medio as number) / preco - 1 : null } : null,
+      mudanca: ant && (ant.categoria !== cat.categoria || (ant.score != null && q.score != null && ant.score !== q.score))
+        ? { desde: new Date(ant.data).toISOString().slice(0, 10), categoria_antes: ant.categoria, score_antes: ant.score } : null,
+    };
+    await sql`INSERT INTO pesquisa_historico (ticker, data, score, preco_valor, categoria) VALUES (${e.ticker}, ${hoje}, ${q.score}, ${cat.valor}, ${cat.categoria})
+      ON CONFLICT (ticker, data) DO UPDATE SET score = EXCLUDED.score, preco_valor = EXCLUDED.preco_valor, categoria = EXCLUDED.categoria`;
+  }
+
 }
