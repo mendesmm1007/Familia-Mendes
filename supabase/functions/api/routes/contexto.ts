@@ -4,8 +4,9 @@
 import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
 import { pendentesRotina } from './resultados.ts';
+import { juntarLeituras, lerPedidos } from './a_analisar.ts';
 
-const CHAVES_ROTINA = ['empresas', 'gestores', 'fontes', 'resultados'] as const;
+const CHAVES_ROTINA = ['empresas', 'gestores', 'fontes', 'resultados', 'semanal'] as const;
 const GUIDANCE = ['subiu', 'manteve', 'baixou', 'sem'];
 const AVALIACAO = ['positivo', 'neutro', 'negativo'];
 const LIMITE_BYTES = 3_000_000;
@@ -53,8 +54,13 @@ function tokenValido(req: Request): boolean {
 export async function rotina(req: Request): Promise<Response> {
   if (!tokenValido(req)) return erro('Token inválido', 401);
   if (req.method === 'GET') {
-    const d = await ler(['rotina', 'universo', 'fontes', 'empresas', 'gestores', 'resultados']);
-    return json({ ...d, resultados_pendentes: await pendentesRotina().catch(() => []) });
+    const d = await ler(['rotina', 'universo', 'fontes', 'empresas', 'gestores', 'resultados', 'semanal']);
+    // Universo vivo (inclui empresas aprovadas na app a partir da lista "a analisar").
+    const uni = (await sql<{ ficha: { ticker: string; nome: string; sector?: string; moeda?: string } }[]>`SELECT ficha FROM radar_empresas ORDER BY ticker`.catch(() => []))
+      .map((r) => ({ ticker: r.ficha.ticker, nome: r.ficha.nome, sector: r.ficha.sector, moeda: r.ficha.moeda }));
+    const pend = (await lerPedidos().catch(() => [])).filter((p) => p.estado === 'pendente' || p.estado === 'lido' && !p.leitura)
+      .map((p) => ({ ticker: p.ticker, yahoo: p.yahoo, nome: p.nome ?? null, motivo: p.motivo, numeros: p.numeros ?? null }));
+    return json({ ...d, universo: uni.length ? { empresas: uni } : d.universo, resultados_pendentes: await pendentesRotina().catch(() => []), a_analisar_pendentes: pend });
   }
   if (req.method !== 'PUT') return erro('Método não suportado', 405);
   const texto = await req.text();
@@ -71,6 +77,7 @@ export async function rotina(req: Request): Promise<Response> {
     if (k === 'gestores' && !Array.isArray((v as { gestores?: unknown }).gestores)) return erro('"gestores.gestores" tem de ser uma lista', 400);
     if (k === 'fontes' && !Array.isArray((v as { gestores?: unknown }).gestores)) return erro('"fontes.gestores" tem de ser uma lista', 400);
     if (k === 'resultados') { const m = validarResultados(v); if (m) return erro(m, 400); }
+    if (k === 'semanal' && typeof (v as { resumo?: unknown }).resumo !== 'string') return erro('"semanal.resumo" tem de ser texto', 400);
   }
   await garantirTabela();
   for (const k of CHAVES_ROTINA) {
@@ -80,7 +87,12 @@ export async function rotina(req: Request): Promise<Response> {
       ON CONFLICT (chave) DO UPDATE SET dados = EXCLUDED.dados, actualizado_em = now()`;
     gravadas.push(k);
   }
-  if (!gravadas.length) return erro('Nada para gravar: envia empresas, gestores ou fontes', 400);
+  const aa = corpo.a_analisar as { leituras?: Record<string, unknown> } | undefined;
+  if (aa && typeof aa === 'object' && aa.leituras && typeof aa.leituras === 'object') {
+    const f = await juntarLeituras(aa.leituras as Record<string, Record<string, unknown>>);
+    if (f.length) gravadas.push('a_analisar:' + f.join(','));
+  }
+  if (!gravadas.length) return erro('Nada para gravar: envia empresas, gestores, fontes, resultados, semanal ou a_analisar', 400);
   return json({ ok: true, gravadas });
 }
 

@@ -59,7 +59,7 @@ function pqMudarVista(v) {
   renderEmpresas();
 }
 function fdVistas() {
-  return '<div class="pq-chips fd-vistas" role="tablist" aria-label="Vista">' + [['lista', 'Lista e ficha'], ['tabela', 'Tabela de análise'], ['radar', 'Radar'], ['comparar', 'Comparar']]
+  return '<div class="pq-chips fd-vistas" role="tablist" aria-label="Vista">' + [['lista', 'Lista e ficha'], ['tabela', 'Tabela de análise'], ['radar', 'Radar'], ['mapa', 'Mapa'], ['comparar', 'Comparar']]
     .map(([k, n]) => '<button role="tab" aria-selected="' + (pqVista === k) + '" class="' + (pqVista === k ? 'on' : '') + '" onclick="pqMudarVista(\'' + k + '\')">' + n + '</button>').join('') + '</div>';
 }
 function fdRender() {
@@ -71,7 +71,7 @@ function fdRender() {
     if (!fdFalhou) fdCarregar().then(fdRender, fdRender);
     return;
   }
-  if (pqVista === 'tabela') fdTabela(el); else if (pqVista === 'radar') fdRadar(el); else fdComparar(el);
+  if (pqVista === 'tabela') fdTabela(el); else if (pqVista === 'radar') fdRadar(el); else if (pqVista === 'mapa' && typeof fdMapa === 'function') fdMapa(el); else fdComparar(el);
 }
 
 // ── Tabela de Análise ──

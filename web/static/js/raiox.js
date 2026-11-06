@@ -183,3 +183,32 @@ function rvRender(id) {
   el.innerHTML = '<div class="card cx-sec">' + cab + corpo + '</div>';
 }
 function rvAbrir(i) { const d = document.getElementById('rvD' + i); if (d) d.style.display = d.style.display === 'none' ? '' : 'none'; }
+
+// ── Fecho mensal (Carteira) ──
+let fcMeses = null, fcMes = null;
+const FC_M = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const fcNome = m => FC_M[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
+function fcRender() {
+  const el = document.getElementById('fcSec');
+  if (!el) return;
+  if (!fcMeses) { fetch('/api/investimentos/fechos').then(r => r.ok ? r.json() : {meses: []}).then(d => { fcMeses = d.meses || []; if (fcMeses.length) { fcMes = fcMeses[0].mes; fcRender(); } }).catch(() => {}); return; }
+  el.innerHTML = '<div class="card cx-sec"><div class="cx-head"><div class="card-title">Fecho do mês</div><select id="fcSel" aria-label="Mês" onchange="fcMes=this.value;fcRender()" class="fc-sel">' +
+    fcMeses.map(m => '<option value="' + m.mes + '"' + (m.mes === fcMes ? ' selected' : '') + '>' + fcNome(m.mes) + '</option>').join('') + '</select></div><div id="fcCorpo" class="q">A fechar ' + fcNome(fcMes) + '…</div></div>';
+  fetch('/api/investimentos/fecho?mes=' + fcMes).then(r => r.json()).then(F => {
+    if (F.erro) throw new Error(F.erro);
+    const C = F.carteira, T = F.contribuicoes.total, P = F.contribuicoes.posicoes, A = F.aportes, X = F.teses;
+    const pc = v => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+    const mx = Math.max(1, ...P.map(p => Math.abs(p.contribuicao)));
+    const dif = C.r != null && C.msci_world != null ? C.r - C.msci_world : null;
+    document.getElementById('fcCorpo').outerHTML = '<div><div class="cx-grid3">' +
+      '<div class="disc-b"><div class="cx-lbl">Carteira no mês</div><div class="v ' + (C.r >= 0 ? 'cx-pos' : 'cx-neg') + '">' + pc(C.r) + '</div><div class="cx-sub">' + (T.contribuicao >= 0 ? '+' : '−') + rxE(Math.abs(T.contribuicao)) + ' · MSCI World ' + pc(C.msci_world) + ' · S&amp;P 500 ' + pc(C.sp500) + (dif != null ? ' · ' + (dif >= 0 ? 'acima' : 'abaixo') + ' do MSCI ' + Math.abs(dif).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' pp' : '') + '</div></div>' +
+      '<div class="disc-b"><div class="cx-lbl">Aportes</div><div class="v ' + (A.cumpre === false ? 'cx-neg' : '') + '">' + rxE(A.depositado) + '</div><div class="cx-sub">' + (A.alvo != null ? 'plano: ' + rxE(A.alvo) + ' por mês · ' + (A.cumpre ? 'cumprido' : 'abaixo do plano') : '') + '</div></div>' +
+      '<div class="disc-b"><div class="cx-lbl">Teses</div><div class="v">' + (X.decisoes.length + X.mudancas.length + X.resultados.length) + '</div><div class="cx-sub">' + X.decisoes.length + ' decisões registadas · ' + X.resultados.length + ' resultados · ' + X.mudancas.length + ' mudanças de preço ou qualidade</div></div></div>' +
+      '<div class="pq-sub" style="margin-top:14px;">Contribuição de cada posição</div>' + P.map(p => '<div class="fc-l"><span><b>' + esc(p.ticker) + '</b> <span class="q">' + esc(p.nome) + '</span></span><span class="fc-b"><i class="' + (p.contribuicao >= 0 ? 'p' : 'n') + '" style="width:' + (Math.abs(p.contribuicao) / mx * 50).toFixed(1) + '%;"></i></span><span class="num ' + (p.contribuicao >= 0 ? 'cx-pos' : 'cx-neg') + '">' + (p.contribuicao >= 0 ? '+' : '−') + rxE(Math.abs(p.contribuicao)) + '</span><span class="num q">' + pc(p.r == null ? null : p.r * 100) + '</span></div>').join('') +
+      (X.decisoes.length || X.resultados.length || X.mudancas.length ? '<div class="pq-sub" style="margin-top:14px;">O que mudou nas teses</div>' +
+        X.decisoes.map(d => '<div class="an-row"><span>' + esc(d.ticker) + ' · ' + esc(d.tipo) + ' <span class="q">' + p2data(d.data) + ' · ' + esc(d.razao) + '</span></span><span class="q">' + esc(d.estado) + '</span></div>').join('') +
+        X.resultados.map(r => '<div class="an-row"><span>' + esc(r.ticker) + ' divulgou resultados</span><span class="q">' + p2data(r.data) + '</span></div>').join('') +
+        X.mudancas.map(m => '<div class="an-row"><span>' + esc(m.ticker) + '</span><span>' + esc(m.de || '—') + ' → <b>' + esc(m.para || '—') + '</b>' + (m.score_de !== m.score_para ? ' · qualidade ' + m.score_de + ' → ' + m.score_para : '') + '</span></div>').join('') : '') +
+      '<div class="q" style="margin-top:8px;">Rentabilidade ponderada no tempo (a mesma da evolução); contribuição = valor no fim − valor no início − compras do mês. ' + (F.guardado ? 'Fecho guardado.' : 'Fecho calculado agora e guardado.') + '</div></div>';
+  }).catch(e => { const c = document.getElementById('fcCorpo'); if (c) c.textContent = 'Não foi possível fechar o mês: ' + e.message; });
+}

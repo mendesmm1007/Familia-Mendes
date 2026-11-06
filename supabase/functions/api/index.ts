@@ -39,6 +39,9 @@ import * as contexto from './routes/contexto.ts';
 import { fundamentais } from './routes/fundamentais.ts';
 import { resultados } from './routes/resultados.ts';
 import { raiox } from './routes/raiox.ts';
+import { mapa, semana } from './routes/semana.ts';
+import { fecho, fechos } from './routes/fecho.ts';
+import * as aAnalisar from './routes/a_analisar.ts';
 import { gravarParametro, listarParametros, reporParametro } from '../_shared/parametros.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-raiox' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-fase5-6' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -164,6 +167,13 @@ Deno.serve(async (req) => {
       if (seg[1] === 'fundamentais' && seg.length === 2 && m === 'GET') return await fundamentais(url);
       if (seg[1] === 'resultados' && seg.length === 2 && m === 'GET') return await resultados(url);
       if (seg[1] === 'raiox' && seg.length === 2 && m === 'GET') return await raiox();
+      if (seg[1] === 'semana' && seg.length === 2 && m === 'GET') return await semana();
+      if (seg[1] === 'mapa' && seg.length === 2 && m === 'GET') return await mapa();
+      if (seg[1] === 'fecho' && seg.length === 2 && m === 'GET') return await fecho(url);
+      if (seg[1] === 'fechos' && seg.length === 2 && m === 'GET') return await fechos();
+      if (seg[1] === 'a-analisar' && seg.length === 2 && m === 'GET') return await aAnalisar.listar();
+      if (seg[1] === 'a-analisar' && seg.length === 2 && m === 'POST') return await aAnalisar.pedir(await body(req));
+      if (seg[1] === 'a-analisar' && seg.length === 3 && m === 'PUT') return await aAnalisar.decidir(seg[2].toUpperCase(), await body(req));
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'GET') return await decisoes.listar();
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'POST') return await decisoes.criar(await body(req));
       if (seg[1] === 'decisoes' && seg.length === 3 && m === 'PUT') return await decisoes.actualizar(Number(seg[2]), await body(req));

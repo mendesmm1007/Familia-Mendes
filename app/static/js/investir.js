@@ -453,10 +453,10 @@ function pqBusca() {
 function renderEmpresas() {
   const svg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const vistas = typeof fdVistas === 'function' ? fdVistas() : '';
-  const cal = typeof rsRenderCal === 'function' ? '<div id="rsCal"></div>' : '';
+  const cal = (typeof smRender === 'function' ? '<div id="smSem"></div>' : '') + (typeof rsRenderCal === 'function' ? '<div id="rsCal"></div>' : '') + (typeof aaRender === 'function' ? '<div id="aaSec"></div>' : '');
   if (vistas && pqVista !== 'lista') {
     document.getElementById('pqConteudo').innerHTML = pqContexto(pqDados.an) + cal + vistas + '<div id="fdConteudo"></div>';
-    if (cal) rsRenderCal();
+    if (cal) pqTopo();
     fdRender();
     return;
   }
@@ -466,8 +466,13 @@ function renderEmpresas() {
     '<div class="pq-chips" id="pqChips"></div></div><div class="pq-rows" id="pqRows" role="listbox" aria-label="Empresas"></div></div>' +
     '<article class="card pq-fic" id="pqFic" aria-live="polite"></article></div>';
   document.getElementById('pqQ').value = pqQ;
-  if (cal) rsRenderCal();
+  if (cal) pqTopo();
   pqLista();
+}
+function pqTopo() {
+  if (typeof smRender === 'function') smRender();
+  if (typeof rsRenderCal === 'function') rsRenderCal();
+  if (typeof aaRender === 'function') aaRender();
 }
 function pqLinha(x) {
   return '<div class="pq-row' + (x.t === pqSel ? ' sel' : '') + '" role="option" tabindex="0" data-t="' + esc(x.t) + '" aria-selected="' + (x.t === pqSel) + '" onclick="pqAbrir(\'' + esc(x.t) + '\')" onkeydown="if(event.key===\'Enter\')pqAbrir(\'' + esc(x.t) + '\')">' +
@@ -479,7 +484,7 @@ function pqLista() {
   document.getElementById('pqChips').innerHTML = PQ_FILTROS.map(([k, n, fn]) => '<button class="' + (pqFiltro === k ? 'on' : '') + '" onclick="pqFiltro=\'' + k + '\';pqLista()">' + n + ' · ' + base.filter(fn).length + '</button>').join('');
   let h = '';
   if (!l.length) {
-    h = '<div class="pq-vazio">' + (pqQ.trim() ? '<b>"' + esc(pqQ.trim()) + '" não está no universo de pesquisa.</b> Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela.' : 'Nenhuma empresa neste filtro.') + '</div>';
+    h = '<div class="pq-vazio">' + (pqQ.trim() ? '<b>"' + esc(pqQ.trim()) + '" não está no universo de pesquisa.</b> Envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir dela' + (typeof aaPedirDaPesquisa === 'function' ? ', ou <button class="fd-glink" onclick="aaPedirDaPesquisa(\'' + esc(pqQ.trim().toUpperCase()) + '\')">pede o estudo</button> para uma primeira leitura.' : '.') : 'Nenhuma empresa neste filtro.') + '</div>';
     pqOrdem = [];
   } else if (pqQ.trim()) { pqOrdem = l; h = l.map(pqLinha).join(''); }
   else {

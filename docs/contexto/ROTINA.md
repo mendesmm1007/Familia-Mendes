@@ -6,7 +6,7 @@ publicam. A rotina não tem acesso ao repositório nem à base de dados: fala s�
 através de `https://rwavodxbzxwvfyoxwqqn.supabase.co/functions/v1/api/_rotina/contexto`,
 com o cabeçalho `X-Rotina-Token` (o token vem no pedido da rotina).
 
-- `GET` devolve `{rotina, universo, fontes, empresas, gestores, resultados, resultados_pendentes}`: este procedimento, as empresas, os gestores a seguir, a última leitura e as empresas que divulgaram resultados nos últimos 7 dias.
+- `GET` devolve `{rotina, universo, fontes, empresas, gestores, resultados, resultados_pendentes, semanal, a_analisar_pendentes}`: este procedimento, as empresas (universo vivo da app), os gestores a seguir, a última leitura, as empresas que divulgaram resultados nos últimos 7 dias e os pedidos de estudo por ler.
 - `PUT` com `{empresas, gestores, fontes}` grava a nova leitura. Pode enviar só uma ou duas chaves.
 
 Este ficheiro é a fonte do procedimento: `scripts/contexto.py enviar` copia-o para a app.
@@ -88,13 +88,29 @@ Para cada empresa de `resultados_pendentes` (divulgou nos últimos 7 dias; `trim
 
 Se não encontrares o relatório, não escrevas a empresa e regista-a em `lacunas`. Envia só as empresas lidas: a app junta por trimestre e guarda os 8 mais recentes.
 
+### 2c. Pedidos "a analisar" (em cada execução)
+
+Para cada empresa de `a_analisar_pendentes` (fora do universo; o Alexandre pediu o estudo com um `motivo`; `numeros` já traz a leitura do Yahoo), escreve uma primeira leitura de texto, sem repetir os números:
+
+- `resumo`: o negócio em 2-3 frases (o que vende, a quem, como ganha dinheiro);
+- `sector`: o sector em português curto (ex.: "Software · Recursos humanos"), para o universo;
+- `encaixe_plano`: uma frase sobre o encaixe no plano (`docs/plano_investimento.json`): quality growth, tecnologia ou não (limite de 50%), tema, e se há valor intrínseco de terceiros conhecido;
+- `riscos`: 2 a 4 riscos concretos;
+- `fontes`: título e url.
+
+Envia em `a_analisar: {"leituras": {"TICKER": {...}}}`. É contexto: a decisão de juntar ao universo é do Alexandre.
+
+### 2d. Leitura da semana (em cada execução)
+
+`semanal`: `{"data": "AAAA-MM-DD", "resumo": "..."}` com 3 a 5 frases sobre o que mais importou na semana para as empresas do universo (resultados, guidance, regulação, macro). Factos, sem recomendações de compra ou venda. A app junta-lhe sozinha os resultados, as mudanças de preço e qualidade, os gestores e o calendário.
+
 ### 3. Macro (em cada execução)
 
 `macro`: as próximas reuniões da Fed e do BCE e outros eventos macro dos próximos 45 dias, com fonte.
 
 ### 4. Gravar e confirmar
 
-Monta os objectos completos (`empresas`, `gestores`, `fontes`) e, se houve resultados lidos, `resultados`, valida-os com `python3 -c "import json; json.load(open('x.json'))"` e envia:
+Monta os objectos completos (`empresas`, `gestores`, `fontes`, `semanal`) e, se houve, `resultados` e `a_analisar`, valida-os com `python3 -c "import json; json.load(open('x.json'))"` e envia:
 
 ```bash
 curl -sS -X PUT "$URL" -H "X-Rotina-Token: $TOKEN" -H "Content-Type: application/json" --data @leitura.json

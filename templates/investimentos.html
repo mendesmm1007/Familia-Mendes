@@ -82,6 +82,8 @@
   <div style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="btnBetas" onclick="toggleBetas()">Ver o beta de cada posição</button></div>
 </div>
 
+<div id="fcSec"></div>
+
 <div class="card cx-sec">
   <div class="cx-head"><div class="card-title">Rentabilidade mensal</div><span>% ponderada no tempo · verde ganha, vermelho perde</span></div>
   <div class="cx-wrap"><table class="cx-table" style="min-width:820px;" id="heatmap"></table></div>
@@ -238,7 +240,7 @@ function carregarDesempenho() {
     document.getElementById('kVol').textContent = pctn(r.volatilidade);
     document.getElementById('kVolSub').textContent = 'volatilidade · queda máx. ' + pctn(r.queda_maxima);
     desenharEvolucao(); desenharAnual(); desenharRisco(); desenharMensal();
-    desenharTabela(); desenharComposicao(); desenharDisciplina();
+    desenharTabela(); desenharComposicao(); desenharDisciplina(); fcRender();
   }).catch(e => { document.getElementById('evoEmpty').style.display = ''; errorState('evoEmpty', e, carregarDesempenho, 'Não foi possível calcular o desempenho'); });
 }
 
