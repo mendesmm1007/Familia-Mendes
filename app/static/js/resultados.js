@@ -65,7 +65,7 @@ const rsFrase = i => {
 };
 function rsSeccaoFicha(x) {
   if (!rsDados) {
-    if (!rsFalhou && !rsPedido) rsCarregar().then(() => { if (pqSel === x.t) pqFicha(); }, () => { if (pqSel === x.t) pqFicha(); });
+    if (!rsFalhou) rsCarregar().then(() => pqFicha(), () => pqFicha());
     return '<div class="rdd-sec" id="rsSec"><h4>Últimos resultados</h4><div class="q">' + (rsFalhou ? 'Não foi possível ler os resultados.' : 'A ler os resultados…') + '</div></div>';
   }
   const E = rsDados.empresas[x.t];
@@ -82,6 +82,11 @@ function rsSeccaoFicha(x) {
     kv('Receita', fdM(U.receita, m), (U.receita_est != null ? 'estimada ' + fdM(U.receita_est, m) + ' · ' : '') + rsFrase(I.receita_yoy) + ' no ano', I.receita_yoy && I.receita_yoy.av) +
     kv('Margem operacional', fdP(U.margem_op), U.margem_op_homologo != null ? rsFrase(I.margem_op_var) + ' face a ' + fdP(U.margem_op_homologo) : 'sem ano anterior', I.margem_op_var && I.margem_op_var.av) +
     kv('Free cash flow', fdM(U.fcf, m), rsFrase(I.fcf_yoy) + ' no ano', I.fcf_yoy && I.fcf_yoy.av) + '</div>';
+  const PR = E.promessa;
+  if (PR && (PR.n || PR.guidance.length)) h += '<div class="rs-prom"><span class="pq-sub" style="margin:0;">Promessa vs entrega</span>' +
+    (PR.n ? '<span>EPS acima da estimativa em <b>' + PR.batidas + ' de ' + PR.n + '</b> trimestres</span><span class="rs-pts">' + PR.trimestres.map(t => '<i class="' + (t.bateu ? 'ok' : 'nao') + '" title="' + p2data(t.fim) + ': ' + (t.surpresa == null ? '' : fdPs(t.surpresa)) + '"></i>').join('') + '</span>' : '') +
+    (PR.guidance.length ? '<span>guidance: ' + PR.guidance.map(g => '<b class="rd-pill ' + (RS_GUIA[g.estado] || ['', 'rd-cin'])[1] + '">' + (RS_GUIA[g.estado] || [g.estado])[0] + '</b>').join(' ') + '</span>' : '') +
+    '<span class="q">o histórico acumula a cada trimestre</span></div>';
   h += '<div class="rs-ind">' + U.indicadores.map(i => '<div class="an-row"><span>' + esc(i.nome) + '</span><span class="rs-iv">' + rsFrase(i) +
     (i.av ? ' <b class="rd-pill ' + RS_AV[i.av][1] + '">' + RS_AV[i.av][0] + '</b>' : '') + '</span></div>').join('') + '</div>';
   h += '<div class="fd-chart fd-chart-s"><canvas id="rsChart" role="img" aria-label="Receita e margem operacional por trimestre"></canvas></div>' +

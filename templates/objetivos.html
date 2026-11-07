@@ -34,6 +34,12 @@
   .ob-alavancas{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
   .ob-alavancas label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-2);}
   .ob-alavancas .form-control{padding:6px 8px;}
+  .al-l{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--border);font-size:13px;}
+  .al-b{position:relative;height:10px;background:var(--bg-tertiary);border-radius:5px;}
+  .al-b i{position:absolute;top:0;height:100%;border-radius:5px;} .al-b i.p{left:50%;background:var(--success);} .al-b i.m{right:50%;background:var(--danger);}
+  .al-l .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
+  .ob-chips{display:flex;gap:6px;margin-bottom:8px;} .ob-chips button{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:0;background:var(--bg-tertiary);color:var(--text-2);cursor:pointer;} .ob-chips button.on{background:var(--accent);color:var(--accent-fg);}
+  @media (max-width:560px){.al-l{grid-template-columns:minmax(0,1fr) 120px;} .al-l .al-b{display:none;}}
   @media (max-width:760px){.ob-hero{grid-template-columns:1fr;padding:18px;}.ob-big{font-size:30px;}}
 </style>
 
@@ -42,6 +48,11 @@
   <div><div class="ob-lbl">Independência financeira</div><div class="ob-big" id="hFi">—</div><div class="ob-sub" id="hFiSub"></div><div class="ob-sub" id="hFiMc" style="margin-top:4px;"></div></div>
   <div><div class="ob-lbl" id="hCobLbl">Cobertura</div><div class="ob-big" id="hCob">—</div><div class="ob-sub" id="hCobSub"></div></div>
   <div><div class="ob-lbl">Resultado mensal</div><div class="ob-big" id="hRes">—</div><div class="ob-sub" id="hResSub"></div></div>
+</div>
+
+<div class="card ob-sec" id="alavCard">
+  <div class="ob-head"><div class="card-title">O que mais move a data</div><span id="alavSub"></span></div>
+  <div id="alav"></div>
 </div>
 
 <div class="card ob-sec">
@@ -152,6 +163,33 @@ function repor(recalc = true) {
   if (recalc) recalcular();
 }
 
+// Alavancas: quantos meses cada mudanca antecipa (+) ou atrasa (-) a independencia, com o motor da pagina.
+let alVar = (() => { try { return localStorage.getItem('alVar') === 'B' ? 'B' : 'A'; } catch (_) { return 'A'; } })();
+function desenharAlavancas(modo) {
+  const base = params(modo), r0 = Projeccao.projectar(base);
+  const H = 480, fi = r => r.fi || Projeccao.somaMeses(base.inicio, H);
+  const ganho = p => Projeccao.mesesEntre(fi(Projeccao.projectar(p)), fi(r0));
+  const L = [
+    ['Aportar mais 100 €/mês', {aporte: base.aporte + 100, aporte_temp: base.aporte_temp ? {...base.aporte_temp, mensal: base.aporte_temp.mensal + 100} : null}],
+    ['Gastar menos 100 €/mês na independência', {alvo_mensal: base.alvo_mensal - 100}],
+    ['Retorno mais 1 ponto (' + +(base.retorno * 100 + 1).toFixed(1) + '%)', {retorno: base.retorno + 0.01}],
+    ['Retorno menos 1 ponto (' + +(base.retorno * 100 - 1).toFixed(1) + '%)', {retorno: base.retorno - 0.01}],
+    ['Inflação mais 0,5 pontos', {inflacao: base.inflacao + 0.005}],
+    ['Aportar mais 300 €/mês', {aporte: base.aporte + 300, aporte_temp: base.aporte_temp ? {...base.aporte_temp, mensal: base.aporte_temp.mensal + 300} : null}],
+    ...(modo !== 'investida' ? [['Investir a reserva do BPI pelas regras do plano', {modo: 'investida'}]] : []),
+  ].map(([n, d]) => ({n, m: ganho({...base, ...d})})).sort((a, b) => Math.abs(b.m) - Math.abs(a.m));
+  const anos = m => { const a = Math.abs(m); return (m > 0 ? '−' : m < 0 ? '+' : '') + (a >= 12 ? (a / 12).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' anos' : a + (a === 1 ? ' mês' : ' meses')); };
+  const txt = m => m === 0 ? 'sem efeito' : (m > 0 ? 'antecipa ' : 'atrasa ') + anos(m).replace(/^[−+]/, '');
+  document.getElementById('alavSub').innerHTML = 'face a ' + (r0.fi ? ym(r0.fi) : 'depois de 40 anos') + ' · com as alavancas desta página';
+  const mx = Math.max(1, ...L.map(x => Math.abs(x.m)));
+  const escolha = '<div class="ob-chips">' + [['A', 'Barras'], ['B', 'Tabela']].map(([k, n]) => '<button class="' + (alVar === k ? 'on' : '') + '" onclick="alVar=\'' + k + '\';try{localStorage.setItem(\'alVar\',\'' + k + '\')}catch(_){};recalcular()">' + n + '</button>').join('') + '</div>';
+  let h;
+  if (alVar === 'A') h = L.map(x => '<div class="al-l"><span class="n">' + esc(x.n) + '</span><span class="al-b"><i class="' + (x.m >= 0 ? 'p' : 'm') + '" style="width:' + (Math.abs(x.m) / mx * 50).toFixed(1) + '%;"></i></span><span class="v ' + (x.m > 0 ? 'ob-pos' : x.m < 0 ? 'ob-neg' : '') + '">' + txt(x.m) + '</span></div>').join('');
+  else h = '<div class="ob-wrap"><table class="ob-table"><thead><tr><th>Se…</th><th class="r">Independência</th><th class="r">Diferença</th></tr></thead><tbody>' +
+    L.map(x => '<tr><td>' + esc(x.n) + '</td><td class="r">' + ym(Projeccao.somaMeses(fi(r0), -x.m)) + '</td><td class="r ' + (x.m > 0 ? 'ob-pos' : x.m < 0 ? 'ob-neg' : '') + '">' + txt(x.m) + '</td></tr>').join('') + '</tbody></table></div>';
+  document.getElementById('alav').innerHTML = escolha + h + '<div class="ob-sub" style="margin-top:8px;">Cada linha muda só uma coisa e mantém o resto. A escolha das empresas entra no "retorno": compara o seu efeito com o dos aportes e da despesa.</div>';
+}
+
 function desenharDre() {
   const d = D.dre, p = D.plano;
   const tr = (cols, cls, ind) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cols.map((c, i) => '<td' + (i ? ' class="r"' : (ind ? ' class="ind"' : '')) + '>' + c + '</td>').join('') + '</tr>';
@@ -193,6 +231,7 @@ function recalcular() {
   const r = res[modo], p = D.plano, alvo = parseFloat(document.getElementById('aAlvo').value) || 0;
   const anoAlvo = D.partida.alvo_ym.slice(0, 4);
 
+  desenharAlavancas(modo);
   document.getElementById('hFi').textContent = r.fi ? ym(r.fi) : 'depois de 40 anos';
   document.getElementById('hFiSub').textContent = (r.fi ? 'aos ' + r.idade_fi + ' anos · ' : '') + 'alvo do plano: ' + anoAlvo + ' (' + p.idade_alvo + ' anos)';
   document.getElementById('hCobLbl').textContent = 'Cobertura em ' + anoAlvo;

@@ -212,3 +212,56 @@ function fcRender() {
       '<div class="q" style="margin-top:8px;">Rentabilidade ponderada no tempo (a mesma da evolução); contribuição = valor no fim − valor no início − compras do mês. ' + (F.guardado ? 'Fecho guardado.' : 'Fecho calculado agora e guardado.') + '</div></div>';
   }).catch(e => { const c = document.getElementById('fcCorpo'); if (c) c.textContent = 'Não foi possível fechar o mês: ' + e.message; });
 }
+
+// ── Custodia por corretora (Raio-X) ──
+let CU = null, cuEdita = null;
+function cuCarregar() { return fetch('/api/investimentos/custodia').then(r => r.ok ? r.json() : null).then(d => { CU = d; cuRender(); }).catch(() => {}); }
+function cuRender() {
+  const el = document.getElementById('cuSec');
+  if (!el) return;
+  if (!CU) { el.innerHTML = ''; cuCarregar(); return; }
+  const campo = (id, rot, v, tipo) => '<label class="cu-f"><span>' + rot + '</span><input id="cu_' + id + '" type="' + (tipo || 'text') + '" value="' + esc(v ?? '') + '"' + (tipo === 'number' ? ' step="0.01" inputmode="decimal"' : '') + '></label>';
+  const form = c => '<div class="cu-form">' + campo('nome', 'Nome', c.nome) + campo('entidade', 'Entidade de custódia', c.entidade) + campo('pais', 'País / supervisor', c.pais) +
+    '<label class="cu-f"><span>Titularidade</span><select id="cu_titularidade">' + ['', 'Em nome próprio', 'Beneficiário (conta omnibus)', 'Outra'].map(o => '<option' + (o === (c.titularidade || '') ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label>' +
+    campo('protecao', 'Protecção ao investidor', c.protecao) + campo('fonte', 'Fonte', c.fonte) + campo('actualizado_em', 'Data', c.actualizado_em || new Date().toISOString().slice(0, 10), 'date') +
+    (c.automatico ? '' : campo('montante_manual', 'Montante (€)', c.montante, 'number')) +
+    '<div class="cu-acc"><button class="btn btn-primary btn-sm" onclick="cuGuardar(\'' + esc(c.id || '') + '\')">Guardar</button><button class="btn btn-secondary btn-sm" onclick="cuEdita=null;cuRender()">Cancelar</button>' +
+    (c.id && !c.automatico ? '<button class="btn btn-ghost btn-sm" onclick="cuApagar(\'' + esc(c.id) + '\')">Apagar</button>' : '') + '</div></div>';
+  const linhas = CU.corretoras.map(c => cuEdita === c.id ? form(c) : '<div class="cu-l"><div class="h"><b>' + esc(c.nome || c.id) + '</b><span class="num">' + rxE(c.montante) + ' · ' + rxP(c.peso * 100) + '</span>' +
+    '<button class="fd-glink" onclick="cuEdita=\'' + esc(c.id) + '\';cuRender()">Editar</button></div>' +
+    '<div class="fd-br"><i style="width:' + (c.peso * 100).toFixed(1) + '%;background:' + (c.peso > CU.limite ? 'var(--warning)' : 'var(--accent-secondary)') + ';"></i></div>' +
+    '<div class="q">' + (c.entidade || c.protecao ? [c.entidade && 'custódia: ' + esc(c.entidade), c.pais && esc(c.pais), c.titularidade && esc(c.titularidade), c.protecao && 'protecção: ' + esc(c.protecao)].filter(Boolean).join(' · ') + (c.fonte ? ' · fonte: ' + esc(c.fonte) : '') + (c.actualizado_em ? ' · ' + p2data(c.actualizado_em) : '') : 'Por preencher: entidade de custódia, titularidade e protecção.') +
+    (c.automatico ? ' · montante: carteira e liquidez da XTB, calculado' : '') + '</div></div>').join('');
+  el.innerHTML = '<div class="card cx-sec"><div class="cx-head"><div class="card-title">Custódia por corretora</div><span>' + rxE(CU.total) + ' · preenches tu, com fonte e data</span></div>' +
+    (CU.alerta ? '<div class="cx-alert gold" style="margin:0 0 10px;"><b>' + CU.alerta.map(esc).join(', ') + ' com mais de ' + rxP(CU.limite * 100) + ' do total.</b> Se a corretora falhar, o que protege os títulos é a segregação e o mecanismo de protecção do país; confirma-os e regista-os aqui.</div>' : '') +
+    linhas + (cuEdita === '' ? form({}) : '<button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="cuEdita=\'\';cuRender()">Acrescentar corretora</button>') +
+    '<div class="q" style="margin-top:8px;">O limite de concentração está nos Pressupostos. Nada aqui é verificado automaticamente: confirma no site da corretora e do supervisor.</div></div>';
+}
+function cuGuardar(id) {
+  const v = k => { const e = document.getElementById('cu_' + k); return e ? e.value.trim() : undefined; };
+  const nome = v('nome'); if (!nome) return alert('Indica o nome');
+  const slug = id || nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_');
+  const b = {nome, entidade: v('entidade'), pais: v('pais'), titularidade: v('titularidade'), protecao: v('protecao'), fonte: v('fonte'), actualizado_em: v('actualizado_em'), montante_manual: v('montante_manual')};
+  fetch('/api/investimentos/custodia/' + encodeURIComponent(slug), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)})
+    .then(r => r.json()).then(d => { if (d.erro) throw new Error(d.erro); cuEdita = null; CU = null; cuRender(); }).catch(e => alert('Não foi possível guardar: ' + e.message));
+}
+function cuApagar(id) {
+  if (!confirm('Apagar ' + id + '?')) return;
+  fetch('/api/investimentos/custodia/' + encodeURIComponent(id), {method: 'DELETE'}).then(() => { CU = null; cuRender(); });
+}
+
+// ── Como correram as compras (face ao mesmo dinheiro no SXR8) ──
+let AV = null;
+function avRender(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!AV) { el.innerHTML = ''; fetch('/api/investimentos/avaliacao-compras').then(r => r.ok ? r.json() : null).then(d => { if (d) { AV = d; avRender(id); } }).catch(() => {}); return; }
+  const R = AV.resumo, pc = v => v == null ? '—' : (v > 0 ? '+' : '') + (v * 100).toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+  const cel = x => x ? '<b class="' + (x.diferenca >= 0 ? 'cx-pos' : 'cx-neg') + '">' + pc(x.diferenca) + '</b>' : '<span class="q">—</span>';
+  el.innerHTML = '<div class="card cx-sec"><div class="cx-head"><div class="card-title">Como correram as compras</div><span>cada compra face ao mesmo dinheiro no SXR8, nas mesmas datas, em EUR</span></div>' +
+    '<div class="an-row"><span>Compras à frente do SXR8 hoje</span><b>' + R.a_frente + ' de ' + R.n + '</b></div>' +
+    '<div class="an-row"><span>Diferença média ponderada pelo valor</span><b class="' + ((R.diferenca_ponderada || 0) >= 0 ? 'cx-pos' : 'cx-neg') + '">' + pc(R.diferenca_ponderada) + '</b></div>' +
+    '<div class="cx-wrap" style="margin-top:8px;"><table class="cx-table" style="min-width:560px;"><thead><tr><th>Compra</th><th class="r">Valor</th><th class="r">Hoje</th><th class="r">vs SXR8 aos 6 meses</th><th class="r">aos 12 meses</th><th class="r">hoje</th></tr></thead><tbody>' +
+    AV.compras.map(c => '<tr><td><b>' + esc(c.ticker) + '</b> <span class="q">' + p2data(c.data) + '</span>' + (c.razao ? '<div class="q">' + esc(c.razao) + '</div>' : '') + '</td><td class="r">' + rxE(c.valor_eur) + '</td><td class="r">' + (c.hoje ? pc(c.hoje.r) : '—') + '</td><td class="r">' + cel(c.seis_meses) + '</td><td class="r">' + cel(c.doze_meses) + '</td><td class="r">' + cel(c.hoje) + '</td></tr>').join('') +
+    '</tbody></table></div><div class="q" style="margin-top:6px;">Compras do mesmo activo no mesmo mês contam como uma. A razão aparece quando a decisão foi escrita no diário. Mede o método, não a sorte de um mês: lê-se ao fim de 6 a 12 meses.</div></div>';
+}

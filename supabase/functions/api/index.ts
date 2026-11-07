@@ -42,6 +42,9 @@ import { raiox } from './routes/raiox.ts';
 import { mapa, semana } from './routes/semana.ts';
 import { fecho, fechos } from './routes/fecho.ts';
 import * as aAnalisar from './routes/a_analisar.ts';
+import { estadoDados } from './routes/dados.ts';
+import * as custodia from './routes/custodia.ts';
+import { avaliacaoCompras, gravarRevisao, lerRevisao } from './routes/revisao_anual.ts';
 import { gravarParametro, listarParametros, reporParametro } from '../_shared/parametros.ts';
 
 async function body(req: Request): Promise<Record<string, unknown>> {
@@ -68,7 +71,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-06-fase5-6' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-07-revisao' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -143,6 +146,8 @@ Deno.serve(async (req) => {
       if (seg.length === 3 && /^\d+$/.test(seg[2]) && m === 'DELETE') return await bens.apagarBem(Number(seg[2]));
     }
 
+    if (seg[0] === 'dados' && seg[1] === 'estado' && seg.length === 2 && m === 'GET') return await estadoDados();
+
     // ── Pressupostos (parametros com fonte e data) ──
     if (seg[0] === 'parametros') {
       if (seg.length === 1 && m === 'GET') return json({ parametros: await listarParametros() });
@@ -174,6 +179,12 @@ Deno.serve(async (req) => {
       if (seg[1] === 'a-analisar' && seg.length === 2 && m === 'GET') return await aAnalisar.listar();
       if (seg[1] === 'a-analisar' && seg.length === 2 && m === 'POST') return await aAnalisar.pedir(await body(req));
       if (seg[1] === 'a-analisar' && seg.length === 3 && m === 'PUT') return await aAnalisar.decidir(seg[2].toUpperCase(), await body(req));
+      if (seg[1] === 'avaliacao-compras' && seg.length === 2 && m === 'GET') return await avaliacaoCompras();
+      if (seg[1] === 'custodia' && seg.length === 2 && m === 'GET') return await custodia.listar();
+      if (seg[1] === 'custodia' && seg.length === 3 && m === 'PUT') return await custodia.gravar(seg[2], await body(req));
+      if (seg[1] === 'custodia' && seg.length === 3 && m === 'DELETE') return await custodia.apagar(seg[2]);
+      if (seg[1] === 'revisao' && seg.length === 3 && m === 'GET') return await lerRevisao(seg[2]);
+      if (seg[1] === 'revisao' && seg.length === 3 && m === 'PUT') return await gravarRevisao(seg[2], await body(req));
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'GET') return await decisoes.listar();
       if (seg[1] === 'decisoes' && seg.length === 2 && m === 'POST') return await decisoes.criar(await body(req));
       if (seg[1] === 'decisoes' && seg.length === 3 && m === 'PUT') return await decisoes.actualizar(Number(seg[2]), await body(req));

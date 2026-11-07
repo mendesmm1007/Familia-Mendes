@@ -5,8 +5,9 @@ import { json } from '../../_shared/http.ts';
 import { yahooSymbol } from '../../_shared/market_data.ts';
 import { quoteSummary } from '../../_shared/resultados.ts';
 import { avaliarPosicao, type Candidato } from '../../_shared/revisao.ts';
-import { EMPRESA, PESOS_ETF, REGIOES_ETF, REGIOES_ETF_DATA, TECH_EMPRESAS, techDoActivo, tickerRadar } from '../../_shared/transparencia.ts';
+import { EMPRESA, REGIOES_ETF, REGIOES_ETF_DATA, TECH_EMPRESAS, techDoActivo, tickerRadar } from '../../_shared/transparencia.ts';
 import { desempenho } from './desempenho.ts';
+import { pesosEtfActuais } from '../../_shared/transparencia_viva.ts';
 import { fundamentais } from './fundamentais.ts';
 import { PERFIL_ATIVO } from './analise.ts';
 
@@ -16,7 +17,7 @@ const ASIA = ['Taiwan', 'Japan', 'China', 'South Korea', 'Korea', 'Hong Kong', '
 const regiaoDe = (pais: string | null) => !pais ? 'Outros' : pais === 'United States' ? 'EUA' : EUROPA.includes(pais) ? 'Europa' : ASIA.includes(pais) ? 'Ásia' : 'Outros';
 const sectorChave = (s: string) => s.toLowerCase().replace('real estate', 'realestate').replace(/\s+/g, '_');
 
-interface Perfil { sectores: Record<string, number>; regioes: Record<string, number>; fonte: string; data: string }
+interface Perfil { sectores: Record<string, number>; regioes: Record<string, number>; holdings?: { simbolo: string; pct: number }[]; fonte: string; data: string }
 
 async function perfis(simbolos: { chave: string; yahoo: string; etf: boolean }[]): Promise<Record<string, Perfil | null>> {
   await sql`CREATE TABLE IF NOT EXISTS perfil_activos (simbolo text PRIMARY KEY, dados jsonb NOT NULL, actualizado_em timestamptz NOT NULL DEFAULT now())`;
@@ -25,7 +26,7 @@ async function perfis(simbolos: { chave: string; yahoo: string; etf: boolean }[]
   const por = new Map(rows.map((r) => [r.simbolo, r]));
   const out: Record<string, Perfil | null> = {};
   const hoje = new Date().toISOString().slice(0, 10);
-  const falta = simbolos.filter((s) => { const r = por.get(s.chave); return !r || Date.now() - new Date(r.actualizado_em).getTime() > VALIDADE_MS; });
+  const falta = simbolos.filter((s) => { const r = por.get(s.chave); return !r || Date.now() - new Date(r.actualizado_em).getTime() > VALIDADE_MS || (s.etf && !r.dados.holdings); });
   let i = 0;
   await Promise.all(Array.from({ length: 5 }, async () => {
     while (i < falta.length) {
@@ -36,7 +37,8 @@ async function perfis(simbolos: { chave: string; yahoo: string; etf: boolean }[]
         if (s.etf) {
           const sec: Record<string, number> = {};
           for (const o of r.topHoldings?.sectorWeightings ?? []) for (const [k, v] of Object.entries(o)) sec[k] = Math.round(((v as { raw?: number })?.raw ?? 0) * 1000) / 10;
-          p = { sectores: sec, regioes: REGIOES_ETF[s.chave] ?? { Outros: 100 }, fonte: 'Yahoo (sectores) · índice (regiões, ' + REGIOES_ETF_DATA + ')', data: hoje };
+          const holdings = (r.topHoldings?.holdings ?? []).map((h: { symbol?: string; holdingPercent?: { raw?: number } }) => ({ simbolo: String(h.symbol ?? ''), pct: Math.round((h.holdingPercent?.raw ?? 0) * 10000) / 100 })).filter((h: { simbolo: string }) => h.simbolo);
+          p = { sectores: sec, regioes: REGIOES_ETF[s.chave] ?? { Outros: 100 }, holdings, fonte: 'Yahoo (sectores e 10 maiores) · índice (regiões, ' + REGIOES_ETF_DATA + ')', data: hoje };
         } else {
           const a = r.assetProfile ?? {};
           p = { sectores: a.sector ? { [sectorChave(a.sector)]: 100 } : {}, regioes: { [regiaoDe(a.country ?? null)]: 100 }, fonte: 'Yahoo', data: hoje };
@@ -117,7 +119,7 @@ export async function raiox(): Promise<Response> {
   const hojeYm = new Date().toISOString().slice(0, 7);
   return json({
     total, liquidez: des.resumo?.liquidez ?? 0, posicoes: posicoes.map((p: J) => ({ ...p, perfil: P[p.ticker] ?? null })),
-    universo, revisao, pesos_etf: PESOS_ETF, empresa_xtb: EMPRESA,
+    universo, revisao, pesos_etf: (await pesosEtfActuais()).pesos, empresa_xtb: EMPRESA,
     limites: {
       max_empresas: al.max_empresas ?? 8, max_por_empresa_pct: al.max_por_empresa_pct ?? 10, apara_acima_pct: al.apara_acima_pct ?? 12,
       max_por_tema_pct: al.max_por_tema_pct ?? 25, tecnologia_max_pct: al.tecnologia_max_pct ?? 50, nucleo_max_pct: al.nucleo_max_pct ?? 40,

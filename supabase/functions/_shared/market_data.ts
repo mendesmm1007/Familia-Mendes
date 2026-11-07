@@ -48,11 +48,14 @@ async function fetchChart(symbol: string, range: string, interval = '1d'): Promi
     for (let i = 0; i < rawCloses.length; i++) {
       if (rawCloses[i] !== null && rawCloses[i] !== undefined) { tsClean.push(ts[i]); closes.push(rawCloses[i] as number); }
     }
+    // Bolsa de Londres: cotacoes em pence (GBp/GBX). Converte para libras para nao multiplicar valores por 100.
+    const pence = /^(GBp|GBX)$/.test(String(r.meta?.currency ?? ''));
+    if (pence) for (let i = 0; i < closes.length; i++) closes[i] = closes[i] / 100;
     const data: Chart = {
       ts: tsClean, closes,
       marketState: estadoSessao(r.meta),
       regiao: String(r.meta?.exchangeTimezoneName ?? '').startsWith('America') ? 'us' : 'eu',
-      regularPrice: r.meta?.regularMarketPrice ?? null,
+      regularPrice: r.meta?.regularMarketPrice != null ? r.meta.regularMarketPrice / (pence ? 100 : 1) : null,
     };
     _cache.set(key, { data, at: Date.now() });
     return data;
@@ -138,4 +141,17 @@ export async function obterVariacaoPeriodos(tickers: { ticker: string; yahoo_tic
     out[t.ticker] = res;
   }));
   return out;
+}
+
+// Desdobramentos (splits) desde uma data, pelos eventos do Yahoo. Os precos do Yahoo ja vem ajustados;
+// as quantidades das compras na XTB nao: um desdobramento depois da primeira compra exige ajuste manual.
+export async function obterDesdobramentos(symbol: string): Promise<{ data: string; razao: string; factor: number }[]> {
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=10y&interval=1mo&events=splits`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!r.ok) return [];
+    const s = (await r.json())?.chart?.result?.[0]?.events?.splits ?? {};
+    return Object.values(s as Record<string, { date: number; numerator: number; denominator: number; splitRatio: string }>)
+      .map((x) => ({ data: new Date(x.date * 1000).toISOString().slice(0, 10), razao: x.splitRatio, factor: x.denominator ? x.numerator / x.denominator : 1 }))
+      .sort((a, b) => a.data < b.data ? -1 : 1);
+  } catch (_) { return []; }
 }

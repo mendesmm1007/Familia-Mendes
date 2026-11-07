@@ -46,6 +46,7 @@
         'objetivos' if _p.startswith('/objetivos') else
         'patrimonio' if _p.startswith('/patrimonio') or _p.startswith('/portfolio') else
         'investimentos' if _p.startswith('/investimentos') else
+        'revisao' if _p.startswith('/revisao') else
         'pesquisa' if _p.startswith('/pesquisa') or _p.startswith('/noticias') or _p.startswith('/workolic') else
         'importar' if _p.startswith('/importar') else
         'extractos' if _p.startswith('/extractos') else
@@ -72,6 +73,9 @@
       </a>
       <a href="/pesquisa" data-tip="Pesquisa" class="nav-item {% if active_page == 'pesquisa' %}active{% endif %}">
         <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
+      </a>
+      <a href="/revisao" data-tip="Revisão anual" class="nav-item {% if active_page == 'revisao' %}active{% endif %}">
+        <i data-lucide="clipboard-check" class="nav-icon"></i> <span class="nav-label">Revisão anual</span>
       </a>
 
       <span class="nav-section-label">Casa</span>

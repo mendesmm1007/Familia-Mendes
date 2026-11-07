@@ -11,7 +11,8 @@ import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada, moverParaE
 import { subscricoes as subscricoesResp } from './forecast.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { radar as radarResp } from './radar.ts';
-import { porTransparencia, RADAR_EMPRESA, TECH_EMPRESAS, techDoActivo } from '../../_shared/transparencia.ts';
+import { PESOS_ETF, porTransparencia, RADAR_EMPRESA, TECH_EMPRESAS, techDoActivo } from '../../_shared/transparencia.ts';
+import { pesosEtfActuais } from '../../_shared/transparencia_viva.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -220,6 +221,8 @@ const MODELO = { liquidez: 0, obrigacoes: 0.2, accoes: 0.8 };
 // Volatilidade da carteira real: nucleo como accoes globais; satelite (individuais e tematicos) mais concentrado.
 let VOL_NUCLEO = 0.16, VOL_SATELITE = 0.28, CORR_NS = 0.8;
 let INFLACAO = 0.025;
+// Pesos dentro dos ETF (Yahoo + manuais), actualizados em cada pedido.
+let PESOS_VIVOS: Record<string, Record<string, number>> = PESOS_ETF;
 
 function aplicarParametros(p: Record<string, number>) {
   CLASSES.liquidez.retorno = p.retorno_liquidez ?? CLASSES.liquidez.retorno;
@@ -312,7 +315,7 @@ async function verificarPlano(plano: any, pesos: { ticker: string; nome: string;
     v.push({ regra: 'Satélite (individuais e temáticos)', valor: `${pt(satelite)}%`, limite: `máx. ${al.satelite_max_pct}%`, estado: estado(satelite, al.satelite_max_pct) });
   }
   if (al.empresa_por_transparencia) {
-    const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.peso])));
+    const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.peso])), PESOS_VIVOS);
     for (const [emp, x] of Object.entries(tr).filter(([, x]) => x.directa > 0 || x.total >= al.max_por_empresa_pct * 0.5).sort((a, b) => b[1].total - a[1].total)) {
       v.push({ regra: `Empresa: ${emp}`, valor: `${pt(r1(x.total))}%`, limite: `máx. ${al.max_por_empresa_pct}% por transparência`, estado: estado(x.total, al.max_por_empresa_pct), nota: `directa ${pt(r1(x.directa))}% · o resto vem de dentro dos ETF` });
     }
@@ -388,7 +391,7 @@ function realocacao(
   const Lt = al.tecnologia_max_pct / 100, Ltema = al.max_por_tema_pct / 100;
   const satelite = pesos.filter((p) => p.grupo !== 'nucleo').reduce((s, p) => s + p.valor, 0);
   const nucleoV = V - satelite;
-  const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.valor / V * 100])));
+  const tr = porTransparencia(Object.fromEntries(pesos.map((p) => [p.ticker, p.valor / V * 100])), PESOS_VIVOS);
   const hojeYm = hojeISO().slice(0, 7), temp = plano.aportes.temporario;
   const aporteMes = temp && hojeYm <= temp.ate ? temp.mensal : mensal;
 
@@ -626,6 +629,7 @@ function contextoAnalises(rd: any, pesos: { ticker: string; nome: string; valor:
 
 export async function analiseInvestimentos(): Promise<Response> {
   aplicarParametros(await lerParametros());
+  PESOS_VIVOS = (await pesosEtfActuais().catch(() => ({ pesos: PESOS_ETF }))).pesos;
   const b = await base();
 
   // deno-lint-ignore no-explicit-any

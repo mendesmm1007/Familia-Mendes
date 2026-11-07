@@ -28,6 +28,9 @@ function garantirTabelas(): Promise<void> {
     await sql`ALTER TABLE fundamentais_trimestrais ENABLE ROW LEVEL SECURITY`;
     await sql`ALTER TABLE resultados_estimativas ENABLE ROW LEVEL SECURITY`;
     await sql`ALTER TABLE resultados_estado ENABLE ROW LEVEL SECURITY`;
+    await sql`CREATE TABLE IF NOT EXISTS resultados_eps (
+      ticker text NOT NULL, fim date NOT NULL, eps_real double precision, eps_est double precision, PRIMARY KEY (ticker, fim))`;
+    await sql`ALTER TABLE resultados_eps ENABLE ROW LEVEL SECURITY`;
   })().catch((e) => { _pronta = null; throw e; }));
 }
 
@@ -87,6 +90,12 @@ async function refrescar(e: Empresa, retorno: number): Promise<void> {
   let cal: Calendario | null = antes?.dados?.calendario ?? null;
   try {
     cal = await lerCalendario(sym);
+    // Historico de EPS real face ao estimado: o Yahoo so guarda 4 trimestres; aqui acumula.
+    for (const h of cal.historico_eps) {
+      if (h.eps_real == null || h.eps_est == null) continue;
+      await sql`INSERT INTO resultados_eps (ticker, fim, eps_real, eps_est) VALUES (${e.ticker}, ${h.fim}, ${h.eps_real}, ${h.eps_est})
+        ON CONFLICT (ticker, fim) DO UPDATE SET eps_real = EXCLUDED.eps_real, eps_est = EXCLUDED.eps_est`;
+    }
     const est = cal.estimativa_trimestre, ultFim = trims.length ? trims[trims.length - 1].fim : '';
     // So se grava a estimativa de um trimestre ainda por divulgar: e a que fica para comparar depois.
     if (est && est.fim > ultFim) {
@@ -137,6 +146,7 @@ export async function resultados(url: URL): Promise<Response> {
     .map((r) => [r.ticker, r]));
   await emLotes(empresas.filter((e) => forcar || precisa(estados.get(e.ticker))), EM_PARALELO, (e) => refrescar(e, retorno));
 
+  const epsR = await sql<{ ticker: string; fim: Date; eps_real: number; eps_est: number }[]>`SELECT ticker, fim, eps_real, eps_est FROM resultados_eps ORDER BY ticker, fim`;
   const [trR, estR, stR, anR, ttR, ctx] = await Promise.all([
     sql<{ ticker: string; dados: Trimestre }[]>`SELECT ticker, dados FROM fundamentais_trimestrais ORDER BY ticker, fim`,
     sql<{ ticker: string; fim: Date; eps_est: number | null; receita_est: number | null }[]>`SELECT ticker, fim, eps_est, receita_est FROM resultados_estimativas`,
@@ -193,10 +203,19 @@ export async function resultados(url: URL): Promise<Response> {
       historico_eps: (cal?.historico_eps ?? []).slice(-8),
       valuation: val && ult && val.fim === ult.fim ? { ...val, mediana_pl: medias?.pl ?? null, mediana_p_fcf: medias?.p_fcf ?? null } : null,
       texto, actualizado_em: st?.actualizado_em ?? null, aviso: st?.erro ?? null,
+      promessa: promessa(epsR.filter((r) => r.ticker === e.ticker), lista),
     };
   }
   calendario.sort((a, b) => (a.data as string) < (b.data as string) ? -1 : 1);
   return json({ retorno_alvo: retorno, grupos: GRUPOS_SECTOR, calendario, empresas: out });
+}
+
+// Promessa vs entrega: quantas vezes o EPS bateu a estimativa e como evoluiu o guidance (texto da rotina).
+export function promessa(eps: { fim: Date | string; eps_real: number; eps_est: number }[], textos: Texto[]) {
+  const iso = (d: Date | string) => typeof d === 'string' ? d.slice(0, 10) : d.toISOString().slice(0, 10);
+  const L = eps.map((r) => ({ fim: iso(r.fim), bateu: r.eps_real >= r.eps_est, surpresa: r.eps_est ? (r.eps_real - r.eps_est) / Math.abs(r.eps_est) : null }));
+  const guidance = textos.filter((t) => t.guidance?.estado).map((t) => ({ trimestre_fim: t.trimestre_fim, estado: t.guidance.estado })).sort((a, b) => a.trimestre_fim < b.trimestre_fim ? -1 : 1);
+  return { n: L.length, batidas: L.filter((x) => x.bateu).length, trimestres: L, guidance };
 }
 
 // Empresas que divulgaram nos ultimos 7 dias (para a rotina escrever o texto).

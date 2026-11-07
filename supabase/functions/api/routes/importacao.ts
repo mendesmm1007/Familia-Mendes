@@ -655,7 +655,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
 
 // Produtos alavancados (CFD, swap/rollover de posicoes alavancadas): so se assinalam, nunca se importam em silencio.
 export function produtosAlavancados(texto: string): string[] {
-  return texto.split(/\r?\n/).filter((l) => /\bCFDs?\b|alavanc|leverag|\bswap\b|rollover|overnight fee|stop ?out|margin call/i.test(l))
+  return texto.split(/\r?\n/).filter((l) => /\bCFDs?\b|alavanc|leverag|\bswap\b|rollover|overnight fee|stop ?out|margin call|\b[2-5]x\b|\binverse\b|\bshort\b.*\b(ETF|ETP|daily)\b/i.test(l))
     .map((l) => l.trim().slice(0, 160)).slice(0, 5);
 }
 

@@ -183,7 +183,8 @@ function fdComparar(el) {
 // ── Ficha: numeros, historico e DCF invertido ──
 function fdSeccaoFicha(x) {
   if (!fdDados) {
-    if (!fdFalhou && !fdPedido) fdCarregar().then(() => { if (pqSel === x.t) pqFicha(); }, () => { if (pqSel === x.t) pqFicha(); });
+    // Volta a desenhar a ficha seleccionada quando os numeros chegam (pode ja nao ser x: a ficha abre-se tambem pelo #ob-).
+    if (!fdFalhou) fdCarregar().then(() => pqFicha(), () => pqFicha());
     return '<div class="rdd-sec"><h4>Números</h4><div class="q">' + (fdFalhou ? 'Não foi possível ler os números do Yahoo.' : 'A ler os números…') + '</div></div>';
   }
   const F = fdDados.empresas[x.t];
@@ -214,6 +215,11 @@ function fdSeccaoFicha(x) {
       '<div><span class="q">Receita nos últimos ' + (n || '—') + ' anos</span><b>' + fdPs(gh) + '/ano</b><span class="q">FCF por acção ' + fdPs(gf) + '/ano</span></div></div>' +
       '<div class="cx-alert ' + cls + '"><b>' + txt + '</b>' + (D.preco_ao_ritmo_historico ? ' Ao ritmo da receita (' + fdP(D.g_referencia) + '/ano), o preço para render ' + r + ' seria ' + pqPx(D.preco_ao_ritmo_historico, F.moeda_preco) + ' (hoje ' + pqPx(A.preco, F.moeda_preco) + ').' : '') + '</div>' +
       (T.fcf != null && T.res_liquido > 0 && T.fcf / T.res_liquido < 0.6 ? '<div class="cx-alert dash">O FCF dos últimos 12 meses é só ' + fdP(T.fcf / T.res_liquido) + ' do lucro líquido (investimento elevado ou ganhos fora da operação). Enquanto assim for, este número exagera o que o preço exige.</div>' : '') +
+      (D.sensibilidade ? '<div class="pq-sub" style="margin-top:12px;">Sensibilidade: crescimento exigido ao FCF</div><div class="fd-wrap"><table class="cx-table fd-sens"><thead><tr><th>Retorno exigido</th>' +
+        D.sensibilidade[0].g.map(x => '<th class="r">perpetuidade ' + fdP(x.g_terminal) + '</th>').join('') + '</tr></thead><tbody>' +
+        D.sensibilidade.map(l => '<tr' + (Math.abs(l.retorno - D.retorno) < 1e-9 ? ' class="base"' : '') + '><td>' + fdP(l.retorno) + (Math.abs(l.retorno - D.retorno) < 1e-9 ? ' <span class="q">plano</span>' : '') + '</td>' +
+          l.g.map(x => '<td class="r ' + (gh == null || x.g == null ? '' : x.g <= gh ? 'cx-pos' : x.g > gh + 0.05 ? 'cx-neg' : '') + '">' + (x.g == null ? '—' : (x.limite === 'acima' ? '> ' : x.limite === 'abaixo' ? '< ' : '') + fdP(x.g)) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div><div class="q">Verde: abaixo do que a receita já cresceu (' + fdPs(gh) + '/ano). Quanto mais o número muda entre células, menos o resultado vale: é um intervalo, não um valor.</div>' : '') +
       '<div class="q">É uma verificação: o valor justo continua a ser o da Jornada Financeira. FCF dos últimos 12 meses: ' + fdM(D.fcf_ttm, F.moeda_preco) + '.</div>';
   }
   return h + '</div>';

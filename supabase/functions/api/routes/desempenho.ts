@@ -5,7 +5,8 @@ import { json, hojeISO } from '../../_shared/http.ts';
 import { obterFechosDiarios, yahooSymbol } from '../../_shared/market_data.ts';
 import { calcular, eOferta, type Mov, type Serie } from '../../_shared/desempenho.ts';
 import { PERFIL_ATIVO } from './analise.ts';
-import { EMPRESA, PESOS_ETF, techDoActivo } from '../../_shared/transparencia.ts';
+import { EMPRESA, techDoActivo } from '../../_shared/transparencia.ts';
+import { pesosEtfActuais } from '../../_shared/transparencia_viva.ts';
 import { beta, custoLiquidez, fechosMensais } from '../../_shared/risco.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 
@@ -68,6 +69,7 @@ export async function desempenho(): Promise<Response> {
     return { ticker: a.ticker, nome: a.nome, valor, grupo, aportes: aportes.includes(a.ticker) };
   }).filter((x) => x.valor > 0.01);
   const total = pos.reduce((s, x) => s + x.valor, 0);
+  const { pesos: PESOS_ETF } = await pesosEtfActuais();
   const expo: Record<string, { directa: number; total: number }> = {};
   for (const x of pos) {
     const w = x.valor / total * 100;

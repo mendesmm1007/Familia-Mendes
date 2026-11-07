@@ -14,12 +14,12 @@ export const EMPRESA: Record<string, string> = { 'NVDA.US': 'Nvidia', 'GOOGL.US'
 
 
 // Peso (% da carteira) de cada empresa: directo + dentro dos ETF. pesos: {ticker: % da carteira}.
-export function porTransparencia(pesos: Record<string, number>): Record<string, { directa: number; total: number }> {
+export function porTransparencia(pesos: Record<string, number>, pesosEtf: Record<string, Record<string, number>> = PESOS_ETF): Record<string, { directa: number; total: number }> {
   const out: Record<string, { directa: number; total: number }> = {};
   for (const [tk, w] of Object.entries(pesos)) {
     const emp = EMPRESA[tk];
     if (emp) { (out[emp] ??= { directa: 0, total: 0 }); out[emp].directa += w; out[emp].total += w; }
-    for (const [e, pct] of Object.entries(PESOS_ETF[tk] ?? {})) { (out[e] ??= { directa: 0, total: 0 }); out[e].total += w * pct / 100; }
+    for (const [e, pct] of Object.entries(pesosEtf[tk] ?? {})) { (out[e] ??= { directa: 0, total: 0 }); out[e].total += w * pct / 100; }
   }
   return out;
 }

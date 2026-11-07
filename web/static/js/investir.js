@@ -1005,3 +1005,17 @@ function anSituacaoBaldes(d) {
     esc(P.nota) + '<br><b>' + esc(d.aviso) + '</b></div>';
   return h;
 }
+
+// Estado dos dados: faixa no topo das paginas de investimento, so quando ha dados velhos ou suspeitos.
+function dadosAviso() {
+  const corpo = document.querySelector('.page-body');
+  if (!corpo || document.getElementById('dadosAviso')) return;
+  fetch('/api/dados/estado').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !(d.resumo.erro + d.resumo.aviso)) return;
+    const maus = d.itens.filter(i => i.estado !== 'ok');
+    corpo.insertAdjacentHTML('afterbegin', '<div id="dadosAviso" class="dados-aviso ' + (d.resumo.erro ? 'erro' : 'aviso') + '" role="status"><b>' +
+      (d.resumo.erro ? 'Dados com problemas' : 'Dados a precisar de atenção') + ':</b> ' + maus.slice(0, 3).map(i => esc(i.nome) + ' (' + esc(i.detalhe.split(' · ')[0]) + ')').join('; ') +
+      (maus.length > 3 ? ' e mais ' + (maus.length - 3) : '') + '. <a href="/pressupostos#estado">Ver o estado dos dados</a></div>');
+  }).catch(() => {});
+}
+document.addEventListener('DOMContentLoaded', dadosAviso);

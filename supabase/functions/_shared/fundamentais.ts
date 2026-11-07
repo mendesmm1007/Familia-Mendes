@@ -59,7 +59,10 @@ async function grafico(symbol: string): Promise<Grafico | null> {
   const mensal: Record<string, number> = {};
   const ts: number[] = res.timestamp ?? [], c: (number | null)[] = res.indicators?.quote?.[0]?.close ?? [];
   ts.forEach((t, i) => { if (c[i] != null) mensal[new Date(t * 1000).toISOString().slice(0, 7)] = c[i] as number; });
-  return { moeda: String(res.meta?.currency ?? 'USD'), preco: res.meta?.regularMarketPrice ?? null, mensal };
+  // Pence (GBp/GBX) -> libras, como em market_data.
+  const pence = /^(GBp|GBX)$/.test(String(res.meta?.currency ?? ''));
+  if (pence) for (const k of Object.keys(mensal)) mensal[k] /= 100;
+  return { moeda: pence ? 'GBP' : String(res.meta?.currency ?? 'USD'), preco: res.meta?.regularMarketPrice != null ? res.meta.regularMarketPrice / (pence ? 100 : 1) : null, mensal };
 }
 
 // Fecho do mes do fim do exercicio; se faltar (mes corrente), o mais proximo anterior.
@@ -239,8 +242,12 @@ export function calcular(anos: Ano[], ttm: Ttm, preco: number | null, fx: number
   const gRef = actual.cagr_receita != null ? Math.max(-0.1, Math.min(0.25, actual.cagr_receita)) : null;
   const precoRef = gRef != null && fcf0 != null && fcf0 > 0 && ac
     ? (valorDcf(fcf0, gRef, retorno, gT) - (liq ?? 0)) / ac : null;
+  // Sensibilidade: crescimento exigido para varios retornos exigidos e crescimentos na perpetuidade.
+  const sensibilidade = fcf0 != null && fcf0 > 0 && ev != null && ev > 0
+    ? [0.10, 0.12, 0.14, 0.16].map((r) => ({ retorno: r, g: [0.02, 0.03, 0.04].map((t) => ({ g_terminal: t, ...crescimentoImplicito(fcf0, ev, r, t) })) }))
+    : null;
   const dcf = {
-    retorno, g_terminal: gT, anos: 10, fcf_ttm: fcf0,
+    retorno, g_terminal: gT, anos: 10, fcf_ttm: fcf0, sensibilidade,
     g_implicito: imp.g, limite: imp.limite ?? null,
     g_referencia: gRef, preco_ao_ritmo_historico: precoRef != null && precoRef > 0 ? precoRef : null,
     motivo: fcf0 == null ? 'sem FCF dos últimos 12 meses' : fcf0 <= 0 ? 'FCF negativo: o modelo não se aplica' : null,
