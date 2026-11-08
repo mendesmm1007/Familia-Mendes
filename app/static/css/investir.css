@@ -633,3 +633,12 @@
 .rs-prom{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;margin:10px 0 2px;padding:8px 10px;background:var(--bg-primary);border-radius:var(--radius-md);}
 .rs-pts{display:inline-flex;gap:3px;} .rs-pts i{width:10px;height:10px;border-radius:50%;display:inline-block;} .rs-pts i.ok{background:var(--success);} .rs-pts i.nao{background:var(--danger);}
 .cx-sec .q,.ra-passo .q{font-size:11px;color:var(--text-4);line-height:1.45;font-weight:400;}
+
+/* Saude financeira (Z, F, accruals) */
+.fd-sds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.fd-sd { background: var(--bg-tertiary); border-radius: var(--radius-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fd-sd b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.fd-sd .rd-pill { align-self: flex-start; }
+.fd-pio { margin-top: 8px; font-size: 12.5px; }
+.fd-pio summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
+@media (max-width: 640px) { .fd-sds { grid-template-columns: 1fr; } }

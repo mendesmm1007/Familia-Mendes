@@ -8,16 +8,30 @@ import { noDia } from '../../_shared/fecho.ts';
 // deno-lint-ignore no-explicit-any
 type J = any;
 
+// Anual: '2026'; trimestral: '2026-T4'.
+const PERIODO = /^\d{4}(-T[1-4])?$/;
+
 export async function lerRevisao(ano: string): Promise<Response> {
-  if (!/^\d{4}$/.test(ano)) return erro('ano inválido', 400);
+  if (!PERIODO.test(ano)) return erro('período inválido', 400);
   const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = ${'revisao_' + ano}`;
   let d: J = {};
   try { d = JSON.parse(r?.payload_json ?? '{}'); } catch (_) { /* vazio */ }
   return json({ ano, passos: d.passos ?? {}, posicoes: d.posicoes ?? {}, decisoes: d.decisoes ?? [], concluida_em: d.concluida_em ?? null });
 }
 
+// Estado de todas as revisoes (anuais e trimestrais), para o historico da pagina.
+export async function listarRevisoes(): Promise<Response> {
+  const rows = await sql<{ chave: string; payload_json: string }[]>`SELECT chave, payload_json FROM objetivos WHERE chave LIKE 'revisao_%'`;
+  const out = rows.map((r) => {
+    let d: J = {};
+    try { d = JSON.parse(r.payload_json ?? '{}'); } catch (_) { /* vazio */ }
+    return { periodo: r.chave.slice(8), concluida_em: d.concluida_em ?? null, passos_feitos: Object.values(d.passos ?? {}).filter((p: J) => p?.feito).length };
+  }).filter((x) => PERIODO.test(x.periodo)).sort((a, b) => a.periodo < b.periodo ? 1 : -1);
+  return json({ revisoes: out });
+}
+
 export async function gravarRevisao(ano: string, b: J): Promise<Response> {
-  if (!/^\d{4}$/.test(ano)) return erro('ano inválido', 400);
+  if (!PERIODO.test(ano)) return erro('período inválido', 400);
   const chave = 'revisao_' + ano;
   const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = ${chave}`;
   let d: J = {};

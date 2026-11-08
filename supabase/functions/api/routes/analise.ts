@@ -21,7 +21,7 @@ const TAXAS = /^(Comissões Bancárias|Imposto Selo Cartão)$/;
 interface T {
   id: number; data: Date; valor: number; conta: string; descricao: string;
   categoria_id: number | null; estado_transferencia: string | null;
-  cat_nome: string | null; camada: number | null;
+  cat_nome: string | null; camada: number | null; extraordinaria?: boolean;
 }
 
 interface Mes {
@@ -31,7 +31,7 @@ interface Mes {
 
 export async function porMes() {
   const [trans, ids] = await Promise.all([sql<T[]>`
-    SELECT t.id, t.data, t.valor, t.conta, t.descricao, t.categoria_id, t.estado_transferencia,
+    SELECT t.id, t.data, t.valor, t.conta, t.descricao, t.categoria_id, t.estado_transferencia, t.extraordinaria,
            c.nome AS cat_nome, c.camada_maslow AS camada
     FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id ORDER BY t.data`, carregarCatIds()]);
   // Meses que comecam antes do primeiro extracto das contas a ordem ficam sem o salario: incompletos.
@@ -43,7 +43,8 @@ export async function porMes() {
     let m = meses.get(am);
     if (!m) { m = { ano_mes: am, incompleto: mesFinanceiroBounds(am)[0] < inicioContas, entradas: 0, saidas: 0, taxas: 0, n: 0, camadas: {}, categorias: new Map() }; meses.set(am, m); }
     m.n += 1;
-    if (isEntradaReal(t, ids)) m.entradas += t.valor;
+    // Receitas extraordinarias (marcadas a mao) ficam fora das medias.
+    if (isEntradaReal(t, ids) && !t.extraordinaria) m.entradas += t.valor;
     if (isSaidaReal(t, ids)) {
       const v = -t.valor, nome = t.cat_nome ?? 'Sem categoria';
       m.saidas += v;

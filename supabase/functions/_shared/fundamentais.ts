@@ -3,11 +3,15 @@
 // Os multiplos usam o preco do momento e os valores dos ultimos 12 meses, convertidos para a
 // moeda da cotacao (ex.: SPOT reporta em EUR e cota em USD).
 
+import { saude } from './saude.ts';
+
 export interface Ano {
   fim: string; moeda: string;
   receita?: number; lucro_bruto?: number; res_operacional?: number; res_liquido?: number; ebitda?: number;
   fcf?: number; fco?: number; capex?: number; acoes?: number; eps?: number; divida?: number; caixa?: number;
   capital_proprio?: number; capital_investido?: number; taxa_imposto?: number; dividendos?: number; recompras?: number;
+  total_activo?: number; activo_corrente?: number; passivo_corrente?: number; passivo_total?: number; lucros_retidos?: number;
+  divida_lp?: number; ebit?: number;
   preco_fim?: number | null; fx_fim?: number | null;
 }
 
@@ -25,6 +29,8 @@ const CAMPOS: [keyof Ano & string, string][] = [
   ['acoes', 'DilutedAverageShares'], ['eps', 'DilutedEPS'], ['divida', 'TotalDebt'], ['caixa', 'CashCashEquivalentsAndShortTermInvestments'],
   ['capital_proprio', 'StockholdersEquity'], ['capital_investido', 'InvestedCapital'], ['taxa_imposto', 'TaxRateForCalcs'],
   ['dividendos', 'CashDividendsPaid'], ['recompras', 'RepurchaseOfCapitalStock'],
+  ['total_activo', 'TotalAssets'], ['activo_corrente', 'CurrentAssets'], ['passivo_corrente', 'CurrentLiabilities'],
+  ['passivo_total', 'TotalLiabilitiesNetMinorityInterest'], ['lucros_retidos', 'RetainedEarnings'], ['divida_lp', 'LongTermDebt'], ['ebit', 'EBIT'],
 ];
 const FLUXOS_TTM = ['receita', 'lucro_bruto', 'res_operacional', 'res_liquido', 'ebitda', 'fcf', 'eps', 'dividendos', 'recompras'] as const;
 const BALANCO: [keyof Ttm & string, string][] = [
@@ -190,7 +196,7 @@ const media = (v: (number | null)[]) => {
   return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2;
 };
 
-export function calcular(anos: Ano[], ttm: Ttm, preco: number | null, fx: number, retorno: number, gT = 0.03) {
+export function calcular(anos: Ano[], ttm: Ttm, preco: number | null, fx: number, retorno: number, gT = 0.03, financeira = false) {
   const historico = anos.map((a) => ({
     fim: a.fim, moeda: a.moeda, receita: a.receita ?? null, res_operacional: a.res_operacional ?? null, res_liquido: a.res_liquido ?? null,
     fcf: a.fcf ?? null, acoes: a.acoes ?? null, eps: a.eps ?? null,
@@ -256,5 +262,6 @@ export function calcular(anos: Ano[], ttm: Ttm, preco: number | null, fx: number
     receita: ttm.receita ?? null, res_operacional: ttm.res_operacional ?? null, res_liquido: ttm.res_liquido ?? null,
     fcf: ttm.fcf ?? null, eps: ttm.eps ?? null, acoes: ttm.acoes ?? null, fcf_acao: div(ttm.fcf, ttm.acoes),
   };
-  return { actual, medias, historico, dcf, ttm: ttmBruto, moeda: ttm.moeda, moeda_preco: ttm.moeda_preco, ttm_fim: ttm.fim ?? null };
+  const sf = financeira ? null : saude(anos, mcap, fx);
+  return { actual, medias, historico, dcf, saude: sf, ttm: ttmBruto, moeda: ttm.moeda, moeda_preco: ttm.moeda_preco, ttm_fim: ttm.fim ?? null };
 }

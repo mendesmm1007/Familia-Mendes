@@ -12,6 +12,8 @@ export type Estado = 'ok' | 'aviso' | 'erro';
 export interface Item { area: string; nome: string; estado: Estado; detalhe: string; data: string | null; ligacao?: string }
 
 const dias = (d: string | Date | null) => d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400e3) : null;
+// Fora do plano nesta fase (decisao de 2026-11-07).
+export const FORA_PLANO = /\b(bitcoin|ethereum|crypto|cripto\w*|BTC|ETH|reit|real estate)\b/i;
 export const ALAVANCADO = /\b([2-5]x|leverag\w*|short|inverse|invers[oa]|ultra ?pro|bear|daily)\b/i;
 
 export function porIdade(nome: string, area: string, data: string | Date | null, aviso: number, erro: number, unidade = 'dias', ligacao?: string): Item {
@@ -52,7 +54,8 @@ export async function estadoDados(): Promise<Response> {
   try { v = JSON.parse(vi?.payload_json ?? '{}'); } catch (_) { /* sem valores */ }
   // Valor justo: o plano exige no maximo 12 meses; aviso aos 10.
   itens.push(porIdade('Valores intrínsecos · Jornada Financeira', 'Valor justo', v.jf?.data ?? null, 304, 365, 'meses'));
-  itens.push(porIdade('Valores intrínsecos · Workolic', 'Valor justo', v.workolic?.data ?? null, 304, 365, 'meses'));
+  // Actualizados de 3 em 3 meses: aviso ao fim de 100 dias; o limite do plano continua 12 meses.
+  itens.push(porIdade('Valores intrínsecos · Workolic', 'Valor justo', v.workolic?.data ?? null, 100, 365, 'meses'));
   for (const f of fichas) {
     const d = f.ficha?.compilado_em ?? null;
     const it = porIdade('Ficha ' + f.ticker, 'Valor justo', d, 304, 365, 'meses', '/pesquisa#ob-' + f.ticker);
@@ -71,6 +74,10 @@ export async function estadoDados(): Promise<Response> {
   const alav = ativos.filter((a) => ALAVANCADO.test(a.nome) || ALAVANCADO.test(a.ticker));
   itens.push({ area: 'Carteira', nome: 'Produtos alavancados ou inversos', estado: alav.length ? 'erro' : 'ok',
     detalhe: alav.length ? alav.map((a) => `${a.ticker} (${a.nome})`).join(', ') + ': fora do plano de longo prazo' : 'nenhum na carteira', data: null });
+
+  const fora = ativos.filter((a) => FORA_PLANO.test(a.nome) || FORA_PLANO.test(a.ticker) || /-USD$|-EUR$/.test(a.ticker));
+  itens.push({ area: 'Carteira', nome: 'Cripto e REIT', estado: fora.length ? 'aviso' : 'ok',
+    detalhe: fora.length ? fora.map((a) => `${a.ticker} (${a.nome})`).join(', ') + ': fora do plano nesta fase' : 'nenhum na carteira (fora do plano nesta fase)', data: null });
 
   const resumo = { erro: itens.filter((i) => i.estado === 'erro').length, aviso: itens.filter((i) => i.estado === 'aviso').length };
   return json({ resumo, itens });

@@ -68,7 +68,8 @@
     "Reforço de posição existente: preço abaixo do valor justo e tese intacta.",
     "Depois da compra, a empresa fica até 10% da carteira (contando o que vem dentro dos ETF), o tema até 25%, a tecnologia até 50% e a carteira até 8 empresas.",
     "O Radar de investidores informa, não decide: uma opinião de terceiros nunca é razão suficiente.",
-    "Espera de 72 horas entre a decisão e a ordem, com a razão da compra escrita numa frase."
+    "Espera de 72 horas entre a decisão e a ordem, com a razão da compra escrita numa frase.",
+    "Fora do plano nesta fase: cripto e REIT."
   ],
   "saida": [
     "Vende-se quando a tese quebra (gatilho fundamental da ficha activo), não porque o preço caiu.",
@@ -113,6 +114,11 @@
       "versao": 2,
       "aprovado_em": "2026-11-05",
       "motivo": "Regra prudente: com a Jornada Financeira e o Workolic a divergir mais de 25%, a zona de compra usa o valor mais baixo."
+    },
+    {
+      "versao": 2,
+      "aprovado_em": "2026-11-07",
+      "motivo": "Clarificação: cripto e REIT ficam fora do plano nesta fase."
     }
   ],
   "benchmarks": [

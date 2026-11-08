@@ -37,7 +37,7 @@ const nDia = (iso: string) => Math.round(Date.parse(iso + 'T00:00:00Z') / 864000
 
 interface Tx {
   id: number; data: Date; valor: number; conta: string; descricao: string;
-  categoria_id: number | null; estado_transferencia: string | null;
+  categoria_id: number | null; estado_transferencia: string | null; extraordinaria: boolean;
 }
 interface Cat { id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null; grupo: string | null }
 interface Serie { v: number[]; n: number[] }
@@ -56,7 +56,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   const mesDe = (d: Date) => idx.get(mesFinanceiroRotulo(isoDe(d)));
 
   const [trans, cats, ids, ce, depXtb] = await Promise.all([
-    sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia FROM transacoes
+    sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia, extraordinaria FROM transacoes
       WHERE data >= ${ini0} AND data < ${fimSel} ORDER BY data, id`,
     sql<Cat[]>`SELECT id, nome, cor, camada_maslow, fixa, grupo FROM categorias`,
     carregarCatIds(),
@@ -71,6 +71,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   const serieDe = (id: number | null) => desp.get(id) ?? desp.set(id, { v: zeros(), n: zeros() }).get(id)!;
   const capital = { entradas: zeros(), saidas: zeros() };
   const capitalMov: { data: string; descricao: string; conta: string; valor: number }[] = [];
+  const extra = zeros(), extraMov: { data: string; descricao: string; conta: string; valor: number }[] = [];
   const investido = zeros(), reserva = zeros(), xtbBanco = zeros(), taxasMes = zeros();
   const nDias = bounds.map(([a, b]) => nDia(b) - nDia(a));
   const diario = meses.map((_, i) => ({ fixo: new Array(nDias[i]).fill(0), variavel: new Array(nDias[i]).fill(0) }));
@@ -99,6 +100,12 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
       continue;
     }
     if (isEntradaReal(t, ids)) {
+      // Marcada a mao como extraordinaria: fora do resultado e das medias, mostrada a parte.
+      if (t.extraordinaria) {
+        extra[i] += t.valor;
+        if (i === S) extraMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
+        continue;
+      }
       const nome = catById.get(t.categoria_id as number)?.nome ?? 'Sem categoria';
       (rend.get(nome) ?? rend.set(nome, zeros()).get(nome)!)[i] += t.valor;
       continue;
@@ -259,6 +266,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
       .filter((r) => r.valores.some((v) => v !== 0)).sort((a, b) => b.valores[S] - a.valores[S]),
     categorias,
     capital: { entradas: capital.entradas.map(eur), saidas: capital.saidas.map(eur), movimentos: capitalMov },
+    extraordinarias: { valores: extra.map(eur), movimentos: extraMov },
     destino: { investido: investido.map(eur), reserva: reserva.map(eur), xtb_banco: xtbBanco.map(eur) },
     diario: diario.map((d) => ({ fixo: d.fixo.map(eur), variavel: d.variavel.map(eur) })),
     semana: semana.map((s) => s.map(eur)),

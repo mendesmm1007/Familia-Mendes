@@ -460,6 +460,8 @@
         </select></div>
       <div class="form-group"><label class="form-label">Notas (opcional)</label>
         <input type="text" class="form-control" id="fNotas"></div>
+      <div class="form-group" id="fExtraG" hidden><label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="fExtra" style="margin-top:3px;"> <span><b>Receita extraordinária</b><br><span style="color:var(--text-3);font-size:12px;">Fica fora das médias, da taxa de poupança e do rendimento do Objectivo; o relatório mostra-a à parte.</span></span></label></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px;">
         <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
         <button type="submit" class="btn btn-primary"><i data-lucide="check" style="width:15px;height:15px;"></i> Guardar</button>
@@ -1501,6 +1503,7 @@ function setTipo(t) {
   filtroTipoForm = t;
   document.getElementById('tipoEntrada').classList.toggle('active', t==='entrada');
   document.getElementById('tipoSaida').classList.toggle('active', t==='saida');
+  document.getElementById('fExtraG').hidden = !(t === 'entrada' && document.getElementById('editId').value);
   updateFormCategorias();
 }
 function submitTransacao(e) {
@@ -1514,6 +1517,7 @@ function submitTransacao(e) {
     categoria_id: novaCat, conta: document.getElementById('fConta').value,
     notas: document.getElementById('fNotas').value || null,
   };
+  if (id) payload.extraordinaria = filtroTipoForm === 'entrada' && document.getElementById('fExtra').checked;
   const url = id ? '/api/transacoes/'+id : '/api/transacoes';
   fetch(url, {method: id?'PUT':'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
     .then(r => { if(!r.ok) return r.json().then(d=>{throw new Error(d.erro||'Erro')}); return r.json(); })
@@ -1530,6 +1534,7 @@ function editarTransacao(id) {
   fetch('/api/transacoes/'+id).then(r=>r.json()).then(t => {
     document.getElementById('editId').value = id;
     document.getElementById('modalTitle').textContent = 'Editar Transação';
+    document.getElementById('fExtra').checked = !!t.extraordinaria;
     setTipo(t.valor > 0 ? 'entrada' : 'saida');
     document.getElementById('fDescricao').value = t.descricao;
     document.getElementById('fValor').value = Math.abs(t.valor / 100);
@@ -1883,6 +1888,8 @@ function raRender() {
       : '<b class="ra-warn">' + raEur(-D.liq[S]) + '</b> do que foi investido saiu de liquidez acumulada, não da poupança do mês. ';
   }
   const cap = d.capital.entradas[S] + d.capital.saidas[S];
+  const ext = d.extraordinarias ? d.extraordinarias.valores[S] : 0;
+  if (ext > 0) v += 'Entraram <b>' + raEur(ext) + '</b> de receitas extraordinárias, fora do resultado e das médias (' + d.extraordinarias.movimentos.map(m => esc(m.descricao.slice(0, 40))).join(', ') + '). ';
   if (cap > 0) v += 'Ficaram fora do resultado <b>' + raEur(d.capital.entradas[S]) + '</b> de entradas e <b>' + raEur(d.capital.saidas[S]) + '</b> de saídas de operações de capital (secção 12).';
   set('raVerdict', v);
 
@@ -1930,6 +1937,10 @@ function raRender() {
   h += row('Investido (XTB)', d.destino.investido, null, '', true, true);
   h += row('Reserva (BPI e Trade Republic)', d.destino.reserva, null, '', true, true);
   h += row('Ficou à ordem <span class="ra-sub">(negativo = saiu de liquidez anterior)</span>', D.liq, null, '', true, true);
+  if (d.extraordinarias && d.extraordinarias.valores.some(x => x)) {
+    h += '<tr class="g"><td colspan="8">Receitas extraordinárias (marcadas por ti, fora do resultado e das médias)</td></tr>';
+    h += row('Receitas extraordinárias', d.extraordinarias.valores, null, '', true, true);
+  }
   if (d.capital.entradas.some(x => x) || d.capital.saidas.some(x => x)) {
     h += '<tr class="g"><td colspan="8">Operações de capital (fora do resultado)</td></tr>';
     h += row('Entradas de capital', d.capital.entradas, null, '', true, true);

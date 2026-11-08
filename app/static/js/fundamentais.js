@@ -205,6 +205,7 @@ function fdSeccaoFicha(x) {
     linha('P/L no fecho', y => fdX(y.pl)) + linha('P/FCL no fecho', y => fdX(y.p_fcf)) + '</tbody></table></div>' +
     '<div class="q">Anos fiscais' + (F.ttm_fim ? '; 12M até ' + p2data(F.ttm_fim) : '') + '. Múltiplos de cada ano com o preço no fecho do exercício. O Yahoo dá 4 anos; os seguintes ficam guardados e o histórico cresce.</div></div>';
 
+  h += fdSeccaoSaude(F);
   const r = fdP(D.retorno), gh = A.cagr_receita, gf = A.cagr_fcf_acao, n = A.cagr_anos;
   h += '<div class="rdd-sec"><h4>O que o preço exige · DCF invertido</h4>';
   if (D.g_implicito == null) h += '<div class="q">' + esc(D.motivo || 'Sem dados suficientes') + '.</div>';
@@ -222,6 +223,23 @@ function fdSeccaoFicha(x) {
         '</tbody></table></div><div class="q">Verde: abaixo do que a receita já cresceu (' + fdPs(gh) + '/ano). Quanto mais o número muda entre células, menos o resultado vale: é um intervalo, não um valor.</div>' : '') +
       '<div class="q">É uma verificação: o valor justo continua a ser o da Jornada Financeira. FCF dos últimos 12 meses: ' + fdM(D.fcf_ttm, F.moeda_preco) + '.</div>';
   }
+  return h + '</div>';
+}
+// Saude financeira (K1): so informacao, nao entra nas regras do plano.
+const FD_ZONA = {segura: ['Zona segura', 'rd-pos'], cinzenta: ['Zona cinzenta', 'rd-neu'], risco: ['Zona de risco', 'rd-neg']};
+function fdSeccaoSaude(F) {
+  const S = F.saude;
+  if (!S) return '<div class="rdd-sec"><h4>Saúde financeira</h4><div class="q">Não se aplica a bancos e seguradoras (o balanço deles funciona de outra forma).</div></div>';
+  const Z = S.z, P = S.f, C = S.accruals, ano = S.ano ? S.ano.slice(0, 4) : '';
+  const pill = (t, c) => '<span class="rd-pill ' + c + '">' + t + '</span>';
+  const fCls = P.pontos == null ? 'rd-cin' : P.pontos >= 7 ? 'rd-pos' : P.pontos >= 4 ? 'rd-neu' : 'rd-neg';
+  const cCls = C.valor == null ? 'rd-cin' : C.valor <= 0 ? 'rd-pos' : C.valor <= 0.1 ? 'rd-neu' : 'rd-neg';
+  const card = (t, v, p, txt) => '<div class="fd-sd"><span class="q">' + t + '</span><b>' + v + '</b>' + p + '<div class="q">' + txt + '</div></div>';
+  let h = '<div class="rdd-sec"><h4>Saúde financeira · exercício de ' + ano + ' <span class="pq-auto">só informação, fora das regras do plano</span> <button class="fd-glink" onclick="fdGlossario(\'Altman Z\')">O que é?</button></h4><div class="fd-sds">' +
+    card('Altman Z · risco de falência', Z.valor == null ? '—' : fdNum(Z.valor, 1), Z.zona ? pill(FD_ZONA[Z.zona][0], FD_ZONA[Z.zona][1]) : pill('não se aplica', 'rd-cin'), Z.motivo ? esc(Z.motivo) : 'acima de 3 = seguro; abaixo de 1,8 = risco' + (Z.nota ? '. ' + esc(Z.nota) : '')) +
+    card('Piotroski F · melhorou ou piorou', P.pontos == null ? '—' : P.pontos + '/9', pill(P.leitura ? P.leitura.split(':')[0] : 'sem dados', fCls), P.avaliados < 9 && P.pontos != null ? P.avaliados + ' de 9 testes com dados' : '9 testes face ao ano anterior') +
+    card('Accruals · lucro em dinheiro', C.valor == null ? '—' : fdPs(C.valor), pill(C.valor == null ? 'sem dados' : C.valor <= 0 ? 'bom' : C.valor <= 0.1 ? 'normal' : 'atenção', cCls), C.leitura ? esc(C.leitura) : '') + '</div>';
+  if (P.criterios && P.criterios.length) h += '<details class="fd-pio"><summary>Ver os 9 testes do Piotroski</summary>' + P.criterios.map(c => '<div class="pl-ck"><span class="ic ' + (c.ok == null ? 'aviso' : c.ok ? 'ok' : 'viola') + '">' + (c.ok == null ? '?' : c.ok ? '✓' : '✕') + '</span><span>' + esc(c.nome) + '</span></div>').join('') + '</details>';
   return h + '</div>';
 }
 function fdDesenharFicha(x) {
@@ -255,18 +273,23 @@ const FD_GLOSS = [
   ['Dívida líquida / EBITDA', 'Dívida menos caixa, a dividir pelo EBITDA.', 'Até 1x é confortável; "caixa líquida" = tem mais caixa do que dívida.', 'Leases e compromissos fora do balanço não entram.'],
   ['Receita/ano e FCF/acção/ano', 'Crescimento médio anual (CAGR) nos anos guardados.', 'Acima de 10% é crescimento forte.', 'Com 3-4 anos, um ano anormal pesa muito.'],
   ['Cresc. exigido', 'Crescimento anual do FCF, durante 10 anos (depois 3%), que o preço de hoje exige para render o retorno alvo do plano.', 'Abaixo do que a receita já cresceu = o preço exige menos do que a empresa já fez.', 'Exagera quando o FCF está deprimido por investimento.'],
+  ['Altman Z', 'Pontuação de risco de falência a 2 anos: junta liquidez, lucros acumulados, rentabilidade do activo, valor de mercado face às dívidas e vendas face ao activo.', 'Acima de 3 = zona segura; 1,8 a 3 = zona cinzenta; abaixo de 1,8 = risco. Nas empresas de qualidade do universo costuma estar muito acima de 3.', 'Não se aplica a bancos e seguradoras, nem com capital próprio negativo (recompras). Lucros retidos negativos por recompras baixam-no sem haver risco.'],
+  ['Piotroski F', 'Nove testes simples ao último ano face ao anterior: lucro, caixa, rentabilidade, dívida, liquidez, emissão de acções, margem e eficiência. Cada teste vale 1 ponto.', '7 a 9 = a empresa está a melhorar; 4 a 6 = neutro; 0 a 3 = vários indicadores a piorar.', 'Mede a direcção, não o nível: uma empresa excelente pode ter 5 num ano de investimento forte.'],
+  ['Accruals', 'Parte do lucro que não entrou em dinheiro: (lucro líquido − fluxo de caixa operacional) a dividir pelo activo total.', 'Negativo = o lucro é todo dinheiro (bom). Acima de 10% = o lucro está muito acima da caixa: confirmar porquê.', 'Crescimento rápido com mais clientes a pagar a prazo também o sobe sem haver problema.'],
   ['Consenso dos analistas', 'Recomendações e preço-alvo médio dos analistas que seguem a empresa (Yahoo).', 'Contexto apenas.', 'Os analistas raramente recomendam vender; nunca entra nas regras do plano.'],
 ];
-function fdGlossario() {
+function fdGlossario(termo) {
   let el = document.getElementById('fdGloss');
   if (!el) {
     document.body.insertAdjacentHTML('beforeend', '<div id="fdGloss" class="fd-gloss" role="dialog" aria-modal="true" aria-label="Glossário" onclick="if(event.target===this)fdGlossFechar()"><div class="fd-gloss-p">' +
       '<div class="fd-gloss-c"><b>Glossário</b><button class="btn btn-secondary btn-sm" onclick="fdGlossFechar()">Fechar</button></div><div class="fd-gloss-l">' +
-      FD_GLOSS.map(([n, m, l, e]) => '<div class="fd-gloss-i"><b>' + n + '</b><div>' + m + '</div><div><span class="q">Como se lê:</span> ' + l + '</div><div><span class="q">Quando engana:</span> ' + e + '</div></div>').join('') + '</div></div></div>');
+      FD_GLOSS.map(([n, m, l, e], i) => '<div class="fd-gloss-i" id="fdG' + i + '"><b>' + n + '</b><div>' + m + '</div><div><span class="q">Como se lê:</span> ' + l + '</div><div><span class="q">Quando engana:</span> ' + e + '</div></div>').join('') + '</div></div></div>');
     el = document.getElementById('fdGloss');
   }
   el.classList.add('on');
   document.addEventListener('keydown', fdGlossEsc);
+  const i = termo ? FD_GLOSS.findIndex(g => g[0] === termo) : -1;
+  if (i >= 0) document.getElementById('fdG' + i).scrollIntoView({block: 'start'});
 }
 function fdGlossFechar() { const el = document.getElementById('fdGloss'); if (el) el.classList.remove('on'); document.removeEventListener('keydown', fdGlossEsc); }
 function fdGlossEsc(e) { if (e.key === 'Escape') fdGlossFechar(); }

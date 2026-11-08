@@ -406,11 +406,35 @@ function pqGesMini(t) {
 }
 const pqUsd = v => v >= 1e9 ? (v / 1e9).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' MM$' : v >= 1e6 ? (v / 1e6).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' M$' : Math.round(v / 1e3).toLocaleString('pt-PT') + ' mil $';
 const pqLink = (f, u) => f ? (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(f) + '</a>' : esc(f)) : '';
+function pqInsRotina(I) {
+  if (!I) return '';
+  const op = (o, t) => o && o.n != null ? '<div class="an-row"><span>' + t + '</span><b>' + o.n + (o.n === 1 ? ' operação' : ' operações') + (o.valor_usd != null ? ' · ' + pqUsd(o.valor_usd) : '') + '</b></div>' : '';
+  return '<div class="pq-sub" style="margin-top:12px;">Administradores · últimos ' + (I.periodo_dias || 90) + ' dias</div>' + op(I.compras, 'Compras') + op(I.vendas, 'Vendas' + (I.programadas ? ' (programadas)' : '')) +
+    (I.leitura ? '<div class="rd-txt" style="margin-top:4px;">' + esc(I.leitura) + '</div>' : '') + '<div class="q">' + pqLink(I.fonte, I.url) + '</div>';
+}
+const PQ_INS = {};
+function pqInsiders(t) {
+  const desenhar = I => {
+    const el = document.getElementById('pqIns');
+    if (!el || el.dataset.t !== t || !I || I.sem_dados) return;
+    const usd = v => v ? ' · ' + pqUsd(v) : '';
+    const linha = o => '<div class="an-row"><span>' + esc(o.nome) + ' <span class="q">· ' + esc(o.cargo || '') + ' · ' + p2data(o.data) + '</span></span><b>' + usd(o.valor).slice(3) + (o.pct_posicao != null ? ' <span class="q">' + Math.round(o.pct_posicao * 100) + '% da posição</span>' : '') + '</b></div>';
+    el.innerHTML = '<div class="pq-sub" style="margin-top:12px;">Administradores · últimos 12 meses</div>' +
+      '<div class="an-row"><span>Compras em mercado</span><b class="' + (I.compras.n ? 'cx-pos' : '') + '">' + I.compras.n + (I.compras.n === 1 ? ' compra' : ' compras') + usd(I.compras.valor) + '</b></div>' +
+      '<div class="an-row"><span>Vendas <span class="q">(sinal fraco)</span></span><b>' + I.vendas.n + (I.vendas.n === 1 ? ' venda' : ' vendas') + usd(I.vendas.valor) + '</b></div>' +
+      (I.outras ? '<div class="q">' + I.outras + ' outras operações (prémios em acções, ofertas, exercício de opções) não contam.</div>' : '') +
+      (I.compras_lista.length ? '<div class="q" style="margin-top:6px;">Quem comprou</div>' + I.compras_lista.map(linha).join('') : '') +
+      (I.maiores_vendas.length ? '<details style="margin-top:6px;"><summary class="q" style="cursor:pointer;">Maiores vendas</summary>' + I.maiores_vendas.map(linha).join('') + '</details>' : '') +
+      '<div class="rd-txt" style="margin-top:4px;">' + esc(I.leitura) + '</div><div class="q">' + esc(I.fonte) + '</div>';
+  };
+  if (PQ_INS[t]) return desenhar(PQ_INS[t]);
+  fetch('/api/investimentos/insiders?ticker=' + encodeURIComponent(t)).then(r => r.ok ? r.json() : null).then(I => { PQ_INS[t] = I; desenhar(I); }).catch(() => {});
+}
 function pqContextoEmpresa(x) {
   const C = (pqDados.ctx.empresas || {})[x.t], G = pqGesDe(x.t), nomeG = id => { const g = (pqDados.ges.gestores || []).find(k => k.id === id); return g ? g.nome : id; };
   const hoje = new Date().toISOString().slice(0, 10);
   let h = '<div class="rdd-sec pq-ctxs"><h4>Contexto <span class="pq-auto">leitura automática · por rever' + (C && C.actualizado_em ? ' · ' + p2data(C.actualizado_em) : '') + '</span></h4>';
-  if (!C && !G.length) return h + '<div class="cx-alert dash">Ainda sem leitura para esta empresa. A rotina semanal lê 10 empresas por semana e os gestores todas as semanas.</div></div>';
+  if (!C && !G.length) { setTimeout(() => pqInsiders(x.t), 0); return h + '<div class="cx-alert dash">Ainda sem leitura para esta empresa. A rotina semanal lê 10 empresas por semana e os gestores todas as semanas.</div><div id="pqIns" data-t="' + esc(x.t) + '"></div></div>'; }
   if (C && C.veredicto && PQ_VERD[C.veredicto.nivel]) {
     const V = PQ_VERD[C.veredicto.nivel];
     h += '<div class="pq-verd"><span class="rdc-av ' + V[1] + '">' + V[0] + '</span><div><b>' + V[2] + '</b><div class="rd-txt">' + esc(C.veredicto.texto || '') + '</div><div class="q">É só contexto: não muda o valor intrínseco nem as regras do plano.</div></div></div>';
@@ -426,12 +450,9 @@ function pqContextoEmpresa(x) {
   h += '</div><div>';
   const ev = [].concat((C && C.eventos) || [], (pqDados.ctx.macro || []).map(m => Object.assign({tipo: 'macro'}, m))).filter(e => e.data >= hoje).sort((a, b) => a.data < b.data ? -1 : 1).slice(0, 5);
   h += '<div class="pq-sub">Próximos eventos</div>' + (ev.length ? ev.map(e => '<div class="pq-ev"><span class="dt">' + p2data(e.data).slice(0, 5) + '</span><span>' + esc(e.titulo) + (e.estimada ? ' <span class="q">(data estimada)</span>' : '') + '</span><span class="rd-pill ' + (e.tipo === 'resultados' ? 'rd-avi' : e.tipo === 'regulacao' ? 'rd-neg' : 'rd-cin') + '">' + ({resultados: 'resultados', regulacao: 'regulação', macro: 'macro'}[e.tipo] || esc(e.tipo || '')) + '</span></div>').join('') : '<div class="q">Sem eventos com data.</div>');
-  const I = C && C.insiders;
-  if (I) {
-    const op = (o, t) => o && o.n != null ? '<div class="an-row"><span>' + t + '</span><b>' + o.n + (o.n === 1 ? ' operação' : ' operações') + (o.valor_usd != null ? ' · ' + pqUsd(o.valor_usd) : '') + '</b></div>' : '';
-    h += '<div class="pq-sub" style="margin-top:12px;">Administradores · últimos ' + (I.periodo_dias || 90) + ' dias</div>' + op(I.compras, 'Compras') + op(I.vendas, 'Vendas' + (I.programadas ? ' (programadas)' : '')) +
-      (I.leitura ? '<div class="rd-txt" style="margin-top:4px;">' + esc(I.leitura) + '</div>' : '') + '<div class="q">' + pqLink(I.fonte, I.url) + '</div>';
-  }
+  // Administradores a 12 meses pelo Yahoo; sem dados (ex.: europeias), fica a leitura da rotina (90 dias).
+  h += '<div id="pqIns" data-t="' + esc(x.t) + '">' + pqInsRotina(C && C.insiders) + '</div>';
+  setTimeout(() => pqInsiders(x.t), 0);
   if (C && C.noticias && C.noticias.length) h += '<div class="pq-sub" style="margin-top:12px;">Últimos 30 dias</div>' + C.noticias.map(n => '<div class="pq-nt"><span class="q">' + p2data(n.data) + ' · ' + pqLink(n.fonte, n.url) + '</span>' + esc(n.titulo) + '</div>').join('');
   h += '</div></div>';
   if (C && (C.regioes || (C.riscos && C.riscos.length))) {

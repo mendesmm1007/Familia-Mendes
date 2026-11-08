@@ -9,7 +9,7 @@ import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras
 interface TFull {
   id: number; data: Date; descricao: string; valor: number;
   categoria_id: number | null; conta: string; notas: string | null;
-  importada: boolean; tipo: string; factura_cartao_id: number | null;
+  importada: boolean; tipo: string; factura_cartao_id: number | null; extraordinaria?: boolean;
   transferencia_par_id: number | null; estado_transferencia: string | null;
   cat_nome: string | null; cat_cor: string | null; cat_icone: string | null;
 }
@@ -23,6 +23,7 @@ function toDict(t: TFull) {
     factura_cartao_id: t.factura_cartao_id,
     transferencia_par_id: t.transferencia_par_id,
     estado_transferencia: t.estado_transferencia,
+    extraordinaria: Boolean(t.extraordinaria),
   };
 }
 
@@ -149,18 +150,20 @@ export async function editar(id: number, body: Record<string, unknown>): Promise
   const novaCat = 'categoria_id' in body ? ((body.categoria_id as number) || null) : antes.categoria_id;
   const novaConta = 'conta' in body ? String(body.conta) : antes.conta;
   const novasNotas = 'notas' in body ? (body.notas as string ?? null) : antes.notas;
+  // Receita extraordinaria (marcada a mao): fica fora das medias e da taxa de poupanca do relatorio.
+  const novaExtra = 'extraordinaria' in body ? body.extraordinaria === true && novoValor > 0 : Boolean(antes.extraordinaria) && novoValor > 0;
 
   await sql`
     UPDATE transacoes SET descricao = ${novoDesc}, data = ${novaData}, valor = ${novoValor},
-      categoria_id = ${novaCat}, conta = ${novaConta}, notas = ${novasNotas}
+      categoria_id = ${novaCat}, conta = ${novaConta}, notas = ${novasNotas}, extraordinaria = ${novaExtra}
     WHERE id = ${id}`;
 
   if (antes.factura_cartao_id && novoValor !== antes.valor) await recalcularFactura(antes.factura_cartao_id);
 
   await emit('transacao_editada', {
     transacao_id: id,
-    antes: { descricao: antes.descricao, valor: antes.valor, data: new Date(antes.data).toISOString().slice(0, 10), categoria_id: antes.categoria_id, conta: antes.conta, notas: antes.notas },
-    depois: { descricao: novoDesc, valor: novoValor, data: novaData, categoria_id: novaCat, conta: novaConta, notas: novasNotas },
+    antes: { descricao: antes.descricao, valor: antes.valor, data: new Date(antes.data).toISOString().slice(0, 10), categoria_id: antes.categoria_id, conta: antes.conta, notas: antes.notas, extraordinaria: Boolean(antes.extraordinaria) },
+    depois: { descricao: novoDesc, valor: novoValor, data: novaData, categoria_id: novaCat, conta: novaConta, notas: novasNotas, extraordinaria: novaExtra },
   }, 'manual', novaData);
 
   const t = await fetchOne(id);

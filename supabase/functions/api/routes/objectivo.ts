@@ -48,7 +48,7 @@ export async function planoObjectivo(): Promise<Response> {
   const ultimo = completos[completos.length - 1]?.ano_mes;
   for (const t of trans) {
     const am = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));
-    if (!noPeriodo.has(am) || !isEntradaReal(t, ids)) continue;
+    if (!noPeriodo.has(am) || !isEntradaReal(t, ids) || t.extraordinaria) continue;
     const f = fontes.find((x) => (x.descricao && new RegExp(x.descricao, 'i').test(t.descricao)) || (x.categoria && new RegExp(x.categoria, 'i').test(t.cat_nome ?? '')));
     const nome = f?.nome ?? 'Outras entradas';
     porFonte.set(nome, (porFonte.get(nome) ?? 0) + t.valor);

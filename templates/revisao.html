@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% set active_page = 'revisao' %}
-{% block title %}Revisão anual{% endblock %}
-{% block page_title %}Revisão anual · o plano em 7 passos{% endblock %}
+{% block title %}Revisão{% endblock %}
+{% block page_title %}Revisão · anual e trimestral{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="/static/css/investir.css?v=BUILD">
 <style>
+.ra-modo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.ra-modo .seg { display: inline-flex; background: var(--bg-tertiary); border-radius: 999px; padding: 3px; }
+.ra-modo .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; border-radius: 999px; padding: 6px 14px; background: transparent; color: var(--text-2); cursor: pointer; }
+.ra-modo .seg button.on { background: var(--bg-secondary); color: var(--text-1); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.ra-modo .hist { font-size: 12px; color: var(--text-3); }
 .ra-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .ra-prog { display: flex; gap: 4px; flex-wrap: wrap; }
 .ra-prog button { font: inherit; font-size: 11.5px; font-weight: 600; border: 0; border-radius: 999px; padding: 5px 10px; background: var(--bg-tertiary); color: var(--text-2); cursor: pointer; }
@@ -17,11 +22,21 @@
 .ra-passo.feito .ra-n { background: var(--success); }
 .ra-pe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
 .ra-pe textarea, .ra-txt { width: 100%; font: inherit; font-size: 13px; color: var(--text-1); background: var(--bg-primary); border: 1px solid var(--border-hover); border-radius: var(--radius-md); padding: 8px 10px; min-height: 56px; }
-.ra-pos td select { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-hover); background: var(--bg-primary); color: var(--text-1); }
-.ra-pos td input { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-hover); background: var(--bg-primary); color: var(--text-1); width: 100%; min-width: 140px; }
+.ra-pos td select, .ts-ck select { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-hover); background: var(--bg-primary); color: var(--text-1); }
+.ra-pos td input, .ts-ck input { font: inherit; font-size: 12.5px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-hover); background: var(--bg-primary); color: var(--text-1); width: 100%; min-width: 140px; }
 .ra-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .ra-fim { text-align: center; padding: 22px; }
+.ts-p { border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: 8px; }
+.ts-p > summary { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 12px; cursor: pointer; font-size: 13px; list-style: none; }
+.ts-p > summary::-webkit-details-marker { display: none; }
+.ts-p[open] > summary { border-bottom: 1px solid var(--border); }
+.ts-b { padding: 10px 12px; display: grid; gap: 10px; }
+.ts-b label.l { font-size: 12px; font-weight: 600; color: var(--text-2); display: block; margin-bottom: 4px; }
+.ts-ck { display: grid; grid-template-columns: minmax(0, 1.2fr) 110px minmax(0, 1.4fr); gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+.ts-ck .q { display: block; }
+@media (max-width: 640px) { .ts-ck { grid-template-columns: 1fr 110px; } .ts-ck input { grid-column: 1 / -1; } }
 </style>
+<div class="ra-modo"><div class="seg" id="raModo"></div><div class="pq-chips" style="margin:0;" id="raTrim"></div><span class="hist" id="raHist"></span></div>
 <div class="ra-top"><div class="ra-prog" id="raProg"></div><div class="pq-chips" style="margin:0;" id="raVar"></div></div>
 <div id="raCorpo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A preparar a revisão…</div></div>
 {% endblock %}
@@ -29,25 +44,47 @@
 {% block scripts %}
 <script src="/static/js/investir.js?v=BUILD"></script>
 <script src="/static/js/raiox.js?v=BUILD"></script>
+<script src="/static/js/projeccao.js?v=BUILD"></script>
 <script>
-const ANO = String(new Date().getFullYear());
+const HOJE = new Date(), ANO = String(HOJE.getFullYear()), TRIM_ACTUAL = Math.floor(HOJE.getMonth() / 3) + 1;
+let raModo = (() => { try { return localStorage.getItem('raModo') === 'trim' ? 'trim' : 'anual'; } catch (_) { return 'anual'; } })();
+let raTrim = TRIM_ACTUAL;
 let RA = null, RAD = {}, raPasso = 0;
 let raVar = (() => { try { return localStorage.getItem('raVar') === 'B' ? 'B' : 'A'; } catch (_) { return 'A'; } })();
 const raPc = v => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+const raEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
 const RA_IC = {ok: ['✓', 'ok'], aviso: ['!', 'aviso'], erro: ['✕', 'viola']};
+const raPeriodo = () => raModo === 'anual' ? ANO : ANO + '-T' + raTrim;
+const raMesesTrim = () => [0, 1, 2].map(i => ANO + '-' + String((raTrim - 1) * 3 + 1 + i).padStart(2, '0'));
+const raIniTrim = () => raMesesTrim()[0] + '-01';
+const raMesActual = HOJE.toISOString().slice(0, 7);
 
-const PASSOS = [
-  {t: 'Dados em dia', s: 'Antes de decidir, confirma que os números são de agora.', f: () => {
-    const E = RAD.estado; if (!E) return '<div class="q">Sem estado dos dados.</div>';
-    const maus = E.itens.filter(i => i.estado !== 'ok');
-    return (maus.length ? maus : E.itens.slice(0, 4)).map(i => '<div class="pl-ck"><span class="ic ' + RA_IC[i.estado][1] + '">' + RA_IC[i.estado][0] + '</span><span>' + esc(i.nome) + ' · ' + esc(i.detalhe) + '</span></div>').join('') +
-      (maus.length ? '' : '<div class="q">Tudo em dia (' + E.itens.length + ' verificações).</div>') + '<a class="fd-glink" href="/pressupostos#estado">Ver o estado completo</a>';
-  }, auto: () => RAD.estado && !RAD.estado.resumo.erro},
-  {t: 'Valores justos actualizados', s: 'O plano só compra com ficha e valor justo com menos de 12 meses.', f: () => {
-    const E = RAD.estado; if (!E) return '';
-    return E.itens.filter(i => i.area === 'Valor justo').map(i => '<div class="pl-ck"><span class="ic ' + RA_IC[i.estado][1] + '">' + RA_IC[i.estado][0] + '</span><span>' + esc(i.nome) + ' · ' + esc(i.detalhe) + (i.data ? ' (' + p2data(i.data) + ')' : '') + '</span></div>').join('') +
-      '<div class="q">Se a Jornada Financeira ou o Workolic publicaram tabelas novas, envia-as e a app actualiza.</div>';
-  }, auto: () => RAD.estado && !RAD.estado.itens.some(i => i.area === 'Valor justo' && i.estado !== 'ok')},
+// ── Passos partilhados ──
+const P_DADOS = {t: 'Dados em dia', s: 'Antes de decidir, confirma que os números são de agora.', f: () => {
+  const E = RAD.estado; if (!E) return '<div class="q">Sem estado dos dados.</div>';
+  const maus = E.itens.filter(i => i.estado !== 'ok');
+  return (maus.length ? maus : E.itens.slice(0, 4)).map(i => '<div class="pl-ck"><span class="ic ' + RA_IC[i.estado][1] + '">' + RA_IC[i.estado][0] + '</span><span>' + esc(i.nome) + ' · ' + esc(i.detalhe) + '</span></div>').join('') +
+    (maus.length ? '' : '<div class="q">Tudo em dia (' + E.itens.length + ' verificações).</div>') + '<a class="fd-glink" href="/pressupostos#estado">Ver o estado completo</a>';
+}, auto: () => RAD.estado && !RAD.estado.resumo.erro};
+const P_VALORES = (texto) => ({t: 'Valores justos actualizados', s: texto, f: () => {
+  const E = RAD.estado; if (!E) return '';
+  return E.itens.filter(i => i.area === 'Valor justo').map(i => '<div class="pl-ck"><span class="ic ' + RA_IC[i.estado][1] + '">' + RA_IC[i.estado][0] + '</span><span>' + esc(i.nome) + ' · ' + esc(i.detalhe) + (i.data ? ' (' + p2data(i.data) + ')' : '') + '</span></div>').join('') +
+    '<div class="q">Se a Jornada Financeira ou o Workolic publicaram tabelas novas, envia-as e a app actualiza. O Workolic actualiza-se de 3 em 3 meses.</div>';
+}, auto: () => RAD.estado && !RAD.estado.itens.some(i => i.area === 'Valor justo' && i.estado !== 'ok')});
+const P_LIMITES = {t: 'Limites do plano', s: 'Corrigem-se com aportes, não a vender.', f: () => {
+  if (!RAD.rx || RAD.rx.vazio) return '';
+  const U = Object.fromEntries(RAD.rx.universo.map(u => [u.t, u])), E = RaioX.eixos(RAD.rx.posicoes, RAD.rx, U);
+  return '<div class="an-row"><span>Score do raio-X</span><b>' + E.total + '/100</b></div>' + RaioX.pontosMelhorar(E, RAD.rx, U).map(([e, t]) => '<div class="pl-ck"><span class="ic ' + e + '">' + ({ok: '✓', viola: '✕', aviso: '!'})[e] + '</span><span>' + esc(t) + '</span></div>').join('') +
+    '<a class="fd-glink" href="/investimentos?tab=raiox">Abrir o Raio-X</a>';
+}};
+const P_DECISOES = (t, s, ph) => ({t, s, f: () =>
+  '<textarea class="ra-txt" id="raDec" rows="4" placeholder="' + ph + '">' + esc((RA.decisoes || []).join('\n')) + '</textarea>' +
+  '<button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="raGuardarDec()">Guardar</button>'});
+
+// ── Revisao anual (Nov-Dez) ──
+const PASSOS_ANUAL = [
+  P_DADOS,
+  P_VALORES('O plano só compra com ficha e valor justo com menos de 12 meses.'),
   {t: 'Cada posição: comprarias hoje?', s: 'As 5 regras de venda já estão aplicadas; a regra 1 é tua.', f: () => {
     const R = (RAD.rx && RAD.rx.revisao) || [];
     if (!R.length) return '<div class="q">Sem acções individuais.</div>';
@@ -56,14 +93,9 @@ const PASSOS = [
         return '<tr><td><b>' + esc(p.ticker) + '</b> <span class="q">' + p.peso.toLocaleString('pt-PT') + '%</span></td><td><span class="rd-pill ' + ({Manter: 'rd-pos', 'Atenção': 'rd-neu', Rever: 'rd-neg'})[p.resultado] + '" title="' + esc(p.regras.filter(r => r.estado !== 'ok').map(r => r.n + '. ' + r.texto).join(' ')) + '">' + p.resultado + '</span></td>' +
           '<td><select onchange="raPos(\'' + esc(p.ticker) + '\', \'resposta\', this.value)">' + [['', '—'], ['sim', 'Sim, manter'], ['reforcar', 'Sim, e reforçar quando o plano deixar'], ['nao', 'Não: tese quebrou'], ['rever', 'Não sei: rever a ficha']].map(([v, n]) => '<option value="' + v + '"' + (a.resposta === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td>' +
           '<td><input value="' + esc(a.nota || '') + '" placeholder="porquê, numa frase" onchange="raPos(\'' + esc(p.ticker) + '\', \'nota\', this.value)"></td></tr>'; }).join('') + '</tbody></table></div>' +
-      '<div class="q">Passa o rato (ou toca) no resultado para ver as regras que se aplicam. "Não" só vende se a tese quebrou (regra do plano).</div>';
+      '<div class="q">Passa o rato (ou toca) no resultado para ver as regras que se aplicam. "Não" só vende se a tese quebrou (regra do plano). A tese de cada posição revê-se na revisão trimestral.</div>';
   }, auto: () => { const R = (RAD.rx && RAD.rx.revisao) || []; return R.length > 0 && R.every(p => ((RA.posicoes || {})[p.ticker] || {}).resposta); }},
-  {t: 'Limites do plano', s: 'Corrigem-se com aportes, não a vender.', f: () => {
-    if (!RAD.rx || RAD.rx.vazio) return '';
-    const U = Object.fromEntries(RAD.rx.universo.map(u => [u.t, u])), E = RaioX.eixos(RAD.rx.posicoes, RAD.rx, U);
-    return '<div class="an-row"><span>Score do raio-X</span><b>' + E.total + '/100</b></div>' + RaioX.pontosMelhorar(E, RAD.rx, U).map(([e, t]) => '<div class="pl-ck"><span class="ic ' + e + '">' + ({ok: '✓', viola: '✕', aviso: '!'})[e] + '</span><span>' + esc(t) + '</span></div>').join('') +
-      '<a class="fd-glink" href="/investimentos?tab=raiox">Abrir o Raio-X</a>';
-  }},
+  P_LIMITES,
   {t: 'O ano em números', s: 'Rentabilidade face aos benchmarks e aportes face ao mínimo do plano.', f: () => {
     const D = RAD.des, a = D && (D.anos || []).find(x => x.ano === ANO), Ap = RAD.an && RAD.an.plano && RAD.an.plano.aportes, min = RAD.an && RAD.an.plano && RAD.an.plano.plano.aportes.anual_minimo;
     return (a ? '<div class="an-row"><span>Carteira em ' + ANO + ' (ponderada no tempo)</span><b class="' + (a.r >= 0 ? 'cx-pos' : 'cx-neg') + '">' + raPc(a.r) + '</b></div><div class="an-row"><span>MSCI World · S&amp;P 500</span><b>' + raPc(a.bench.msci_world) + ' · ' + raPc(a.bench.sp500) + '</b></div>' : '') +
@@ -71,47 +103,164 @@ const PASSOS = [
       (RAD.av ? '<div class="an-row"><span>Compras à frente do SXR8 hoje</span><b>' + RAD.av.resumo.a_frente + ' de ' + RAD.av.resumo.n + ' · ' + raPc(RAD.av.resumo.diferenca_ponderada == null ? null : RAD.av.resumo.diferenca_ponderada * 100) + ' em média</b></div>' : '') +
       '<a class="fd-glink" href="/investimentos?tab=plano#avSec">Ver compra a compra</a>';
   }},
-  {t: 'Decisões para o próximo ano', s: 'Uma por linha. Ficam guardadas com a revisão; as ordens continuam a passar pelo diário (72 horas).', f: () =>
-    '<textarea class="ra-txt" id="raDec" rows="4" placeholder="Ex.: manter a fase 1 até o núcleo descer a 40%">' + esc((RA.decisoes || []).join('\n')) + '</textarea>' +
-    '<button class="btn btn-secondary btn-sm" style="margin-top:6px;" onclick="raGuardarDec()">Guardar decisões</button>'},
+  P_DECISOES('Decisões para o próximo ano', 'Uma por linha. Ficam guardadas com a revisão; as ordens continuam a passar pelo diário (72 horas).', 'Ex.: manter a fase 1 até o núcleo descer a 40%'),
   {t: 'O plano', s: 'O plano só muda aqui. Se mudar alguma regra, diz-me e eu actualizo o plano (versão nova).', f: () => {
     const P = RAD.an && RAD.an.plano && RAD.an.plano.plano;
     return P ? '<div class="an-row"><span>Plano em vigor</span><b>v' + P.versao + ' · aprovado a ' + p2data(P.aprovado_em) + '</b></div><div class="an-row"><span>Próxima revisão</span><b>' + esc(P.proxima_revisao || '') + '</b></div><div class="rd-txt" style="margin-top:6px;">' + esc(P.principio || '') + '</div>' : '';
   }},
 ];
 
-function raGuardar(b) { return fetch('/api/investimentos/revisao/' + ANO, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)}).then(r => r.json()); }
+// ── Revisao trimestral (15 minutos) ──
+const TS_EST = [['', '—'], ['forte', 'Forte'], ['ok', 'Aceitável'], ['fraco', 'Fraco']];
+function tsResumo(T) {
+  if (!T || !T.tese) return '<span class="rd-pill rd-neu">sem tese</span>';
+  const fr = Object.values(T.checklist || {}).filter(c => c.estado === 'fraco').length;
+  const recente = T.revista_em && T.revista_em >= raIniTrim();
+  return (fr ? '<span class="rd-pill rd-neg">' + fr + ' fraco' + (fr > 1 ? 's' : '') + '</span> ' : '') + '<span class="rd-pill ' + (recente ? 'rd-pos' : 'rd-cin') + '">' + (T.revista_em ? 'revista a ' + p2data(T.revista_em) : 'por rever') + '</span>';
+}
+function tsEditor(t) {
+  const T = (RAD.ts && RAD.ts.teses[t]) || {}, CK = (RAD.ts && RAD.ts.checklist) || [], id = 'ts_' + t.replace(/\W/g, '_');
+  return '<div class="ts-b" id="' + id + '"><div><label class="l" for="' + id + '_t">A tua tese (porque tens esta empresa)</label><textarea class="ra-txt" id="' + id + '_t" rows="3" placeholder="Ex.: domina a publicidade em pesquisa e a cloud cresce acima de 25% com margens a subir">' + esc(T.tese || '') + '</textarea></div>' +
+    '<div><label class="l" for="' + id + '_q">O que quebraria a tese</label><textarea class="ra-txt" id="' + id + '_q" rows="2" placeholder="Ex.: perder quota na pesquisa para assistentes de IA de forma continuada">' + esc(T.quebra || '') + '</textarea></div>' +
+    '<div>' + CK.map(c => { const v = (T.checklist || {})[c.id] || {};
+      return '<div class="ts-ck"><span><b>' + esc(c.nome) + '</b><span class="q">' + esc(c.ajuda) + '</span></span><select data-ck="' + c.id + '" aria-label="' + esc(c.nome) + '">' + TS_EST.map(([k, n]) => '<option value="' + k + '"' + ((v.estado || '') === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+        '<input data-nt="' + c.id + '" value="' + esc(v.nota || '') + '" placeholder="nota curta" aria-label="Nota: ' + esc(c.nome) + '"></div>'; }).join('') + '</div>' +
+    '<div><button class="btn btn-primary btn-sm" onclick="tsGuardar(\'' + esc(t) + '\')">Guardar e marcar como revista hoje</button></div></div>';
+}
+function tsGuardar(t) {
+  const id = 'ts_' + t.replace(/\W/g, '_'), el = document.getElementById(id), ck = {};
+  el.querySelectorAll('[data-ck]').forEach(s => { ck[s.dataset.ck] = {estado: s.value, nota: el.querySelector('[data-nt="' + s.dataset.ck + '"]').value}; });
+  const b = {tese: document.getElementById(id + '_t').value, quebra: document.getElementById(id + '_q').value, checklist: ck};
+  fetch('/api/investimentos/teses/' + encodeURIComponent(t), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)}).then(r => r.json()).then(d => {
+    RAD.ts.teses[t] = {tese: d.tese, quebra: d.quebra, checklist: d.checklist, revista_em: d.revista_em};
+    if (typeof showToast === 'function') showToast('Tese de ' + t + ' guardada');
+    raRender();
+  });
+}
+function raSaude(t) {
+  const F = RAD.fd && RAD.fd.empresas && RAD.fd.empresas[t], S = F && F.saude;
+  if (!S) return '<span class="q">—</span>';
+  const z = S.z.zona ? ({segura: ['Z seguro', 'rd-pos'], cinzenta: ['Z cinzento', 'rd-neu'], risco: ['Z risco', 'rd-neg']})[S.z.zona] : null;
+  return (z ? '<span class="rd-pill ' + z[1] + '">' + z[0] + '</span> ' : '') + (S.f.pontos != null ? '<span class="rd-pill ' + (S.f.pontos >= 7 ? 'rd-pos' : S.f.pontos >= 4 ? 'rd-neu' : 'rd-neg') + '">F ' + S.f.pontos + '/9</span>' : '');
+}
+const PASSOS_TRIM = [
+  P_DADOS,
+  P_VALORES('O Workolic actualiza-se de 3 em 3 meses: é aqui que se confirma.'),
+  {t: 'O trimestre em números', s: 'Rentabilidade, aportes e compras do trimestre.', f: () => {
+    const F = (RAD.fechos || []).filter(Boolean), M = raMesesTrim(), fechados = M.filter(m => m < raMesActual);
+    if (!F.length) return '<div class="q">' + (fechados.length ? 'Sem fechos dos meses do trimestre.' : 'O primeiro mês deste trimestre ainda não fechou.') + '</div>';
+    const comp = k => (F.reduce((a, f) => a * (1 + (f.carteira[k] || 0) / 100), 1) - 1) * 100;
+    const dep = F.reduce((s, f) => s + (f.aportes.depositado || 0), 0), alvo = F.reduce((s, f) => s + (f.aportes.alvo || 0), 0);
+    const C = ((RAD.av && RAD.av.compras) || []).filter(c => c.data >= raIniTrim() && c.data.slice(0, 7) <= M[2]);
+    const fr = C.filter(c => c.hoje), af = fr.filter(c => c.hoje.diferenca > 0).length;
+    return '<div class="an-row"><span>Carteira · ' + F.length + ' de 3 meses fechados (' + F.map(f => f.mes.slice(5)).join(', ') + ')</span><b class="' + (comp('r') >= 0 ? 'cx-pos' : 'cx-neg') + '">' + raPc(comp('r')) + '</b></div>' +
+      '<div class="an-row"><span>MSCI World · S&amp;P 500</span><b>' + raPc(comp('msci_world')) + ' · ' + raPc(comp('sp500')) + '</b></div>' +
+      '<div class="an-row"><span>Aportes</span><b class="' + (dep >= alvo ? 'cx-pos' : 'cx-neg') + '">' + raEur(dep) + ' de ' + raEur(alvo) + '</b></div>' +
+      '<div class="an-row"><span>Compras no trimestre</span><b>' + (C.length ? C.length + (fr.length ? ' · ' + af + ' à frente do SXR8' : '') : 'nenhuma') + '</b></div>' +
+      '<a class="fd-glink" href="/investimentos">Ver o fecho de cada mês</a>';
+  }},
+  {t: 'Posições: regras e saúde financeira', s: 'As regras de venda e o Z, F e accruals (estes só informam).', f: () => {
+    const R = (RAD.rx && RAD.rx.revisao) || [];
+    if (!R.length) return '<div class="q">Sem acções individuais.</div>';
+    return '<div class="cx-wrap"><table class="cx-table" style="min-width:480px;"><thead><tr><th>Posição</th><th>Regras do plano</th><th>Saúde financeira</th></tr></thead><tbody>' +
+      R.map(p => '<tr><td><a href="/pesquisa#ob-' + esc(p.ticker) + '"><b>' + esc(p.ticker) + '</b></a> <span class="q">' + p.peso.toLocaleString('pt-PT') + '%</span></td><td><span class="rd-pill ' + ({Manter: 'rd-pos', 'Atenção': 'rd-neu', Rever: 'rd-neg'})[p.resultado] + '">' + p.resultado + '</span> <span class="q">' + esc(p.regras.filter(r => r.estado !== 'ok').map(r => 'regra ' + r.n).join(', ')) + '</span></td><td>' + (RAD.fd ? raSaude(p.ticker) : '<span class="q">a ler…</span>') + '</td></tr>').join('') +
+      '</tbody></table></div><div class="q">Z: risco de falência. F: 0-9, quantos indicadores melhoraram face ao ano anterior. O glossário da ficha explica cada um.</div>';
+  }},
+  {t: 'Teses e checklist', s: 'Para cada posição: a tese ainda é verdade? Só se vende se quebrou.', f: () => {
+    const R = (RAD.rx && RAD.rx.revisao) || [];
+    if (!R.length) return '<div class="q">Sem acções individuais.</div>';
+    if (!RAD.ts) return '<div class="q">A ler as teses…</div>';
+    return R.map(p => '<details class="ts-p"><summary><span><b>' + esc(p.ticker) + '</b> <span class="q">' + esc(p.nome || '') + '</span></span><span>' + tsResumo(RAD.ts.teses[p.ticker]) + '</span></summary>' + tsEditor(p.ticker) + '</details>').join('') +
+      '<div class="q">Preenchida por ti. A ficha da fonte (Jornada Financeira) continua na Pesquisa; esta é a tua leitura.</div>';
+  }, auto: () => { const R = (RAD.rx && RAD.rx.revisao) || []; return !!RAD.ts && R.length > 0 && R.every(p => { const T = RAD.ts.teses[p.ticker]; return T && T.tese && T.revista_em >= raIniTrim(); }); }},
+  {t: 'Fechar ciclos', s: 'Subscrições, dinheiro parado e contas que já não usas.', f: () => {
+    const S = RAD.subs, L = RAD.des && RAD.des.liquidez_parada;
+    let h = '';
+    if (S && S.activas) h += '<div class="an-row"><span>Subscrições e débitos recorrentes activos</span><b>' + S.activas.total_subscricoes + ' · ' + raEur(S.activas.custo_mensal_estimado) + '/mês</b></div>' +
+      '<details style="margin:4px 0 6px;"><summary class="q" style="cursor:pointer;">Ver a lista</summary>' + (S.activas.lista || []).map(x => '<div class="an-row"><span>' + esc(x.descritivo.slice(0, 48)) + '</span><b>' + x.valor_medio.toLocaleString('pt-PT', {minimumFractionDigits: 2}) + ' €</b></div>').join('') + '</details>';
+    if (S && S.esquecidas && S.esquecidas.length) h += '<div class="pl-ck"><span class="ic aviso">!</span><span>' + S.esquecidas.length + ' subscrições que parecem esquecidas: ' + S.esquecidas.slice(0, 4).map(x => esc(x.descritivo.slice(0, 30))).join(', ') + '</span></div>';
+    if (L) h += '<div class="an-row"><span>Liquidez parada na XTB face ao mesmo dinheiro no SXR8</span><b class="' + (L.diferenca > 0 ? 'cx-neg' : 'cx-pos') + '">' + (L.diferenca > 0 ? '−' : '+') + raEur(Math.abs(L.diferenca)) + '</b></div>';
+    return h + '<div class="q">Confirma também: cartões e contas que já não usas, e extractos por importar (<a href="/extractos">Extractos</a>).</div>';
+  }},
+  {t: 'Marcos do capital investido', s: 'Onde estás no caminho, com os pressupostos do plano.', f: () => {
+    if (!RAD.ob || !window.Projeccao) return '<div class="q">Sem projecção.</div>';
+    const p = Projeccao.paramsPlano(RAD.ob), M = Projeccao.marcosCapital(p), prox = M.find(x => !x.atingido);
+    const k = v => v >= 1e6 ? (v / 1e6).toLocaleString('pt-PT') + ' M€' : (v / 1e3).toLocaleString('pt-PT') + ' mil €';
+    return '<div class="an-row"><span>Capital investido hoje</span><b>' + raEur(p.capital) + '</b></div>' +
+      M.map(x => '<div class="pl-ck"><span class="ic ' + (x.atingido ? 'ok' : x === prox ? 'aviso' : '') + '">' + (x.atingido ? '✓' : '·') + '</span><span>' + k(x.valor) + ' · ' + (x.atingido ? 'atingido' : x.mes ? 'previsto para ' + p2data(x.mes + '-01').slice(3) + ' (aos ' + x.idade + ' anos)' : 'depois de 40 anos') + '</span></div>').join('') +
+      '<a class="fd-glink" href="/objetivos#mcCard">Ver no Objectivo</a>';
+  }},
+  P_DECISOES('Notas e decisões do trimestre', 'Uma por linha. Mudanças ao plano só na revisão anual.', 'Ex.: próximo aporte para o SXR8; rever a tese da AMZN depois dos resultados'),
+];
+
+const raPassos = () => raModo === 'anual' ? PASSOS_ANUAL : PASSOS_TRIM;
+function raGuardar(b) { return fetch('/api/investimentos/revisao/' + raPeriodo(), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)}).then(r => r.json()); }
 function raPos(t, k, v) { RA.posicoes = RA.posicoes || {}; RA.posicoes[t] = {...(RA.posicoes[t] || {}), [k]: v}; raGuardar({posicoes: {[t]: RA.posicoes[t]}}).then(raProg); }
-function raGuardarDec() { RA.decisoes = document.getElementById('raDec').value.split('\n').map(x => x.trim()).filter(Boolean); raGuardar({decisoes: RA.decisoes}); }
+function raGuardarDec() { RA.decisoes = document.getElementById('raDec').value.split('\n').map(x => x.trim()).filter(Boolean); raGuardar({decisoes: RA.decisoes}).then(() => typeof showToast === 'function' && showToast('Guardado')); }
 function raFeito(i, v) { RA.passos[i] = {...(RA.passos[i] || {}), feito: v}; raGuardar({passos: {[i]: RA.passos[i]}}); raRender(); }
 function raNota(i, v) { RA.passos[i] = {...(RA.passos[i] || {}), nota: v}; raGuardar({passos: {[i]: RA.passos[i]}}); }
-function raConcluir() { raGuardar({concluir: true}).then(() => { RA.concluida_em = new Date().toISOString().slice(0, 10); raRender(); }); }
+function raConcluir() { raGuardar({concluir: true}).then(() => { RA.concluida_em = new Date().toISOString().slice(0, 10); raRender(); raHistorico(); }); }
+const raNome = () => raModo === 'anual' ? 'revisão de ' + ANO : 'revisão do ' + raTrim + '.º trimestre de ' + ANO;
 
 function raBloco(i) {
-  const P = PASSOS[i], st = (RA.passos || {})[i] || {}, ok = P.auto ? P.auto() : null;
+  const P = raPassos()[i], st = (RA.passos || {})[i] || {}, ok = P.auto ? P.auto() : null;
   return '<div class="card ra-passo' + (st.feito ? ' feito' : '') + '"><div class="cx-head"><div class="card-title"><span class="ra-n">' + (st.feito ? '✓' : i + 1) + '</span>' + P.t + '</div><span>' + P.s + '</span></div>' + P.f() +
     '<div class="ra-pe"><label style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;"><input type="checkbox"' + (st.feito ? ' checked' : '') + ' onchange="raFeito(' + i + ', this.checked)"> Revisto</label>' +
     (ok === false ? '<span class="rd-pill rd-neu">a app vê pontos por resolver</span>' : ok === true ? '<span class="rd-pill rd-pos">a app não vê problemas</span>' : '') +
     '<textarea placeholder="Nota (opcional)" onchange="raNota(' + i + ', this.value)">' + esc(st.nota || '') + '</textarea></div></div>';
 }
 function raProg() {
-  document.getElementById('raProg').innerHTML = PASSOS.map((p, i) => '<button class="' + (((RA.passos || {})[i] || {}).feito ? 'feito' : '') + (raVar === 'A' && i === raPasso ? ' on' : '') + '" onclick="raIr(' + i + ')">' + (i + 1) + '. ' + p.t + '</button>').join('');
+  document.getElementById('raProg').innerHTML = raPassos().map((p, i) => '<button class="' + (((RA.passos || {})[i] || {}).feito ? 'feito' : '') + (raVar === 'A' && i === raPasso ? ' on' : '') + '" onclick="raIr(' + i + ')">' + (i + 1) + '. ' + p.t + '</button>').join('');
 }
 function raIr(i) { raPasso = i; if (raVar === 'A') raRender(); else document.getElementById('ra' + i).scrollIntoView({block: 'start', behavior: 'smooth'}); }
+function raCabecalho() {
+  document.getElementById('raModo').innerHTML = [['anual', 'Anual ' + ANO], ['trim', 'Trimestral']].map(([k, n]) => '<button class="' + (raModo === k ? 'on' : '') + '" onclick="raMudarModo(\'' + k + '\')">' + n + '</button>').join('');
+  document.getElementById('raTrim').innerHTML = raModo === 'trim' ? [1, 2, 3, 4].filter(q => q <= TRIM_ACTUAL).map(q => '<button class="' + (raTrim === q ? 'on' : '') + '" onclick="raMudarTrim(' + q + ')">T' + q + '</button>').join('') : '';
+}
+function raMudarModo(k) { raModo = k; try { localStorage.setItem('raModo', k); } catch (_) {} raPasso = 0; raCarregarPeriodo(); }
+function raMudarTrim(q) { raTrim = q; raPasso = 0; raCarregarPeriodo(); }
 function raRender() {
+  raCabecalho();
   document.getElementById('raVar').innerHTML = [['A', 'Passo a passo'], ['B', 'Página única']].map(([k, n]) => '<button class="' + (raVar === k ? 'on' : '') + '" onclick="raVar=\'' + k + '\';try{localStorage.setItem(\'raVar\',\'' + k + '\')}catch(_){};raRender()">' + n + '</button>').join('');
   raProg();
-  const feitos = PASSOS.filter((p, i) => ((RA.passos || {})[i] || {}).feito).length;
-  const fim = '<div class="card ra-fim">' + (RA.concluida_em ? '<b>Revisão de ' + ANO + ' concluída a ' + p2data(RA.concluida_em) + '.</b>' : feitos === PASSOS.length ? '<button class="btn btn-primary" onclick="raConcluir()">Concluir a revisão de ' + ANO + '</button>' : '<span class="q">' + feitos + ' de ' + PASSOS.length + ' passos revistos.</span>') + '</div>';
+  const PS = raPassos(), feitos = PS.filter((p, i) => ((RA.passos || {})[i] || {}).feito).length;
+  const nome = raNome(), Nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+  const fim = '<div class="card ra-fim">' + (RA.concluida_em ? '<b>' + Nome + ' concluída a ' + p2data(RA.concluida_em) + '.</b>' : feitos === PS.length ? '<button class="btn btn-primary" onclick="raConcluir()">Concluir a ' + nome + '</button>' : '<span class="q">' + feitos + ' de ' + PS.length + ' passos revistos.</span>') + '</div>';
+  if (raPasso >= PS.length) raPasso = 0;
   if (raVar === 'A') {
     document.getElementById('raCorpo').innerHTML = raBloco(raPasso) + '<div class="ra-nav"><button class="btn btn-secondary btn-sm"' + (raPasso ? '' : ' disabled') + ' onclick="raIr(' + (raPasso - 1) + ')">← Anterior</button>' +
-      (raPasso < PASSOS.length - 1 ? '<button class="btn btn-primary btn-sm" onclick="raIr(' + (raPasso + 1) + ')">Seguinte →</button>' : '') + '</div>' + (raPasso === PASSOS.length - 1 ? fim : '');
-  } else document.getElementById('raCorpo').innerHTML = PASSOS.map((p, i) => '<div id="ra' + i + '">' + raBloco(i) + '</div>').join('') + fim;
+      (raPasso < PS.length - 1 ? '<button class="btn btn-primary btn-sm" onclick="raIr(' + (raPasso + 1) + ')">Seguinte →</button>' : '') + '</div>' + (raPasso === PS.length - 1 ? fim : '');
+  } else document.getElementById('raCorpo').innerHTML = PS.map((p, i) => '<div id="ra' + i + '">' + raBloco(i) + '</div>').join('') + fim;
+}
+const raJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+function raHistorico() {
+  raJ('/api/investimentos/revisao').then(d => {
+    const L = ((d && d.revisoes) || []).filter(r => r.concluida_em).slice(0, 4);
+    document.getElementById('raHist').textContent = L.length ? 'Concluídas: ' + L.map(r => r.periodo.replace('-', ' ') + ' (' + p2data(r.concluida_em) + ')').join(' · ') : '';
+  });
+}
+// Dados extra so do trimestral: fechos dos meses, numeros (Z/F), teses, subscricoes e projeccao.
+function raCarregarTrim() {
+  const M = raMesesTrim().filter(m => m < raMesActual);
+  RAD.fechos = null;
+  Promise.all(M.map(m => raJ('/api/investimentos/fecho?mes=' + m))).then(F => { RAD.fechos = F; raRender(); });
+  if (!RAD.ts) raJ('/api/investimentos/teses').then(d => { RAD.ts = d || {checklist: [], teses: {}}; raRender(); });
+  if (!RAD.subs) raJ('/api/subscricoes').then(d => { RAD.subs = d; raRender(); });
+  if (!RAD.ob) raJ('/api/objetivos/plano').then(d => { RAD.ob = d && !d.erro ? d : null; raRender(); });
+  if (!RAD.fd) raJ('/api/investimentos/fundamentais').then(d => { RAD.fd = d; raRender(); });
+}
+function raCarregarPeriodo() {
+  raCabecalho();
+  raJ('/api/investimentos/revisao/' + raPeriodo()).then(ra => {
+    RA = ra || {passos: {}, posicoes: {}, decisoes: []};
+    raRender();
+    if (raModo === 'trim') raCarregarTrim();
+  });
 }
 function raCarregar() {
-  const j = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
-  Promise.all([j('/api/investimentos/revisao/' + ANO), j('/api/dados/estado'), j('/api/investimentos/raiox'), j('/api/investimentos/desempenho'), j('/api/investimentos/analise'), j('/api/investimentos/avaliacao-compras')])
-    .then(([ra, estado, rx, des, an, av]) => { RA = ra || {passos: {}, posicoes: {}, decisoes: []}; RAD = {estado, rx, des, an, av}; raRender(); });
+  Promise.all([raJ('/api/dados/estado'), raJ('/api/investimentos/raiox'), raJ('/api/investimentos/desempenho'), raJ('/api/investimentos/analise'), raJ('/api/investimentos/avaliacao-compras')])
+    .then(([estado, rx, des, an, av]) => { Object.assign(RAD, {estado, rx, des, an, av}); raCarregarPeriodo(); });
+  raHistorico();
 }
 raCarregar();
 </script>

@@ -25,7 +25,8 @@ function garantirTabelas(): Promise<void> {
   })().catch((e) => { _pronta = null; throw e; }));
 }
 
-interface Empresa { ticker: string; yahoo?: string; moeda?: string }
+interface Empresa { ticker: string; yahoo?: string; moeda?: string; sector?: string }
+const FINANCEIRA = /banc|bank|segur|insur|financial services/i;
 
 async function refrescar(e: Empresa): Promise<void> {
   try {
@@ -85,7 +86,7 @@ export async function fundamentais(url: URL): Promise<Response> {
     const d = t.dados, par = `${d.moeda}${d.moeda_preco}=X`;
     const taxa = d.moeda === d.moeda_preco ? 1 : fx[par]?.preco ?? null;
     if (taxa == null) { out[e.ticker] = { erro: 'sem câmbio ' + par }; continue; }
-    out[e.ticker] = { ...calcular(anos, d, precos[e.ticker]?.preco ?? null, taxa, retorno, P.dcf_g_terminal), actualizado_em: t.actualizado_em, aviso: t.erro };
+    out[e.ticker] = { ...calcular(anos, d, precos[e.ticker]?.preco ?? null, taxa, retorno, P.dcf_g_terminal, FINANCEIRA.test(e.sector ?? '')), actualizado_em: t.actualizado_em, aviso: t.erro };
   }
   await avaliar(empresas, out as Record<string, Calculado>, precos, P);
   return json({ retorno_alvo: retorno, fonte: 'Yahoo Finance', empresas: out });

@@ -62,8 +62,8 @@
       <a href="/pesquisa" data-tip="Pesquisa" class="nav-item ">
         <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
       </a>
-      <a href="/revisao" data-tip="Revisão anual" class="nav-item ">
-        <i data-lucide="clipboard-check" class="nav-icon"></i> <span class="nav-label">Revisão anual</span>
+      <a href="/revisao" data-tip="Revisão anual e trimestral" class="nav-item ">
+        <i data-lucide="clipboard-check" class="nav-icon"></i> <span class="nav-label">Revisão</span>
       </a>
 
       <span class="nav-section-label">Casa</span>
@@ -279,6 +279,11 @@
     <div id="paCasa"></div>
   </div>
 </div>
+</div>
+
+<div class="card pa-sec" id="paRev">
+  <div class="pa-head"><div class="card-title">Fim da taxa fixa dos créditos</div><span id="paRevSub"></span></div>
+  <div id="paRevCorpo"><div class="pa-sub">A ler a Euribor…</div></div>
 </div>
 
 <div class="card pa-sec">
@@ -705,7 +710,28 @@ function carregar() {
     desenharRendimentos(); desenharCarteira(); desenharCasa(); desenharBens();
     lucide.createIcons();
     carregarEvolucao();
+    carregarRevisaoCredito();
   }).catch(e => errorState('paBaldes', e, carregar, 'Não foi possível carregar o património'));
+}
+
+// Prestacao depois da taxa fixa (Euribor do BCE + spread) e o limiar amortizar vs investir. Cenarios, nao previsao.
+function carregarRevisaoCredito() {
+  const el = document.getElementById('paRevCorpo');
+  fetch('/api/patrimonio/credito-revisao').then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+    if (!d.total) { document.getElementById('paRev').hidden = true; return; }
+    const T = d.total, C = d.creditos, p2 = v => (v * 100).toLocaleString('pt-PT', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '%';
+    const fim = C[0].fim_taxa_fixa, quando = MESES[Number(fim.slice(5, 7)) - 1] + '/' + fim.slice(0, 4);
+    const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + f0(Math.abs(v));
+    document.getElementById('paRevSub').textContent = 'taxa fixa ' + p2(C[0].taxa_fixa) + ' até ' + quando + ' · depois ' + C[0].indexante + ' + ' + p2(C[0].spread);
+    let h = '<div class="pa-row"><span>Euribor 6M hoje <span class="q">' + esc(d.euribor.fonte) + '</span></span><b>' + p2(d.euribor.valor) + '</b></div>' +
+      '<div class="pa-row"><span>Capital em dívida em ' + quando + ' <span class="q">' + C.map(c => esc(c.nome) + ' ' + f0(c.saldo_na_revisao)).join(' · ') + '</span></span><b>' + f0(T.saldo_na_revisao) + '</b></div>' +
+      '<div class="pa-wrap" style="margin-top:8px;"><table class="pa-table" style="min-width:420px;"><thead><tr><th>Se a Euribor 6M estiver em</th><th class="r">Taxa</th><th class="r">Prestação</th><th class="r">Face a hoje</th></tr></thead><tbody>' +
+      T.cenarios.map((x, i) => '<tr' + (i === 1 ? ' class="t"' : '') + '><td>' + p2(x.euribor) + (i === 1 ? ' <span class="pa-sub">(a de hoje)</span>' : '') + '</td><td class="r">' + p2(x.taxa) + '</td><td class="r">' + f0(x.prestacao) + '</td><td class="r ' + (x.prestacao > T.prestacao_actual ? 'pa-neg' : '') + '">' + sg(x.prestacao - T.prestacao_actual) + '/mês</td></tr>').join('') +
+      '</tbody></table></div><div class="pa-sub" style="margin-top:6px;">Prestação de hoje: ' + f0(T.prestacao_actual) + ' (sem seguros). Prazo que falta na revisão: ' + Math.round(C[0].meses_restantes / 12) + ' anos.</div>';
+    const A = d.amortizar_vs_investir;
+    if (A) h += '<div class="pa-alert dash" style="margin-top:10px;"><b>Amortizar ou investir, depois de ' + quando + ':</b> cada euro amortizado passa a render ' + p2(A.taxa_credito_depois) + ' ao ano, sem risco (é o juro que deixas de pagar). Investir só compensa se o retorno esperado ficar acima disso: o plano usa ' + p2(A.retorno_alvo) + (A.retorno_historico ? ' e a média histórica das acções é ' + p2(A.retorno_historico) : '') + '. A decisão de não amortizar mantém-se até à revisão anual; esta conta muda com a Euribor.</div>';
+    el.innerHTML = h;
+  }).catch(() => { el.innerHTML = '<div class="pa-sub">Não foi possível ler a Euribor.</div>'; });
 }
 
 function desenharTopo() {

@@ -48,5 +48,33 @@
     return out;
   }
 
-  raiz.Projeccao = { projectar, somaMeses, mesesEntre };
+  // Parametros do plano tal como vem de /api/objetivos/plano (sem as alavancas da pagina).
+  function paramsPlano(D, modo) {
+    const p = D.plano;
+    return {
+      inicio: D.partida.inicio, capital: D.partida.capital, aporte: p.aporte, aporte_temp: p.aporte_temp,
+      retorno: p.retorno, inflacao: p.inflacao, swr: p.swr, alvo_mensal: p.alvo_mensal, alvo_ym: D.partida.alvo_ym,
+      modo: modo || 'fora', reserva: D.partida.reserva, divida_ref: D.divida_ref, divida_total: D.divida_total,
+      casa: D.partida.casa, veiculos: D.partida.veiculos, idade_actual: p.idade_actual, ano_actual: p.ano_actual, marcos: [],
+    };
+  }
+
+  // Marcos de capital investido: primeiro mes em que a carteira passa cada valor (40 anos no maximo).
+  const LIMIARES = [25000, 50000, 100000, 250000, 500000, 1000000];
+  function marcosCapital(p, limiares) {
+    const L = (limiares || LIMIARES).slice().sort((a, b) => a - b);
+    const rm = Math.pow(1 + p.retorno, 1 / 12) - 1, investida = p.modo === 'investida', r = p.reserva || { livre: 0 };
+    const aporteEm = (m) => (p.aporte_temp && p.aporte_temp.ate && m <= p.aporte_temp.ate ? p.aporte_temp.mensal : p.aporte);
+    let v = p.capital + (investida ? r.livre : 0);
+    const out = L.map((valor) => ({ valor, mes: v >= valor ? p.inicio : null, atingido: v >= valor, idade: null }));
+    for (let i = 1; i <= 480 && out.some((x) => !x.mes); i++) {
+      const m = somaMeses(p.inicio, i);
+      v = v * (1 + rm) + aporteEm(m);
+      for (const x of out) if (!x.mes && v >= x.valor) x.mes = m;
+    }
+    for (const x of out) if (x.mes) x.idade = p.idade_actual + (Number(x.mes.slice(0, 4)) - p.ano_actual);
+    return out;
+  }
+
+  raiz.Projeccao = { projectar, somaMeses, mesesEntre, paramsPlano, marcosCapital, LIMIARES };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

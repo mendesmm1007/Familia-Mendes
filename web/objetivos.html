@@ -62,8 +62,8 @@
       <a href="/pesquisa" data-tip="Pesquisa" class="nav-item ">
         <i data-lucide="search" class="nav-icon"></i> <span class="nav-label">Pesquisa</span>
       </a>
-      <a href="/revisao" data-tip="Revisão anual" class="nav-item ">
-        <i data-lucide="clipboard-check" class="nav-icon"></i> <span class="nav-label">Revisão anual</span>
+      <a href="/revisao" data-tip="Revisão anual e trimestral" class="nav-item ">
+        <i data-lucide="clipboard-check" class="nav-icon"></i> <span class="nav-label">Revisão</span>
       </a>
 
       <span class="nav-section-label">Casa</span>
@@ -166,6 +166,16 @@
   .al-l .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
   .ob-chips{display:flex;gap:6px;margin-bottom:8px;} .ob-chips button{font:inherit;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:0;background:var(--bg-tertiary);color:var(--text-2);cursor:pointer;} .ob-chips button.on{background:var(--accent);color:var(--accent-fg);}
   @media (max-width:560px){.al-l{grid-template-columns:minmax(0,1fr) 120px;} .al-l .al-b{display:none;}}
+  .mc-lt{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:0;margin:6px 0 4px;}
+  .mc-p{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding-top:22px;font-size:12.5px;}
+  .mc-p::before{content:"";position:absolute;top:7px;left:0;right:0;height:2px;background:var(--border-hover);}
+  .mc-p:first-child::before{left:50%;} .mc-p:last-child::before{right:50%;}
+  .mc-p i{position:absolute;top:1px;width:14px;height:14px;border-radius:50%;background:var(--bg-secondary);border:2px solid var(--border-hover);}
+  .mc-p.ok i{background:var(--success);border-color:var(--success);} .mc-p.ok::before{background:var(--success);}
+  .mc-p.prox i{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim,rgba(201,168,76,.25));}
+  .mc-p.fi i{background:var(--accent);border-color:var(--accent);}
+  .mc-p b{font-size:13px;} .mc-p.ok span:not(.ob-sub){color:var(--success);}
+  @media (max-width:560px){.mc-lt{grid-template-columns:1fr;} .mc-p{flex-direction:row;justify-content:flex-start;gap:8px;padding:6px 0 6px 24px;text-align:left;} .mc-p::before{top:0;bottom:0;left:6px!important;right:auto!important;width:2px;height:auto;} .mc-p i{top:9px;left:0;}}
   @media (max-width:760px){.ob-hero{grid-template-columns:1fr;padding:18px;}.ob-big{font-size:30px;}}
 </style>
 
@@ -179,6 +189,11 @@
 <div class="card ob-sec" id="alavCard">
   <div class="ob-head"><div class="card-title">O que mais move a data</div><span id="alavSub"></span></div>
   <div id="alav"></div>
+</div>
+
+<div class="card ob-sec" id="mcCard">
+  <div class="ob-head"><div class="card-title">Marcos do capital investido</div><span id="mcSub"></span></div>
+  <div id="mc"></div>
 </div>
 
 <div class="card ob-sec">
@@ -582,7 +597,7 @@ function apiFetch(url, opts) {
 </script>
 
 
-<script src="/static/js/projeccao.js?v=20261107102747"></script>
+<script src="/static/js/projeccao.js?v=20261107235017"></script>
 <script>
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const eur0 = new Intl.NumberFormat('pt-PT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
@@ -666,6 +681,25 @@ function desenharAlavancas(modo) {
   document.getElementById('alav').innerHTML = escolha + h + '<div class="ob-sub" style="margin-top:8px;">Cada linha muda só uma coisa e mantém o resto. A escolha das empresas entra no "retorno": compara o seu efeito com o dos aportes e da despesa.</div>';
 }
 
+// Marcos: quando a carteira passa 25k, 50k, 100k, 250k, 500k e 1M, com as alavancas desta pagina.
+let mcVar = (() => { try { return localStorage.getItem('mcVar') === 'B' ? 'B' : 'A'; } catch (_) { return 'A'; } })();
+function desenharMarcos(modo, r0) {
+  const base = params(modo), M = Projeccao.marcosCapital(base);
+  const fiM = r0.fi ? {valor: null, mes: r0.fi, idade: r0.idade_fi, fi: true} : null;
+  const L = M.concat(fiM ? [fiM] : []).sort((a, b) => (a.mes || '9999') < (b.mes || '9999') ? -1 : 1);
+  const k = v => v >= 1e6 ? (v / 1e6).toLocaleString('pt-PT') + ' M€' : (v / 1e3).toLocaleString('pt-PT') + ' mil €';
+  const nome = x => x.fi ? 'Independência' : k(x.valor);
+  const falta = x => { if (!x.mes || x.atingido) return ''; const n = Projeccao.mesesEntre(base.inicio, x.mes); return n >= 12 ? (n / 12).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' anos' : n + ' meses'; };
+  const prox = L.find(x => !x.atingido && x.mes);
+  document.getElementById('mcSub').innerHTML = 'hoje ' + f0(base.capital) + (prox ? ' · próximo: ' + nome(prox) + ' em ' + ym(prox.mes) : '');
+  const escolha = '<div class="ob-chips">' + [['A', 'Linha do tempo'], ['B', 'Tabela']].map(([v, n]) => '<button class="' + (mcVar === v ? 'on' : '') + '" onclick="mcVar=\'' + v + '\';try{localStorage.setItem(\'mcVar\',\'' + v + '\')}catch(_){};recalcular()">' + n + '</button>').join('') + '</div>';
+  let h;
+  if (mcVar === 'A') h = '<div class="mc-lt">' + L.map(x => '<div class="mc-p' + (x.atingido ? ' ok' : '') + (x.fi ? ' fi' : '') + (x === prox ? ' prox' : '') + '"><i></i><b>' + nome(x) + '</b><span>' + (x.atingido ? 'atingido' : x.mes ? ym(x.mes) : 'depois de 40 anos') + '</span><span class="ob-sub">' + (x.atingido ? '' : x.idade ? 'aos ' + x.idade + ' anos' : '') + '</span></div>').join('') + '</div>';
+  else h = '<div class="ob-wrap"><table class="ob-table"><thead><tr><th>Marco</th><th class="r">Quando</th><th class="r">Idade</th><th class="r">Falta</th></tr></thead><tbody>' +
+    L.map(x => '<tr' + (x === prox ? ' class="t"' : '') + '><td>' + nome(x) + (x.fi ? ' <span class="ob-sub">(cobre ' + f0(base.alvo_mensal) + '/mês)</span>' : '') + '</td><td class="r">' + (x.atingido ? '<span class="ob-pos">atingido</span>' : x.mes ? ym(x.mes) : '—') + '</td><td class="r">' + (x.atingido || !x.idade ? '' : x.idade) + '</td><td class="r">' + falta(x) + '</td></tr>').join('') + '</tbody></table></div>';
+  document.getElementById('mc').innerHTML = escolha + h + '<div class="ob-sub" style="margin-top:8px;">Carteira e liquidez da XTB, com os aportes e o retorno desta página (valores nominais). Serve para medir o caminho, não para decidir.</div>';
+}
+
 function desenharDre() {
   const d = D.dre, p = D.plano;
   const tr = (cols, cls, ind) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + cols.map((c, i) => '<td' + (i ? ' class="r"' : (ind ? ' class="ind"' : '')) + '>' + c + '</td>').join('') + '</tr>';
@@ -708,6 +742,7 @@ function recalcular() {
   const anoAlvo = D.partida.alvo_ym.slice(0, 4);
 
   desenharAlavancas(modo);
+  desenharMarcos(modo, r);
   document.getElementById('hFi').textContent = r.fi ? ym(r.fi) : 'depois de 40 anos';
   document.getElementById('hFiSub').textContent = (r.fi ? 'aos ' + r.idade_fi + ' anos · ' : '') + 'alvo do plano: ' + anoAlvo + ' (' + p.idade_alvo + ' anos)';
   document.getElementById('hCobLbl').textContent = 'Cobertura em ' + anoAlvo;
