@@ -37,7 +37,7 @@
 @media (max-width: 640px) { .ts-ck { grid-template-columns: 1fr 110px; } .ts-ck input { grid-column: 1 / -1; } }
 </style>
 <div class="ra-modo"><div class="seg" id="raModo"></div><div class="pq-chips" style="margin:0;" id="raTrim"></div><span class="hist" id="raHist"></span></div>
-<div class="ra-top"><div class="ra-prog" id="raProg"></div><div class="pq-chips" style="margin:0;" id="raVar"></div></div>
+<div class="ra-top"><div class="ra-prog" id="raProg"></div></div>
 <div id="raCorpo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A preparar a revisão…</div></div>
 {% endblock %}
 
@@ -50,7 +50,6 @@ const HOJE = new Date(), ANO = String(HOJE.getFullYear()), TRIM_ACTUAL = Math.fl
 let raModo = (() => { try { return localStorage.getItem('raModo') === 'trim' ? 'trim' : 'anual'; } catch (_) { return 'anual'; } })();
 let raTrim = TRIM_ACTUAL;
 let RA = null, RAD = {}, raPasso = 0;
-let raVar = (() => { try { return localStorage.getItem('raVar') === 'B' ? 'B' : 'A'; } catch (_) { return 'A'; } })();
 const raPc = v => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toLocaleString('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
 const raEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
 const RA_IC = {ok: ['✓', 'ok'], aviso: ['!', 'aviso'], erro: ['✕', 'viola']};
@@ -210,9 +209,9 @@ function raBloco(i) {
     '<textarea placeholder="Nota (opcional)" onchange="raNota(' + i + ', this.value)">' + esc(st.nota || '') + '</textarea></div></div>';
 }
 function raProg() {
-  document.getElementById('raProg').innerHTML = raPassos().map((p, i) => '<button class="' + (((RA.passos || {})[i] || {}).feito ? 'feito' : '') + (raVar === 'A' && i === raPasso ? ' on' : '') + '" onclick="raIr(' + i + ')">' + (i + 1) + '. ' + p.t + '</button>').join('');
+  document.getElementById('raProg').innerHTML = raPassos().map((p, i) => '<button class="' + (((RA.passos || {})[i] || {}).feito ? 'feito' : '') + (i === raPasso ? ' on' : '') + '" onclick="raIr(' + i + ')">' + (i + 1) + '. ' + p.t + '</button>').join('');
 }
-function raIr(i) { raPasso = i; if (raVar === 'A') raRender(); else document.getElementById('ra' + i).scrollIntoView({block: 'start', behavior: 'smooth'}); }
+function raIr(i) { raPasso = i; raRender(); }
 function raCabecalho() {
   document.getElementById('raModo').innerHTML = [['anual', 'Anual ' + ANO], ['trim', 'Trimestral']].map(([k, n]) => '<button class="' + (raModo === k ? 'on' : '') + '" onclick="raMudarModo(\'' + k + '\')">' + n + '</button>').join('');
   document.getElementById('raTrim').innerHTML = raModo === 'trim' ? [1, 2, 3, 4].filter(q => q <= TRIM_ACTUAL).map(q => '<button class="' + (raTrim === q ? 'on' : '') + '" onclick="raMudarTrim(' + q + ')">T' + q + '</button>').join('') : '';
@@ -221,16 +220,13 @@ function raMudarModo(k) { raModo = k; try { localStorage.setItem('raModo', k); }
 function raMudarTrim(q) { raTrim = q; raPasso = 0; raCarregarPeriodo(); }
 function raRender() {
   raCabecalho();
-  document.getElementById('raVar').innerHTML = [['A', 'Passo a passo'], ['B', 'Página única']].map(([k, n]) => '<button class="' + (raVar === k ? 'on' : '') + '" onclick="raVar=\'' + k + '\';try{localStorage.setItem(\'raVar\',\'' + k + '\')}catch(_){};raRender()">' + n + '</button>').join('');
   raProg();
   const PS = raPassos(), feitos = PS.filter((p, i) => ((RA.passos || {})[i] || {}).feito).length;
   const nome = raNome(), Nome = nome.charAt(0).toUpperCase() + nome.slice(1);
   const fim = '<div class="card ra-fim">' + (RA.concluida_em ? '<b>' + Nome + ' concluída a ' + p2data(RA.concluida_em) + '.</b>' : feitos === PS.length ? '<button class="btn btn-primary" onclick="raConcluir()">Concluir a ' + nome + '</button>' : '<span class="q">' + feitos + ' de ' + PS.length + ' passos revistos.</span>') + '</div>';
   if (raPasso >= PS.length) raPasso = 0;
-  if (raVar === 'A') {
-    document.getElementById('raCorpo').innerHTML = raBloco(raPasso) + '<div class="ra-nav"><button class="btn btn-secondary btn-sm"' + (raPasso ? '' : ' disabled') + ' onclick="raIr(' + (raPasso - 1) + ')">← Anterior</button>' +
+  document.getElementById('raCorpo').innerHTML = raBloco(raPasso) + '<div class="ra-nav"><button class="btn btn-secondary btn-sm"' + (raPasso ? '' : ' disabled') + ' onclick="raIr(' + (raPasso - 1) + ')">← Anterior</button>' +
       (raPasso < PS.length - 1 ? '<button class="btn btn-primary btn-sm" onclick="raIr(' + (raPasso + 1) + ')">Seguinte →</button>' : '') + '</div>' + (raPasso === PS.length - 1 ? fim : '');
-  } else document.getElementById('raCorpo').innerHTML = PS.map((p, i) => '<div id="ra' + i + '">' + raBloco(i) + '</div>').join('') + fim;
 }
 const raJ = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
 function raHistorico() {
