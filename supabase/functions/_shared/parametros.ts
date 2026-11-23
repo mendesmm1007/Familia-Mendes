@@ -44,6 +44,9 @@ export const PARAMETROS_PADRAO: Parametro[] = [
   ] as const).map(([chave, nome, valor, unidade, descricao]): Parametro => ({
     chave, grupo: 'Níveis de compra', nome, valor, unidade, fonte: 'Aprovado a 2026-11-23 (opção A)', actualizado_em: '2026-11-23', descricao,
   })),
+  { chave: 'comportamento_queda_panico', grupo: 'Comportamento', nome: 'Queda que faz vender em pânico', valor: 0.25, unidade: '%', fonte: 'Aprovado a 2026-11-23', actualizado_em: '2026-11-23', descricao: 'Cenário "vender em pânico": queda do SXR8 desde o máximo que leva a vender tudo.' },
+  { chave: 'comportamento_meses_fora', grupo: 'Comportamento', nome: 'Meses fora depois de vender', valor: 12, unidade: 'n', fonte: 'Aprovado a 2026-11-23 (como no exemplo da COVID)', actualizado_em: '2026-11-23', descricao: 'Quanto tempo fica fora do mercado antes de voltar.' },
+  { chave: 'comportamento_melhores_dias', grupo: 'Comportamento', nome: 'Melhores dias falhados', valor: 10, unidade: 'n', fonte: 'Aprovado a 2026-11-23', actualizado_em: '2026-11-23', descricao: 'Número de melhores dias do período sem estar investido.' },
 ];
 
 type Override = { valor: number; fonte?: string; actualizado_em?: string };

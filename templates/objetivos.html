@@ -55,6 +55,14 @@
   <div id="mc"></div>
 </div>
 
+<div class="card ob-sec" id="cpCard">
+  <div class="ob-head"><div class="card-title">O custo de sair do mercado</div>
+    <select id="cpModo" class="form-control" style="width:auto;padding:4px 8px;"><option value="longo">Aporte do plano desde 2013</option><option value="teus">Os teus depósitos na XTB</option></select></div>
+  <div id="cpTab" class="q">A carregar…</div>
+  <div style="position:relative;height:260px;margin-top:10px;"><canvas id="cpC"></canvas></div>
+  <div id="cpNota" class="q" style="margin-top:6px;"></div>
+</div>
+
 <div class="card ob-sec">
   <div class="ob-head"><div class="card-title">Demonstração de resultados</div><span id="dreSub"></span></div>
   <div class="ob-wrap"><table class="ob-table" style="min-width:620px;">
@@ -290,6 +298,31 @@ function recalcular() {
 
 ['aAporte', 'aRetorno', 'aInflacao', 'aAlvo', 'aSwr'].forEach(id => document.getElementById(id).addEventListener('input', recalcular));
 document.getElementById('aModo').addEventListener('change', recalcular);
+
+// O custo de sair do mercado: mesmos aportes no SXR8 em 5 comportamentos (/api/investimentos/comportamento).
+let CP = null, cpChart = null;
+const CP_COR = {banco: '#94a3b8', sempre: '#16a34a', pior: '#3b82f6', panico: '#dc2626', sem_melhores: '#f59e0b'};
+function cpDesenhar() {
+  const modo = document.getElementById('cpModo').value, R = CP && CP[modo], tab = document.getElementById('cpTab');
+  if (!R || !R.cenarios) { tab.textContent = modo === 'teus' ? 'Sem depósitos na XTB registados.' : 'Sem dados.'; if (cpChart) cpChart.destroy(); return; }
+  const base = R.cenarios.find(c => c.chave === 'sempre').valor, inv = R.cenarios[0].investido;
+  tab.innerHTML = '<table class="table"><thead><tr><th>Comportamento</th><th class="r">Valor hoje</th><th class="r">Face a investir sempre</th><th class="r">Vezes o investido</th></tr></thead><tbody>' +
+    R.cenarios.map(c => '<tr><td><b style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + CP_COR[c.chave] + ';margin-right:6px;"></b>' + c.nome + (c.nota ? '<div class="q">' + c.nota + '</div>' : '') + '</td><td class="r num">' + eur0.format(c.valor) + '</td><td class="r num ' + (c.valor < base ? 'cx-neg' : '') + '">' + (c.chave === 'sempre' ? '—' : (c.valor - base >= 0 ? '+' : '') + eur0.format(c.valor - base)) + '</td><td class="r num">' + (c.valor / inv).toFixed(2).replace('.', ',') + 'x</td></tr>').join('') +
+    '</tbody></table><div class="q">Investido: ' + eur0.format(inv) + (modo === 'longo' ? ' (' + eur0.format(R.mensal) + ' por mês desde ' + R.desde + ')' : '') + ' · ' + CP.activo + '</div>';
+  if (cpChart) cpChart.destroy();
+  cpChart = new Chart(document.getElementById('cpC'), {type: 'line', data: {labels: R.cenarios[1].serie.map(p => p.d), datasets: R.cenarios.map(c => ({label: c.nome, data: c.serie.map(p => p.v), borderColor: CP_COR[c.chave], borderWidth: c.chave === 'sempre' ? 2.2 : 1.4, pointRadius: 0, tension: 0}))},
+    options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {labels: {boxWidth: 10, font: {size: 10}}}, tooltip: {callbacks: {label: i => i.dataset.label + ': ' + eur0.format(i.raw)}}},
+      scales: {x: {ticks: {maxTicksLimit: 8, font: {size: 10}}}, y: {ticks: {font: {size: 10}, callback: v => eur0.format(v)}}}}});
+  const sem = R.cenarios.find(c => c.chave === 'sem_melhores'), pan = R.cenarios.find(c => c.chave === 'panico');
+  const perto = (R.melhores || []).length;
+  document.getElementById('cpNota').innerHTML = 'Falhar só os ' + perto + ' melhores dias custaria ' + eur0.format(base - sem.valor) + ' (' + Math.round((1 - sem.valor / base) * 100) + '% do resultado). Os melhores dias foram: ' +
+    (R.melhores || []).map(m => m.d.split('-').reverse().join('/') + ' (+' + (m.r * 100).toFixed(1).replace('.', ',') + '%)').join(', ') + '. ' +
+    (R.panico && R.panico.length ? 'No cenário de pânico, a venda aconteceu em ' + R.panico.map(p => p.saida.split('-').reverse().join('/')).join(', ') + ', com regresso ' + CP.opcoes.meses_fora + ' meses depois: custou ' + eur0.format(base - pan.valor) + '. ' : 'No período não houve queda suficiente para o cenário de pânico vender. ') +
+    'Comprar no pior momento custa menos do que fugir no pior momento. Regra do plano: queda de 25% ou mais, não vender e rever as teses.';
+}
+fetch('/api/investimentos/comportamento').then(r => r.json()).then(d => { CP = d; cpDesenhar(); }).catch(() => { document.getElementById('cpTab').textContent = 'Não foi possível calcular.'; });
+document.getElementById('cpModo').addEventListener('change', cpDesenhar);
 carregar();
 lucide.createIcons();
 </script>

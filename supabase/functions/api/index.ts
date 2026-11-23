@@ -18,6 +18,7 @@ import * as pat from './routes/patrimonio.ts';
 import * as bens from './routes/bens.ts';
 import * as bal from './routes/balanco.ts';
 import { planoObjectivo } from './routes/objectivo.ts';
+import { comportamento } from './routes/comportamento.ts';
 import { desempenho } from './routes/desempenho.ts';
 import * as ext from './routes/extras.ts';
 import * as acoes from './routes/acoes.ts';
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-23-tecnico' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-23-comportamento' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -175,6 +176,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'radar' && m === 'GET') return await radar();
       if (seg[1] === 'contexto' && seg.length === 2 && m === 'GET') return await contexto.paraApp();
       if (seg[1] === 'fundamentais' && seg.length === 2 && m === 'GET') return await fundamentais(url);
+      if (seg[1] === 'comportamento' && seg.length === 2 && m === 'GET') return await comportamento();
       if (seg[1] === 'tecnico' && seg.length === 3 && m === 'GET') return await tecnico(decodeURIComponent(seg[2]), url);
       if (seg[1] === 'niveis' && seg.length === 3 && m === 'PUT') return await gravarAjusteNiveis(decodeURIComponent(seg[2]), await body(req));
       if (seg[1] === 'resultados' && seg.length === 2 && m === 'GET') return await resultados(url);
