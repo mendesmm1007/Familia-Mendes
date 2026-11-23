@@ -58,12 +58,50 @@ REGRAS:
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
 
-async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sentidos: string[] = []): Promise<Record<string, { categoria_id: number; confianca: number }>> {
+interface Correccao { padrao_norm: string; nome: string; palavras: Set<string> }
+
+const palavrasDe = (norm: string) => new Set(norm.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length >= 3 && !/\d/.test(w)));
+
+async function carregarCorreccoes(): Promise<Correccao[]> {
+  const rows = await sql<{ padrao_norm: string; nome: string }[]>`
+    SELECT r.padrao_norm, c.nome FROM regras_categoria r JOIN categorias c ON c.id = r.categoria_id
+    WHERE r.origem = 'manual'`;
+  const todas = rows.map((r) => ({ ...r, palavras: palavrasDe(r.padrao_norm) }));
+  // palavras de prefixo bancario (compra, tpa, trf, imed...) aparecem em muitas correccoes e nao distinguem nada
+  const freq = new Map<string, number>();
+  for (const r of todas) for (const w of r.palavras) freq.set(w, (freq.get(w) ?? 0) + 1);
+  const limite = Math.max(5, todas.length * 0.03);
+  for (const r of todas) r.palavras = new Set([...r.palavras].filter((w) => (freq.get(w) ?? 0) <= limite));
+  return todas.filter((r) => r.palavras.size);
+}
+
+// Correccoes do utilizador parecidas com os descritivos do lote (3 por descritivo, 30 no total),
+// dadas ao modelo como exemplos: aprende com os casos que ja se confirmaram certos.
+export function exemplosParecidos(descritivos: string[], correccoes: Correccao[]): Correccao[] {
+  const escolhidas = new Map<string, Correccao>();
+  for (const d of descritivos) {
+    const p = palavrasDe(normalizarDescritivo(d) ?? '');
+    if (!p.size) continue;
+    correccoes
+      .map((c) => ({ c, n: [...c.palavras].filter((w) => p.has(w)).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3)
+      .forEach((x) => { if (escolhidas.size < 30) escolhidas.set(x.c.padrao_norm, x.c); });
+  }
+  return [...escolhidas.values()];
+}
+
+async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sentidos: string[] = [], correccoes: Correccao[] = []): Promise<Record<string, { categoria_id: number; confianca: number }>> {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey || !descritivos.length) return {};
   // o sentido (entrada/saida) diz que tipo de categoria e valido para cada descritivo
   const arr = descritivos.map((d, i) => `  ${i + 1}. "${d}"${sentidos[i] ? ` (${sentidos[i]})` : ''}`).join('\n');
-  const user = `Classifica os seguintes ${descritivos.length} descritivos:\n\n${arr}\n\nDevolve JSON: {"resultados":[{"i":1,"categoria_id":<int>,"confianca":<int 0-100>}]}`;
+  const ex = exemplosParecidos(descritivos, correccoes);
+  const bloco = ex.length
+    ? `Correcções feitas pelo utilizador (descritivo -> categoria). Segue estes casos para descritivos semelhantes:\n${ex.map((c) => `  "${c.padrao_norm}" -> ${c.nome}`).join('\n')}\n\n`
+    : '';
+  const user = `${bloco}Classifica os seguintes ${descritivos.length} descritivos:\n\n${arr}\n\nDevolve JSON: {"resultados":[{"i":1,"categoria_id":<int>,"confianca":<int 0-100>}]}`;
   try {
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -144,9 +182,10 @@ export async function categorizarTransacoesPendentes(limite = 1000, soIds: numbe
   rel.descritivos_unicos = unicos.size;
 
   const lista = [...unicos.values()];
+  const correccoes = lista.length ? await carregarCorreccoes() : [];
   for (let i = 0; i < lista.length; i += BATCH_SIZE) {
     const batch = lista.slice(i, i + BATCH_SIZE);
-    const resultados = await categorizarBatchClaude(batch.map((b) => b.original), cats, batch.map((b) => sentido(b.valor)));
+    const resultados = await categorizarBatchClaude(batch.map((b) => b.original), cats, batch.map((b) => sentido(b.valor)), correccoes);
     rel.batches_claude += 1;
     for (const u of batch) {
       const info = resultados[u.original];

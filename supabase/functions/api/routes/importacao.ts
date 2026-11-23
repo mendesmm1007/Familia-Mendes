@@ -225,7 +225,7 @@ Devolve EXCLUSIVAMENTE este JSON, sem texto adicional:
 }
 
 // deno-lint-ignore no-explicit-any
-async function chamarClaude(buf: Uint8Array, mt: string, conta: string): Promise<any> {
+async function chamarClaude(buf: Uint8Array, mt: string, conta: string, anterior: { texto: string; falhas: string[] } | null = null): Promise<any> {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return { erro: 'ANTHROPIC_API_KEY não configurada' };
   // deno-lint-ignore no-explicit-any
@@ -242,11 +242,17 @@ async function chamarClaude(buf: Uint8Array, mt: string, conta: string): Promise
     const resp = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 8000, system: systemPrompt(conta), messages: [{ role: 'user', content }] }),
+      body: JSON.stringify({ model: Deno.env.get('ANTHROPIC_MODEL') || MODEL, max_tokens: 8000, system: systemPrompt(conta), messages: [{ role: 'user', content }, ...(anterior ? [
+        { role: 'assistant', content: anterior.texto },
+        { role: 'user', content: `A tua leitura não bate com as contas do próprio extracto: ${anterior.falhas.join('; ')}. Revê o documento linha a linha (valores, sinais, movimentos em falta ou repetidos, saldos inicial e final) e devolve a leitura COMPLETA corrigida, no mesmo JSON.` },
+      ] : [])] }),
     });
     if (!resp.ok) return { erro: `Claude ${resp.status}: ${(await resp.text()).slice(0, 200)}` };
     const data = await resp.json();
-    return extrairJson(data.content?.[0]?.text ?? '');
+    const texto = data.content?.[0]?.text ?? '';
+    const r = extrairJson(texto);
+    if (r && typeof r === 'object' && !r.erro) Object.defineProperty(r, '_texto', { value: texto, enumerable: false });
+    return r;
   } catch (e) {
     return { erro: String(e).slice(0, 200) };
   }
@@ -451,11 +457,24 @@ export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: st
   }
   const conhecido = txt ? lerExtractoConhecido(txt) : null;
   if (conhecido) return { conta: conhecido.conta, resultado: conhecido.resultado, falhas: validarLeitura(conhecido.resultado.transacoes, conhecido.controlo) };
-  const r = await chamarClaude(buf, mt, conta);
-  if (r.erro) return { conta, resultado: r, falhas: [] };
-  const si = saldoNormalizado(conta, r.saldo_inicial_detectado), sf = saldoNormalizado(conta, r.saldo_final_detectado);
-  const c: Controlo = { saldo_inicial: si === null ? null : Math.round(si * 100), saldo_final: sf === null ? null : Math.round(sf * 100) };
-  return { conta, resultado: { ...r, leitor: 'ia' }, falhas: validarLeitura(r.transacoes ?? [], c) };
+  // Formato novo: a IA le e o verificador confirma. Se nao bater, a IA recebe as falhas e
+  // volta a ler (ate 3 tentativas); so uma leitura que passe a validacao pode entrar.
+  // deno-lint-ignore no-explicit-any
+  let ultimo: { resultado: any; falhas: string[] } | null = null;
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    const anterior = ultimo && ultimo.resultado._texto ? { texto: ultimo.resultado._texto as string, falhas: ultimo.falhas } : null;
+    if (tentativa > 1 && !anterior) break;
+    const r = await chamarClaude(buf, mt, conta, anterior);
+    if (r.erro) return ultimo ? { conta, ...ultimo } : { conta, resultado: r, falhas: [] };
+    const si = saldoNormalizado(conta, r.saldo_inicial_detectado), sf = saldoNormalizado(conta, r.saldo_final_detectado);
+    const c: Controlo = { saldo_inicial: si === null ? null : Math.round(si * 100), saldo_final: sf === null ? null : Math.round(sf * 100) };
+    const falhas = validarLeitura(r.transacoes ?? [], c);
+    const resultado = { ...r, leitor: 'ia', tentativas: tentativa };
+    Object.defineProperty(resultado, '_texto', { value: r._texto, enumerable: false });
+    ultimo = { resultado, falhas };
+    if (!falhas.length) break;
+  }
+  return { conta, ...ultimo! };
 }
 
 export async function importarIA(req: Request): Promise<Response> {
