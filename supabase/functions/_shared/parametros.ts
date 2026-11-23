@@ -28,6 +28,22 @@ export const PARAMETROS_PADRAO: Parametro[] = [
   { chave: 'preco_peso_jf', grupo: 'Categoria de preço', nome: 'Peso do desconto face ao valor JF', valor: 0.5, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Os três pesos são renormalizados quando falta um sinal.' },
   { chave: 'preco_peso_proprio', grupo: 'Categoria de preço', nome: 'Peso dos múltiplos face à mediana própria', valor: 0.25, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'P/L, P/FCL e EV/EBITDA face à mediana dos anos guardados.' },
   { chave: 'preco_peso_sector', grupo: 'Categoria de preço', nome: 'Peso dos múltiplos face ao sector', valor: 0.25, unidade: 'n', fonte: 'Aprovado a 2026-11-06', actualizado_em: '2026-11-06', descricao: 'Mediana do grupo de sector, sem a própria empresa.' },
+  ...([
+    ['niveis_minimo_plano', 'Primeiro nível mínimo (regra do plano)', 0.30, '%', 'Plano de investimento: posição nova pelo menos 30% abaixo do valor justo.'],
+    ['niveis_qual_alta', 'Qualidade alta a partir de', 75, 'pts', 'Score a partir do qual a empresa tem 4 níveis a começar no mínimo do plano.'],
+    ['niveis_qual_media', 'Qualidade média a partir de', 60, 'pts', 'Abaixo disto a empresa não tem níveis de compra.'],
+    ['niveis_inicio_media', 'Primeiro nível da qualidade média', 0.35, '%', 'Qualidade média começa mais fundo e tem 3 níveis.'],
+    ['niveis_vol_baixa_ate', 'Volatilidade baixa até', 0.25, '%', 'Volatilidade anual dos fechos mensais a 36 meses.'],
+    ['niveis_vol_alta_desde', 'Volatilidade alta a partir de', 0.40, '%', 'Volatilidade anual dos fechos mensais a 36 meses.'],
+    ['niveis_esp_alta_vb', 'Espaçamento · qualidade alta, vol. baixa', 0.05, '%', 'Distância entre níveis.'],
+    ['niveis_esp_alta_vm', 'Espaçamento · qualidade alta, vol. média', 0.08, '%', 'Distância entre níveis.'],
+    ['niveis_esp_alta_va', 'Espaçamento · qualidade alta, vol. alta', 0.12, '%', 'Distância entre níveis.'],
+    ['niveis_esp_media_vb', 'Espaçamento · qualidade média, vol. baixa', 0.07, '%', 'Distância entre níveis.'],
+    ['niveis_esp_media_vm', 'Espaçamento · qualidade média, vol. média', 0.10, '%', 'Distância entre níveis.'],
+    ['niveis_esp_media_va', 'Espaçamento · qualidade média, vol. alta', 0.15, '%', 'Distância entre níveis.'],
+  ] as const).map(([chave, nome, valor, unidade, descricao]): Parametro => ({
+    chave, grupo: 'Níveis de compra', nome, valor, unidade, fonte: 'Aprovado a 2026-11-23 (opção A)', actualizado_em: '2026-11-23', descricao,
+  })),
 ];
 
 type Override = { valor: number; fonte?: string; actualizado_em?: string };

@@ -36,7 +36,7 @@ import * as observacao from './routes/observacao.ts';
 import { radar } from './routes/radar.ts';
 import * as decisoes from './routes/decisoes.ts';
 import * as contexto from './routes/contexto.ts';
-import { fundamentais } from './routes/fundamentais.ts';
+import { fundamentais, gravarAjusteNiveis } from './routes/fundamentais.ts';
 import { resultados } from './routes/resultados.ts';
 import { raiox } from './routes/raiox.ts';
 import { mapa, semana } from './routes/semana.ts';
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-07-trimestral' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-23-niveis' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -174,6 +174,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'radar' && m === 'GET') return await radar();
       if (seg[1] === 'contexto' && seg.length === 2 && m === 'GET') return await contexto.paraApp();
       if (seg[1] === 'fundamentais' && seg.length === 2 && m === 'GET') return await fundamentais(url);
+      if (seg[1] === 'niveis' && seg.length === 3 && m === 'PUT') return await gravarAjusteNiveis(decodeURIComponent(seg[2]), await body(req));
       if (seg[1] === 'resultados' && seg.length === 2 && m === 'GET') return await resultados(url);
       if (seg[1] === 'raiox' && seg.length === 2 && m === 'GET') return await raiox();
       if (seg[1] === 'semana' && seg.length === 2 && m === 'GET') return await semana();

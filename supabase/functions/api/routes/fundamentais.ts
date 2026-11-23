@@ -3,7 +3,8 @@
 // os ultimos 12 meses (fundamentais_ttm) refrescam-se quando tem mais de 6 dias.
 import { sql } from '../../_shared/db.ts';
 import { json } from '../../_shared/http.ts';
-import { obterPrecos } from '../../_shared/market_data.ts';
+import { obterFechosMensais, obterPrecos } from '../../_shared/market_data.ts';
+import { calcularNiveis, regrasDe, volatilidade } from '../../_shared/niveis.ts';
 import { lerYahoo, calcular, type Ano, type Ttm } from '../../_shared/fundamentais.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 import { grupoDe } from '../../_shared/grupos_sector.ts';
@@ -123,6 +124,8 @@ async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, prec
     PRIMARY KEY (ticker, data))`;
   await sql`ALTER TABLE pesquisa_historico ENABLE ROW LEVEL SECURITY`;
   const vj = await valoresJustos();
+  const [vols, ajustes] = await Promise.all([volatilidades(empresas), lerAjustes()]);
+  const R = regrasDe(P);
   const analistas = new Map((await sql<{ ticker: string; dados: { calendario?: { analistas?: Record<string, number | string | null> } } }[]>`SELECT ticker, dados FROM resultados_estado`.catch(() => []))
     .map((r) => [r.ticker, r.dados?.calendario?.analistas ?? null]));
   const ok = empresas.filter((e) => out[e.ticker] && !out[e.ticker].erro);
@@ -149,6 +152,8 @@ async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, prec
       grupo, qualidade: q, valor_justo: valorJusto, desconto: desc,
       preco: { ...cat, sinais, razao_propria: sp.razao, razao_sector: ss.razao, sector, pesos: { jf: P.preco_peso_jf, proprio: P.preco_peso_proprio, sector: P.preco_peso_sector } },
       peg: pg.peg, crescimento_eps_esperado: pg.crescimento,
+      risco: vols.get(e.ticker) ?? null,
+      niveis: calcularNiveis(q, vols.get(e.ticker)?.vol ?? null, valorJusto, preco, R, ajustes[e.ticker] ?? null),
       analistas: an ? { ...an, potencial: an.alvo_medio != null && preco ? (an.alvo_medio as number) / preco - 1 : null } : null,
       mudanca: ant && (ant.categoria !== cat.categoria || (ant.score != null && q.score != null && ant.score !== q.score))
         ? { desde: new Date(ant.data).toISOString().slice(0, 10), categoria_antes: ant.categoria, score_antes: ant.score } : null,
@@ -157,4 +162,46 @@ async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, prec
       ON CONFLICT (ticker, data) DO UPDATE SET score = EXCLUDED.score, preco_valor = EXCLUDED.preco_valor, categoria = EXCLUDED.categoria`;
   }
 
+}
+
+// Volatilidade a 36 meses e maior queda a 5 anos, guardadas uma semana (tabela volatilidade_activos).
+async function volatilidades(empresas: Empresa[]): Promise<Map<string, { vol: number | null; queda_max: number | null; meses: number }>> {
+  await sql`CREATE TABLE IF NOT EXISTS volatilidade_activos (
+    ticker text PRIMARY KEY, vol double precision, queda_max double precision, meses integer, actualizado_em timestamptz NOT NULL DEFAULT now())`;
+  await sql`ALTER TABLE volatilidade_activos ENABLE ROW LEVEL SECURITY`;
+  const guardadas = new Map((await sql<{ ticker: string; vol: number | null; queda_max: number | null; meses: number; actualizado_em: Date }[]>`
+    SELECT ticker, vol, queda_max, meses, actualizado_em FROM volatilidade_activos`).map((r) => [r.ticker, r]));
+  const velhas = empresas.filter((e) => { const g = guardadas.get(e.ticker); return !g || Date.now() - new Date(g.actualizado_em).getTime() > 7 * 86400e3; });
+  await emLotes(velhas, EM_PARALELO, async (e) => {
+    try {
+      const v = volatilidade(await obterFechosMensais(e.yahoo ?? e.ticker, '5y'));
+      await sql`INSERT INTO volatilidade_activos (ticker, vol, queda_max, meses) VALUES (${e.ticker}, ${v.vol}, ${v.queda_max}, ${v.meses})
+        ON CONFLICT (ticker) DO UPDATE SET vol = EXCLUDED.vol, queda_max = EXCLUDED.queda_max, meses = EXCLUDED.meses, actualizado_em = now()`;
+      guardadas.set(e.ticker, { ticker: e.ticker, ...v, actualizado_em: new Date() });
+    } catch (err) { console.error('volatilidade', e.ticker, err); }
+  });
+  return new Map([...guardadas].map(([t, g]) => [t, { vol: g.vol, queda_max: g.queda_max, meses: g.meses }]));
+}
+
+type Ajuste = { descontos: number[]; pesos?: number[]; razao: string; em: string };
+async function lerAjustes(): Promise<Record<string, Ajuste>> {
+  const [r] = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'niveis_ajustes'`;
+  try { return JSON.parse(r?.payload_json ?? '{}') ?? {}; } catch (_) { return {}; }
+}
+
+// Ajuste manual dos niveis de uma ficha (descontos em fraccao; nunca acima do minimo do plano). Sem descontos, repoe a regra.
+export async function gravarAjusteNiveis(ticker: string, b: Record<string, unknown>): Promise<Response> {
+  const a = await lerAjustes();
+  const descontos = Array.isArray(b.descontos) ? (b.descontos as unknown[]).map(Number).filter((x) => Number.isFinite(x) && x > 0 && x < 1) : [];
+  if (!descontos.length) delete a[ticker];
+  else {
+    const razao = String(b.razao ?? '').trim();
+    if (!razao) return json({ erro: 'Indica a razão do ajuste' }, 400);
+    const P = await lerParametros();
+    if (Math.min(...descontos) < P.niveis_minimo_plano - 1e-9) return json({ erro: `O primeiro nível não pode ficar acima de ${Math.round(P.niveis_minimo_plano * 100)}% abaixo do valor justo (regra do plano)` }, 400);
+    a[ticker] = { descontos: descontos.sort((x, y) => x - y), razao, em: new Date().toISOString().slice(0, 10) };
+  }
+  await sql`INSERT INTO objetivos (chave, payload_json) VALUES ('niveis_ajustes', ${JSON.stringify(a)})
+    ON CONFLICT (chave) DO UPDATE SET payload_json = EXCLUDED.payload_json`;
+  return json({ ok: true, ajuste: a[ticker] ?? null });
 }

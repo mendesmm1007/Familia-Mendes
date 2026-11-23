@@ -642,3 +642,7 @@
 .fd-pio { margin-top: 8px; font-size: 12.5px; }
 .fd-pio summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
 @media (max-width: 640px) { .fd-sds { grid-template-columns: 1fr; } }
+.fd-niv{position:relative;height:10px;margin:10px 0 4px;background:linear-gradient(90deg,var(--bg-primary),color-mix(in srgb,var(--success) 25%,var(--bg-primary)));border-radius:5px;}
+.fd-niv i{position:absolute;top:-3px;width:2px;height:16px;background:var(--text-4);}
+.fd-niv i.on{background:var(--success);}
+.fd-niv b{position:absolute;top:-4px;width:10px;height:18px;margin-left:-5px;border-radius:3px;background:var(--text-1);}

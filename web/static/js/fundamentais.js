@@ -27,6 +27,9 @@ const fdMin = (v, bom, med) => v == null ? '' : v >= bom ? 'v' : v >= med ? 'a' 
 const FD_COLS = [
   {k: 'desc', n: 'vs valor', d: -1, v: x => x.desc == null ? null : x.desc / 100, f: (v, x) => pqDescTxt(x), c: v => v == null ? '' : v >= 0.3 ? 'v' : v >= 0 ? 'a' : 'r',
     t: 'Preço face ao valor intrínseco (JF; Workolic quando a regra prudente se aplica). Verde: na zona de compra.'},
+  {k: 'nivel', n: 'Nível', d: -1, v: (x, F) => F.avaliacao && F.avaliacao.niveis && F.avaliacao.niveis.elegivel ? F.avaliacao.niveis.actual / F.avaliacao.niveis.niveis.length : null,
+    f: (v, x, F) => { const N = F.avaliacao && F.avaliacao.niveis; return !N || !N.elegivel ? '—' : N.actual + ' de ' + N.niveis.length; },
+    c: v => v == null ? '' : v > 0 ? 'v' : 'a', t: 'Níveis de compra por fases atingidos pelo preço (consoante a qualidade e a volatilidade; o primeiro nunca acima de 30% abaixo do valor justo).'},
   {k: 'qualidade', n: 'Qualidade', d: -1, v: (x, F) => F.avaliacao ? F.avaliacao.qualidade.score : null, f: v => v == null ? '—' : String(v), c: v => v == null ? '' : v >= 80 ? 'v' : v >= 60 ? 'a' : 'r',
     t: 'Score de qualidade 0-100: crescimento, rentabilidade, solidez e accionista.'},
   {k: 'preco_cat', n: 'Preço', d: -1, v: (x, F) => F.avaliacao ? F.avaliacao.preco.valor : null, f: (v, x, F) => F.avaliacao && F.avaliacao.preco.categoria || '—',
@@ -315,6 +318,7 @@ function fdSeccaoAvaliacao(x) {
   h += '<details class="fd-det"><summary>Decomposição do score</summary>' + Q.blocos.map(b => '<div class="pq-sub" style="margin-top:8px;">' + b.nome + ' · ' + fdNum(b.pontos, 1) + ' de ' + fdNum(b.max, 1) + '</div>' +
     b.itens.map(i => '<div class="an-row"><span>' + i.nome + '<div class="q">' + i.regra + '</div></span><b>' + fv(i) + ' <span class="q">' + (i.pontos == null ? 'sem dados' : fdNum(i.pontos, 1) + '/' + fdNum(i.max, 1)) + '</span></b></div>').join('')).join('') +
     (Q.cobertura < 1 ? '<div class="q" style="margin-top:6px;">Faltam dados em ' + fdNum((1 - Q.cobertura) * 100, 0) + '% dos pesos: o score é a proporção dos pontos possíveis.</div>' : '') + '</details>';
+  h += fdSeccaoNiveis(x, A);
   if (A.mudanca) h += '<div class="cx-alert dash">Desde ' + p2data(A.mudanca.desde) + ': preço ' + esc(A.mudanca.categoria_antes || '—') + ' → ' + esc(P.categoria || '—') + ', qualidade ' + (A.mudanca.score_antes ?? '—') + ' → ' + (Q.score ?? '—') + '.</div>';
   if (N && N.n) {
     const tot = N.compra_forte + N.compra + N.manter + N.vender + N.vender_forte, w = v => (tot ? v / tot * 100 : 0).toFixed(1) + '%';
@@ -325,6 +329,34 @@ function fdSeccaoAvaliacao(x) {
       '<div class="q">Os analistas raramente recomendam vender. Não entra nas regras do plano.</div>';
   }
   return h + '</div>';
+}
+
+const FD_ESC = {baixa: 'baixa', media: 'média', alta: 'alta'};
+function fdSeccaoNiveis(x, A) {
+  const N = A.niveis, R = A.risco;
+  if (!N) return '';
+  let h = '<div class="pq-sub" style="margin-top:14px;">Níveis de compra por fases</div>';
+  const rv = R && R.vol != null ? 'volatilidade ' + fdP(R.vol) + '/ano (' + (FD_ESC[N.volatilidade] || '—') + ')' + (R.queda_max != null ? ' · maior queda a 5 anos ' + fdP(R.queda_max) : '') : 'volatilidade sem histórico de 18 meses (espaçamento médio)';
+  if (!N.elegivel) return h + '<div class="q">' + esc(N.motivo || '') + ' · ' + rv + '</div>';
+  const desc = A.desconto, max = Math.max(N.niveis[N.niveis.length - 1].desconto + 0.1, (desc || 0) + 0.05), pos = v => Math.min(100, Math.max(0, v / max * 100)).toFixed(1);
+  h += '<div class="q">Qualidade ' + FD_ESC[N.qualidade] + ' · ' + rv + (N.ajuste ? ' · <b>ajustado à mão</b>: ' + esc(N.ajuste.razao) : '') + '</div>' +
+    '<div class="fd-niv">' + N.niveis.map(n => '<i class="' + (n.atingido ? 'on' : '') + '" style="left:' + pos(n.desconto) + '%;" title="Nível ' + n.n + '"></i>').join('') +
+    (desc != null && desc > 0 ? '<b style="left:' + pos(desc) + '%;" title="Preço actual"></b>' : '') + '</div>' +
+    '<div class="q" style="display:flex;justify-content:space-between;"><span>valor justo</span><span>' + fdP(max) + ' abaixo</span></div>';
+  h += N.niveis.map(n => '<div class="an-row"><span>Nível ' + n.n + ' · ' + fdP(n.desconto) + ' abaixo do valor justo<div class="q">' + fdNum(n.peso * 100, 0) + '% do capital destinado à empresa</div></span><b class="' + (n.atingido ? 'cx-pos' : '') + '">' + pqPx(n.preco, x.moeda) + (n.atingido ? ' · atingido' : '') + '</b></div>').join('');
+  h += '<div class="q" style="margin-top:6px;">' + (N.proximo ? 'Próximo nível a ' + pqPx(N.proximo.preco, x.moeda) + ' (' + fdPs(N.distancia_proximo) + ' face ao preço).' : 'Todos os níveis atingidos.') +
+    ' Cada compra continua a cumprir as 72 horas de espera e os limites de alocação. <button class="fd-glink" onclick="fdAjustarNiveis(\'' + esc(x.t) + '\')">Ajustar</button></div>';
+  return h;
+}
+function fdAjustarNiveis(t) {
+  const N = fdDados.empresas[t].avaliacao.niveis;
+  const v = prompt('Níveis em % abaixo do valor justo, separados por vírgulas (vazio repõe a regra). Mínimo 30.', N.niveis.map(n => Math.round(n.desconto * 100)).join(', '));
+  if (v == null) return;
+  const descontos = v.split(',').map(s => parseFloat(s) / 100).filter(n => n > 0);
+  const razao = descontos.length ? prompt('Razão do ajuste (fica registada):', N.ajuste ? N.ajuste.razao : '') : '';
+  if (descontos.length && !razao) return;
+  fetch('/api/investimentos/niveis/' + encodeURIComponent(t), {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({descontos, razao})})
+    .then(r => r.json()).then(d => { if (d.erro) alert(d.erro); else location.reload(); });
 }
 
 // ── Radar qualidade x preco ──

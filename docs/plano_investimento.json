@@ -64,6 +64,7 @@
   "entrada": [
     "Só se compra uma empresa com ficha de análise e valor justo actualizado (até 12 meses).",
     "Posição nova: preço na zona de compra da ficha (pelo menos 30% abaixo do valor justo).",
+    "Compra por fases: a ficha define níveis consoante a qualidade e a volatilidade (página Pressupostos). O primeiro nível nunca fica acima de 30% abaixo do valor justo; qualidade alta tem 4 níveis, média começa a 35% com 3, abaixo de 60 pontos não entra. Cada nível usa a parte do capital que lhe cabe.",
     "Com duas fontes de valor intrínseco a divergir mais de 25%, conta o valor mais baixo.",
     "Reforço de posição existente: preço abaixo do valor justo e tese intacta.",
     "Depois da compra, a empresa fica até 10% da carteira (contando o que vem dentro dos ETF), o tema até 25%, a tecnologia até 50% e a carteira até 8 empresas.",
@@ -119,6 +120,11 @@
       "versao": 2,
       "aprovado_em": "2026-11-07",
       "motivo": "Clarificação: cripto e REIT ficam fora do plano nesta fase."
+    },
+    {
+      "versao": 2,
+      "aprovado_em": "2026-11-23",
+      "motivo": "Níveis de compra por fases consoante a qualidade e a volatilidade, com o mínimo de 30% mantido (opção A)."
     }
   ],
   "benchmarks": [
