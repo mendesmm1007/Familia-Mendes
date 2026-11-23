@@ -642,10 +642,20 @@ function renderPlano(d) {
   const P = d.plano;
   if (!P) { el.innerHTML = '<div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">Ainda não há plano definido.</div>'; return; }
   const p = P.plano, al = p.alocacao, c = d.carteira, D = p2Diluir(d), R = P.resumo, e = v => fmtEurVal(v);
-  let h = '<div class="pl-hero"><div><div class="pl-k">Plano de investimento · versão ' + p.versao + '</div><div class="pl-tt">' + esc(p.objectivo.descricao) + '</div>' +
-    '<div class="pl-sub">Aprovado em ' + p2data(p.aprovado_em) + ' · próxima revisão ' + p2data(p.proxima_revisao) + (al.estilo ? ' · estilo ' + esc(al.estilo) : '') + (p.benchmarks ? ' · benchmarks MSCI World e S&amp;P 500' : '') + '</div>' +
-    '<div class="p2-score"><span class="n neg">' + R.viola + '</span> não cumprem <span class="n avi">' + R.aviso + '</span> perto <span class="n pos">' + R.ok + '</span> cumprem</div></div>' +
-    '<div class="pl-princ">' + esc(p.principio) + '<div style="margin-top:8px;color:var(--text-3);font-size:11.5px;">' + esc(al.transicao) + '</div></div></div>';
+  const F = d.realocacao && d.realocacao.fases, CR = d.baldes && d.baldes.crescimento, A0 = P.aportes;
+  const prox = (() => { if (!CR) return null; const L = [25000, 50000, 100000, 250000, 500000, 1000000], alvo = L.find(x => x > CR.hoje); if (!alvo) return null;
+    let v = CR.hoje, m = 0; const rm = Math.pow(1 + p.objectivo.retorno_alvo, 1 / 12) - 1; while (v < alvo && m < 480) { v = v * (1 + rm) + p.aportes.mensal; m++; }
+    const dt = new Date(); dt.setMonth(dt.getMonth() + m); return {alvo, quando: dt.toLocaleDateString('pt-PT', {month: '2-digit', year: 'numeric'})}; })();
+  const kpi = (l, v, s, cor) => '<div><div class="cx-lbl">' + l + '</div><div class="cx-v"' + (cor ? ' style="color:' + cor + ';"' : '') + '>' + v + '</div><div class="cx-sub">' + s + '</div></div>';
+  let h = '<div class="card pl-card pl-resumo"><div class="cx-head"><div class="card-title">Plano de investimento · versão ' + p.versao + '</div><span>aprovado em ' + p2data(p.aprovado_em) + ' · próxima revisão ' + p2data(p.proxima_revisao) + '</span></div>' +
+    '<div class="p2-apk pl-kpis">' +
+    kpi('Carteira', CR ? e(CR.hoje) : '—', 'XTB, posições e caixa do plano') +
+    kpi('Fase do plano', F ? 'Fase ' + F.fase : '—', F ? (F.fase === 1 ? 'núcleo em ' + p2pc(F.nucleo_pct) + ' (máx. ' + F.nucleo_max + '%): aportes só em acções' : 'aportes ' + F.divisao.nucleo + '% núcleo / ' + F.divisao.individuais + '% acções') : '') +
+    kpi('Aportes do ano', A0 ? p2pc(A0.depositado / p.aportes.anual_minimo * 100) : '—', A0 ? e(A0.depositado) + ' de ' + e(p.aportes.anual_minimo) : '', A0 && A0.depositado >= p.aportes.anual_minimo ? 'var(--success)' : null) +
+    kpi('Regras', R.viola ? R.viola + ' por cumprir' : 'todas cumpridas', R.aviso + ' perto do limite · ' + R.ok + ' cumprem', R.viola ? 'var(--danger)' : 'var(--success)') +
+    kpi('Próximo marco', prox ? e(prox.alvo) : '—', prox ? 'em ' + prox.quando + ' ao retorno alvo' : '') +
+    '</div><div class="q" style="margin-top:10px;">' + esc(p.principio) + '</div></div>';
+  h += plBloco(1, 'Onde estou', 'alocação, limites e aportes de hoje');
 
   if (c.disponivel && al.nucleo_max_pct != null) {
     const seg = (cls, v, t) => v > 0.05 ? '<i class="' + cls + '" style="width:' + v + '%;" title="' + t + ' ' + p2pc(v) + '">' + (v >= 7 ? p2pc(v) : '') + '</i>' : '';
@@ -687,6 +697,11 @@ function renderPlano(d) {
       '<div class="cx-alert gold"><b>Meses sem rendimento suficiente.</b> ' + esc(ap.fonte_defice) + '</div></div>';
   }
 
+  h += '<div id="rvSec"></div>';
+  h += plBloco(2, 'Para onde vou', 'a carteira nos próximos anos, com os aportes do plano') + plFuturo(d, p, F, e);
+  h += plBloco(3, 'O que fazer este mês', 'aporte, empresas em nível de compra e estado técnico') + '<div id="plMes"><div class="card pl-card q">A carregar níveis e gráficos…</div></div>';
+  h += '<details class="pl-det"' + (P2_DECIDIR ? ' open' : '') + '><summary>' + plBloco(4, 'Regras e registo', 'regras do plano, diário de decisões, compras passadas, reserva e crédito', true) + '</summary>';
+  h += '<div style="margin-bottom:10px;"><div class="q" style="margin:0 4px 8px;">' + esc(al.transicao || '') + '</div></div>';
   const lst = (t, arr) => '<div class="card pl-card"><div class="card-title">' + t + '</div><ol class="p2-ol">' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol></div>';
   h += '<div class="pl-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));">' + lst('Antes de comprar', p.entrada) + lst('Quando vender', p.saida) + lst('Comportamento', p.comportamento) + '</div>';
 
@@ -696,6 +711,7 @@ function renderPlano(d) {
     '<input id="dRazao" class="w" placeholder="Razão da decisão, numa frase" minlength="10" maxlength="400" required><button class="btn btn-primary btn-sm" type="submit">Registar</button></form>' +
     '<div class="cx-sub" id="dMsg" style="margin:6px 0 12px;">Ao registar, a app verifica a ficha e os limites e marca a ordem para daqui a 72 horas. Quando a compra ou venda aparecer no extracto XTB importado, a decisão passa a executada.</div>' +
     '<div id="dLista"><div class="cx-sub">A carregar…</div></div></div>';
+  h += '<div id="avSec"></div>';
 
   const O = d.baldes && d.baldes.oportunidades;
   h += '<div class="pl-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));">' +
@@ -703,10 +719,69 @@ function renderPlano(d) {
       '<div class="pl-txt"><b>Bolsa.</b> ' + esc(O.bolsa) + '</div><div class="pl-txt"><b>Imobiliário.</b> ' + esc(O.imobiliario) + '</div><div class="pl-txt">' + esc(O.regra) + '</div></div>' : '') +
     '<div class="card pl-card"><div class="card-title">Crédito e revisão</div><div class="pl-tags"><span>' + e(p.credito.total) + '</span><span>' + String(p.credito.taxa_pct).replace('.', ',') + '% fixa até ' + p2data(p.credito.taxa_fixa_ate) + '</span><span>revisão Nov-Dez</span></div>' +
       '<div class="pl-txt">' + esc(p.revisao) + '</div><div class="pl-txt"><a href="/objetivos" style="color:var(--accent-ink);font-weight:600;">Projecção do objectivo no Objectivo</a></div></div></div>';
+  h += '</details>';
   h += '<div style="font-size:11px;color:var(--text-4);margin:8px 4px 10px;line-height:1.6;">Plano em docs/plano_investimento.json, carregado com scripts/plano.py. "Depois da fase 1" assume preços constantes. Não constitui aconselhamento financeiro.</div>';
   el.innerHTML = h;
   p2CarregarDiario(p);
+  rvRender('rvSec'); avRender('avSec');
+  plCarregarMes(d, p, F);
 }
+
+function plBloco(n, t, s, sumario) {
+  return '<div class="pl-bloco' + (sumario ? ' sum' : '') + '"><span class="n">' + n + '</span><b>' + t + '</b><span class="q">' + s + '</span></div>';
+}
+
+// Bloco 2: projeccao da carteira (Monte Carlo do backend) e as datas do plano.
+function plFuturo(d, p, F, e) {
+  const CR = d.baldes && d.baldes.crescimento;
+  if (!CR || !CR.horizontes) return '<div class="card pl-card q">Sem dados para projectar.</div>';
+  const H = CR.horizontes, rA = H[0].cenarios[0].retorno, rB = H[0].cenarios[1].retorno, pc = v => String(v).replace('.', ',') + '%';
+  let h = '<div class="card pl-card"><div class="cx-head"><div class="card-title">Projecção da carteira</div><span>' + e(CR.hoje) + ' hoje + ' + e(p.aportes.mensal) + '/mês · ' + pc(CR.vol) + ' de volatilidade · 1.000 simulações</span></div>' +
+    '<table class="table pl-proj"><thead><tr><th>Quando</th><th class="r">Investido</th><th class="r">Retorno alvo ' + pc(rA) + '</th><th class="r">Média histórica ' + pc(rB) + '</th><th class="r">Prob. de perder</th></tr></thead><tbody>' +
+    H.map(x => { const a = x.cenarios[0], b = x.cenarios[1];
+      return '<tr' + (/taxa fixa/.test(x.rotulo) ? ' class="pl-fixa"' : '') + '><td>' + esc(x.rotulo) + '</td><td class="r num">' + e(a.aportado) + '</td>' +
+        '<td class="r num"><b>' + e(a.p50) + '</b><div class="q">' + e(a.p10) + ' a ' + e(a.p90) + '</div></td><td class="r num"><b>' + e(b.p50) + '</b><div class="q">' + e(b.p10) + ' a ' + e(b.p90) + '</div></td>' +
+        '<td class="r num">' + pc(b.prob_perda) + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<div class="q" style="margin-top:6px;">Valor mediano a negrito; por baixo, o intervalo em que caem 80% das simulações. A probabilidade de perder (valor abaixo do investido) usa a média histórica. Usa o aporte base de ' + e(p.aportes.mensal) + '/mês' + (p.aportes.temporario ? ' (os ' + e(p.aportes.temporario.mensal) + '/mês até ' + p2data(p.aportes.temporario.ate) + ' ficam como margem)' : '') + '.</div></div>';
+  const datas = [];
+  if (F && F.fase === 1 && F.meses_fase1 != null) { const dt = new Date(); dt.setMonth(dt.getMonth() + F.meses_fase1); datas.push(['Fim da Fase 1', dt.toLocaleDateString('pt-PT', {month: '2-digit', year: 'numeric'}), 'o núcleo desce a ' + F.nucleo_max + '% com ' + e(F.necessario_fase1) + ' em acções (' + F.meses_fase1 + ' meses de aportes, a preços constantes)']); }
+  else if (F) datas.push(['Fase 2', 'em curso', 'cada aporte: ' + F.divisao.nucleo + '% S&P 500 e ' + F.divisao.individuais + '% acções']);
+  const nEmp = (d.plano.verificacoes.find(v => /^Número/.test(v.regra)) || {});
+  if (nEmp.valor) datas.push(['Empresas na carteira', esc(nEmp.valor) + ' de ' + esc(String(nEmp.limite).replace(/[^\d]/g, '')), 'lugares livres para fichas novas na zona de compra']);
+  if (p.credito) datas.push(['Fim da taxa fixa', p2data(p.credito.taxa_fixa_ate), 'decidir entre amortizar e investir: ver o cartão no Património']);
+  datas.push(['Independência', 'ver Objectivo', '<a href="/objetivos" style="color:var(--accent-ink);font-weight:600;">data em intervalo e alavancas</a>']);
+  h += '<div class="card pl-card"><div class="card-title">Datas do plano</div>' + datas.map(x => '<div class="an-row"><span>' + x[0] + '<div class="q">' + x[2] + '</div></span><b>' + x[1] + '</b></div>').join('') + '</div>';
+  return h;
+}
+
+// Bloco 3: o aporte do mes e as empresas em nivel de compra (com o estado das medias de 50/100/200 dias).
+const PL_TEC = {acima: 'acima das médias', misto: 'entre as médias', abaixo: 'abaixo das três médias', 'a recuperar': 'a recuperar a média de 50'};
+function plCarregarMes(d, p, F) {
+  const el = document.getElementById('plMes'), R = d.realocacao || {}, PA = R.proximo_aporte, e = v => fmtEurVal(v);
+  const fichas = new Map((R.satelite || []).map(f => [f.ticker, f]));
+  fetch('/api/investimentos/fundamentais').then(r => r.json()).then(fd => {
+    const em = Object.entries(fd.empresas || {}).filter(([, x]) => x.avaliacao && x.avaliacao.niveis && x.avaliacao.niveis.elegivel)
+      .map(([t, x]) => ({t, A: x.avaliacao, N: x.avaliacao.niveis, f: fichas.get(t)}))
+      .sort((a, b) => b.N.actual - a.N.actual || (a.N.distancia_proximo ?? 9) - (b.N.distancia_proximo ?? 9));
+    const dentro = em.filter(x => x.N.actual > 0), perto = em.filter(x => x.N.actual === 0 && x.N.distancia_proximo != null && x.N.distancia_proximo > -0.12).slice(0, 5);
+    let h = '<div class="card pl-card"><div class="card-title">Aporte deste mês</div>' +
+      (PA ? '<div class="an-row"><span>' + e(PA.valor) + (F ? ' · Fase ' + F.fase : '') + '<div class="q">' + (PA.liquidez ? esc(PA.nota || '') : 'destino possível pelas regras de entrada: ' + PA.destino.map(esc).join(', ')) + '</div></span><b>' + (PA.liquidez ? 'fica em liquidez' : PA.destino.length + ' elegível' + (PA.destino.length > 1 ? 'is' : '')) + '</b></div>' : '<div class="q">Sem proposta de aporte.</div>') +
+      '<div class="q" style="margin-top:6px;">Antes da ordem: ficha actualizada, limites cumpridos, a razão numa frase no Diário e 72 horas de espera.</div></div>';
+    const linha = x => {
+      const f = x.f, blq = f && f.bloqueio;
+      return '<div class="an-row" id="plm-' + esc(x.t) + '"><span><a href="/pesquisa#ob-' + encodeURIComponent(x.t) + '" style="font-weight:600;color:var(--accent-ink);">' + esc(x.t) + '</a> · nível ' + x.N.actual + ' de ' + x.N.niveis.length +
+        ' · qualidade ' + (x.A.qualidade.score ?? '—') + '<div class="q">' + (x.N.proximo ? 'próximo nível ' + fdPsPl(x.N.distancia_proximo) + ' face ao preço' : 'todos os níveis atingidos') + (blq ? ' · <span class="cx-neg">' + esc(blq) + '</span>' : '') +
+        (x.A.ciclica && x.A.ciclica.pico ? ' · cíclica em pico' : '') + ' · <span class="pl-tec">técnico a carregar…</span></div></span><b class="' + (x.N.actual && !blq ? 'cx-pos' : '') + '">' + (x.N.actual ? (blq ? 'bloqueada' : 'em zona de compra') : 'a ' + fdPsPl(-x.N.distancia_proximo) + ' do 1.º nível') + '</b></div>';
+    };
+    h += '<div class="card pl-card"><div class="cx-head"><div class="card-title">Empresas em nível de compra</div><span>níveis pela qualidade e volatilidade · mínimo 30% abaixo do valor justo</span></div>' +
+      (dentro.length ? dentro.map(linha).join('') : '<div class="q">Nenhuma empresa está hoje num nível de compra.</div>') +
+      (perto.length ? '<div class="pq-sub" style="margin-top:12px;">Mais perto do 1.º nível</div>' + perto.map(linha).join('') : '') + '</div>';
+    el.innerHTML = h;
+    [...dentro, ...perto].forEach(x => fetch('/api/investimentos/tecnico/' + encodeURIComponent(x.t) + '?niveis=' + x.N.niveis.map(n => n.preco.toFixed(4)).join(','))
+      .then(r => r.json()).then(t => { const s = document.querySelector('#plm-' + CSS.escape(x.t) + ' .pl-tec'); if (s) s.innerHTML = t.erro ? 'sem gráfico' : (PL_TEC[t.estado] || '—') + (t.entrada_hoje ? ' · <b class="cx-pos">ponto de entrada hoje</b>' : ''); }).catch(() => {}));
+  }).catch(() => { el.innerHTML = '<div class="card pl-card q">Não foi possível carregar os níveis de compra.</div>'; });
+}
+const fdPsPl = v => v == null ? '—' : (v > 0 ? '+' : '') + (v * 100).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + '%';
 
 const P2_TIPO = {compra: 'Compra', venda: 'Venda', excepcao: 'Excepção'};
 const P2_ESTD = {pendente: ['Pendente', 'rd-avi'], executada: ['Executada', 'rd-pos'], cancelada: ['Cancelada', 'rd-cin']};

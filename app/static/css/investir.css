@@ -646,3 +646,13 @@
 .fd-niv i{position:absolute;top:-3px;width:2px;height:16px;background:var(--text-4);}
 .fd-niv i.on{background:var(--success);}
 .fd-niv b{position:absolute;top:-4px;width:10px;height:18px;margin-left:-5px;border-radius:3px;background:var(--text-1);}
+.pl-bloco{display:flex;align-items:baseline;gap:10px;margin:22px 4px 10px;flex-wrap:wrap;}
+.pl-bloco .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;}
+.pl-bloco b{font-family:var(--font-display);font-size:17px;}
+.pl-det>summary{list-style:none;cursor:pointer;}
+.pl-det>summary::-webkit-details-marker{display:none;}
+.pl-det>summary .pl-bloco.sum b::after{content:' ▸';color:var(--text-4);font-size:13px;}
+.pl-det[open]>summary .pl-bloco.sum b::after{content:' ▾';}
+.pl-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.pl-proj td,.pl-proj th{padding:8px 6px;}
+.pl-proj tr.pl-fixa td{background:var(--bg-primary);}

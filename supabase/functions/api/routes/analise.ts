@@ -550,6 +550,17 @@ function baldesPlano(
     destino: P && P.necessario > 0 ? { composicao: P.composicao, necessario: P.necessario, meses: P.meses } : null,
     cenarios: [cenario('Retorno alvo do plano', o.retorno_alvo), cenario('Média histórica das acções globais', CLASSES.accoes.retorno)],
     onde: al.nucleo,
+    // Aba Plano: valor da carteira a 1, 3, 5 e 10 anos e no fim da taxa fixa, nos dois retornos (intervalo p10-p90).
+    horizontes: (() => {
+      const meses = (ym: string) => { const h = hojeISO(); return (Number(ym.slice(0, 4)) - Number(h.slice(0, 4))) * 12 + Number(ym.slice(5, 7)) - Number(h.slice(5, 7)); };
+      const fixa = cr?.taxa_fixa_ate ? meses(cr.taxa_fixa_ate) : null;
+      const pontos = [...[1, 3, 5, 10].map((a) => ({ rotulo: `${a} ${a === 1 ? 'ano' : 'anos'}`, meses: a * 12 })),
+        ...(fixa && fixa > 0 ? [{ rotulo: `Fim da taxa fixa (${cr.taxa_fixa_ate.slice(5, 7)}/${cr.taxa_fixa_ate.slice(0, 4)})`, meses: fixa }] : [])].sort((a, c) => a.meses - c.meses);
+      return pontos.map((p) => ({ ...p, cenarios: [o.retorno_alvo, CLASSES.accoes.retorno].map((r) => {
+        const x = simular(carteiraValor, ap.mensal, p.meses / 12, r, vol, inf, 1000);
+        return { retorno: r1(r * 100), aportado: x.aportado, p10: x.p10, p50: x.p50, p90: x.p90, p50_real: x.p50_real, prob_perda: x.prob_perda };
+      }) }));
+    })(),
   };
   return { seguranca, oportunidades, crescimento };
 }

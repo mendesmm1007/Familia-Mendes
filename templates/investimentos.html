@@ -95,8 +95,6 @@
 <div id="tabRaiox" style="display:none;"><div id="rxAba"></div><div id="cuSec"></div></div>
 
 <div id="tabPlano" style="display:none;">
-  <div id="rvSec"></div>
-  <div id="avSec"></div>
   <div id="plConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
 </div>
 
@@ -346,7 +344,7 @@ function invTab(tab) {
   document.getElementById('tabRealocacao').style.display = tab === 'realocacao' ? '' : 'none';
   document.getElementById('tabRaiox').style.display = tab === 'raiox' ? '' : 'none';
   if (tab === 'raiox') { rxRender('rxAba'); cuRender(); }
-  if (tab === 'plano') { rvRender('rvSec'); avRender('avSec'); }
+  if (tab === 'plano' && planoCarregado && document.getElementById('rvSec')) { rvRender('rvSec'); avRender('avSec'); }
   if (tab === 'plano' && !planoCarregado) carregarPlano();
   if (tab === 'realocacao' && !analiseCarregada) carregarAnalise();
   history.replaceState(null, '', tab === 'carteira' ? location.pathname : '?tab=' + tab);
