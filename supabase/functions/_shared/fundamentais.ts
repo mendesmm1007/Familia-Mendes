@@ -199,7 +199,7 @@ const media = (v: (number | null)[]) => {
 export function calcular(anos: Ano[], ttm: Ttm, preco: number | null, fx: number, retorno: number, gT = 0.03, financeira = false) {
   const historico = anos.map((a) => ({
     fim: a.fim, moeda: a.moeda, receita: a.receita ?? null, res_operacional: a.res_operacional ?? null, res_liquido: a.res_liquido ?? null,
-    fcf: a.fcf ?? null, acoes: a.acoes ?? null, eps: a.eps ?? null,
+    fcf: a.fcf ?? null, fco: a.fco ?? null, capex: a.capex ?? null, acoes: a.acoes ?? null, eps: a.eps ?? null,
     fcf_acao: div(a.fcf, a.acoes),
     margem_bruta: div(a.lucro_bruto, a.receita), margem_op: div(a.res_operacional, a.receita), margem_liq: div(a.res_liquido, a.receita),
     margem_fcf: div(a.fcf, a.receita),

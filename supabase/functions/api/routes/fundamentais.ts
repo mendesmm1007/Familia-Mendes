@@ -8,7 +8,7 @@ import { calcularNiveis, regrasDe, volatilidade } from '../../_shared/niveis.ts'
 import { lerYahoo, calcular, type Ano, type Ttm } from '../../_shared/fundamentais.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 import { grupoDe } from '../../_shared/grupos_sector.ts';
-import { categoriaPreco, medianasSector, peg, scoreQualidade, sinalJf, sinalMultiplos, type Multiplos } from '../../_shared/avaliacao.ts';
+import { ciclica, fcfPorInvestimento, categoriaPreco, medianasSector, peg, scoreQualidade, sinalJf, sinalMultiplos, type Multiplos } from '../../_shared/avaliacao.ts';
 
 const VALIDADE_MS = 6 * 86400e3;
 const EM_PARALELO = 6;
@@ -142,7 +142,11 @@ async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, prec
     const valorJusto = vj(e.ticker), preco = precos[e.ticker]?.preco ?? A.preco;
     const desc = valorJusto && preco ? 1 - preco / valorJusto : null;
     const sector = medianasSector(e.ticker, porGrupo.get(grupo) ?? []);
-    const sp = sinalMultiplos(mult(c), c.medias), ss = sinalMultiplos(mult(c), sector);
+    const cic = ciclica(e.sector ?? '', grupo, A.margem_op, c.historico);
+    // Ciclica em pico: os multiplos de hoje parecem baratos porque a margem esta no maximo; normaliza pela margem media.
+    const k = cic?.pico && cic.razao ? cic.razao : 1;
+    const mNorm = (m: Multiplos): Multiplos => ({ pl: m.pl != null ? m.pl * k : null, p_fcf: m.p_fcf != null ? m.p_fcf * k : null, ev_ebitda: m.ev_ebitda != null ? m.ev_ebitda * k : null });
+    const sp = sinalMultiplos(mNorm(mult(c)), c.medias), ss = sinalMultiplos(mNorm(mult(c)), sector);
     const sinais = { jf: sinalJf(desc), proprio: sp.sinal, sector: ss.sinal };
     const cat = categoriaPreco(sinais, { jf: P.preco_peso_jf, proprio: P.preco_peso_proprio, sector: P.preco_peso_sector });
     const an = analistas.get(e.ticker) ?? null;
@@ -153,6 +157,8 @@ async function avaliar(empresas: Empresa[], out: Record<string, Calculado>, prec
       preco: { ...cat, sinais, razao_propria: sp.razao, razao_sector: ss.razao, sector, pesos: { jf: P.preco_peso_jf, proprio: P.preco_peso_proprio, sector: P.preco_peso_sector } },
       peg: pg.peg, crescimento_eps_esperado: pg.crescimento,
       risco: vols.get(e.ticker) ?? null,
+      ciclica: cic ? { ...cic, pl_normalizado: A.pl != null && cic.razao ? A.pl * cic.razao : null } : null,
+      fcf_investimento: fcfPorInvestimento(c.historico),
       niveis: calcularNiveis(q, vols.get(e.ticker)?.vol ?? null, valorJusto, preco, R, ajustes[e.ticker] ?? null),
       analistas: an ? { ...an, potencial: an.alvo_medio != null && preco ? (an.alvo_medio as number) / preco - 1 : null } : null,
       mudanca: ant && (ant.categoria !== cat.categoria || (ant.score != null && q.score != null && ant.score !== q.score))

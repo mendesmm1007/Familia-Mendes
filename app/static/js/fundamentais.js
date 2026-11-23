@@ -318,7 +318,7 @@ function fdSeccaoAvaliacao(x) {
   h += '<details class="fd-det"><summary>Decomposição do score</summary>' + Q.blocos.map(b => '<div class="pq-sub" style="margin-top:8px;">' + b.nome + ' · ' + fdNum(b.pontos, 1) + ' de ' + fdNum(b.max, 1) + '</div>' +
     b.itens.map(i => '<div class="an-row"><span>' + i.nome + '<div class="q">' + i.regra + '</div></span><b>' + fv(i) + ' <span class="q">' + (i.pontos == null ? 'sem dados' : fdNum(i.pontos, 1) + '/' + fdNum(i.max, 1)) + '</span></b></div>').join('')).join('') +
     (Q.cobertura < 1 ? '<div class="q" style="margin-top:6px;">Faltam dados em ' + fdNum((1 - Q.cobertura) * 100, 0) + '% dos pesos: o score é a proporção dos pontos possíveis.</div>' : '') + '</details>';
-  h += fdSeccaoNiveis(x, A);
+  h += fdAvisosQualidade(A) + fdSeccaoNiveis(x, A) + fdSeccaoGrafico(x, A);
   if (A.mudanca) h += '<div class="cx-alert dash">Desde ' + p2data(A.mudanca.desde) + ': preço ' + esc(A.mudanca.categoria_antes || '—') + ' → ' + esc(P.categoria || '—') + ', qualidade ' + (A.mudanca.score_antes ?? '—') + ' → ' + (Q.score ?? '—') + '.</div>';
   if (N && N.n) {
     const tot = N.compra_forte + N.compra + N.manter + N.vender + N.vender_forte, w = v => (tot ? v / tot * 100 : 0).toFixed(1) + '%';
@@ -332,6 +332,46 @@ function fdSeccaoAvaliacao(x) {
 }
 
 const FD_ESC = {baixa: 'baixa', media: 'média', alta: 'alta'};
+function fdAvisosQualidade(A) {
+  let h = '';
+  const C = A.ciclica, I = A.fcf_investimento;
+  if (C) h += '<div class="cx-alert dash">Cíclica (' + esc(C.motivo) + '): margem operacional actual ' + fdP(C.margem_actual) + ' face à média de ' + fdP(C.margem_media) + ' nos anos guardados.' +
+    (C.pico ? ' <b>Margem em pico</b>: os múltiplos foram normalizados pela margem média (P/L normalizado ' + fdX(C.pl_normalizado) + '). O valor justo pode estar inflacionado pelo ciclo.' : C.vale ? ' Margem em vale: os múltiplos de hoje parecem caros, mas o lucro está deprimido.' : '') + '</div>';
+  if (I && I.ultimo) h += '<div class="cx-alert dash">FCF negativo por investimento em ' + esc(I.ultimo.fim.slice(0, 4)) + ': o fluxo operacional é positivo e o capex está ' + fdP(I.ultimo.capex_vs_mediana) + ' acima da mediana. No score conta como ano com FCF positivo.</div>';
+  else if (I && I.anos.length) h += '<div class="q" style="margin-top:6px;">FCF negativo por investimento em ' + I.anos.map(a => a.slice(0, 4)).join(', ') + ' (conta como positivo no score).</div>';
+  return h;
+}
+let fdTecChart = null;
+const FD_TEC_EST = {acima: 'acima das três médias (tendência a subir)', misto: 'entre as médias', abaixo: 'abaixo das três médias (a faca ainda está a cair)', 'a recuperar': 'a recuperar a média de 50 depois de uma queda'};
+function fdSeccaoGrafico(x, A) {
+  const N = A.niveis, nv = N && N.elegivel ? N.niveis.map(n => n.preco.toFixed(4)).join(',') : '';
+  setTimeout(() => fetch('/api/investimentos/tecnico/' + encodeURIComponent(x.t) + '?niveis=' + nv).then(r => r.json()).then(d => fdDesenharTecnico(x, A, d)).catch(() => {
+    const el = document.getElementById('fdTecInfo'); if (el) el.textContent = 'Sem cotações diárias.';
+  }), 0);
+  return '<div class="pq-sub" style="margin-top:14px;">Gráfico e pontos de entrada · médias de 50, 100 e 200 dias</div>' +
+    '<div style="position:relative;height:280px;"><canvas id="fdTecC"></canvas></div><div id="fdTecInfo" class="q">A carregar cotações…</div>';
+}
+function fdDesenharTecnico(x, A, d) {
+  const c = document.getElementById('fdTecC'), info = document.getElementById('fdTecInfo');
+  if (!c || d.erro) { if (info) info.textContent = d.erro || ''; return; }
+  const L = d.serie.map(p => p.d), linha = (label, k, cor, w, dash) => ({label, data: d.serie.map(p => p[k]), borderColor: cor, borderWidth: w, borderDash: dash || [], pointRadius: 0, tension: 0});
+  const hor = (label, v, cor, dash) => ({label, data: L.map(() => v), borderColor: cor, borderWidth: 1, borderDash: dash, pointRadius: 0});
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888';
+  const N = A.niveis, pts = new Map(d.pontos.map(p => [p.d, p]));
+  const ds = [linha('Preço', 'c', css('--text-1'), 1.6), linha('Média 50', 'm50', '#3b82f6', 1.2), linha('Média 100', 'm100', '#f59e0b', 1.2), linha('Média 200', 'm200', '#a855f7', 1.4)];
+  if (A.valor_justo) ds.push(hor('Valor justo', A.valor_justo, css('--text-4'), [6, 4]));
+  if (N && N.elegivel) N.niveis.forEach(n => ds.push(hor('Nível ' + n.n, n.preco, css('--success'), [3, 3])));
+  ds.push({label: 'Ponto de entrada', type: 'scatter', data: d.serie.map(p => pts.has(p.d) ? p.c : null), pointRadius: 5, pointStyle: 'triangle', backgroundColor: css('--success'), borderColor: css('--success'), showLine: false});
+  if (fdTecChart) fdTecChart.destroy();
+  fdTecChart = new Chart(c, {type: 'line', data: {labels: L, datasets: ds}, options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+    plugins: {legend: {labels: {boxWidth: 10, font: {size: 10}, filter: i => !/^Nível [2-9]/.test(i.text)}}, tooltip: {filter: i => i.raw != null && !/^Nível|Valor justo/.test(i.dataset.label),
+      callbacks: {label: i => i.dataset.label + ': ' + pqPx(i.raw, x.moeda) + (i.dataset.label === 'Ponto de entrada' ? ' (' + pts.get(L[i.dataIndex]).sinal + ')' : '')}}},
+    scales: {x: {ticks: {maxTicksLimit: 8, font: {size: 10}}}, y: {ticks: {font: {size: 10}}}}}});
+  const m = d.medias;
+  info.innerHTML = 'Preço ' + (FD_TEC_EST[d.estado] || 'sem 200 dias de histórico') + '. Médias: 50d ' + pqPx(m[50], x.moeda) + ' · 100d ' + pqPx(m[100], x.moeda) + ' · 200d ' + pqPx(m[200], x.moeda) + '.' +
+    (d.entrada_hoje ? ' <b class="cx-pos">Hoje é ponto de entrada (' + esc(d.sinal_hoje) + ').</b>' : d.sinal_hoje ? ' Sinal técnico hoje (' + esc(d.sinal_hoje) + '), mas o preço ainda não chegou ao 1.º nível.' : '') +
+    '<br>Triângulos: dias com nível atingido (com os níveis de hoje) e um sinal (junto da média de 200, até 3%, ou a recuperar a de 50 depois de estar abaixo das três). O gráfico só ajuda a escolher o momento: não substitui o nível nem a espera de 72 horas.';
+}
 function fdSeccaoNiveis(x, A) {
   const N = A.niveis, R = A.risco;
   if (!N) return '';
