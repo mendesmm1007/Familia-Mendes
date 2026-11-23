@@ -554,7 +554,7 @@ function baldesPlano(
     horizontes: (() => {
       const meses = (ym: string) => { const h = hojeISO(); return (Number(ym.slice(0, 4)) - Number(h.slice(0, 4))) * 12 + Number(ym.slice(5, 7)) - Number(h.slice(5, 7)); };
       const fixa = cr?.taxa_fixa_ate ? meses(cr.taxa_fixa_ate) : null;
-      const pontos = [...[1, 3, 5, 10].map((a) => ({ rotulo: `${a} ${a === 1 ? 'ano' : 'anos'}`, meses: a * 12 })),
+      const pontos = [...[1, 3, 5, 10, 20, 25, 30].map((a) => ({ rotulo: `${a} ${a === 1 ? 'ano' : 'anos'}`, meses: a * 12 })),
         ...(fixa && fixa > 0 ? [{ rotulo: `Fim da taxa fixa (${cr.taxa_fixa_ate.slice(5, 7)}/${cr.taxa_fixa_ate.slice(0, 4)})`, meses: fixa }] : [])].sort((a, c) => a.meses - c.meses);
       return pontos.map((p) => ({ ...p, cenarios: [o.retorno_alvo, CLASSES.accoes.retorno].map((r) => {
         const x = simular(carteiraValor, ap.mensal, p.meses / 12, r, vol, inf, 1000);
