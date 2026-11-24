@@ -143,7 +143,7 @@ Objectivo: a app abre e responde como uma app nativa, tambem em telemovel com re
 | Offline | Consulta dos ultimos dados sem rede; aviso claro de modo offline |
 | Estados vazios | Cada ecra com orientacao para o primeiro passo (nunca ecra em branco) |
 | Erros | Mensagens em PT-PT claras, com accao sugerida |
-| Testes | Unitarios nos calculos (dinheiro, IRS, pairing), E2E com Playwright nos fluxos principais (registo, importacao, pagamento) |
+| Testes | Unitarios nos calculos (dinheiro, desempenho, pairing), E2E com Playwright nos fluxos principais (registo, importacao, pagamento) |
 | CI/CD | GitHub Actions: lint, tipos, testes, isolamento, Lighthouse, gitleaks; deploy so com tudo verde; ambiente de staging separado (branch de preview do Cloudflare Pages) |
 | Observabilidade | Analytics sem cookies e respeitador de privacidade (Cloudflare Web Analytics, gratis); sem trackers de terceiros |
 | Legal na app | Termos, privacidade, cookies (so essenciais, logo sem banner), disclaimers visiveis |

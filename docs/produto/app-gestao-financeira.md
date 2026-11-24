@@ -29,7 +29,7 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 | Pesquisa em linguagem natural | `routes/pesquisa.ts` (parte de movimentos) |
 | Historico e auditoria | `_shared/event_store.ts`, `routes/auditoria.ts` |
 
-**Fica de fora:** investimentos, pesquisa de empresas, objectivo/FIRE, IRS, patrimonio detalhado, casa, credito, revisao trimestral. Ver `app-investimentos.md`.
+**Fica de fora:** investimentos, pesquisa de empresas, objectivo/FIRE, patrimonio detalhado, casa, credito, revisao trimestral. Ver `app-investimentos.md`.
 
 ## 2. Arquitectura alvo
 
@@ -148,3 +148,15 @@ PSD2 (ligacao automatica aos bancos) fica fora da v1.
 - DPA com Supabase, Anthropic, Cloudflare, Stripe, Resend.
 - Facturacao com IVA de servicos digitais.
 - Aviso: a app e informativa, nao e aconselhamento financeiro.
+
+## 11. Preco de referencia (pesquisa de concorrentes, Nov/2026)
+
+Concorrentes em PT: Boonzi desde 2,99 EUR/mes; Spendee ~2,99 EUR/mes; Wallet 3,49-5,99 EUR/mes; Toshl ~3,99 EUR/mes; Dabox gratis para clientes CGD. Varios tem ligacao automatica aos bancos (Salt Edge), que esta app nao tem na v1: prioridade alta para a v2 (confirmar se o GoCardless Bank Account Data mantem plano gratuito).
+
+| Plano | Preco (IVA incluido) |
+|---|---|
+| Mensal | 3,99 EUR por agregado (casal incluido) |
+| Anual | 35 EUR (destacado) |
+| Fundadores (primeiros 100) | 50% para sempre |
+
+Validar na beta com a conversao trial para pago.
