@@ -2,6 +2,7 @@
 // Router por (metodo, path). Cada lote de endpoints vive em ./routes/*.
 import { preflight } from '../_shared/cors.ts';
 import { json, erro } from '../_shared/http.ts';
+import { categoriasARever } from '../_shared/categorizador.ts';
 import { verificarAuth } from '../_shared/auth.ts';
 import * as cats from './routes/categorias.ts';
 import * as dash from './routes/dashboard.ts';
@@ -76,7 +77,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-23-verificador' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-24-verificador-passos' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -123,6 +124,7 @@ Deno.serve(async (req) => {
     if (seg[0] === 'categorizar') {
       if (seg[1] === 'auto' && m === 'POST') return await acoes.categorizarAuto(await body(req));
       if (seg[1] === 'regra' && m === 'POST') return await acoes.categorizarRegra(await body(req));
+      if (seg[1] === 'rever' && m === 'GET') return json(await categoriasARever());
     }
     if (seg[0] === 'reconciliacao' && seg[1] === 'ajuste' && m === 'POST') return await acoes.reconciliacaoAjuste(await body(req));
     if (seg[0] === 'ativos' && seg.length === 2 && m === 'PUT') return await acoes.editarAtivo(Number(seg[1]), await body(req));

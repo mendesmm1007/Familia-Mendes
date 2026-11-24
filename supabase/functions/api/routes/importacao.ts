@@ -218,10 +218,13 @@ REGRAS:
 - IGNORAR linhas de saldo, totais e cabeçalhos ao listar transacções — mas usa-as para preencher saldo_inicial_detectado/saldo_final_detectado.
 - SALDO INICIAL: procura o saldo ANTES da primeira transacção do período (rótulos: "Saldo Inicial", "Saldo Anterior", "Opening balance", "Previous balance"). Captura em saldo_inicial_detectado.
 - SALDO FINAL: procura o saldo DEPOIS da última transacção do período (rótulos: "Saldo Final", "Saldo Contabilístico Final", "Saldo em Dívida", "Closing balance"). Captura em saldo_final_detectado.
+- SALDO POR LINHA: se o extracto mostrar o saldo depois de cada movimento (coluna "Saldo"), copia-o para "saldo" em cada transacção, na mesma ordem do documento. Se não mostrar, "saldo": null.
+- TOTAIS DO RESUMO: se o extracto tiver o total de entradas/créditos e o total de saídas/débitos do período, devolve-os em total_entradas e total_saidas (valores positivos). Se não tiver, null.
+- Lista as transacções pela ordem em que aparecem no documento.
 - Extrai TODAS as transacções sem excepção — a soma delas tem de bater exactamente com saldo_final_detectado menos saldo_inicial_detectado. Não omitas pagamentos, comissões, impostos de selo ou taxas de câmbio associadas a uma compra: cada linha do extracto com o seu próprio valor é uma transacção própria (ou soma-a ao valor da compra a que pertence, nunca a ignores).
 
 Devolve EXCLUSIVAMENTE este JSON, sem texto adicional:
-{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>}],"saldo_inicial_detectado":<float ou null>,"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"periodo_inicio":"YYYY-MM-DD" ou null,"periodo_fim":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
+{"transacoes":[{"data":"YYYY-MM-DD","descricao":"<literal>","valor":<float com sinal>,"saldo":<float ou null>}],"saldo_inicial_detectado":<float ou null>,"total_entradas":<float ou null>,"total_saidas":<float ou null>,"saldo_final_detectado":<float ou null>,"data_extrato_detectada":"YYYY-MM-DD" ou null,"periodo_inicio":"YYYY-MM-DD" ou null,"periodo_fim":"YYYY-MM-DD" ou null,"banco_inferido":"<banco>" ou null}`;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -447,6 +450,55 @@ export async function recalcularSaldoBankinterCC(): Promise<void> {
 // qualquer caso, "falhas" lista o que nao bate com as contas do proprio extracto:
 // com falhas, a importacao e recusada.
 // deno-lint-ignore no-explicit-any
+const cents = (x: number | null) => (x === null ? null : Math.round(x * 100));
+const somaDias = (iso: string, d: number) => new Date(Date.parse(iso) + d * 86400000).toISOString().slice(0, 10);
+
+// Verificacao passo a passo da leitura da IA: nao basta o saldo final bater (erros que se anulam
+// passam); confere tambem o saldo de cada linha, os totais do resumo e as datas face ao periodo.
+// Uma leitura sem nenhum controlo possivel e recusada.
+// deno-lint-ignore no-explicit-any
+export function verificarLeituraIA(conta: string, r: any): string[] {
+  // deno-lint-ignore no-explicit-any
+  const tx: any[] = r.transacoes ?? [];
+  if (!tx.length) return ['a leitura não encontrou movimentos'];
+  const si = cents(saldoNormalizado(conta, r.saldo_inicial_detectado)), sf = cents(saldoNormalizado(conta, r.saldo_final_detectado));
+  const falhas: string[] = [];
+  let controlos = 0;
+  if (si !== null && sf !== null) { controlos++; falhas.push(...validarLeitura(tx, { saldo_inicial: si, saldo_final: sf })); }
+
+  const linhas = tx.map((t) => cents(saldoNormalizado(conta, t.saldo)));
+  if (si !== null && linhas.every((x) => x !== null)) {
+    controlos++;
+    const direito = validarLeitura(tx, { saldo_inicial: si, saldo_final: null, saldos_linha: linhas as number[] });
+    // extractos do mais recente para o mais antigo: o saldo corre na ordem inversa
+    const inverso = validarLeitura([...tx].reverse(), { saldo_inicial: si, saldo_final: null, saldos_linha: [...linhas].reverse() as number[] });
+    if (direito.length && inverso.length) falhas.push(...direito);
+  }
+
+  const te = Number(r.total_entradas), ts = Number(r.total_saidas);
+  if (r.total_entradas != null && r.total_saidas != null && Number.isFinite(te) && Number.isFinite(ts)) {
+    controlos++;
+    falhas.push(...validarLeitura(tx, { saldo_inicial: null, saldo_final: null, entradas: Math.round(Math.abs(te) * 100), saidas: Math.round(Math.abs(ts) * 100) }));
+  }
+
+  if (!controlos) falhas.push('o extracto não tem saldo inicial e final, saldo por linha nem totais que permitam confirmar a leitura');
+
+  const hoje = hojeISO();
+  const ini = r.periodo_inicio && /^\d{4}-\d{2}-\d{2}$/.test(r.periodo_inicio) ? r.periodo_inicio : null;
+  const fim = r.periodo_fim && /^\d{4}-\d{2}-\d{2}$/.test(r.periodo_fim) ? r.periodo_fim : null;
+  // cartoes trazem compras anteriores ao periodo (processadas depois): margem de 45 dias antes
+  const foraDatas = tx.filter((t) => {
+    const d = String(t.data ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) return true;
+    if (d > somaDias(hoje, 1)) return true;
+    if (fim && d > somaDias(fim, 3)) return true;
+    if (ini && d < somaDias(ini, -45)) return true;
+    return false;
+  });
+  if (foraDatas.length) falhas.push(`${foraDatas.length} movimento(s) com data inválida ou fora do período do extracto (ex.: ${foraDatas[0].data} "${String(foraDatas[0].descricao ?? '').slice(0, 40)}")`);
+  return [...new Set(falhas)];
+}
+
 export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: string | null, conta: string): Promise<{ conta: string; resultado: any; falhas: string[] }> {
   const txt = texto ?? (mt === 'text' ? new TextDecoder().decode(buf) : null);
   if (txt && ehExtratoCetelem(txt)) {
@@ -466,9 +518,7 @@ export async function interpretarExtracto(buf: Uint8Array, mt: string, texto: st
     if (tentativa > 1 && !anterior) break;
     const r = await chamarClaude(buf, mt, conta, anterior);
     if (r.erro) return ultimo ? { conta, ...ultimo } : { conta, resultado: r, falhas: [] };
-    const si = saldoNormalizado(conta, r.saldo_inicial_detectado), sf = saldoNormalizado(conta, r.saldo_final_detectado);
-    const c: Controlo = { saldo_inicial: si === null ? null : Math.round(si * 100), saldo_final: sf === null ? null : Math.round(sf * 100) };
-    const falhas = validarLeitura(r.transacoes ?? [], c);
+    const falhas = verificarLeituraIA(conta, r);
     const resultado = { ...r, leitor: 'ia', tentativas: tentativa };
     Object.defineProperty(resultado, '_texto', { value: r._texto, enumerable: false });
     ultimo = { resultado, falhas };

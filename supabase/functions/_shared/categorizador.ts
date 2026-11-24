@@ -58,13 +58,13 @@ REGRAS:
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
 
-interface Correccao { padrao_norm: string; nome: string; palavras: Set<string> }
+interface Correccao { padrao_norm: string; nome: string; categoria_id: number; tipo: string; palavras: Set<string> }
 
 const palavrasDe = (norm: string) => new Set(norm.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length >= 3 && !/\d/.test(w)));
 
 async function carregarCorreccoes(): Promise<Correccao[]> {
-  const rows = await sql<{ padrao_norm: string; nome: string }[]>`
-    SELECT r.padrao_norm, c.nome FROM regras_categoria r JOIN categorias c ON c.id = r.categoria_id
+  const rows = await sql<{ padrao_norm: string; nome: string; categoria_id: number; tipo: string }[]>`
+    SELECT r.padrao_norm, c.nome, c.id AS categoria_id, c.tipo FROM regras_categoria r JOIN categorias c ON c.id = r.categoria_id
     WHERE r.origem = 'manual'`;
   const todas = rows.map((r) => ({ ...r, palavras: palavrasDe(r.padrao_norm) }));
   // palavras de prefixo bancario (compra, tpa, trf, imed...) aparecem em muitas correccoes e nao distinguem nada
@@ -203,4 +203,59 @@ export async function categorizarTransacoesPendentes(limite = 1000, soIds: numbe
     await emit('categorizacao_aplicada', { total: aplicadas, por_regra_local: rel.por_regra_local, por_claude: rel.por_claude, descritivos_novos: unicos.size }, 'sistema');
   }
   return rel;
+}
+
+// Categorizacoes feitas pela IA que contrariam a maioria das correccoes parecidas do utilizador:
+// sao os erros mais provaveis, por isso vao primeiro a revisao. Manter ou trocar grava a decisao
+// como correccao, que passa a servir de exemplo nas categorizacoes seguintes.
+export async function categoriasARever(limite = 20) {
+  const correccoes = await carregarCorreccoes();
+  const regrasIA = await sql<{ padrao_norm: string; categoria_id: number; nome: string }[]>`
+    SELECT r.padrao_norm, r.categoria_id, c.nome FROM regras_categoria r JOIN categorias c ON c.id = r.categoria_id
+    WHERE r.origem = 'claude'`;
+  const suspeitas = new Map<string, { actual: string; categoria_id: number; sugerida: string; apoio: number; de: number; exemplos: string[]; cands: Correccao[] }>();
+  for (const r of regrasIA) {
+    const p = palavrasDe(r.padrao_norm);
+    if (!p.size) continue;
+    const viz = correccoes
+      .map((c) => ({ c, n: [...c.palavras].filter((w) => p.has(w)).length }))
+      // para acusar um erro exige-se mais do que para dar um exemplo: 2 palavras raras em comum
+      // (uma so junta comerciantes da mesma terra, ex.: "canidelo")
+      .filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 5).map((x) => x.c);
+    if (viz.length < 2) continue;
+    const votos = new Map<string, number>();
+    for (const v of viz) votos.set(v.nome, (votos.get(v.nome) ?? 0) + 1);
+    const [nome, n] = [...votos.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (nome === r.nome || n < 2 || n / viz.length < 0.6) continue;
+    suspeitas.set(r.padrao_norm, { actual: r.nome, categoria_id: r.categoria_id, sugerida: nome, apoio: n, de: viz.length, exemplos: viz.filter((v) => v.nome === nome).slice(0, 3).map((v) => v.padrao_norm), cands: viz.filter((v) => v.nome === nome) });
+  }
+  if (!suspeitas.size) return { itens: [] };
+  const tx = await sql<{ id: number; data: string; descricao: string; valor: number; categoria_id: number }[]>`
+    SELECT id, data::text AS data, descricao, valor::int AS valor, categoria_id FROM transacoes WHERE categoria_id IS NOT NULL ORDER BY data DESC`;
+  const sistema = new Set((await sql<{ id: number }[]>`SELECT id FROM categorias WHERE sistema`).map((c) => c.id));
+  const cats = await sql<CatRow[]>`SELECT id, nome, tipo FROM categorias`;
+  const grupos = new Map<string, { padrao: string; sentido: string; ids: number[]; ultima: string; descricao: string; valor_total: number }>();
+  for (const t of tx) {
+    const norm = normalizarDescritivo(t.descricao);
+    const s = norm ? suspeitas.get(norm) : undefined;
+    if (!s || t.categoria_id !== s.categoria_id) continue;
+    const sentido = t.valor < 0 ? 'saida' : 'entrada';
+    const k = `${norm}|${sentido}`;
+    const g = grupos.get(k) ?? { padrao: norm!, sentido, ids: [], ultima: t.data, descricao: t.descricao, valor_total: 0 };
+    g.ids.push(t.id); g.valor_total += t.valor; grupos.set(k, g);
+  }
+  const itens = [];
+  for (const g of grupos.values()) {
+    const s = suspeitas.get(g.padrao)!;
+    if (g.sentido === 'entrada' && s.sugerida === 'Transferências para Terceiros') continue;
+    if (g.sentido === 'saida' && s.sugerida === 'Transferências') continue;
+    const alvo = s.cands.find((c) => sistema.has(c.categoria_id) || c.tipo === g.sentido)?.categoria_id
+      ?? cats.find((c) => c.nome === s.sugerida && c.tipo === g.sentido)?.id;
+    if (!alvo) continue;
+    itens.push({ descricao: g.descricao, transacao_ids: g.ids, movimentos: g.ids.length, ultima: g.ultima, valor_total: g.valor_total / 100,
+      categoria_actual: s.actual, categoria_actual_id: s.categoria_id, categoria_sugerida: s.sugerida, categoria_sugerida_id: alvo,
+      apoio: `${s.apoio} de ${s.de} correcções parecidas`, exemplos: s.exemplos });
+  }
+  itens.sort((a, b) => b.movimentos - a.movimentos || b.ultima.localeCompare(a.ultima));
+  return { total: itens.length, itens: itens.slice(0, limite) };
 }
