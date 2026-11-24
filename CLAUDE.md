@@ -127,6 +127,7 @@ data/financas.db                 SQLite local (NÃO no git)
 - **Valores monetários**: Integer cêntimos na BD; Float EUR na UI/JSON; sempre via helpers `money.py`
 - **Datas**: `date` Python (não strings); `func.to_char(col, 'YYYY-MM')` em Postgres ou `func.strftime(...)` em SQLite via helper
 - **Categorização**: 3 camadas em ordem (cache → keyword → Claude); cada novo descritivo cria `RegraCategoria`
+- **Avaliações da IA** (`scripts/avaliacao/`): antes e depois de mexer no classificador (`_shared/categorizador.ts`) ou na pesquisa IA (`routes/pesquisa.ts`), correr `set -a; source .env; set +a; SUPABASE_DB_URL=$DATABASE_URL ~/.deno/bin/deno run -A scripts/avaliacao/categorizacao.ts 100 <semente>` (correcções manuais como respostas certas, cada caso escondido dos exemplos; testar regras novas noutra semente) e `.../pesquisa.ts` (20 perguntas fixas). Referência Nov/2026: categorização 66% (semente 21, 70% sem transferências a pessoas); pesquisa 20/20
 - **Cartões CC** (`routes/pairing.ts`, corre em cada importação das contas envolvidas):
   - Cartão Santander: pago do Santander à ordem (`PAG.CTA.CART.3100…`) ↔ `PAGAMENTO CTA_CARTÃO` no extracto do cartão.
   - Cetelem: o débito directo da mensalidade é apresentado e devolvido (o utilizador paga por transferência manual); o pagamento é `PAG SERVICOS … 20839-961591846` no Santander ↔ `PAGAMENTO POR ENT E REF` na Cetelem.
