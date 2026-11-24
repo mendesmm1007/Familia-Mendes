@@ -7,7 +7,7 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 1. Ler este documento, o `CLAUDE.md` e `docs/paginas.md` (seccoes Investimentos e Empresas) do repositorio original.
 2. Apresentar plano por fases com estimativa e esperar aprovacao antes de executar.
 3. Perguntar as decisoes em aberto (secao 9) antes da fase em que sao necessarias.
-4. Nunca tocar no projecto Supabase pessoal (`rwavodxbzxwvfyoxwqqn`) nem nos dados da familia Mendes. Projecto Supabase, repositorio e Vercel proprios.
+4. Nunca tocar no projecto Supabase pessoal (`rwavodxbzxwvfyoxwqqn`) nem nos dados da familia Mendes. Conta Supabase, repositorio e Cloudflare Pages proprios (secao 3).
 5. Nao fazer pedidos directos a SEC (EDGAR). Dados de insiders e gestores por fornecedores terceiros.
 6. PT-PT, sem emojis, valores em centimos na BD.
 
@@ -39,10 +39,22 @@ Por isso os modulos Plano, Realocacao, Revisao de posicoes e Coach da app pessoa
 
 ## 3. Arquitectura alvo
 
-- Repositorio novo, so Edge Functions (Deno/TS) + frontend estatico (Vercel). Sem Flask.
-- Supabase novo na UE, plano Pro.
+- Repositorio novo, so Edge Functions (Deno/TS) + frontend estatico. Sem Flask.
 - Claude Haiku 4.5 para leitura de formatos novos de extracto e resumos da ficha.
-- Fornecedor de dados de mercado com licenca comercial (o Yahoo nao tem uso comercial autorizado). Avaliar: Financial Modeling Prep, EODHD, Twelve Data. Cache agressiva por ticker partilhada entre utilizadores.
+
+### Contas e custos (decidido: custo fixo zero ate haver receita)
+
+| Servico | Configuracao | Custo |
+|---|---|---|
+| GitHub | Mesma organizacao Free das apps comerciais, repositorio privado desta app | 0 |
+| Supabase | **Conta Supabase nova, exclusiva das apps comerciais** (a mesma da app de gestao financeira). Segundo projecto gratuito dessa conta, regiao UE | 0 (Free) |
+| Frontend | **Cloudflare Pages** (Free, uso comercial permitido). **Nao usar Vercel**: o plano Hobby proibe uso comercial | 0 |
+| Email | Cloudflare Email Routing para o Gmail | 0 |
+| Pagamentos | Stripe, so comissao por pagamento | 0 fixo |
+| IA | Anthropic por uso, controlado por quotas | residual |
+| Dados de mercado | **Nenhum na v1**: a v1 vive dos extractos da corretora e do IRS (cambios BCE sao gratuitos). Ficha da empresa so quando houver receita para um fornecedor com licenca comercial (o Yahoo nao permite uso comercial; avaliar FMP, EODHD, Twelve Data) | 0 |
+
+Limites do Supabase Free a acautelar: pausa apos 7 dias sem pedidos (ping diario por GitHub Action), sem backups automaticos (`pg_dump` diario cifrado por GitHub Action), 500 MB de BD. Passar a Pro so quando as subscricoes o pagarem.
 
 ## 4. Base de dados multi-tenant
 
@@ -89,11 +101,11 @@ Por isso os modulos Plano, Realocacao, Revisao de posicoes e Coach da app pessoa
 
 | Fase | Conteudo | Estimativa |
 |---|---|---|
-| 0 | Repo, Supabase e Vercel novos; copiar modulos do ambito | 2-3 dias |
+| 0 | Repo, projecto Supabase (conta nova) e Cloudflare Pages; copiar modulos do ambito | 2-3 dias |
 | 1 | Esquema multi-tenant, RLS, auth, teste de isolamento | 1-2 semanas |
 | 2 | Importadores XTB e Trade Republic genericos, lotes FIFO, cambios BCE | 2 semanas |
 | 3 | IRS completo com testes validados por contabilista | 2-3 semanas |
-| 4 | Carteira, Raio-X, ficha com fornecedor de dados licenciado | 2 semanas |
+| 4 | Carteira e Raio-X a partir dos extractos; ficha da empresa so com fornecedor licenciado (quando houver receita) | 2 semanas |
 | 5 | Stripe, landing, termos, disclaimer, revisao juridica | 1-2 semanas |
 | 6 | Beta com 10-20 investidores antes da epoca do IRS (Abril-Junho) | 1-2 meses |
 
@@ -101,7 +113,7 @@ Por isso os modulos Plano, Realocacao, Revisao de posicoes e Coach da app pessoa
 
 1. Nome, marca e dominio.
 2. Modelo de preco: subscricao mensal ou pagamento anual por declaracao.
-3. Fornecedor de dados de mercado e orcamento mensal.
+3. Quando passar a fornecedor de dados de mercado pago (so com receita).
 4. Entidade que factura.
 5. Parceria com contabilista para validar os calculos e servir de canal de venda.
 6. Lancar so com IRS (v0 mais rapida) ou ja com carteira e ficha.

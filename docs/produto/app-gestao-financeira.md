@@ -7,7 +7,7 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 1. Ler este documento, o `CLAUDE.md` e `docs/paginas.md` do repositorio original.
 2. Apresentar plano por fases com estimativa e esperar aprovacao antes de executar.
 3. Perguntar as decisoes em aberto (secao 9) antes da fase em que sao necessarias.
-4. Nunca tocar no projecto Supabase pessoal (`rwavodxbzxwvfyoxwqqn`) nem nos dados da familia Mendes. O produto usa projecto Supabase, repositorio e Vercel proprios.
+4. Nunca tocar no projecto Supabase pessoal (`rwavodxbzxwvfyoxwqqn`) nem nos dados da familia Mendes. O produto usa conta Supabase, repositorio e Cloudflare Pages proprios (secao 2).
 5. PT-PT, sem emojis, valores em centimos na BD.
 
 ## 1. Ambito do produto
@@ -33,9 +33,25 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 ## 2. Arquitectura alvo
 
 - Repositorio novo (copia limpa deste, so com os modulos acima). Sem Flask: so Edge Functions (Deno/TS) + frontend estatico.
-- Supabase novo na UE (Frankfurt ou Irlanda), plano Pro (backups PITR).
-- Vercel novo, dominio proprio.
 - Claude Haiku 4.5 para categorizacao, narrativa e leitura de formatos novos.
+
+### Contas e custos (decidido: custo fixo zero ate haver receita)
+
+| Servico | Configuracao | Custo |
+|---|---|---|
+| GitHub | Organizacao Free nova (dona: conta `mendesmm1007`), repositorio privado desta app | 0 |
+| Supabase | **Conta Supabase nova, exclusiva das apps comerciais** (email do produto). Um projecto para esta app, regiao UE. A outra app (investimentos) usa o segundo projecto gratuito da mesma conta | 0 (Free) |
+| Frontend | **Cloudflare Pages** (Free, uso comercial permitido), deploy automatico a partir do GitHub. **Nao usar Vercel**: o plano Hobby proibe uso comercial | 0 |
+| Email | Cloudflare Email Routing para o Gmail | 0 |
+| Pagamentos | Stripe, so comissao por pagamento | 0 fixo |
+| IA | Anthropic por uso, controlado por quotas | residual |
+| Dominio | `*.pages.dev` na beta; dominio proprio opcional | 0 a ~10 EUR/ano |
+
+Limites do Supabase Free a acautelar:
+- Pausa apos 7 dias sem pedidos: job agendado (GitHub Action) faz um pedido diario ao `_health`.
+- Sem backups automaticos: GitHub Action diario com `pg_dump` cifrado para armazenamento privado.
+- 500 MB de BD e 1 GB de storage: PDFs apagados apos leitura; monitorizar tamanho.
+- Passar a Supabase Pro so quando as subscricoes o pagarem.
 
 ## 3. Base de dados multi-tenant
 
@@ -101,16 +117,16 @@ PSD2 (ligacao automatica aos bancos) fica fora da v1.
 
 ## 7. Operacao
 
-- Sentry (erros) na Edge Function e no frontend.
-- Email transaccional: Resend (confirmacao, convite, recibos, aviso de extracto em falta).
+- Sentry Free (erros) na Edge Function e no frontend.
+- Email transaccional: emails do Supabase Auth na beta; Resend Free (3.000/mes) para convites e avisos.
 - Monitor de custo da IA por agregado.
-- Backups PITR e teste de restauro.
+- Backup diario por GitHub Action e teste de restauro.
 
 ## 8. Fases
 
 | Fase | Conteudo | Estimativa |
 |---|---|---|
-| 0 | Repo, Supabase e Vercel novos; copiar modulos do ambito | 2-3 dias |
+| 0 | Repo, projecto Supabase (conta nova) e Cloudflare Pages; copiar modulos do ambito | 2-3 dias |
 | 1 | Esquema multi-tenant, RLS, auth com registo, teste de isolamento | 1-2 semanas |
 | 2 | Remover valores fixos (secao 4), pairing generico, configuracao por agregado | 2-3 semanas |
 | 3 | Onboarding, convites, Stripe, quotas, exportar/apagar | 1-2 semanas |
