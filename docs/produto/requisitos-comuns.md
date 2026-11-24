@@ -147,3 +147,42 @@ Objectivo: a app abre e responde como uma app nativa, tambem em telemovel com re
 | CI/CD | GitHub Actions: lint, tipos, testes, isolamento, Lighthouse, gitleaks; deploy so com tudo verde; ambiente de staging separado (branch de preview do Cloudflare Pages) |
 | Observabilidade | Analytics sem cookies e respeitador de privacidade (Cloudflare Web Analytics, gratis); sem trackers de terceiros |
 | Legal na app | Termos, privacidade, cookies (so essenciais, logo sem banner), disclaimers visiveis |
+
+## 4. Aquisicao, registo, pagamento e login
+
+**Decidido: tudo separado por app.** Cada app tem o seu site publico, dominio, projecto Supabase Auth, conta/produto Stripe e login. Quem comprar as duas cria duas contas. Sem SSO nem pacote conjunto na v1.
+
+### 4.1 Percurso do cliente
+
+```
+Site publico (dominio.pt) -> Registo (app.dominio.pt/registo) -> confirma email
+  -> App em trial (14 dias, sem cartao) -> Subscrever (Stripe Checkout)
+  -> webhook Stripe activa a conta -> App (cliente pago)
+```
+
+### 4.2 Pecas
+
+| Peca | Detalhe |
+|---|---|
+| Site publico | Cloudflare Pages no dominio principal: proposta de valor, funcionalidades, precos, FAQ, termos, privacidade, botao "Experimentar gratis". Estatico, Lighthouse 100 |
+| App | Subdominio `app.` (Cloudflare Pages separado), com `/registo`, `/login`, `/recuperar` |
+| Registo | Email + password + Turnstile; confirmacao obrigatoria; ao confirmar cria agregado/perfil com `estado = trial`, `trial_ate = hoje + 14` |
+| Pagamento | Stripe Checkout (pagina do Stripe, dados do cartao nunca passam pela app). Metodos: cartao e MB Way; Multibanco so no plano anual |
+| Activacao | Webhook assinado (`checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated/deleted`) actualiza `estado_subscricao` e `pago_ate`; idempotente por `event.id` |
+| Gestao | Botao "Gerir subscricao" abre o Stripe Customer Portal (cartao, facturas, cancelar) |
+| Login | Email + password, MFA opcional, recuperacao por email; requisitos da secao 1.1 |
+
+### 4.3 Estados e acesso
+
+| Estado | Acesso |
+|---|---|
+| `trial` | Completo; aviso dos dias restantes; emails aos 7, 2 e 0 dias |
+| `activo` | Completo |
+| `pagamento_falhado` | Completo durante 7 dias (Stripe tenta novamente e envia emails) |
+| `expirado` / `cancelado` | So leitura e exportacao. Dados mantidos 90 dias, aviso, depois eliminacao (RGPD) |
+
+O estado e verificado no servidor (Edge Function + politica RLS que bloqueia escritas fora de `trial`/`activo`), nunca so no browser.
+
+### 4.4 Facturacao
+
+Em Portugal a factura tem de sair de programa certificado pela AT. Ligar o Stripe (webhook `invoice.paid`) a um programa certificado com plano gratuito ou de entrada (ex.: InvoiceXpress, Moloni) ou acordar com o contabilista. **Confirmar com o contabilista antes de cobrar o primeiro cliente.** IVA: 23% (continente) em servicos digitais a particulares em PT; clientes noutros paises da UE seguem o regime OSS.
