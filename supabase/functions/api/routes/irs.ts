@@ -7,9 +7,9 @@ import { json, erro } from '../../_shared/http.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 
 const TAXA_LIBERATORIA = 0.28;
-// Conta Trade Republic passou a IBAN portugues (sucursal, retencao de 28%) em Agosto/2026.
-// O pagamento de 1 de Agosto e dos juros de Julho, ainda da conta alema: conta como a declarar.
-const TR_IBAN_PT_DESDE = '2026-08-02';
+// Conta Trade Republic passou a IBAN portugues (sucursal, retencao de 28%) antes de 1 de Agosto de 2026:
+// o pagamento de 1 de Agosto ja foi com retencao.
+const TR_IBAN_PT_DESDE = '2026-08-01';
 
 const PAISES: Record<string, { pais: string; codigo: string; convencao: number | null }> = {
   US: { pais: 'Estados Unidos', codigo: '840', convencao: 0.15 },
@@ -167,7 +167,7 @@ export async function irsAno(ano: number): Promise<Response> {
 
   // ── Englobar ou nao (so os rendimentos de capitais que se declaram) ──
   const params = await lerParametros();
-  const marginal = params.taxa_marginal_irs ?? 0.37;
+  const marginal = params.taxa_marginal_irs ?? 0.25;
   const declarados = dividendos.filter((d) => d.declarar);
   const brutoDecl = declarados.reduce((a, d) => a + d.bruto, 0) + trDe;
   const creditoDecl = declarados.reduce((a, d) => a + (d.bruto * TAXA_LIBERATORIA - d.imposto_pt_estimado), 0);

@@ -601,7 +601,7 @@ function contextoAnalises(rd: any, pesos: { ticker: string; nome: string; valor:
     else if (obs?.estado === 'acima_valor_justo') { tom = 'avi'; leitura = 'Acima do valor justo da ficha: manter sem reforçar.'; }
     else if (favor.length && contraL.length) { tom = 'avi'; leitura = `Opinião dividida: ${nomes(favor)} a favor, ${nomes(contraL)} com reservas. Vigiar antes de reforçar.`; }
     else if (favor.length >= 2) { tom = 'pos'; leitura = `Consenso positivo (${nomes(favor)}).` + (obs?.estado === 'abaixo_valor_justo' ? ' Perto do valor justo, sem margem de segurança.' : ''); }
-    else if (reforco.length) { tom = 'pos'; leitura = `${nomes(reforco)} quer reforçar.` + (individualPct > 10 ? ' Só faz sentido como troca dentro do limite de individuais.' : ''); }
+    else if (reforco.length) { tom = 'pos'; leitura = `${nomes(reforco)} quer reforçar.` + ''; }
     else if (favor.length) { tom = 'neu'; leitura = `${nomes(favor)} mantém.`; }
     else if (contraL.length) { tom = 'neg'; leitura = `${nomes(contraL)} com reservas e ninguém a favor.`; }
     return {
@@ -621,7 +621,6 @@ function contextoAnalises(rd: any, pesos: { ticker: string; nome: string; valor:
     .sort((a, b) => (b.favor.length - b.contra.length) - (a.favor.length - a.contra.length) || b.reforco.length - a.reforco.length);
   const condicao = [
     poupanca <= 0 ? 'a poupança mensal está negativa, por isso não há dinheiro novo' : '',
-    individualPct > 10 ? `as acções individuais já pesam ${individualPct}% (limite 10%), por isso só como troca` : '',
   ].filter(Boolean);
 
   const tickers = new Map(pesos.map((p) => [p.ticker, p.peso]));
@@ -682,8 +681,9 @@ export async function analiseInvestimentos(): Promise<Response> {
   const alertas: string[] = [];
   if (faltaFe > 0) alertas.push(`Fundo de emergência incompleto: faltam ${r2(faltaFe)} € para 6 meses de despesa (${r2(alvoFe)} €). Prioridade antes de investir mais.`);
   if (b.mediaPoupanca <= 0) alertas.push(`Poupança média negativa nos últimos ${b.completos.length} meses (${r2(b.mediaPoupanca)} €/mês): as despesas superaram os rendimentos e não há margem para novas entradas. As projecções usam só o capital actual.`);
-  if (pesoGrupo('tematico') > 10) alertas.push(`Temáticos (semicondutores/IA) pesam ${pesoGrupo('tematico')}% da carteira, acima do máximo de 10% para perfil moderado.`);
-  if (pesoGrupo('individual') > 10) alertas.push(`Acções individuais pesam ${pesoGrupo('individual')}%, acima de 10%.`);
+  // limites genericos (10%) so quando nao ha plano gravado: o plano v2 poe os aportes nas individuais
+  if (!planoObj && pesoGrupo('tematico') > 10) alertas.push(`Temáticos (semicondutores/IA) pesam ${pesoGrupo('tematico')}% da carteira, acima do máximo de 10% para perfil moderado.`);
+  if (!planoObj && pesoGrupo('individual') > 10) alertas.push(`Acções individuais pesam ${pesoGrupo('individual')}%, acima de 10%.`);
   if (techPct > 40) alertas.push(`Exposição estimada a tecnologia de ${techPct}% (o MSCI World tem cerca de 27%). Uma queda do sector afecta a carteira inteira.`);
   if (pesos.some((p) => p.peso > 30 && p.grupo !== 'nucleo')) alertas.push('Uma posição não diversificada pesa mais de 30%.');
   const fire = await sql<{ payload_json: string }[]>`SELECT payload_json FROM objetivos WHERE chave = 'fire'`;
@@ -694,7 +694,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   } catch { /* sem objectivo fire */ }
 
   const sugestoes: string[] = [];
-  if (pesoGrupo('tematico') + pesoGrupo('individual') > 20) {
+  if (!planoObj && pesoGrupo('tematico') + pesoGrupo('individual') > 20) {
     sugestoes.push('Rebalancear sem vender: as novas entradas vão só para o núcleo (MSCI World/ACWI) até temáticos e individuais descerem para 10% cada. Evita mais-valias tributadas a 28%.');
   }
   if (excesso > 500) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
