@@ -56,7 +56,23 @@ Por isso os modulos Plano, Realocacao, Revisao de posicoes e Coach da app pessoa
 | Pagamentos | Stripe, so comissao por pagamento | 0 fixo |
 | IA | Anthropic por uso, controlado por quotas | residual |
 | Cambios | BCE (gratuito, uso livre) | 0 |
-| Precos de mercado | Ver decisao 3 (secao 9). O Yahoo nao permite uso comercial. Na v1, valorizacao pelos precos dos proprios extractos/posicoes da corretora sempre que possivel; fornecedor licenciado (FMP, EODHD, Twelve Data) quando houver receita | 0 na v1 |
+| Precos de mercado | Yahoo Finance ate 20 utilizadores pagantes; depois Marketstack Basic (ver secao 3.1) | 0 ate 20 pagantes; ~10 USD/mes depois |
+
+### 3.1 Fonte de precos de mercado (decidido pelo Alexandre, Nov/2026)
+
+| Fase | Fonte |
+|---|---|
+| Ate 20 utilizadores pagantes | Yahoo Finance (mesma leitura da app pessoal) |
+| A partir do 20.o pagante | Marketstack Basic (~9,99 USD/mes, uso comercial indicado). Confirmar antes cobertura Euronext, XETRA, LSE e ETF UCITS; se nao cobrir, Tiingo |
+| Sempre | Cambios BCE; precos dos extractos como alternativa quando a fonte falhar |
+
+Risco aceite pelo Alexandre: os termos do Yahoo nao permitem uso comercial; o risco tecnico e bloqueio dos pedidos. Google Finance nao serve (sem API e termos proibem uso comercial). Nenhum plano gratuito pesquisado (Finnhub, Alpha Vantage, FMP, Twelve Data, EODHD) autoriza uso comercial.
+
+Requisitos de implementacao:
+- Interface unica `FontePrecos` (`obterPrecos(isins)`, `obterHistorico(isin, de, ate)`) com implementacoes `yahoo` e `marketstack`; a escolha vem de configuracao (secret `FONTE_PRECOS`), sem mudanca de codigo.
+- Cache global partilhada por ticker (um pedido por ticker por dia para todos os utilizadores; intraday no maximo de 15 em 15 min), para minimizar pedidos.
+- Job diario conta os utilizadores com `estado_subscricao = activo`; ao chegar a 20 envia alerta por email ao Alexandre para activar o Marketstack (nao muda sozinho, porque implica criar a conta e pagar).
+- Se a fonte falhar: usar o ultimo preco em cache com indicacao da data, nunca mostrar erro ao cliente.
 
 Limites do Supabase Free a acautelar: pausa apos 7 dias sem pedidos (ping diario por GitHub Action), sem backups automaticos (`pg_dump` diario cifrado por GitHub Action), 500 MB de BD. Passar a Pro so quando as subscricoes o pagarem.
 
@@ -115,8 +131,7 @@ Limites do Supabase Free a acautelar: pausa apos 7 dias sem pedidos (ping diario
 
 1. Nome, marca e dominio.
 2. Preco final (referencia na secao 11).
-3. Fonte de precos de mercado na v1 (so extractos vs fornecedor gratuito com uso comercial permitido) e quando passar a pago.
-4. Entidade que factura.
+3. Entidade que factura.
 
 ## 10. Fora do codigo (checklist)
 
