@@ -127,7 +127,7 @@ data/financas.db                 SQLite local (NÃO no git)
 - **Valores monetários**: Integer cêntimos na BD; Float EUR na UI/JSON; sempre via helpers `money.py`
 - **Datas**: `date` Python (não strings); `func.to_char(col, 'YYYY-MM')` em Postgres ou `func.strftime(...)` em SQLite via helper
 - **Categorização**: 3 camadas em ordem (cache → keyword → Claude); cada novo descritivo cria `RegraCategoria`
-- **Avaliações da IA** (`scripts/avaliacao/`): antes e depois de mexer no classificador (`_shared/categorizador.ts`) ou na pesquisa IA (`routes/pesquisa.ts`), correr `set -a; source .env; set +a; SUPABASE_DB_URL=$DATABASE_URL ~/.deno/bin/deno run -A scripts/avaliacao/categorizacao.ts 100 <semente>` (correcções manuais como respostas certas, cada caso escondido dos exemplos; testar regras novas noutra semente) e `.../pesquisa.ts` (20 perguntas fixas). Referência Nov/2026: categorização 66% (semente 21, 70% sem transferências a pessoas); pesquisa 20/20
+- **Avaliações da IA** (`scripts/avaliacao/`, skill `/avaliar`): correr antes e depois de mexer no classificador (`_shared/categorizador.ts`) ou na pesquisa IA (`routes/pesquisa.ts`). Referência Nov/2026: categorização 66% (semente 21), pesquisa 20/20
 - **Cartões CC** (`routes/pairing.ts`, corre em cada importação das contas envolvidas):
   - Cartão Santander: pago do Santander à ordem (`PAG.CTA.CART.3100…`) ↔ `PAGAMENTO CTA_CARTÃO` no extracto do cartão.
   - Cetelem: o débito directo da mensalidade é apresentado e devolvido (o utilizador paga por transferência manual); o pagamento é `PAG SERVICOS … 20839-961591846` no Santander ↔ `PAGAMENTO POR ENT E REF` na Cetelem.
@@ -152,32 +152,21 @@ data/financas.db                 SQLite local (NÃO no git)
 - ✅ Categoria nova "Empréstimos" para amortizações de capital BKCF (não confundir com cartão)
 - ✅ Rácio H/U ideal classe média PT: 15-25%
 
-## Estado dos dados (Abril/2026)
-
-- ~484 transacções (Dez/2025 a Abr/2026)
-- ~99 regras de categorização aprendidas
-- 6 facturas de cartão (3 Santander CC, 2 Cetelem, 1 Bankinter CC)
-- 539 eventos no event store
-- 17 orçamentos definidos (Abr/2026)
-- 2 narrativas Claude geradas (Mar e Abr 2026)
-
 ## Páginas da app
+
+Detalhe completo (endpoints, ficheiros, tabelas, rotina semanal) em `docs/paginas.md`: ler a secção da página antes de mexer nela.
 
 | URL | Função |
 |---|---|
-| `/` | **Finanças** (início): 4 cartões fixos (liquidez própria, reserva BPI, último mês fechado, próximos 30 dias) + sub-abas **Resumo** (mês actual, débitos, últimos meses, cartões) · **Movimentos** (pesquisa IA, filtros, vistas, edição) · **Orçamento** (limites, subscrições, latte factor) · **Relatório** (analítico em 12 secções: resultados vs média, rácios, ponte da poupança, mapa de desvios, preço vs volume, ritmo, comerciantes, recorrentes, oportunidades, projecção, qualidade). `/financas`, `/orcamentos` e `/relatorio-mensal` redireccionam para a sub-aba |
-| `/patrimonio` | **Património · Onde estou**: património líquido, composição, evolução, contas (BPI = reserva para oportunidades), bens e dívidas; cartão **Fim da taxa fixa** (`routes/credito_revisao.ts`, `/api/patrimonio/credito-revisao`: Euribor 6M do BCE, parâmetro `euribor_6m` de reserva, prestação em 4 cenários e limiar amortizar vs investir) (`/portfolio` redirecciona) |
-| `/objetivos` | **Objectivo · Para onde vou**: cartão **Marcos do capital investido** (`Projeccao.marcosCapital`: 25k a 1M e independência); cartão **O que mais move a data** (cada alavanca isolada no motor `projeccao.js`: aportes, despesa, retorno, inflação, reserva); projecção única do plano (no topo, a data da independência em intervalo pelo Monte Carlo de `analise.ts:simular`, com os pressupostos do plano), fundo de emergência, situação de partida e horizontes, FIRE, cenários a longo prazo (Monte Carlo) |
-| `/investimentos` | **Investimentos**: Carteira (XTB live com preço médio + evolução; aba Plano com **Como correram as compras** (`/api/investimentos/avaliacao-compras`: cada compra face ao SXR8 aos 6 e 12 meses e hoje, em EUR); Raio-X com **Custódia por corretora** (`routes/custodia.ts`, tabela `corretoras`, limite nos Pressupostos); transparência dos ETF com os 10 maiores do Yahoo + pesos manuais (`_shared/transparencia_viva.ts`); cartão **Fecho do mês** (`routes/fecho.ts` + `_shared/fecho.ts`: rentabilidade do mês face ao MSCI World e S&P 500, contribuição de cada posição, aportes face ao plano, mudanças nas teses; cada mês fechado fica em `fechos_mensais`); cartão **Teste de stress e disciplina** em `routes/desempenho.ts` + `_shared/risco.ts`: beta 36 meses face ao SXR8 e queda estimada, acções individuais face ao mesmo dinheiro no SXR8, custo da liquidez parada) · **Raio-X** (`app/static/js/raiox.js` + `/api/investimentos/raiox`, `routes/raiox.ts`: score 0-100 em 4 eixos (limites do plano, concentração sectorial, qualidade e preço das individuais), exposição por sector (Yahoo, cache semanal em `perfil_activos`) e região (acções pelo país; ETF por `REGIOES_ETF` em `_shared/transparencia.ts`, aproximado e datado), pontos a melhorar, simulação "e se eu comprar X", exportar PDF) · Plano (no topo, **Revisão de posições** pelas 5 regras de venda, `_shared/revisao.ts`, tabela posição × regra; regras em `docs/plano_investimento.json`, `scripts/plano.py`) · Realocação |
-| `/pesquisa` | **Pesquisa**: Empresas com 3 vistas (`app/static/js/fundamentais.js`): **Tabela de análise** (rácios com cor por célula; múltiplos face à mediana histórica da própria empresa, qualidade com limites fixos), **Comparar** (até 4 empresas por ano) e a secção **Números** + **DCF invertido** da ficha (crescimento do FCF que o preço exige para o `retorno_alvo` do plano; só verificação, o valor justo segue a JF). Dados de `/api/investimentos/fundamentais` (`routes/fundamentais.ts` + `_shared/fundamentais.ts`, Yahoo fundamentals-timeseries, sem SEC): o Yahoo só dá 4 anos, por isso cada exercício fica em `fundamentais_anuais` e o histórico cresce; `fundamentais_ttm` refresca a cada 6 dias (`?forcar=1` força). Topo da aba: **Esta semana** (`app/static/js/semana.js`, `/api/investimentos/semana` em `routes/semana.ts`: resultados divulgados, próximos 7 dias, mudanças de preço/qualidade, gestores e compras de administradores nas tuas empresas, mais a leitura semanal da rotina, chave `semanal`), **A analisar** (`routes/a_analisar.ts`, `/api/investimentos/a-analisar`: pedido de estudo de uma empresa fora do universo com primeira leitura numérica do Yahoo; a rotina junta o texto (passo 2c); "Juntar ao universo" grava em `radar_empresas`, e o `GET` da rotina passa a ler o universo da BD), vista **Mapa** (mapa de calor 1s/1m/3m/12m por grupo de sector, por peso ou em grelha, `/api/investimentos/mapa`), **Próximos resultados** (calendário até hoje+28 dias, por semana; marcas tenho/acompanho/concorrente pelos grupos de `_shared/grupos_sector.ts`) e, na ficha, **Últimos resultados** (`app/static/js/resultados.js`, `/api/investimentos/resultados`, `routes/resultados.ts` + `_shared/resultados.ts`): trimestres do Yahoo acumulados em `fundamentais_trimestrais`, datas/estimativas/EPS real vs estimado pelo `quoteSummary` (cookie + crumb; reserva: eventos da rotina e última divulgação + 3 meses), estimativa da receita guardada antes de cada divulgação em `resultados_estimativas`, valuation no dia seguinte à divulgação em `resultados_estado`; guidance, segmentos, SWOT e conclusão escritos pela rotina na chave `resultados` (passo 2b do `ROTINA.md`; junta por trimestre, 8 mais recentes). **Fase 2** (`_shared/avaliacao.ts`, calculada em `routes/fundamentais.ts:avaliar`): score de qualidade 0-100 (crescimento, rentabilidade, solidez, accionista), categoria de preço em 5 níveis (desconto face ao valor justo com a regra prudente 50%, múltiplos face à mediana própria 25% e ao sector 25%), PEG e consenso de analistas do `quoteSummary`; registo diário em `pesquisa_historico` ("o que mudou desde a semana passada"); vista **Radar** (qualidade × preço, em dispersão ou matriz 3×3) e painel **Glossário**. Vista Lista: contexto do dinheiro, lista com pesquisa (nome, ticker ou sector, tecla `/`) e filtros, agrupada por preço face ao valor; a análise completa da empresa escolhida aparece ao lado (no telemóvel, substitui a lista), `/pesquisa#ob-TICKER`; a ficha tem a secção Contexto (gestores mundiais, eventos, receita por região, riscos geopolíticos), lida de `/api/investimentos/contexto` (tabela `contexto_dados`; reserva em `app/static/contexto/*.json`). Quem escreve é a rotina semanal do Claude Code na nuvem (`trig_011cUnS1cZTLGiBY4VycjPMp`, domingos 07:00 Lisboa, sem repositório nem conectores), que lê e grava em `/_rotina/contexto` com o cabeçalho `X-Rotina-Token` (secret `CONTEXTO_TOKEN` no Supabase e no `.env`), segundo `docs/contexto/ROTINA.md` (sem pedidos à SEC, leitura automática por rever). Depois de mudar o procedimento ou a lista de gestores: `.venv/bin/python scripts/contexto.py enviar` (`--fontes` para substituir a lista de gestores); `baixar` copia a última leitura para os ficheiros de reserva; `docs/watchlist/*.json`, `scripts/watchlist.py`) · Investidores e Temas (`docs/investidores`, `scripts/investidores.py`) · Documentos Workolic. Fichas novas: o utilizador envia a análise (PDF, texto ou vídeo) e a ficha é montada a partir desse conteúdo. Valores intrínsecos de terceiros (tabela JF Quality/Dividend Growth e Holygrail/Workolic) em `docs/valores_intrinsecos_jf.json` e `docs/valores_intrinsecos_workolic.json`, carregados com `scripts/valores_intrinsecos.py`; o valor justo das fichas segue a tabela da JF. `?tab=fichas`/`radar`, `/noticias` e `/workolic` redireccionam |
-| | JS/CSS partilhado por Investimentos, Objectivo e Pesquisa: `app/static/js/investir.js`, `app/static/css/investir.css` (o build põe `?v=` de versão) |
-| `/extractos` | **Extractos** (Dados & Config): o que falta importar (buracos, atrasados, a chegar) + grelha mês × banco com a % dos dias coberta pelos períodos dos extractos (`/api/extractos/cobertura`); marcar meses sem movimentos. Importar mostra só o resumo com ligação |
-| `/revisao` | **Revisão** anual e trimestral (`objetivos.revisao_<ano>` e `revisao_<ano>-T<n>`). **Trimestral** em 8 passos: dados, valores justos (Workolic de 3 em 3 meses), o trimestre em números (fechos mensais), posições com regras e Z/F, **teses e checklist** por posição (`routes/teses.ts`, tabela `teses_posicoes`, preenchidas pelo utilizador), fechar ciclos (subscrições, liquidez parada), marcos do capital, notas. **Anual** (Nov-Dez) em 7 passos: dados em dia, valores justos, "comprarias hoje?" por posição, limites do plano, o ano em números, decisões para o ano, o plano. Estado em `objetivos.revisao_<ano>` (`routes/revisao_anual.ts`); passo a passo ou página única |
-| `/pressupostos` | **Estado dos dados** no topo (`routes/dados.ts`, `/api/dados/estado`: rotina, Yahoo, valores justos e fichas, parâmetros, desdobramentos depois da primeira compra, produtos alavancados; faixa de aviso nas páginas de investimento) e **Pressupostos**: parâmetros editáveis com fonte e data (`_shared/parametros.ts`, `/api/parametros`, gravados em `objetivos.parametros`): retornos e volatilidades por classe, inflação de reserva, crescimento terminal do DCF, choque do teste de stress, pesos do score e da categoria de preço. Aviso quando passam 12 meses |
-| `/auditoria` | Event store + time-travel saldo + replay |
-| `/historico` | Importações |
-| `/categorias` | Editar categorias |
-| `/importar` | Upload PDFs/CSVs/XLS |
+| `/` | Finanças: Resumo, Movimentos (pesquisa IA, categorias a confirmar), Orçamento, Relatório mensal |
+| `/patrimonio` | Património: líquido, contas, bens e dívidas, fim da taxa fixa do crédito |
+| `/objetivos` | Objectivo: projecção, marcos do capital, alavancas, FIRE, Monte Carlo |
+| `/investimentos` | Carteira XTB, Raio-X, Plano (revisão de posições, IRS do ano), Realocação |
+| `/pesquisa` | Empresas: tabela de análise, ficha, resultados, Radar, Mapa, Esta semana, contexto da rotina |
+| `/extractos` | Extractos em falta e cobertura mês × banco |
+| `/revisao` | Revisão trimestral e anual |
+| `/pressupostos` | Estado dos dados e parâmetros editáveis |
+| `/auditoria`, `/historico`, `/categorias`, `/importar` | Event store, importações, categorias, upload |
 
 ## Quando o utilizador pede algo, fluxo padrão
 
@@ -189,14 +178,11 @@ data/financas.db                 SQLite local (NÃO no git)
 6. Validar online: `https://web-six-self-60.vercel.app` (login) e `curl` à Edge Function com `apikey`
 7. Reportar de forma concisa
 
-## Skills Claude Code disponíveis (invocáveis quando relevante)
+## Skills do projecto (`.claude/skills/`)
 
-- `update-config` — alterar settings.json do harness
-- `keybindings-help` — atalhos teclado
-- `simplify` — rever código alterado em busca de simplificações
-- `loop` — correr prompt em intervalo
-- `schedule` — cron de agentes remotos
-- `claude-api` — apps que usam SDK Anthropic
+- `/por-tratar`: ponto da situação (extractos, categorias, orçamento, débitos, empresas, plano, dados, IRS) via `scripts/por_tratar.ts`
+- `/publicar`: build, verificações, commit e push, deploy da Edge Function e `_health`
+- `/avaliar`: testes da IA (categorização e pesquisa) face à referência
 
 ## Idioma + tom
 
