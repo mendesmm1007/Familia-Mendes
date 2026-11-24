@@ -144,6 +144,6 @@ PSD2 (ligacao automatica aos bancos) fica fora da v1.
 ## 10. Fora do codigo (checklist)
 
 - Politica de privacidade, termos de servico, registo de tratamentos RGPD.
-- DPA com Supabase, Anthropic, Vercel, Stripe, Resend.
+- DPA com Supabase, Anthropic, Cloudflare, Stripe, Resend.
 - Facturacao com IVA de servicos digitais.
 - Aviso: a app e informativa, nao e aconselhamento financeiro.
