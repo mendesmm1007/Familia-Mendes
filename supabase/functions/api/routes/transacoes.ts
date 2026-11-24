@@ -50,8 +50,18 @@ export async function listar(url: URL): Promise<Response> {
   const categoria = p.get('categoria');
   if (categoria === 'sem') rows = rows.filter((t) => t.categoria_id == null);
   else if (categoria && !isNaN(parseInt(categoria))) rows = rows.filter((t) => t.categoria_id === parseInt(categoria));
+  const cats = (p.get('categorias') ?? '').split(',').map(Number).filter((n) => n > 0);
+  if (cats.length) rows = rows.filter((t) => t.categoria_id != null && cats.includes(t.categoria_id));
   const q = p.get('q');
   if (q) { const ql = q.toLowerCase(); rows = rows.filter((t) => (t.descricao ?? '').toLowerCase().includes(ql)); }
+  // filtros da pesquisa em linguagem natural: aplicados a todos os movimentos, antes da paginacao
+  const desde = p.get('desde'), ate = p.get('ate');
+  const dataDe = (t: TFull) => String(t.data instanceof Date ? t.data.toISOString() : t.data).slice(0, 10);
+  if (desde) rows = rows.filter((t) => dataDe(t) >= desde);
+  if (ate) rows = rows.filter((t) => dataDe(t) <= ate);
+  const vmin = parseFloat(p.get('valor_min') ?? ''), vmax = parseFloat(p.get('valor_max') ?? '');
+  if (Number.isFinite(vmin)) rows = rows.filter((t) => Math.abs(Number(t.valor)) >= Math.round(vmin * 100));
+  if (Number.isFinite(vmax)) rows = rows.filter((t) => Math.abs(Number(t.valor)) <= Math.round(vmax * 100));
   const conta = p.get('conta');
   if (conta) rows = rows.filter((t) => t.conta === conta);
   // Entradas/saidas reais: sem transferencias entre contas proprias nem pagamentos de cartao.

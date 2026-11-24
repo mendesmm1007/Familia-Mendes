@@ -8,7 +8,7 @@ import { normalizarDescritivo } from './texto.ts';
 const MODEL = 'claude-haiku-4-5-20251001';
 const BATCH_SIZE = 25;
 
-interface CatRow { id: number; nome: string; tipo: string }
+export interface CatRow { id: number; nome: string; tipo: string }
 
 export async function aprenderRegra(descritivo: string, categoriaId: number, origem = 'manual', confianca = 100): Promise<{ padrao_norm: string; categoria_id: number; origem: string } | null> {
   const norm = normalizarDescritivo(descritivo);
@@ -50,7 +50,14 @@ REGRAS:
 - Créditos da Segurança Social (TRF CRED SEPA+ SEGURANÇA SOCIAL, entrada) -> "Salário" (subsídio que substitui o salário)
 - Depósitos na XTB (descritivo começa por "50422508-") -> "Transferências Internas"
 - Capital de um empréstimo recebido ("UTILIZACAO DE CAPITAL") -> "Empréstimos"; imposto do selo sobre essa utilização ("SELO S/ UTILIZACAO CAPITAL") e custos de abertura ou transferência de crédito habitação -> "Operações de Capital"
-- "AUCHAN ENERGY" é sempre combustível -> "Gasóleo"
+- "AUCHAN ENERGY" é sempre combustível -> "Gasóleo"; qualquer outro AUCHAN (hipermercado) -> "Alimentação"
+- Compras em lojas físicas no estrangeiro ("COMPRA ESTRANG" com sufixo de país como ITA, GRC, ESP, FRA, GBR) -> "Viagens"; serviços online cobrados do estrangeiro (Apple, Google, Twilio, Facebook...) seguem a sua regra própria
+- Levantamentos em caixa automática ("LEV ...") -> "Levantamentos"
+- Parques de estacionamento ("PARQUE", "PARKING", "CPA", "EMPARK", "SABA") -> "Estacionamento"
+- Auto-estradas ("A1", "A4", "A11"... seguido do nome da praça) e Via Verde -> "Portagens"
+- Pagamento antecipado do cartão Bankinter ("CARTOES BK PAG ANTECIPADO") -> "Créditos"
+- Juros credores da conta ("JUROS CREDORES") -> "Dividendos"
+- Transferências para pessoas: se houver correcções do utilizador para a mesma pessoa, segue a categoria dessas correcções (o utilizador classifica pelo motivo)
 - Nespresso (máquina do trabalho) -> "Café no trabalho"; Uber Eats, Glovo, Bolt Food -> "Take-away"
 - Zippy, Toys R Us e lojas de criança -> "Roupa e brinquedos (filhos)"
 - Facebook Ads ("FACEBK") e Canva -> "Maternidade Descomplicada"; Twilio -> "Somnium Properties"
@@ -58,11 +65,11 @@ REGRAS:
 - Devolve EXCLUSIVAMENTE JSON válido, sem texto adicional`;
 }
 
-interface Correccao { padrao_norm: string; nome: string; categoria_id: number; tipo: string; palavras: Set<string> }
+export interface Correccao { padrao_norm: string; nome: string; categoria_id: number; tipo: string; palavras: Set<string> }
 
 const palavrasDe = (norm: string) => new Set(norm.toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter((w) => w.length >= 3 && !/\d/.test(w)));
 
-async function carregarCorreccoes(): Promise<Correccao[]> {
+export async function carregarCorreccoes(): Promise<Correccao[]> {
   const rows = await sql<{ padrao_norm: string; nome: string; categoria_id: number; tipo: string }[]>`
     SELECT r.padrao_norm, c.nome, c.id AS categoria_id, c.tipo FROM regras_categoria r JOIN categorias c ON c.id = r.categoria_id
     WHERE r.origem = 'manual'`;
@@ -92,7 +99,7 @@ export function exemplosParecidos(descritivos: string[], correccoes: Correccao[]
   return [...escolhidas.values()];
 }
 
-async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sentidos: string[] = [], correccoes: Correccao[] = []): Promise<Record<string, { categoria_id: number; confianca: number }>> {
+export async function categorizarBatchClaude(descritivos: string[], cats: CatRow[], sentidos: string[] = [], correccoes: Correccao[] = []): Promise<Record<string, { categoria_id: number; confianca: number }>> {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey || !descritivos.length) return {};
   // o sentido (entrada/saida) diz que tipo de categoria e valido para cada descritivo

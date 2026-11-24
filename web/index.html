@@ -1527,8 +1527,11 @@ function chipsAtivos() {
   const cat = document.getElementById('filterCat'); if (cat.value) chips.push({lbl:'Cat: '+cat.options[cat.selectedIndex].textContent.trim(), clear:()=>{cat.value='';onFiltroChange();}});
   const conta = document.getElementById('filterConta'); if (conta.value) chips.push({lbl:'Conta: '+conta.options[conta.selectedIndex].textContent.trim(), clear:()=>{conta.value='';onFiltroChange();}});
   const tipo = document.getElementById('filterTipo'); if (tipo.value) chips.push({lbl:'Tipo: '+tipo.options[tipo.selectedIndex].textContent.trim(), clear:()=>{tipo.value='';onFiltroChange();}});
-  if (window._filtroPesquisa) chips.push({lbl:'Pesq: "'+window._filtroPesquisa+'"', clear:()=>{window._filtroPesquisa='';document.getElementById('pesquisaSemantica').value='';onFiltroChange();}});
+  if (window._filtroPesquisa) chips.push({lbl:(window._pesquisaIA ? 'IA: "' : 'Pesq: "')+esc(window._filtroPesquisa)+'"', clear:()=>{window._filtroPesquisa='';window._pesquisaIA=false;document.getElementById('pesquisaSemantica').value='';onFiltroChange();}});
+  if (window._filtroCatIds && window._filtroCatIds.length) chips.push({lbl:'Cat: '+window._filtroCatIds.length+' categorias', clear:()=>{window._filtroCatIds=[];onFiltroChange();}});
   if (window._filtroValorMin) chips.push({lbl:'≥ €'+window._filtroValorMin, clear:()=>{window._filtroValorMin=null;onFiltroChange();}});
+  if (window._filtroValorMax) chips.push({lbl:'≤ €'+window._filtroValorMax, clear:()=>{window._filtroValorMax=null;onFiltroChange();}});
+  if (window._filtroDataInicio || window._filtroDataFim) chips.push({lbl:'Datas: '+(window._filtroDataInicio ? fmtData(window._filtroDataInicio) : '…')+' a '+(window._filtroDataFim ? fmtData(window._filtroDataFim) : 'hoje'), clear:()=>{window._filtroDataInicio=null;window._filtroDataFim=null;onFiltroChange();}});
   if (window._filtroDescContains) chips.push({lbl:'Descrição: '+window._filtroDescContains, clear:()=>{window._filtroDescContains='';onFiltroChange();}});
   const el = document.getElementById('filtrosAtivos');
   if (!chips.length) { el.innerHTML=''; } else {
@@ -1590,6 +1593,9 @@ function limparFiltros() {
   document.getElementById('pesquisaSemantica').value = '';
   window._filtroPesquisa = '';
   window._filtroValorMin = null;
+  window._filtroValorMax = null;
+  window._filtroCatIds = [];
+  window._pesquisaIA = false;
   window._filtroDescContains = '';
   window._filtroDataInicio = null;
   window._filtroDataFim = null;
@@ -1619,7 +1625,7 @@ function executarPesquisa(viaIA) {
   const q = document.getElementById('pesquisaSemantica').value.trim();
   if (!q) return;
   if (!viaIA) {
-    window._filtroPesquisa = q;
+    window._filtroPesquisa = q; window._pesquisaIA = false;
     onFiltroChange();
     return;
   }
@@ -1628,15 +1634,18 @@ function executarPesquisa(viaIA) {
     body: JSON.stringify({query: q})})
     .then(r=>r.json()).then(d => {
       if (d.erro) { showToast('Erro: '+d.erro, 'error'); return; }
-      const f = d.filtros;
-      // Aplicar filtros estruturados
-      if (f.tipo) document.getElementById('filterTipo').value = f.tipo;
-      if (f.conta) document.getElementById('filterConta').value = f.conta;
-      if (f.categoria_ids && f.categoria_ids.length) document.getElementById('filterCat').value = f.categoria_ids[0];
-      if (f.valor_min != null) window._filtroValorMin = f.valor_min;
-      if (f.descricao_contains) window._filtroDescContains = f.descricao_contains;
-      if (f.data_inicio) window._filtroDataInicio = f.data_inicio;
-      if (f.data_fim) window._filtroDataFim = f.data_fim;
+      const f = d.filtros || {};
+      document.getElementById('filterTipo').value = f.tipo || '';
+      document.getElementById('filterConta').value = f.conta || '';
+      const ids = (f.categoria_ids || []).map(Number);
+      document.getElementById('filterCat').value = ids.length === 1 ? ids[0] : '';
+      window._filtroCatIds = ids.length > 1 ? ids : [];
+      window._filtroValorMin = f.valor_min != null ? Math.abs(f.valor_min) : null;
+      window._filtroValorMax = f.valor_max != null ? Math.abs(f.valor_max) : null;
+      window._filtroDescContains = f.descricao_contains || '';
+      window._filtroDataInicio = f.data_inicio || null;
+      window._filtroDataFim = f.data_fim || null;
+      window._pesquisaIA = true;
       window._filtroPesquisa = q;
       onFiltroChange();
       showToast('Interpretado: '+(f.explicacao || q));
@@ -1661,10 +1670,16 @@ function _construirURL() {
   let url = '/api/transacoes?page=' + paginaAtual + '&per_page=40';
   const m = document.getElementById('filterMes').value; if (m) url += '&mes=' + m;
   const c = document.getElementById('filterCat').value; if (c) url += '&categoria=' + c;
+  else if (window._filtroCatIds && window._filtroCatIds.length) url += '&categorias=' + window._filtroCatIds.join(',');
   const co = document.getElementById('filterConta').value; if (co) url += '&conta=' + co;
   const t = document.getElementById('filterTipo').value; if (t) url += '&tipo=' + t;
-  const q = window._filtroPesquisa || document.getElementById('pesquisaSemantica').value;
+  // pesquisa pela IA: a frase ja foi traduzida em filtros, so o texto do descritivo vai como q
+  const q = window._pesquisaIA ? (window._filtroDescContains || '') : (window._filtroPesquisa || document.getElementById('pesquisaSemantica').value);
   if (q) url += '&q=' + encodeURIComponent(q);
+  if (window._filtroValorMin != null) url += '&valor_min=' + window._filtroValorMin;
+  if (window._filtroValorMax != null) url += '&valor_max=' + window._filtroValorMax;
+  if (window._filtroDataInicio) url += '&desde=' + window._filtroDataInicio;
+  if (window._filtroDataFim) url += '&ate=' + window._filtroDataFim;
   return url;
 }
 
@@ -1672,11 +1687,6 @@ function loadTemporal() {
   fetch(_construirURL()).then(r=>r.json()).then(data => {
     const el = document.getElementById('vistaContent');
     let trans = data.transacoes;
-    // Aplicar filtros locais (valor_min, desc_contains, data range)
-    if (window._filtroValorMin != null) trans = trans.filter(t => Math.abs(t.valor)/100 >= window._filtroValorMin);
-    if (window._filtroDescContains) trans = trans.filter(t => (t.descricao||'').toLowerCase().includes(window._filtroDescContains.toLowerCase()));
-    if (window._filtroDataInicio) trans = trans.filter(t => t.data >= window._filtroDataInicio);
-    if (window._filtroDataFim) trans = trans.filter(t => t.data <= window._filtroDataFim);
 
     if (!trans.length) {
       el.innerHTML = '<div class="empty-state" style="padding:40px;"><div class="empty-icon"><i data-lucide="inbox" style="width:34px;height:34px;"></i></div><div class="empty-title">Sem transacções</div></div>';
