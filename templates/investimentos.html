@@ -96,6 +96,7 @@
 
 <div id="tabPlano" style="display:none;">
   <div id="plConteudo"><div class="card" style="padding:18px 20px;color:var(--text-4);font-size:12.5px;">A carregar…</div></div>
+  <div id="irsCard"></div>
 </div>
 
 <div id="tabRealocacao" style="display:none;">
@@ -106,6 +107,7 @@
 {% block scripts %}
 <script src="/static/js/investir.js?v=BUILD"></script>
 <script src="/static/js/raiox.js?v=BUILD"></script>
+<script src="/static/js/irs.js?v=BUILD"></script>
 <script>
 const MESES_C = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const GRUPOS = [['nucleo', 'Núcleo', '#3B6E8F'], ['tematico', 'Satélite · ETF temáticos', '#C9A84C'], ['individual', 'Satélite · acções', '#247A4C'], ['oferta', 'Oferta', '#8F8C83']];
@@ -346,6 +348,7 @@ function invTab(tab) {
   if (tab === 'raiox') { rxRender('rxAba'); cuRender(); }
   if (tab === 'plano' && planoCarregado && document.getElementById('rvSec')) { rvRender('rvSec'); avRender('avSec'); }
   if (tab === 'plano' && !planoCarregado) carregarPlano();
+  if (tab === 'plano' && !document.querySelector('#irsCard .card')) irsCarregar();
   if (tab === 'realocacao' && !analiseCarregada) carregarAnalise();
   history.replaceState(null, '', tab === 'carteira' ? location.pathname : '?tab=' + tab);
 }

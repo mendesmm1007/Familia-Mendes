@@ -2,6 +2,7 @@
 // Router por (metodo, path). Cada lote de endpoints vive em ./routes/*.
 import { preflight } from '../_shared/cors.ts';
 import { json, erro } from '../_shared/http.ts';
+import { irsAno } from './routes/irs.ts';
 import { categoriasARever } from '../_shared/categorizador.ts';
 import { verificarAuth } from '../_shared/auth.ts';
 import * as cats from './routes/categorias.ts';
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-24-avaliacoes' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-11-24-irs' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -191,6 +192,7 @@ Deno.serve(async (req) => {
       if (seg[1] === 'a-analisar' && seg.length === 2 && m === 'POST') return await aAnalisar.pedir(await body(req));
       if (seg[1] === 'a-analisar' && seg.length === 3 && m === 'PUT') return await aAnalisar.decidir(seg[2].toUpperCase(), await body(req));
       if (seg[1] === 'avaliacao-compras' && seg.length === 2 && m === 'GET') return await avaliacaoCompras();
+      if (seg[1] === 'irs' && seg.length === 2 && m === 'GET') return await irsAno(Number(url.searchParams.get('ano') ?? new Date().getFullYear()));
       if (seg[1] === 'custodia' && seg.length === 2 && m === 'GET') return await custodia.listar();
       if (seg[1] === 'custodia' && seg.length === 3 && m === 'PUT') return await custodia.gravar(seg[2], await body(req));
       if (seg[1] === 'custodia' && seg.length === 3 && m === 'DELETE') return await custodia.apagar(seg[2]);
