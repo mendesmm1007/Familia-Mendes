@@ -5,6 +5,7 @@ import { json } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { liquidezPropria } from '../../_shared/liquidez.ts';
 import { cartaoDoPagamento } from './pairing.ts';
+import { valorCarteira } from './patrimonio.ts';
 
 const CONTAS_CARTAO = ['credito_santander', 'bankinter_cc', 'cetelem'];
 
@@ -137,8 +138,9 @@ export async function liquidezReal(): Promise<Response> {
 
   const liquidez = activos - facturasPendentes - ccAberta;
   // Mesmas regras do Patrimonio: chao de emergencia no BPI e proprio; o resto do BPI e a XTB sao reserva.
-  const lp = await liquidezPropria();
+  const [lp, carteira] = await Promise.all([liquidezPropria(), valorCarteira()]);
   return json({
+    xtb_carteira: Math.round(carteira * 100) / 100,
     reserva: { total: lp.reserva, banco: lp.reservaBanco, bolsa: lp.reservaBolsa, chao: lp.chao },
     liquidez_real: centimosToEur(liquidez),
     liquidez_centimos: liquidez,

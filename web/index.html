@@ -131,7 +131,7 @@
     <div class="page-body">
       
 <style>
-  .fh-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
+  .fh-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px;}
   .fh-card{padding:16px 18px;}
   .fh-card .l{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-4);font-weight:700;}
   .fh-card .v{font-family:var(--font-display);font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.15;}
@@ -140,7 +140,7 @@
   .fh-mes{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer;}
   .fh-mes:first-of-type{border-top:0;}
   .fh-mes:hover span:first-child{color:var(--accent-ink);}
-  @media (max-width:1000px){.fh-cards{grid-template-columns:repeat(2,minmax(0,1fr));}.fh-grid{grid-template-columns:1fr;}}
+  @media (max-width:1000px){.fh-cards{grid-template-columns:repeat(2,minmax(0,1fr));}.fh-cards>.fh-card:first-child{grid-column:1/-1;}.fh-grid{grid-template-columns:1fr;}}
   @media (max-width:520px){.fh-cards{grid-template-columns:1fr;}.fh-card .v{font-size:23px;}}
 
 .tx-row { display:grid; grid-template-columns:30px 38px 1fr auto auto auto; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line-soft); gap:10px; transition:background 0.1s; position:relative; }
@@ -314,6 +314,7 @@
 </style>
 
 <div class="fh-cards">
+  <div class="card fh-card"><div class="l">Dinheiro total</div><div class="v" id="fhTot">—</div><div class="s" id="fhTotSub">A carregar…</div></div>
   <div class="card fh-card"><div class="l">Liquidez própria</div><div class="v" id="fhLiq">—</div><div class="s" id="fhLiqSub">A carregar…</div></div>
   <div class="card fh-card"><div class="l">Reserva de oportunidade</div><div class="v" id="fhRes" style="color:var(--accent-secondary);">—</div><div class="s" id="fhResSub">fora do dia-a-dia</div></div>
   <div class="card fh-card"><div class="l" id="fhMesL">Último mês</div><div class="v" id="fhMes">—</div><div class="s" id="fhMesSub"></div></div>
@@ -1190,11 +1191,14 @@ fetch('/api/dashboard/liquidez').then(r => r.json()).then(liq => {
   const contas = Object.values((liq.detalhe || {}).asset || {}).reduce((s, c) => s + c.saldo, 0);
   const correntes = contas - r.banco - r.chao;
   const cartoes = (liq.cartao_aberto || 0) + (liq.facturas_pendentes || 0);
+  const xtb = (liq.detalhe || {}).corretora + (liq.xtb_carteira || 0);
+  document.getElementById('fhTot').textContent = fmtEurVal(contas + xtb);
+  document.getElementById('fhTotSub').textContent = 'bancos ' + fmtEurVal(contas) + ' + XTB ' + fmtEurVal(xtb);
   document.getElementById('fhLiq').textContent = fmtEurVal(liq.liquidez_real - r.total);
   document.getElementById('fhLiqSub').textContent = 'emergência ' + fmtEurVal(r.chao) + ' + contas ' + fmtEurVal(correntes) + (cartoes > 0 ? ' − cartões ' + fmtEurVal(cartoes) : '') + ' · sem a reserva';
   document.getElementById('fhRes').textContent = fmtEurVal(r.total);
   document.getElementById('fhResSub').textContent = 'BPI ' + fmtEurVal(r.banco) + ' + XTB ' + fmtEurVal(r.bolsa) + ' · fora do dia-a-dia';
-}).catch(() => { document.getElementById('fhLiqSub').textContent = 'Não foi possível calcular.'; });
+}).catch(() => { document.getElementById('fhLiqSub').textContent = 'Não foi possível calcular.'; document.getElementById('fhTotSub').textContent = 'Não foi possível calcular.'; });
 
 fetch('/api/relatorio-mensal/resumo').then(r => r.json()).then(d => {
   const meses = d.meses || [];

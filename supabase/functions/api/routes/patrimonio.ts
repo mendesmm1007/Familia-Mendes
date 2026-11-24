@@ -20,7 +20,7 @@ const CONTAS_NOMES: Record<string, string> = {
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-async function valorCarteira(): Promise<number> {
+export async function valorCarteira(): Promise<number> {
   try {
     const ativos = await sql<Ativo[]>`SELECT id, ticker, moeda, yahoo_ticker FROM ativos WHERE ativo = true`;
     if (!ativos.length) return 0;
