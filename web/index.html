@@ -1191,9 +1191,10 @@ fetch('/api/dashboard/liquidez').then(r => r.json()).then(liq => {
   const contas = Object.values((liq.detalhe || {}).asset || {}).reduce((s, c) => s + c.saldo, 0);
   const correntes = contas - r.banco - r.chao;
   const cartoes = (liq.cartao_aberto || 0) + (liq.facturas_pendentes || 0);
+  const tr = (((liq.detalhe || {}).asset || {}).trade_republic || {}).saldo || 0;
   const xtb = (liq.detalhe || {}).corretora + (liq.xtb_carteira || 0);
   document.getElementById('fhTot').textContent = fmtEurVal(contas + xtb);
-  document.getElementById('fhTotSub').textContent = 'bancos ' + fmtEurVal(contas) + ' + XTB ' + fmtEurVal(xtb);
+  document.getElementById('fhTotSub').textContent = 'bancos ' + fmtEurVal(contas - tr) + ' + Trade Republic ' + fmtEurVal(tr) + ' + XTB ' + fmtEurVal(xtb);
   document.getElementById('fhLiq').textContent = fmtEurVal(liq.liquidez_real - r.total);
   document.getElementById('fhLiqSub').textContent = 'emergência ' + fmtEurVal(r.chao) + ' + contas ' + fmtEurVal(correntes) + (cartoes > 0 ? ' − cartões ' + fmtEurVal(cartoes) : '') + ' · sem a reserva';
   document.getElementById('fhRes').textContent = fmtEurVal(r.total);
