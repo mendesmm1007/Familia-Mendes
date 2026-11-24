@@ -4,6 +4,7 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 
 ## Instrucoes para o Claude Code
 
+1. Ler tambem `docs/produto/requisitos-comuns.md` (seguranca, desempenho e qualidade): requisitos obrigatorios em todas as fases.
 1. Ler este documento, o `CLAUDE.md` e `docs/paginas.md` (seccoes Investimentos e Empresas) do repositorio original.
 2. Apresentar plano por fases com estimativa e esperar aprovacao antes de executar.
 3. Perguntar as decisoes em aberto (secao 9) antes da fase em que sao necessarias.
