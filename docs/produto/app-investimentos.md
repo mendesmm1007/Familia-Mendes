@@ -10,7 +10,7 @@ Documento para colar numa sessao do Claude Code. Objectivo: criar um produto Saa
 4. Perguntar as decisoes em aberto (secao 9) antes da fase em que sao necessarias.
 5. Nunca tocar no projecto Supabase pessoal (`rwavodxbzxwvfyoxwqqn`) nem nos dados da familia Mendes. Conta Supabase, repositorio e Cloudflare Pages proprios (secao 3).
 6. Nao fazer pedidos directos a SEC (EDGAR). Dados de insiders e gestores por fornecedores terceiros.
-7. **Fora do ambito: tudo o que seja fiscal.** Nao copiar `routes/irs.ts` nem calculos, quadros ou textos relacionados.
+7. **Fora do ambito: tudo o que seja fiscal.** Copiar so os modulos listados na secao 2.
 8. PT-PT, sem emojis, valores em centimos na BD.
 
 ## 1. Restricao regulatoria (ler primeiro)
@@ -38,7 +38,7 @@ Por isso os modulos Plano, Realocacao, Revisao de posicoes e Coach da app pessoa
 
 **v2 (com fornecedor de dados licenciado):** ficha da empresa (`routes/fundamentais.ts`, `_shared/saude.ts`: Altman Z, Piotroski F, accruals; `tecnico.ts`, `resultados.ts`), insiders (`routes/insiders.ts`).
 
-**Fica de fora:** `routes/irs.ts` e qualquer funcionalidade fiscal; `xtb_plano.ts`, `routes/coach.ts`, `decisoes.ts`, `teses.ts`, `radar.ts`, `semana.ts`, `a_analisar.ts`, `objectivo.ts`, revisao trimestral. Gestao financeira mensal: ver `app-gestao-financeira.md`.
+**Fica de fora:** qualquer funcionalidade fiscal; `xtb_plano.ts`, `routes/coach.ts`, `decisoes.ts`, `teses.ts`, `radar.ts`, `semana.ts`, `a_analisar.ts`, `objectivo.ts`, revisao trimestral. Gestao financeira mensal: ver `app-gestao-financeira.md`.
 
 ## 3. Arquitectura alvo
 
