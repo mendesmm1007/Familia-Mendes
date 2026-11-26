@@ -36,6 +36,16 @@ Este ficheiro é a fonte do procedimento: `scripts/contexto.py enviar` copia-o p
 - Leitura anterior: `empresas` e `gestores` do `GET` (podem vir vazios na primeira execução). Partir sempre da leitura anterior: o que não for relido fica como estava.
 - Datas: usar `date -u +%F` como "hoje".
 
+## Temas em vigilância (desde 2026-11-26)
+
+Hipóteses de risco a confirmar ou desmentir com factos, não conclusões. Em cada execução, verifica o estado de cada tema com fonte e usa-o nos `riscos` das empresas afectadas e no `semanal` quando houver novidade. Sem novidade, não escrevas nada sobre o tema.
+
+1. **Médio Oriente e energia**: ataques à Arábia Saudita (Riade, instalações petrolíferas), Mar Vermelho, Ormuz. Indicadores: Brent, gasóleo, decisões do BCE e da Fed, yield do Tesouro dos EUA a 10 anos (limiar de atenção: 6).
+2. **IA: retorno do investimento**: receita real dos laboratórios (OpenAI, Anthropic) face ao capex, centros de dados financiados com dívida, concorrência de modelos chineses abertos e mais baratos. Afecta NVDA, GOOGL, AMZN e os ETF de semicondutores e IA. Procurar guidance de capex dos hiperescaladores e spreads de crédito das emissões ligadas a centros de dados.
+3. **Software e IA**: erosão da vantagem competitiva do software por cópias feitas com IA (ex.: alternativas abertas ao Adobe). Afecta FICO e outras empresas de software do universo.
+4. **Consumidor**: luxo (LVMH, Hermès, Kering) como termómetro do consumidor com rendimento alto; vendas a clientes chineses e do Golfo; dados de cartões nos EUA. Afecta BKNG, NFLX, AMZN e as empresas de consumo do universo.
+5. **Amplitude do mercado**: percentagem de empresas do S&P 500 em bear market (queda de 20 ou mais face ao máximo).
+
 ## O que fazer em cada execução
 
 ### 1. Gestores (todos, em cada execução)
