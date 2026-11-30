@@ -13,7 +13,8 @@ const LOTE_PRECOS = 10;
 export interface Preferencias {
   pessoas: number;
   orcamento_semanal: number;   // EUR
-  supermercado: string | null;
+  supermercado: string | null;   // o primeiro escolhido (compatibilidade)
+  supermercados: string[];
   estilos: string[];
   restricoes: string[];
   alergias: string[];
@@ -38,11 +39,14 @@ export async function lerPreferencias(): Promise<Preferencias> {
   // Sem a migração fase14 a tabela não existe: devolve os valores por defeito em vez de partir a Casa.
   const [p] = await sql<PrefRow[]>`SELECT * FROM casa_preferencias WHERE id = 1`.catch(() => [] as PrefRow[]);
   if (!p) {
-    return { pessoas: 2, orcamento_semanal: 0, supermercado: null, estilos: [], restricoes: [], alergias: [],
+    return { pessoas: 2, orcamento_semanal: 0, supermercado: null, supermercados: [], estilos: [], restricoes: [], alergias: [],
       proteinas: [], bloqueados: [], equipamentos: ['Bimby TM6'], definidas: false };
   }
+  // Vários supermercados guardados na mesma coluna, separados por vírgula (nenhum id tem vírgulas).
+  const sms = (p.supermercado ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   return {
-    pessoas: p.pessoas, orcamento_semanal: p.orcamento_semanal_centimos / 100, supermercado: p.supermercado,
+    pessoas: p.pessoas, orcamento_semanal: p.orcamento_semanal_centimos / 100,
+    supermercado: sms[0] ?? null, supermercados: sms,
     estilos: lista(p.estilos), restricoes: lista(p.restricoes), alergias: lista(p.alergias),
     proteinas: lista(p.proteinas), bloqueados: lista(p.bloqueados), equipamentos: lista(p.equipamentos),
     definidas: true,
@@ -56,7 +60,10 @@ export async function preferenciasLer(): Promise<Response> {
 export async function preferenciasGravar(body: Record<string, unknown>): Promise<Response> {
   const pessoas = Math.max(1, Math.min(12, Math.round(Number(body.pessoas ?? 2))));
   const orc = Math.max(0, Math.round(Number(body.orcamento_semanal ?? 0) * 100));
-  const supermercado = body.supermercado ? String(body.supermercado).toLowerCase() : null;
+  const escolhidos = Array.isArray(body.supermercados) ? body.supermercados as unknown[]
+    : (body.supermercado ? [body.supermercado] : []);
+  const sms = [...new Set(escolhidos.map((x) => String(x).trim().toLowerCase().replace(/,/g, ' ')).filter(Boolean))].slice(0, 8);
+  const supermercado = sms.length ? sms.join(',') : null;
   const arr = (k: string) => JSON.stringify(Array.isArray(body[k]) ? (body[k] as unknown[]).map(String).slice(0, 60) : []);
   await sql`
     INSERT INTO casa_preferencias (id, pessoas, orcamento_semanal_centimos, supermercado, estilos, restricoes, alergias,
@@ -101,6 +108,25 @@ export async function precosEmCache(supermercado: string): Promise<Map<string, P
     SELECT termo, produto, url, preco_centimos, preco_base_centimos, unidade_base, fator, fonte, atualizado_em
     FROM casa_precos WHERE supermercado = ${supermercado}`.catch(() => [] as PrecoRow[]);
   return new Map(rows.map((r) => [r.termo, r]));
+}
+
+export type PrecoMelhor = PrecoRow & { supermercado: string };
+
+// Para cada ingrediente, o preço mais baixo entre os supermercados escolhidos (por unidade da receita).
+export async function precosMaisBaratos(sms: string[]): Promise<{ melhor: Map<string, PrecoMelhor>; porSm: Map<string, Map<string, PrecoRow>> }> {
+  const porSm = new Map<string, Map<string, PrecoRow>>();
+  for (const sm of sms) porSm.set(sm, await precosEmCache(sm));
+  const melhor = new Map<string, PrecoMelhor>();
+  for (const [sm, cache] of porSm) {
+    for (const [termo, p] of cache) {
+      if (!p.preco_base_centimos || !Number(p.fator)) continue;
+      const actual = melhor.get(termo);
+      if (!actual || Number(p.fator) * p.preco_base_centimos < Number(actual.fator) * actual.preco_base_centimos) {
+        melhor.set(termo, { ...p, supermercado: sm });
+      }
+    }
+  }
+  return { melhor, porSm };
 }
 
 export function custoCentimos(p: PrecoRow | undefined, quantidade: number): number | null {
@@ -170,21 +196,29 @@ Devolve EXCLUSIVAMENTE JSON: {"itens":[{"i":0,"k":0,"unidade_base":"kg","fator":
 // o frontend repete até pendentes = 0 (assim nenhuma chamada se aproxima do limite de tempo).
 export async function precosResolver(url: URL): Promise<Response> {
   const prefs = await lerPreferencias();
-  if (!prefs.supermercado) return erro('Escolhe primeiro o supermercado nas preferências.');
-  const sm = prefs.supermercado;
+  if (!prefs.supermercados.length) return erro('Escolhe primeiro o supermercado nas preferências.');
   const mesParam = url.searchParams.get('mes');
   const hoje = new Date();
   const [ano, mes] = mesParam ? mesParam.split('-').map(Number) : [hoje.getFullYear(), hoje.getMonth() + 1];
-  const forcar = url.searchParams.get('forcar') === '1';
+  // Forçar = envelhecer os preços em cache; os pedidos seguintes refazem-nos supermercado a supermercado.
+  if (url.searchParams.get('forcar') === '1') {
+    await sql`UPDATE casa_precos SET atualizado_em = '2000-01-01' WHERE supermercado = ANY(${prefs.supermercados})`;
+  }
 
   const necessarios = await ingredientesNecessarios(ano, mes);
-  const cache = await precosEmCache(sm);
   const limite = Date.now() - VALIDADE_PRECO_DIAS * 86400000;
-  const emFalta = necessarios.filter((n) => {
-    const c = cache.get(n.termo);
-    return forcar || !c || new Date(c.atualizado_em).getTime() < limite;
-  });
-  if (!emFalta.length) return json({ resolvidos: 0, pendentes: 0, total: necessarios.length, avisos: [] });
+  let sm = '';
+  let emFalta: Necessario[] = [];
+  let pendentesOutros = 0;
+  for (const s of prefs.supermercados) {
+    const cache = await precosEmCache(s);
+    const falta = necessarios.filter((n) => {
+      const c = cache.get(n.termo);
+      return !c || new Date(c.atualizado_em).getTime() < limite;
+    });
+    if (!sm && falta.length) { sm = s; emFalta = falta; } else pendentesOutros += falta.length;
+  }
+  if (!emFalta.length) return json({ resolvidos: 0, pendentes: 0, total: necessarios.length * prefs.supermercados.length, avisos: [] });
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) return erro('ANTHROPIC_API_KEY não configurada');
@@ -252,7 +286,8 @@ export async function precosResolver(url: URL): Promise<Response> {
     }
   }
   return json({
-    resolvidos, pendentes: Math.max(0, emFalta.length - lote.length), total: necessarios.length,
+    resolvidos, pendentes: Math.max(0, emFalta.length - lote.length) + pendentesOutros,
+    total: necessarios.length * prefs.supermercados.length, supermercado: sm,
     avisos: [...new Set(avisos)].slice(0, 3),
   });
 }
@@ -267,7 +302,7 @@ export async function custosMes(url: URL): Promise<Response> {
   const [ano, mes] = mesParam ? mesParam.split('-').map(Number) : [hoje.getFullYear(), hoje.getMonth() + 1];
   const [inicio, fim] = boundsMes(ano, mes);
   const prefs = await lerPreferencias();
-  const sm = prefs.supermercado;
+  const sms = prefs.supermercados;
 
   const rows = await sql<{ data: string; receita_id: number; porcoes: number; porcoes_base: number;
     nome: string; quantidade: number; unidade: string }[]>`
@@ -276,7 +311,7 @@ export async function custosMes(url: URL): Promise<Response> {
     JOIN receitas r ON r.id = rp.receita_id
     JOIN receita_ingredientes ri ON ri.receita_id = rp.receita_id
     WHERE rp.data >= ${inicio} AND rp.data < ${fim}`;
-  const cache = sm ? await precosEmCache(sm) : new Map<string, PrecoRow>();
+  const cache = (await precosMaisBaratos(sms)).melhor;
 
   // Semanas iguais às do calendário: segunda a domingo, cortadas aos limites do mês.
   const semanas = new Map<string, { inicio: string; fim: string; custo: number; ingredientes: number; com_preco: number; refeicoes: Set<string> }>();
@@ -320,7 +355,8 @@ export async function custosMes(url: URL): Promise<Response> {
   } catch { /* sem dados financeiros: mostra só a estimativa */ }
 
   return json({
-    mes: anoMes, supermercado: sm, preco_do_site: sm ? (SUPERMERCADOS_COM_SITE as readonly string[]).includes(sm) : false,
+    mes: anoMes, supermercado: sms[0] ?? null, supermercados: sms,
+    preco_do_site: sms.some((s) => (SUPERMERCADOS_COM_SITE as readonly string[]).includes(s)),
     orcamento_semanal: prefs.orcamento_semanal || null,
     semanas: lista, total: totalCent / 100, supermercado_real: supermercadoReal,
   });
@@ -338,14 +374,15 @@ async function fichaJson(r: ReceitaFicha) {
   const prefs = await lerPreferencias();
   const ings = await sql<{ nome: string; quantidade: number; unidade: string }[]>`
     SELECT nome, quantidade, unidade FROM receita_ingredientes WHERE receita_id = ${r.id} ORDER BY id`;
-  const cache = prefs.supermercado ? await precosEmCache(prefs.supermercado) : new Map<string, PrecoRow>();
+  const cache = (await precosMaisBaratos(prefs.supermercados)).melhor;
   let total = 0, comPreco = 0;
   const ingredientes = ings.map((i) => {
     const p = cache.get(chavePreco(i.nome, i.unidade));
     const c = custoCentimos(p, Number(i.quantidade));
     if (c != null) { total += c; comPreco++; }
     return { nome: i.nome, quantidade: Number(i.quantidade), unidade: i.unidade,
-      custo: c != null ? c / 100 : null, produto: p?.produto ?? null, url: p?.url ?? null, fonte: p?.fonte ?? null };
+      custo: c != null ? c / 100 : null, produto: p?.produto ?? null, url: p?.url ?? null, fonte: p?.fonte ?? null,
+      supermercado: p?.supermercado ?? null };
   });
   let passos: { texto: string; minutos: number | null; ingredientes: string[]; bimby?: unknown }[] = [];
   try { passos = r.passos ? JSON.parse(r.passos) : []; } catch { passos = []; }
@@ -357,7 +394,7 @@ async function fichaJson(r: ReceitaFicha) {
     custo_total: comPreco ? total / 100 : null,
     custo_porcao: comPreco && r.porcoes_base ? Math.round(total / r.porcoes_base) / 100 : null,
     cobertura_precos: ingredientes.length ? Math.round(comPreco / ingredientes.length * 100) : null,
-    supermercado: prefs.supermercado,
+    supermercado: prefs.supermercado, supermercados: prefs.supermercados,
   };
 }
 

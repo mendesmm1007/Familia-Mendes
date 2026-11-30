@@ -2,7 +2,7 @@
 // Porto de app/routes/api.py (endpoints /casa/*) + app/services/casa.py.
 import { sql } from '../../_shared/db.ts';
 import { json, erro, boundsMes } from '../../_shared/http.ts';
-import { lerPreferencias, precosEmCache, chavePreco, custoCentimos, type Preferencias } from './casa_plano.ts';
+import { lerPreferencias, precosMaisBaratos, chavePreco, custoCentimos, type Preferencias } from './casa_plano.ts';
 
 interface ItemInventarioRow {
   id: number; local: string; categoria: string; artigo: string;
@@ -255,22 +255,28 @@ interface ItemCompraRow {
   unidade: string | null; origem: string; comprado: boolean; comprado_em: string | null;
 }
 
-type CachePrecos = Awaited<ReturnType<typeof precosEmCache>>;
+type CachePrecos = Awaited<ReturnType<typeof precosMaisBaratos>>;
 
 function dictCompra(i: ItemCompraRow, precos?: CachePrecos) {
-  const p = precos?.get(chavePreco(i.nome, i.unidade ?? 'un.'));
+  const termo = chavePreco(i.nome, i.unidade ?? 'un.');
+  const p = precos?.melhor.get(termo);
   const c = custoCentimos(p, Number(i.quantidade));
+  const porSupermercado = [...(precos?.porSm ?? new Map()).entries()].map(([sm, cache]) => {
+    const cs = custoCentimos(cache.get(termo), Number(i.quantidade));
+    return { supermercado: sm, custo: cs != null ? cs / 100 : null };
+  });
   return {
     id: i.id, nome: i.nome, categoria: i.categoria, quantidade: i.quantidade,
     unidade: i.unidade, origem: i.origem, comprado: Boolean(i.comprado), comprado_em: i.comprado_em,
     custo: c != null ? c / 100 : null, produto: p?.produto ?? null, url: p?.url ?? null,
     preco_embalagem: p?.preco_centimos != null ? p.preco_centimos / 100 : null, fonte_preco: p?.fonte ?? null,
+    supermercado: p?.supermercado ?? null, precos: porSupermercado,
   };
 }
 
 async function precosActuais(): Promise<CachePrecos | undefined> {
   const prefs = await lerPreferencias();
-  return prefs.supermercado ? await precosEmCache(prefs.supermercado) : undefined;
+  return prefs.supermercados.length ? await precosMaisBaratos(prefs.supermercados) : undefined;
 }
 
 function chave(nome: string, unidade: string | null): string {
@@ -296,7 +302,7 @@ function systemPlano(p: Preferencias): string {
   const alvo = p.orcamento_semanal > 0 ? (p.orcamento_semanal / refeicoesSemana).toFixed(2) : null;
   return `És um assistente de planeamento de refeições para uma família de ${p.pessoas} pessoa(s) em Portugal.
 Equipamentos disponíveis na cozinha: ${lista(p.equipamentos, 'fogão e forno')}. Sugere só pratos confeccionáveis com eles.
-Supermercado habitual: ${p.supermercado ?? 'não indicado'}.
+Supermercados habituais: ${p.supermercados.length ? p.supermercados.join(', ') : 'não indicado'}.
 Estilo pretendido: ${lista(p.estilos, 'variado')}.
 Restrições alimentares: ${lista(p.restricoes, 'nenhuma')}. Alergias (NUNCA usar): ${lista(p.alergias, 'nenhuma')}.
 Proteínas preferidas: ${lista(p.proteinas, 'qualquer')}. Ingredientes bloqueados (NUNCA usar): ${lista(p.bloqueados, 'nenhum')}.

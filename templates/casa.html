@@ -1200,7 +1200,7 @@ async function executarGeracao() {
     else estado.textContent = 'O mês já está planeado';
     if (prefsCache.supermercado) {
       await resolverPrecos((feitos, total) => {
-        estado.textContent = 'A procurar preços no ' + nomeSupermercado(prefsCache.supermercado) + ' (' + feitos + ' de ' + total + ')';
+        estado.textContent = 'A procurar preços em ' + nomesSupermercados(prefsCache.supermercados) + ' (' + feitos + ' de ' + total + ')';
         barra.style.width = (55 + Math.round(45 * feitos / Math.max(1, total))) + '%';
       });
     }
@@ -1241,14 +1241,20 @@ function renderCompras() {
     return;
   }
   // Agrupa por categoria (corredor do supermercado); comprados ficam sempre no fim de cada grupo.
+  // Com vários supermercados, pode agrupar por loja (onde cada artigo fica mais barato).
+  const porLoja = comprasPorLoja && smsEscolhidos().length > 1;
   const grupos = {};
-  itens.forEach(i => { const cat = i.categoria || 'Outros'; (grupos[cat] = grupos[cat] || []).push(i); });
-  const categorias = Object.keys(grupos).sort();
+  itens.forEach(i => {
+    const cat = porLoja ? (i.supermercado ? nomeSupermercado(i.supermercado) : 'Sem preço') : (i.categoria || 'Outros');
+    (grupos[cat] = grupos[cat] || []).push(i);
+  });
+  const categorias = Object.keys(grupos).sort((a, b) => (a === 'Sem preço') - (b === 'Sem preço') || a.localeCompare(b));
 
   let html = '';
   categorias.forEach(cat => {
     const doGrupo = grupos[cat].slice().sort((a,b) => (a.comprado === b.comprado ? a.nome.localeCompare(b.nome) : (a.comprado ? 1 : -1)));
-    html += '<div class="casa-group-title">' + escapeHtml(cat) + '</div>';
+    const totalGrupo = porLoja ? doGrupo.filter(i => !i.comprado && i.custo != null).reduce((t, i) => t + i.custo, 0) : 0;
+    html += '<div class="casa-group-title">' + escapeHtml(cat) + (porLoja && totalGrupo ? ' · ' + fmtEurVal(totalGrupo) : '') + '</div>';
     doGrupo.forEach(i => {
       const passo = passoQuantidade(i.unidade);
       html += '<div class="casa-row" style="' + (i.comprado ? 'opacity:0.5;' : '') + '">' +
@@ -1257,7 +1263,7 @@ function renderCompras() {
           '<div class="casa-row-name" style="' + (i.comprado ? 'text-decoration:line-through;' : '') + '">' + escapeHtml(i.nome) + '</div>' +
           '<div class="casa-row-sub">' + i.quantidade + ' ' + escapeHtml(i.unidade || '') + ' · ' + (i.origem === 'auto' ? 'automático' : 'manual') +
             (i.produto ? ' · ' + (i.url ? '<a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener" style="color:var(--text-3);">' + escapeHtml(i.produto) + '</a>' : escapeHtml(i.produto)) + (i.preco_embalagem != null ? ' (' + fmtEurVal(i.preco_embalagem) + ')' : '') : '') +
-          '</div>' +
+          '</div>' + comparacaoLojas(i, porLoja) +
         '</div>' +
         (i.custo != null ? '<div class="casa-row-preco" title="' + (i.fonte_preco === 'site' ? 'Preço do site' : 'Preço estimado') + '">' + fmtEurVal(i.custo) + (i.fonte_preco === 'ia' ? '<small>est.</small>' : '') + '</div>' : '') +
         (i.comprado ? '' :
@@ -1272,6 +1278,26 @@ function renderCompras() {
   });
   el.innerHTML = html;
   lucide.createIcons();
+}
+
+let comprasPorLoja = localStorage.getItem('fm_compras_por_loja') === '1';
+
+function smsEscolhidos() { return (prefsCache && prefsCache.supermercados) || []; }
+
+// "Lidl · Continente 2,10 € · Auchan 2,35 €" (a primeira é a mais barata)
+function comparacaoLojas(i, porLoja) {
+  if (smsEscolhidos().length < 2 || i.comprado || !i.precos) return '';
+  const outros = i.precos.filter(p => p.supermercado !== i.supermercado)
+    .map(p => escapeHtml(nomeSupermercado(p.supermercado)) + ' ' + (p.custo != null ? fmtEurVal(p.custo) : 'sem preço'));
+  const melhor = i.supermercado && !porLoja ? '<b style="color:#6B1F2B;">Mais barato no ' + escapeHtml(nomeSupermercado(i.supermercado)) + '</b>' : '';
+  if (!melhor && !outros.length) return '';
+  return '<div class="casa-row-sub">' + [melhor, ...outros].filter(Boolean).join(' · ') + '</div>';
+}
+
+function alternarComprasPorLoja() {
+  comprasPorLoja = !comprasPorLoja;
+  localStorage.setItem('fm_compras_por_loja', comprasPorLoja ? '1' : '0');
+  renderCompras();
 }
 
 function toggleComprado(id, comprado) {
@@ -1358,13 +1384,14 @@ const SUPERMERCADOS = [
   {id: 'intermarché', nome: 'Intermarché'}, {id: 'aldi', nome: 'Aldi'}, {id: 'minipreço', nome: 'Minipreço'},
 ];
 function nomeSupermercado(id) { const s = SUPERMERCADOS.find(x => x.id === id); return s ? s.nome : (id || ''); }
+function nomesSupermercados(ids) { return (ids || []).map(nomeSupermercado).join(', '); }
 
 function carregarPreferencias() {
   return fetch('/api/casa/preferencias').then(r => r.ok ? r.json() : null).then(p => { prefsCache = p; return p; }).catch(() => null);
 }
 
 const WZ_PASSOS = [
-  {id: 'supermercado', titulo: 'Onde fazes as compras?', sub: 'Os preços deste supermercado entram no custo estimado do plano e da lista de compras.', tipo: 'supermercado'},
+  {id: 'supermercado', titulo: 'Onde fazes as compras?', sub: 'Escolhe um ou mais. Cada artigo usa o preço mais baixo entre eles e a lista de compras diz onde comprar.', tipo: 'supermercado'},
   {id: 'pessoas', titulo: 'Para quantas pessoas cozinhas?', sub: 'As porções das receitas ajustam-se a este número.', tipo: 'pessoas'},
   {id: 'orcamento_semanal', titulo: 'Qual o orçamento semanal?', sub: 'Para as refeições da semana. A IA escolhe pratos que caibam neste valor.', tipo: 'orcamento'},
   {id: 'estilos', titulo: 'O que vos apetece?', sub: 'Escolhe os estilos que preferem. Podes marcar vários.', tipo: 'multi', opcoes: [
@@ -1389,7 +1416,7 @@ async function abrirWizard(gerarNoFim) {
   await carregarPreferencias();
   const p = prefsCache || {};
   wzDados = {
-    supermercado: p.supermercado || null, pessoas: p.pessoas || 2, orcamento_semanal: p.orcamento_semanal || 60,
+    supermercados: [...(p.supermercados || (p.supermercado ? [p.supermercado] : []))], pessoas: p.pessoas || 2, orcamento_semanal: p.orcamento_semanal || 60,
     estilos: [...(p.estilos || [])], restricoes: [...(p.restricoes || [])], alergias: [...(p.alergias || [])],
     proteinas: [...(p.proteinas || [])], bloqueados: [...(p.bloqueados || [])], equipamentos: [...(p.equipamentos || [])],
   };
@@ -1421,7 +1448,7 @@ function wzRender() {
   let h = '';
   if (passo.tipo === 'supermercado') {
     h = '<div class="wz-grid">' + SUPERMERCADOS.map(sm =>
-      '<button type="button" class="wz-op" aria-pressed="' + (wzDados.supermercado === sm.id) + '" onclick="wzDados.supermercado=\'' + sm.id + '\';wzRender()">' +
+      '<button type="button" class="wz-op" aria-pressed="' + wzDados.supermercados.includes(sm.id) + '" data-v="' + escapeHtml(sm.id) + '" onclick="wzToggle(wzDados.supermercados, this.dataset.v);wzRender()">' +
         '<span class="wz-sm">' + sm.nome + '</span><small>' + (sm.site ? 'Preços lidos no site' : 'Preços estimados') + '</small></button>').join('') + '</div>';
   } else if (passo.tipo === 'pessoas') {
     h = '<div class="wz-num">' +
@@ -1466,8 +1493,8 @@ function wzAddBloq() {
 }
 
 function wzMover(d) {
-  if (d > 0 && WZ_PASSOS[wzPasso].tipo === 'supermercado' && !wzDados.supermercado) {
-    showToast('Escolhe um supermercado.', 'warning'); return;
+  if (d > 0 && WZ_PASSOS[wzPasso].tipo === 'supermercado' && !wzDados.supermercados.length) {
+    showToast('Escolhe pelo menos um supermercado.', 'warning'); return;
   }
   if (d > 0 && wzPasso === WZ_PASSOS.length - 1) { wzGuardar(wzGerarNoFim); return; }
   wzPasso = Math.max(0, Math.min(WZ_PASSOS.length - 1, wzPasso + d));
@@ -1571,8 +1598,8 @@ function renderResumoPlano() {
     '<div><div class="ed-rs-l">Custo estimado do mês</div><div class="ed-rs-v">' + fmtEurVal(total) + '</div>' +
       '<div class="ed-rs-s">' + (orcMes ? 'de ' + fmtEurVal(orcMes) + ' orçamentados' : 'sem orçamento definido') + ' · ' + semanas.length + ' semana(s) planeada(s)</div>' +
       (orcMes ? barra(pct, classeCusto(total, orcMes)) : '') + '</div>' +
-    '<div><div class="ed-rs-l">Planeado para ' + escapeHtml(nomeSupermercado(p.supermercado)) + '</div><div class="ed-rs-v">' + fmtEurVal(p.orcamento_semanal || 0) + '<span class="ed-rs-s"> / semana</span></div>' +
-      '<div class="ed-rs-s">' + p.pessoas + ' pessoa(s) · ' + (c.preco_do_site ? 'preços do site' : 'preços estimados') +
+    '<div><div class="ed-rs-l">Planeado para ' + escapeHtml(nomesSupermercados(p.supermercados)) + '</div><div class="ed-rs-v">' + fmtEurVal(p.orcamento_semanal || 0) + '<span class="ed-rs-s"> / semana</span></div>' +
+      '<div class="ed-rs-s">' + p.pessoas + ' pessoa(s) · ' + ((p.supermercados || []).length > 1 ? 'mais barato de cada artigo · ' : '') + (c.preco_do_site ? 'preços do site' : 'preços estimados') +
       ' · <a href="#" style="color:#6B1F2B;" onclick="event.preventDefault();actualizarPrecosPlano(this)">actualizar preços</a></div></div>' +
     '<div><div class="ed-rs-l">Supermercado nas finanças</div>' +
       (real ? '<div class="ed-rs-v">' + fmtEurVal(real.gasto) + '</div><div class="ed-rs-s">' + (real.limite ? 'gasto real de ' + fmtEurVal(real.limite) + ' orçamentados' : 'gasto real (sem orçamento na categoria)') + '</div>' +
@@ -1584,7 +1611,7 @@ function renderResumoPlano() {
 // Resolve preços em lotes até não faltar nenhum; onProgress(feitos, total).
 async function resolverPrecos(onProgress, forcar) {
   let total = null, feitos = 0;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 80; i++) {
     const d = await apiFetch('/api/casa/precos/resolver?mes=' + chaveMes(mesActual) + (forcar && i === 0 ? '&forcar=1' : ''), {method: 'POST'});
     if (total === null) total = (d.pendentes || 0) + (d.resolvidos || 0) + 0;
     feitos += d.resolvidos || 0;
@@ -1613,7 +1640,23 @@ function renderResumoCompras() {
   if (!porComprar.length) { el.innerHTML = ''; return; }
   const comPreco = porComprar.filter(i => i.custo != null);
   const total = comPreco.reduce((t, i) => t + i.custo, 0);
-  const sm = prefsCache && prefsCache.supermercado;
+  const sms = smsEscolhidos();
+  if (sms.length > 1) {
+    // Total em cada loja só com os artigos que lá têm preço; o acréscimo compara com esses mesmos artigos no mais barato.
+    const lojas = sms.map(sm => {
+      let t = 0, n = 0, base = 0;
+      comPreco.forEach(i => { const p = (i.precos || []).find(x => x.supermercado === sm); if (p && p.custo != null) { t += p.custo; n++; base += i.custo; } });
+      return {sm, t, n, extra: t - base};
+    }).filter(l => l.n).sort((a, b) => a.extra - b.extra);
+    const idas = new Set(comPreco.map(i => i.supermercado)).size;
+    el.innerHTML = '<div class="compras-resumo"><div>Cada artigo onde é mais barato<br><b>' + fmtEurVal(total) + '</b>' +
+        '<br>' + idas + ' loja(s) · ' + comPreco.length + ' de ' + porComprar.length + ' artigos com preço</div>' +
+      '<div style="text-align:right;">Tudo numa só loja<br>' + lojas.map(l => escapeHtml(nomeSupermercado(l.sm)) + ' <b style="font-size:13px;">' + fmtEurVal(l.t) + '</b>' +
+        (l.extra > 0.005 ? ' (+' + fmtEurVal(l.extra) + ')' : '') + (l.n < comPreco.length ? ' · ' + l.n + ' artigos' : '')).join('<br>') +
+      '<br><a href="#" style="color:#6B1F2B;" onclick="event.preventDefault();alternarComprasPorLoja()">' + (comprasPorLoja ? 'agrupar por corredor' : 'agrupar por supermercado') + '</a></div></div>';
+    return;
+  }
+  const sm = sms[0];
   el.innerHTML = '<div class="compras-resumo"><div>Total estimado por comprar<br><b>' + fmtEurVal(total) + '</b></div>' +
     '<div style="text-align:right;">' + (sm ? 'Preços ' + escapeHtml(nomeSupermercado(sm)) : 'Sem supermercado definido') + '<br>' +
     comPreco.length + ' de ' + porComprar.length + ' artigos com preço</div></div>';
@@ -1678,7 +1721,7 @@ function renderFicha() {
 
   const ings = f.ingredientes.map(i => '<div class="fc-ing"><div>' + escapeHtml(i.nome) +
       (i.produto ? '<br>' + (i.url ? '<a href="' + escapeHtml(i.url) + '" target="_blank" rel="noopener">' + escapeHtml(i.produto) + '</a>' : '<a>' + escapeHtml(i.produto) + '</a>') : '') + '</div>' +
-    '<div class="q">' + fmtQtd(i.quantidade, i.unidade) + (i.custo != null ? '<br><span style="color:var(--text-4);">' + fmtEurVal(i.custo) + (i.fonte === 'ia' ? ' est.' : '') + '</span>' : '') + '</div></div>').join('');
+    '<div class="q">' + fmtQtd(i.quantidade, i.unidade) + (i.custo != null ? '<br><span style="color:var(--text-4);">' + fmtEurVal(i.custo) + (i.fonte === 'ia' ? ' est.' : '') + ((f.supermercados || []).length > 1 && i.supermercado ? ' · ' + escapeHtml(nomeSupermercado(i.supermercado)) : '') + '</span>' : '') + '</div></div>').join('');
 
   const passos = f.passos.map((p, n) => '<div class="fc-passo"><span class="n">' + (n + 1) + '</span><div>' + escapeHtml(p.texto) +
     (p.bimby ? ' <span class="fc-tag fc-bimby">' + escapeHtml(bimbyTxt(p.bimby)) + '</span>' : '') +
@@ -1686,7 +1729,7 @@ function renderFicha() {
 
   document.getElementById('fichaCorpo').innerHTML =
     '<div class="fc-meta">' + meta.join('') + '</div>' + macros +
-    '<div class="fc-h"><span>Ingredientes</span>' + (f.supermercado ? '<span>' + escapeHtml(nomeSupermercado(f.supermercado)) + '</span>' : '') + '</div>' + (ings || '<div class="fc-passo">Sem ingredientes.</div>') +
+    '<div class="fc-h"><span>Ingredientes</span>' + ((f.supermercados || []).length ? '<span>' + escapeHtml((f.supermercados.length > 1 ? 'Mais barato: ' : '') + nomesSupermercados(f.supermercados)) + '</span>' : '') + '</div>' + (ings || '<div class="fc-passo">Sem ingredientes.</div>') +
     '<div class="fc-h"><span>Preparação</span></div><div id="fichaPassos">' + passos + '</div>' +
     '<div class="fc-acoes">' +
       (f.link_cookidoo ? '<a class="btn btn-ghost" href="' + escapeHtml(f.link_cookidoo) + '" target="_blank" rel="noopener">Cookidoo ↗</a>' : '') +
