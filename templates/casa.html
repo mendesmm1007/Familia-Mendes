@@ -1503,7 +1503,7 @@ function wzMover(d) {
 
 async function wzGuardar(gerar) {
   try {
-    prefsCache = await apiFetch('/api/casa/preferencias', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(wzDados)});
+    prefsCache = await apiFetch('/api/casa/preferencias', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...wzDados, supermercado: wzDados.supermercados[0] || null})});
   } catch (e) { showToast(esc(friendlyError(e)), 'error'); return; }
   fecharModal('modalWizard');
   showToast('Preferências guardadas.');
