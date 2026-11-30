@@ -1863,7 +1863,7 @@ function nomeSupermercado(id) { const s = SUPERMERCADOS.find(x => x.id === id); 
 function nomesSupermercados(ids) { return (ids || []).map(nomeSupermercado).join(', '); }
 
 function carregarPreferencias() {
-  return fetch('/api/casa/preferencias').then(r => r.ok ? r.json() : null).then(p => { prefsCache = p; return p; }).catch(() => null);
+  return fetch('/api/casa/preferencias').then(r => r.ok ? r.json() : null).then(p => { if (p && !p.supermercados) p.supermercados = p.supermercado ? [p.supermercado] : []; prefsCache = p; return p; }).catch(() => null);
 }
 
 const WZ_PASSOS = [
@@ -1980,6 +1980,7 @@ function wzMover(d) {
 async function wzGuardar(gerar) {
   try {
     prefsCache = await apiFetch('/api/casa/preferencias', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...wzDados, supermercado: wzDados.supermercados[0] || null})});
+    if (prefsCache && !prefsCache.supermercados) prefsCache.supermercados = prefsCache.supermercado ? [prefsCache.supermercado] : [];
   } catch (e) { showToast(esc(friendlyError(e)), 'error'); return; }
   fecharModal('modalWizard');
   showToast('Preferências guardadas.');
