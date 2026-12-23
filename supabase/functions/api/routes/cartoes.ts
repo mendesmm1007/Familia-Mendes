@@ -3,6 +3,7 @@ import { sql } from '../../_shared/db.ts';
 import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
 import { json } from '../../_shared/http.ts';
 import { centimosToEur } from '../../_shared/money.ts';
+import { saldosActuais } from '../../_shared/saldos.ts';
 import { liquidezPropria } from '../../_shared/liquidez.ts';
 import { cartaoDoPagamento } from './pairing.ts';
 import { valorCarteira } from './patrimonio.ts';
@@ -14,7 +15,6 @@ interface FactRow {
   valor_centimos: number; valor_pago_centimos: number; estado: string;
   transacao_pagamento_id: number | null;
 }
-interface ContaRow { conta: string; saldo_centimos: number; tipo: string; descritivo: string | null; data_extrato: Date | null }
 
 function factDict(f: FactRow) {
   return {
@@ -31,21 +31,31 @@ export async function facturas(): Promise<Response> {
   return json(fs.map(factDict));
 }
 
+// A divida actual do cartao distribuida pelas facturas por pagar, da mais recente para a mais antiga: o saldo de cada
+// extracto ja traz o que ficou das facturas anteriores, por isso soma-las todas contaria a mesma divida duas vezes.
+function dividaPorFactura(dividaC: number, facts: FactRow[]) {
+  let resto = Math.max(0, dividaC);
+  const pendentes: { f: FactRow; valor: number }[] = [];
+  for (const f of facts.filter((x) => x.estado === 'fechada').sort((a, b) => Number(new Date(b.data_fecho)) - Number(new Date(a.data_fecho)))) {
+    const valor = Math.min(resto, f.valor_centimos);
+    if (valor <= 0) break;
+    resto -= valor;
+    pendentes.push({ f, valor });
+  }
+  return { pendentes, aberta: resto };
+}
+
 export async function cartoesEmUso(): Promise<Response> {
   // deno-lint-ignore no-explicit-any
   const resultado: Record<string, any> = {};
+  const saldos = await saldosActuais();
   // cartoes independentes: em paralelo
   await Promise.all(CONTAS_CARTAO.map(async (cartao) => {
-    const [sc] = await sql<ContaRow[]>`SELECT * FROM saldos_conta WHERE conta = ${cartao} LIMIT 1`;
+    const sc = saldos.find((s) => s.conta === cartao);
     const fs = await sql<FactRow[]>`SELECT * FROM facturas_cartao WHERE cartao = ${cartao} ORDER BY data_fecho DESC`;
-    const pendentes = fs.filter((f) => f.estado === 'fechada').map(factDict);
+    const d = dividaPorFactura(-(sc?.saldo_centimos ?? 0), fs);
+    const pendentes = d.pendentes.map((x) => ({ ...factDict(x.f), valor_factura: centimosToEur(x.f.valor_centimos), valor: centimosToEur(x.valor), valor_centimos: x.valor }));
     const pagas = fs.filter((f) => f.estado === 'paga').map(factDict);
-    let utilizacaoAberta = 0;
-    if (sc && sc.saldo_centimos < 0) {
-      const utilizacaoTotal = -sc.saldo_centimos;
-      const jaFacturado = fs.filter((f) => f.estado === 'fechada').reduce((s, f) => s + f.valor_centimos, 0);
-      utilizacaoAberta = Math.max(0, utilizacaoTotal - jaFacturado);
-    }
     // Ultima factura e os pagamentos que a liquidaram (lado da conta a ordem quando ha par).
     const ult = fs[0];
     let ultimaFactura = null;
@@ -76,12 +86,12 @@ export async function cartoesEmUso(): Promise<Response> {
       ultima_factura: ultimaFactura,
       ultimo_pagamento: up ? { data: up.data, valor: centimosToEur(up.valor), conta: up.conta } : null,
       debito_directo_devolvido_em: dev?.data ?? null,
-      utilizacao_aberta: centimosToEur(utilizacaoAberta),
+      utilizacao_aberta: centimosToEur(d.aberta),
       facturas_pendentes: pendentes,
       facturas_pagas_recentes: pagas.slice(0, 3),
       total_pendente: centimosToEur(pendentes.reduce((s, f) => s + f.valor_centimos, 0)),
-      snapshot_saldo: sc ? centimosToEur(sc.saldo_centimos) : null,
-      snapshot_data: sc?.data_extrato ? new Date(sc.data_extrato).toISOString().slice(0, 10) : null,
+      snapshot_saldo: sc ? centimosToEur(sc.saldo_extracto_centimos) : null,
+      snapshot_data: sc?.data ?? null,
     };
   }));
   // ordem fixa dos cartoes no painel
@@ -93,7 +103,8 @@ export async function liquidezReal(): Promise<Response> {
   // deno-lint-ignore no-explicit-any
   const detalhe: any = { asset: {}, cc_aberta: {}, cc_pendente: {}, corretora: 0 };
 
-  const assets = await sql<ContaRow[]>`SELECT * FROM saldos_conta WHERE tipo = 'asset'`;
+  const saldos = await saldosActuais();
+  const assets = saldos.filter((s) => s.tipo === 'asset');
   for (const sc of assets) {
     activos += sc.saldo_centimos;
     detalhe.asset[sc.conta] = { nome: sc.descritivo ?? sc.conta, saldo: centimosToEur(sc.saldo_centimos) };
@@ -104,35 +115,18 @@ export async function liquidezReal(): Promise<Response> {
   activos += centsCorr;
   detalhe.corretora += centimosToEur(centsCorr);
 
-  let facturasPendentes = 0;
+  let facturasPendentes = 0, ccAberta = 0;
   const fechadas = await sql<FactRow[]>`SELECT * FROM facturas_cartao WHERE estado = 'fechada'`;
-  for (const f of fechadas) {
-    facturasPendentes += f.valor_centimos;
-    detalhe.cc_pendente[String(f.id)] = {
-      cartao: f.cartao,
-      data_fecho: new Date(f.data_fecho).toISOString().slice(0, 10),
-      data_debito: f.data_debito ? new Date(f.data_debito).toISOString().slice(0, 10) : null,
-      valor: centimosToEur(f.valor_centimos),
-    };
-  }
-
-  let ccAberta = 0;
-  const credits = await sql<ContaRow[]>`SELECT * FROM saldos_conta WHERE tipo = 'credit'`;
-  for (const sc of credits) {
-    if (sc.saldo_centimos >= 0) continue;
-    const [ult] = await sql<FactRow[]>`SELECT * FROM facturas_cartao WHERE cartao = ${sc.conta} ORDER BY data_fecho DESC LIMIT 1`;
-    const dataExt = sc.data_extrato ? new Date(sc.data_extrato).toISOString().slice(0, 10) : null;
-    if (ult && dataExt && new Date(ult.data_fecho).toISOString().slice(0, 10) >= dataExt) continue;
-    const utilizacao = -sc.saldo_centimos;
-    const jaFacturado = fechadas.filter((f) => f.cartao === sc.conta).reduce((s, f) => s + f.valor_centimos, 0);
-    const liq = Math.max(0, utilizacao - jaFacturado);
-    if (liq > 0) {
-      ccAberta += liq;
-      detalhe.cc_aberta[sc.conta] = {
-        nome: sc.descritivo ?? sc.conta,
-        utilizacao_aberta: centimosToEur(liq),
-        snapshot_data: dataExt,
-      };
+  for (const sc of saldos.filter((s) => s.tipo === 'credit' && s.saldo_centimos < 0)) {
+    const d = dividaPorFactura(-sc.saldo_centimos, fechadas.filter((f) => f.cartao === sc.conta));
+    for (const { f, valor } of d.pendentes) {
+      facturasPendentes += valor;
+      const fd = factDict(f);
+      detalhe.cc_pendente[String(f.id)] = { cartao: f.cartao, data_fecho: fd.data_fecho, data_debito: fd.data_debito, valor: centimosToEur(valor) };
+    }
+    if (d.aberta > 0) {
+      ccAberta += d.aberta;
+      detalhe.cc_aberta[sc.conta] = { nome: sc.descritivo ?? sc.conta, utilizacao_aberta: centimosToEur(d.aberta), snapshot_data: sc.data };
     }
   }
 

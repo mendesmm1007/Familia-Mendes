@@ -4,6 +4,7 @@
 // - a liquidez na XTB e reserva de oportunidade para bolsa.
 // Fonte unica para o fundo de emergencia, o coach, o relatorio e a analise de investimentos.
 import { sql } from './db.ts';
+import { saldosActuais } from './saldos.ts';
 import { caixaPlanoXtb } from './xtb_plano.ts';
 
 export const CONTAS_RESERVA = ['bpi', 'trade_republic'];
@@ -31,7 +32,7 @@ export async function liquidezPropria(): Promise<{
   banco: number; xtbCash: number; reserva: number; reservaBanco: number; reservaBolsa: number; chao: number; emprestimos: number; propria: number;
 }> {
   const [contas, [xtb], [emp], cfg, plano] = await Promise.all([
-    sql<{ conta: string; tipo: string; saldo_centimos: number }[]>`SELECT conta, tipo, saldo_centimos FROM saldos_conta`,
+    saldosActuais(),
     sql<{ eur: number }[]>`SELECT coalesce(sum(saldo) FILTER (WHERE moeda = 'EUR'), 0) AS eur FROM saldos_corretora WHERE corretora = 'xtb'`,
     sql<{ c: number }[]>`SELECT coalesce(sum(valor_centimos), 0)::bigint AS c FROM bens WHERE grupo = 'passivo' AND categoria = 'emprestimo'`,
     configPatrimonio(),

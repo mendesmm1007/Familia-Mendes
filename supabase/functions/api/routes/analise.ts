@@ -1,5 +1,6 @@
 // Analises agregadas: resumo de todos os meses, dados de optimizacao e analise de
 // investimentos pelos baldes do plano. Gastos/rendimentos pela regra partilhada.
+import { saldosActuais } from '../../_shared/saldos.ts';
 import { liquidezPropria, objectivoEmergencia } from '../../_shared/liquidez.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
 import { sql } from '../../_shared/db.ts';
@@ -105,8 +106,7 @@ async function base(desde = '') {
   const n = completos.length || 1;
   const mediaSaidas = completos.reduce((s, m) => s + m.saidas, 0) / n / 100;
   const mediaEntradas = completos.reduce((s, m) => s + m.entradas, 0) / n / 100;
-  const contas = await sql<{ conta: string; tipo: string; descritivo: string | null; saldo_centimos: number }[]>`
-    SELECT conta, tipo, descritivo, saldo_centimos FROM saldos_conta`;
+  const contas = await saldosActuais();
   const liq = await liquidezPropria();
   const banco = liq.banco, reserva = liq.reserva;
   const dividaCartoes = -contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).reduce((s, c) => s + c.saldo_centimos, 0) / 100;

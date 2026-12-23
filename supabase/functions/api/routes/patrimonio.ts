@@ -1,6 +1,7 @@
 // Património — porto de api.py (dashboard/patrimonio + patrimonio-mensal).
 import { sql } from '../../_shared/db.ts';
 import { caixaPlanoXtb } from '../../_shared/xtb_plano.ts';
+import { saldosActuais } from '../../_shared/saldos.ts';
 import { json, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo, mesFinanceiroAnterior } from '../../_shared/periodo.ts';
 import { centimosToEur } from '../../_shared/money.ts';
@@ -9,7 +10,6 @@ import { obterPrecos, obterTaxaCambio } from '../../_shared/market_data.ts';
 import { creditoValido, plano, resumo, saldoNoMes, type DetalhesCredito } from '../../_shared/amortizacao.ts';
 import { lerBens } from './bens.ts';
 
-interface ContaRow { conta: string; saldo_centimos: number; tipo: string; descritivo: string | null; data_extrato: Date | null }
 interface Ativo { id: number; ticker: string; moeda: string; yahoo_ticker: string | null }
 interface TI { ativo_id: number; data: Date; tipo: string; quantidade: number; preco_unitario: number }
 
@@ -51,11 +51,11 @@ export async function patrimonio(): Promise<Response> {
   const contasCredit: Record<string, any> = {};
   let activosC = 0, passivosC = 0, saldoFavorCredit = 0;
 
-  for (const s of await sql<ContaRow[]>`SELECT * FROM saldos_conta`) {
+  for (const s of await saldosActuais()) {
     const info = {
       saldo: centimosToEur(s.saldo_centimos), saldo_centimos: s.saldo_centimos,
       nome: s.descritivo ?? CONTAS_NOMES[s.conta] ?? s.conta, tipo: s.tipo,
-      data: s.data_extrato ? new Date(s.data_extrato).toISOString().slice(0, 10) : null,
+      data: s.data,
     };
     if (s.tipo === 'credit') {
       contasCredit[s.conta] = info;
@@ -100,8 +100,8 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
   for (let i = 0; i < meses; i++) { labelsMeses.push(cursorMes); cursorMes = mesFinanceiroAnterior(cursorMes); }
   labelsMeses.reverse();
 
-  const saldos = await sql<ContaRow[]>`SELECT conta, saldo_centimos, tipo FROM saldos_conta`;
-  const saldosActuais = new Map(saldos.map((s) => [s.conta, s.saldo_centimos]));
+  const saldos = await saldosActuais();
+  const saldoPorConta = new Map(saldos.map((s) => [s.conta, s.saldo_centimos]));
   const saldoTipo = new Map(saldos.map((s) => [s.conta, s.tipo]));
 
   const todasTrans = await sql<{ conta: string; valor: number; data: Date; categoria_id: number | null }[]>`
@@ -111,6 +111,10 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
     const arr = transPorConta.get(t.conta) ?? [];
     arr.push({ valor: t.valor, data: new Date(t.data).toISOString().slice(0, 10) });
     transPorConta.set(t.conta, arr);
+  }
+  // O pagamento do cartao ja esta nas saidas da conta; falta o outro lado para recuar a divida aos meses anteriores.
+  for (const c of saldos.filter((s) => s.tipo === 'credit').flatMap((s) => s.chegadas)) {
+    transPorConta.set(c.conta, [...(transPorConta.get(c.conta) ?? []), { valor: c.valor, data: c.data }]);
   }
 
   const todasTi = await sql<TI[]>`SELECT ativo_id, data, tipo, quantidade, preco_unitario FROM transacoes_investimento ORDER BY data`;
@@ -148,14 +152,14 @@ export async function patrimonioMensal(url: URL): Promise<Response> {
     const [, fimMes] = mesFinanceiroBounds(k);
 
     let activos = 0, passivos = 0;
-    for (const [conta, saldoActual] of saldosActuais) {
+    for (const [conta, saldoActual] of saldoPorConta) {
       const posteriores = (transPorConta.get(conta) ?? []).filter((t) => t.data >= fimMes).reduce((s, t) => s + t.valor, 0);
       const saldoMes = saldoActual - posteriores;
       if (saldoTipo.get(conta) === 'credit') { if (saldoMes < 0) passivos += -saldoMes; else activos += saldoMes; }
       else activos += saldoMes;
     }
     for (const [conta, lst] of transPorConta) {
-      if (saldosActuais.has(conta)) continue;
+      if (saldoPorConta.has(conta)) continue;
       activos += lst.filter((t) => t.data < fimMes).reduce((s, t) => s + t.valor, 0);
     }
     const saldoContasEur = centimosToEur(activos - passivos);

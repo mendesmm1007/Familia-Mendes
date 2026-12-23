@@ -3,6 +3,7 @@
 // e limites do plano de investimento. Configuracao em objetivos.patrimonio_config.
 import { sql } from '../../_shared/db.ts';
 import { json, erro, hojeISO } from '../../_shared/http.ts';
+import { saldosActuais, type SaldoActual } from '../../_shared/saldos.ts';
 import { centimosToEur } from '../../_shared/money.ts';
 import { obterTaxaCambio } from '../../_shared/market_data.ts';
 import { creditoValido, plano, resumo, saldoNoMes, type Credito, type DetalhesCredito } from '../../_shared/amortizacao.ts';
@@ -98,36 +99,18 @@ function somaMeses(ym: string, n: number): string {
   return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`;
 }
 
-// Referencias por que se reconhece o destino de dinheiro que ja saiu de uma conta mas ainda nao consta no destino.
-const DESTINOS: { padrao: RegExp; conta: string }[] = [
-  { padrao: /PT50028600000081824251154/, conta: 'trade_republic' },
-  { padrao: /PT50001800035847026102024/, conta: 'santander' },
-  { padrao: /961591846/, conta: 'cetelem' },
-];
-const DIAS_TRANSITO = 7;
-
 // Onde esta o dinheiro: saldo por conta, transferencias a caminho e cartoes ja descontados do que foi pago depois do extracto.
-// Com o extracto do destino atrasado nao se soma o que entrou: tambem houve despesas que a app ainda nao conhece.
-async function ondeEsta(hoje: string, xtb: number) {
-  const contas = await sql<{ conta: string; tipo: string; saldo_centimos: number; data: string | null }[]>`
-    SELECT conta, tipo, saldo_centimos, to_char(data_extrato, 'YYYY-MM-DD') AS data FROM saldos_conta`;
-  const saidas = await sql<{ conta: string; data: string; valor: number; descricao: string }[]>`
-    SELECT t.conta, to_char(t.data, 'YYYY-MM-DD') AS data, t.valor, t.descricao FROM transacoes t JOIN saldos_conta s ON s.conta = t.conta
-    WHERE s.tipo <> 'credit' AND t.valor < 0 AND t.transferencia_par_id IS NULL AND t.data >= CURRENT_DATE - 60`;
-  const dias = (d: string | null) => d ? Math.round((Date.parse(hoje) - Date.parse(d)) / 86400000) : 999;
-  const porChegar = (conta: string, data: string | null) => saidas
-    .filter((m) => data && m.data > data && DESTINOS.find((d) => d.padrao.test(m.descricao))?.conta === conta)
-    .reduce((s, m) => s - centimosToEur(m.valor), 0);
-  const linhas = contas.filter((c) => c.tipo !== 'credit').map((c) => {
-    const chegar = porChegar(c.conta, c.data), atrasado = dias(c.data) > DIAS_TRANSITO;
-    return { nome: (CONTAS_NOMES[c.conta] ?? c.conta).replace(' à ordem', ''), saldo: centimosToEur(c.saldo_centimos), data: c.data, atrasado, a_caminho: atrasado ? 0 : r2(chegar), entrou_depois: atrasado ? r2(chegar) : 0 };
-  });
+function ondeEsta(contas: SaldoActual[], xtb: number) {
+  const nome = (c: SaldoActual) => CONTAS_NOMES[c.conta] ?? c.conta;
+  const linhas = contas.filter((c) => c.tipo !== 'credit').map((c) => ({
+    nome: nome(c).replace(' à ordem', ''), saldo: centimosToEur(c.saldo_extracto_centimos), data: c.data, atrasado: c.atrasado,
+    a_caminho: centimosToEur(c.saldo_centimos - c.saldo_extracto_centimos), entrou_depois: centimosToEur(c.entrou_depois_centimos),
+  }));
   if (xtb > 0) linhas.push({ nome: 'XTB, por investir', saldo: r2(xtb), data: null, atrasado: false, a_caminho: 0, entrou_depois: 0 });
   linhas.sort((a, b) => b.saldo + b.a_caminho - a.saldo - a.a_caminho);
-  const cartoes = contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).map((c) => {
-    const divida = -centimosToEur(c.saldo_centimos), pago = Math.min(divida, porChegar(c.conta, c.data));
-    return { nome: (CONTAS_NOMES[c.conta] ?? c.conta).replace('Cartão ', ''), valor: r2(divida - pago), pago: r2(pago) };
-  });
+  const cartoes = contas.filter((c) => c.tipo === 'credit' && c.saldo_centimos < 0).map((c) => ({
+    nome: nome(c).replace('Cartão ', ''), valor: -centimosToEur(c.saldo_centimos), pago: centimosToEur(c.saldo_centimos - c.saldo_extracto_centimos),
+  }));
   const bruto = linhas.reduce((s, l) => s + l.saldo + l.a_caminho, 0), porPagar = cartoes.reduce((s, c) => s + c.valor, 0);
   return { linhas, cartoes, cartoes_total: r2(porPagar), total: r2(bruto - porPagar) };
 }
@@ -137,7 +120,7 @@ export async function balanco(): Promise<Response> {
   const [cfg, bensRows, contasRows, corretora, eurusdRaw, px, planoInv] = await Promise.all([
     lerConfig(),
     lerBens(),
-    sql<{ conta: string; saldo_centimos: number; tipo: string; descritivo: string | null }[]>`SELECT conta, saldo_centimos, tipo, descritivo FROM saldos_conta`,
+    saldosActuais(),
     sql<{ moeda: string; saldo: number }[]>`SELECT moeda, saldo FROM saldos_corretora`,
     obterTaxaCambio().catch(() => 0),
     precosXtb().then((r) => r.json()).catch(() => null),
@@ -156,9 +139,9 @@ export async function balanco(): Promise<Response> {
   const xtbEur = corretora.filter((c) => c.moeda === 'EUR').reduce((s, c) => s + c.saldo, 0) - caixaPlano;
   const xtbUsdEur = corretora.filter((c) => c.moeda === 'USD').reduce((s, c) => s + c.saldo, 0) / eurusd;
   const xtbLiq = xtbEur + xtbUsdEur;
-  const onde = await ondeEsta(hoje, xtbLiq);
-  const aCaminho = onde.linhas.reduce((s, l) => s + l.a_caminho, 0);
-  const totalCartoes = -cartoes.reduce((s, c) => s + c.saldo, 0) - onde.cartoes.reduce((s, c) => s + c.pago, 0);
+  const onde = ondeEsta(contasRows, xtbLiq);
+  const chegadas = contasRows.flatMap((c) => c.chegadas);
+  const totalCartoes = -cartoes.reduce((s, c) => s + c.saldo, 0);
 
   // ── Carteira ──
   // deno-lint-ignore no-explicit-any
@@ -246,7 +229,7 @@ export async function balanco(): Promise<Response> {
     const taxa = taxaConta(c.conta), ano = c.saldo * taxa / 100;
     return {
       conta: c.conta, nome: c.nome, saldo: c.saldo, taxa_pct: taxa, bruto_ano: r2(ano), liquido_ano: r2(ano * liqIrs), liquido_mes: r2(ano * liqIrs / 12),
-      meses: jurosPorMes(c.saldo, movsJuros.filter((m) => m.conta === c.conta), cfg.taxas_contas[c.conta] ?? [], hoje, cfg.irs_juros_pct).slice(-6).reverse(),
+      meses: jurosPorMes(c.saldo, [...movsJuros, ...chegadas.map((m) => ({ ...m, valor: centimosToEur(m.valor) }))].filter((m) => m.conta === c.conta), cfg.taxas_contas[c.conta] ?? [], hoje, cfg.irs_juros_pct).slice(-6).reverse(),
     };
   });
   const maxPct = Number(planoInv?.reserva?.max_por_oportunidade_pct ?? 25);
@@ -256,7 +239,7 @@ export async function balanco(): Promise<Response> {
     const todos = await sql<{ conta: string; data: string; descricao: string; notas: string | null; valor: number }[]>`
       SELECT conta, to_char(data, 'YYYY-MM-DD') AS data, descricao, notas, valor FROM transacoes
       WHERE conta = ANY(${reservaContas.map((c) => c.conta)}) AND data >= ${dataReserva} ORDER BY data, id`;
-    const movs = semTransferenciasInternas(todos);
+    const movs = semTransferenciasInternas([...todos, ...chegadas.filter((m) => cfg.contas_reserva.includes(m.conta)).map((m) => ({ ...m, notas: null }))].sort((a, b) => a.data.localeCompare(b.data)));
     const soma = movs.reduce((s, m) => s + centimosToEur(m.valor), 0);
     let saldo = totalReservaContas - soma;
     if (Math.abs(saldo) >= 0.01) livro.push({ data: '', descricao: 'Saldo que já estava na conta antes do refinanciamento', valor: r2(saldo), saldo: r2(saldo) });
@@ -267,7 +250,7 @@ export async function balanco(): Promise<Response> {
   }
 
   // ── Totais ──
-  const activoCorrente = totalProprias + totalReservaContas + xtbLiq + aCaminho;
+  const activoCorrente = totalProprias + totalReservaContas + xtbLiq;
   const activoNaoCorrente = carteira + totImoveis + totVeiculos + totOutros;
   const activos = activoCorrente + activoNaoCorrente;
   const passivoCorrente = totalCartoes + capital12;
@@ -304,7 +287,7 @@ export async function balanco(): Promise<Response> {
       liquido: r2(capitalProprio), liquido_comercial: r2(capitalProprio + totComercial - totImoveis),
       investivel: r2(investivel), emprestado_reserva: r2(credReserva.reduce((s, x) => s + x.r.saldo, 0)),
       meses_emergencia: cfg.despesa_mensal > 0 ? r1(chao / cfg.despesa_mensal) : null,
-      meses_1_2_dias: cfg.despesa_mensal > 0 ? r1((totalReservaContas + totalProprias + aCaminho) / cfg.despesa_mensal) : null,
+      meses_1_2_dias: cfg.despesa_mensal > 0 ? r1((totalReservaContas + totalProprias) / cfg.despesa_mensal) : null,
       activos: r2(activos),
       composicao: [
         { chave: 'imovel', nome: 'Casa', valor: r2(totImoveis) },
@@ -314,7 +297,6 @@ export async function balanco(): Promise<Response> {
         { chave: 'veiculo', nome: 'Veículos', valor: r2(totVeiculos) },
         { chave: 'outro', nome: 'Outros bens', valor: r2(totOutros) },
         { chave: 'contas', nome: 'Contas', valor: r2(totalProprias) },
-        { chave: 'caminho', nome: 'A caminho', valor: r2(aCaminho) },
       ].filter((x) => x.valor > 0),
     },
     baldes: {
@@ -339,7 +321,6 @@ export async function balanco(): Promise<Response> {
         ...proprias.map((c) => ({ nome: c.nome, nota: '', valor: c.saldo })),
         ...reservaContas.map((c) => ({ nome: c.nome, nota: `reserva e emergência · ${pc(taxaConta(c.conta))}`, valor: c.saldo })),
         ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', nota: `reserva bolsa · ${pc(cfg.taxas_liquidez.xtb_eur ?? 0)}`, valor: r2(xtbLiq) }] : []),
-        ...(aCaminho > 0 ? [{ nome: 'Transferências a caminho', nota: onde.linhas.filter((l) => l.a_caminho > 0).map((l) => `para ${l.nome}`).join(', '), valor: r2(aCaminho) }] : []),
       ] },
       activo_nao_corrente: { total: r2(activoNaoCorrente), linhas: [
         ...(carteira > 0 ? [{ nome: 'Carteira XTB', nota: `custo ${eur(carteiraCusto)}`, valor: r2(carteira) }] : []),
