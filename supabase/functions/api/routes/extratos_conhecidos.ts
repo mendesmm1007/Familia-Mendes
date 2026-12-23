@@ -128,6 +128,62 @@ export function lerTradeRepublic(texto: string): Lido | null {
   };
 }
 
+// ── Trade Republic em portugues (PDF da sucursal, desde Dez/2026) ──
+// Cada movimento ocupa 2-3 linhas: "02 set. Transferencia Outgoing...", "160,84 € 0,00 €", "2026 (PT50...)".
+// O valor sai da diferenca de saldos e tem de coincidir com o que esta impresso na linha.
+export function lerTradeRepublicPt(original: string): Lido | null {
+  const texto = original.replace(/[\u00a0\u202f]/g, ' ');
+  const N = String.raw`-?\d{1,3}(?:[ .]?\d{3})*,\d{2}`;
+  const sm = texto.match(new RegExp(`Conta corrente (${N}) € (${N}) € (${N}) € (${N}) €`));
+  const per = texto.match(/DATA (\d{1,2}) ([a-zç]{3})[a-zç]*\.? (\d{4}) - (\d{1,2}) ([a-zç]{3})[a-zç]*\.? (\d{4})/i);
+  if (!sm || !per || !/TRADE REPUBLIC/.test(texto)) return null;
+  const MES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  const ini = iso(+per[3], MES[per[2].toLowerCase()], +per[1]), fim = iso(+per[6], MES[per[5].toLowerCase()], +per[4]);
+  const linhas = texto.split('\n').map((l) => l.trim());
+  const i0 = linhas.indexOf('TRANSAÇÕES');
+  if (i0 < 0) return null;
+  let prev = cent(sm[1]);
+  const tx: Tx[] = [], saldos: number[] = [];
+  let mov: { dia: number; mes: number; desc: string[]; valor: number | null; ano: number | null } | null = null;
+  const fechar = () => {
+    if (!mov) return;
+    if (mov.valor === null || mov.ano === null) throw new Error('movimento incompleto');
+    tx.push({ data: iso(mov.ano, mov.mes, mov.dia), descricao: mov.desc.join(' ').replace(/^(Juros|Transferência) (?=\S)/, '').replace(/\s+/g, ' ').trim(), valor: mov.valor });
+    mov = null;
+  };
+  const RE_VALORES = new RegExp(`^(.*?)(${N}) €$`);
+  for (const l of linhas.slice(i0 + 1)) {
+    if (l.startsWith('SÍNTESE DO BALANÇO')) break;
+    let resto = l;
+    const dm = l.match(/^(\d{1,2}) ([a-zç]{3})[a-zç]*\.?(?: (20\d{2}))?(?: (.*))?$/);
+    if (dm && MES[dm[2]]) {
+      fechar();
+      mov = { dia: +dm[1], mes: MES[dm[2]], desc: [], valor: null, ano: dm[3] ? +dm[3] : null };
+      resto = dm[4] ?? '';
+    }
+    if (!mov || !resto) continue;
+    const ano = mov.ano === null ? resto.match(/^(20\d{2})(?: (.*))?$/) : null;
+    if (ano) { mov.ano = +ano[1]; resto = ano[2] ?? ''; }
+    const v = mov.valor === null ? resto.match(RE_VALORES) : null;
+    if (v && /€\s*$/.test(v[1])) {
+      const saldo = cent(v[2]), valor = saldo - prev;
+      const impresso = (Math.abs(valor) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+      const antes = v[1].trim();
+      if (!antes.endsWith(impresso)) throw new Error('valor diferente da variacao do saldo');
+      mov.valor = valor; prev = saldo; saldos.push(saldo);
+      resto = antes.slice(0, -impresso.length).trim();
+    }
+    if (resto) mov.desc.push(resto);
+    if (mov.valor !== null && mov.ano !== null) fechar();
+  }
+  fechar();
+  if (!tx.length) return null;
+  return {
+    conta: 'trade_republic', resultado: resultado('trade_republic', tx, cent(sm[1]), cent(sm[4]), [ini, fim]),
+    controlo: { saldo_inicial: cent(sm[1]), saldo_final: cent(sm[4]), entradas: cent(sm[2]), saidas: cent(sm[3]), saldos_linha: saldos },
+  };
+}
+
 // ── Excel Bankinter (convertido para CSV no browser por folhasParaCsv) ──
 function linhasCsv(texto: string): string[][] {
   return texto.split(/\r?\n/).map((linha) => {
@@ -218,7 +274,7 @@ export function lerBpiConta(texto: string): Lido | null {
 
 // Identifica o extracto pelo conteudo e le-o; null = formato desconhecido (vai para a IA).
 export function lerExtractoConhecido(texto: string): Lido | null {
-  for (const ler of [lerSantanderDebito, lerSantanderCredito, lerTradeRepublic, lerBankinterConta, lerBankinterCartao, lerBpiConta]) {
+  for (const ler of [lerSantanderDebito, lerSantanderCredito, lerTradeRepublic, lerTradeRepublicPt, lerBankinterConta, lerBankinterCartao, lerBpiConta]) {
     try {
       const r = ler(texto);
       if (r) return r;

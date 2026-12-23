@@ -216,6 +216,29 @@ def p_trade_republic(L):
                 entradas=c(m.group(2)), saidas=c(m.group(3)))
 
 
+def p_trade_republic_pt(L):
+    """Formato portugues da sucursal (desde Dez/2026): cada movimento ocupa 2-3 linhas, com o ano na ultima."""
+    n = r"(-?\d{1,3}(?:[ .\u00a0\u202f]?\d{3})*,\d{2}) €"
+    c = lambda x: int(re.sub(r"[^\d-]", "", x))
+    meses = {m: i for i, m in enumerate("jan fev mar abr mai jun jul ago set out nov dez".split(), 1)}
+    t = "\n".join(L)
+    m = re.search(r"Conta corrente " + " ".join([n] * 4), t)
+    per = re.search(r"DATA (\d{1,2}) (\w{3})\w*\.? (\d{4}) - (\d{1,2}) (\w{3})\w*\.? (\d{4})", t)
+    dia = lambda i: dt.date(int(per.group(i + 2)), meses[per.group(i + 1).lower()], int(per.group(i)))
+    corpo = t.split("\nTRANSAÇÕES\n", 1)[1].split("\nSÍNTESE DO BALANÇO", 1)[0]
+    movs, prev = [], c(m.group(1))
+    # cada bloco comeca numa linha "dd mmm."
+    for b in re.split(r"\n(?=\d{1,2} (?:%s)\.)" % "|".join(meses), "\n" + corpo)[1:]:
+        d = re.match(r"(\d{1,2}) (\w{3})\.", b)
+        ano = re.search(r"(?:^\d{1,2} \w{3}\. |\n)(20\d{2})\b", b)
+        saldo = c(re.search(n + r"\s*?(?:\n|$)", b).group(1))
+        desc = re.sub(r"\s+", " ", re.sub(n, " ", b[d.end():].replace("\n" + ano.group(1), "\n", 1))).strip()
+        movs.append((dt.date(int(ano.group(1)), meses[d.group(2)], int(d.group(1))), saldo - prev, re.sub(r"^Juros |\bTransferência (?=\()|^Transferência ", "", desc)))
+        prev = saldo
+    return dict(conta="trade_republic", periodo=(dia(1), dia(4)), ini=c(m.group(1)), fim=c(m.group(4)), movs=movs,
+                entradas=c(m.group(2)), saidas=c(m.group(3)))
+
+
 def p_bankinter(R):
     movs, saldos = [], []
     for r in R:
@@ -291,6 +314,8 @@ def ler_extracto(path):
             return p_santander_debito(L)
         if "TRADE REPUBLIC" in t and "Checking Account" in t:
             return p_trade_republic(L)
+        if "TRADE REPUBLIC" in t and "RESUMO DO EXTRATO DE CONTA" in t:
+            return p_trade_republic_pt(L)
         return None
     if path.lower().endswith((".xls", ".xlsx")):
         try:
@@ -307,7 +332,7 @@ def ler_extracto(path):
     return None
 
 
-CACHE = os.path.join(HOME, ".cache", "familia-mendes", "nao-extractos.json")
+CACHE = os.path.join(HOME, ".cache", "familia-mendes", "nao-extractos-2.json")  # subir o numero ao acrescentar um leitor, para rever os ficheiros ignorados
 
 
 def todos_os_extractos():
