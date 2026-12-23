@@ -16,7 +16,11 @@
   .pa-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--text-2);}
   .pa-leg span{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;}
   .pa-leg b{width:8px;height:8px;border-radius:2px;display:inline-block;}
-  .pa-baldes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .pa-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px;}
+  .pa-conta{display:grid;grid-template-columns:minmax(0,260px) 1fr 96px;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--border);font-size:13px;}
+  .pa-conta b{text-align:right;font-variant-numeric:tabular-nums;}
+  .pa-conta .pa-bar{height:10px;border-radius:5px;display:flex;}
+  .pa-conta .pa-bar i{border-radius:0;}
   .pa-balde{padding:16px 18px;display:flex;flex-direction:column;gap:6px;}
   .pa-bh{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;}
   .pa-bh i{color:var(--text-3);}
@@ -65,9 +69,8 @@
   .pa-form{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;}
   .pa-form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-3);}
   .pa-form .form-control{padding:6px 8px;}
-  @media (max-width:1180px){.pa-baldes{grid-template-columns:repeat(3,minmax(0,1fr));}}
-  @media (max-width:760px){.pa-hero{grid-template-columns:1fr;padding:18px;}.pa-big{font-size:30px;}.pa-baldes{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @media (max-width:480px){.pa-baldes{grid-template-columns:1fr;}}
+  @media (max-width:760px){.pa-hero{grid-template-columns:1fr;padding:18px;}.pa-big{font-size:30px;}.pa-conta{grid-template-columns:1fr auto;}.pa-conta .pa-bar{grid-column:1/-1;grid-row:2;}}
+  @media (max-width:480px){.pa-duo{grid-template-columns:1fr;}}
 </style>
 
 <div id="paTudo">
@@ -82,7 +85,7 @@
   </div>
 </div>
 
-<div class="pa-baldes" id="paBaldes"></div>
+<div id="paBaldes"></div>
 
 <div class="card pa-sec">
   <div class="pa-head"><div class="card-title">Reserva de oportunidade · livro do refinanciamento</div><span id="paResSub"></span></div>
@@ -217,7 +220,7 @@
 
 {% block scripts %}
 <script>
-const CORES_COMP = {imovel: '#3B6E8F', reserva: '#C9A84C', emergencia: '#6366f1', investimentos: '#247A4C', veiculo: '#8F8C83', outro: '#a78bfa', contas: '#22a6b3'};
+const CORES_COMP = {imovel: '#3B6E8F', reserva: '#C9A84C', emergencia: '#6366f1', investimentos: '#247A4C', veiculo: '#8F8C83', outro: '#a78bfa', contas: '#22a6b3', caminho: '#E3CF93'};
 const ICONES_BEM = {imovel: 'house', veiculo: 'car', poupanca: 'piggy-bank', outro: 'package', credito_habitacao: 'landmark', emprestimo: 'hand-coins', divida: 'credit-card'};
 const CREDITOS = ['credito_habitacao', 'emprestimo'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -289,22 +292,26 @@ function balde(icone, titulo, valor, sub, barra, chip, tom) {
 }
 
 function desenharBaldes() {
-  const b = B.baldes, cfg = B.config, tx = cfg.taxas_liquidez || {};
-  const op = b.operacional, em = b.emergencia, re = b.reserva, lp = b.longo_prazo, ca = b.casa;
-  const pOp = op.alvo > 0 ? op.valor / op.alvo * 100 : 100, pEm = em.alvo > 0 ? em.valor / em.alvo * 100 : 100;
+  const o = B.onde_esta, lp = B.baldes.longo_prazo, ca = B.baldes.casa;
+  const max = Math.max(1, ...o.linhas.map(l => l.saldo + l.a_caminho));
   const ganho = lp.custo > 0 ? (lp.valor / lp.custo - 1) * 100 : 0;
-  document.getElementById('paBaldes').innerHTML = [
-    balde('wallet', '1 · Operacional', f0(op.valor), 'alvo ' + f0(op.alvo) + ' (1 mês) · ' + op.contas.map(c => esc(c.nome.replace(' à ordem', '')) + ' ' + f0(c.saldo)).join(' · '),
-      [pOp, pOp >= 100 ? 'var(--success)' : 'var(--warning)'], pOp >= 100 ? 'cumprido' : 'falta ' + f0(op.alvo - op.valor), pOp >= 100 ? 'ok' : 'warn'),
-    balde('shield', '2 · Emergência', f0(em.valor), 'alvo ' + f0(em.alvo) + ' (' + Math.round(em.alvo / cfg.despesa_mensal) + ' × ' + f0(cfg.despesa_mensal) + ') · dentro da reserva',
-      [pEm, pEm >= 100 ? 'var(--success)' : 'var(--warning)'], pEm >= 100 ? 'cumprido · rende ' + pctTxt(em.taxa_pct, em.taxa_pct % 1 ? 2 : 0) : 'falta ' + f0(em.alvo - em.valor), pEm >= 100 ? 'ok' : 'warn'),
-    balde('target', '3 · Reserva', f0(re.valor), f0(re.banco) + ' em bancos a ' + pctTxt(B.reserva.taxa_media_pct, 2) + ' em média' + ' · ' + f0(re.xtb) + ' na XTB a ' + pctTxt(tx.xtb_eur || 0, 2),
-      null, re.custo_liquido > 0 ? 'custa ' + f0(re.custo_liquido) + '/ano' : 'rende mais do que custa', re.custo_liquido > 0 ? 'bad' : 'ok'),
-    balde('trending-up', '4 · Longo prazo', f0(lp.valor), 'carteira XTB · ' + (ganho >= 0 ? '+' : '') + pctTxt(ganho) + ' · aportes ' + f0(lp.aporte_mensal) + '/mês',
-      null, lp.fora_do_limite.length ? lp.fora_do_limite[0] : 'dentro do plano', lp.fora_do_limite.length ? 'warn' : 'ok'),
-    balde('house', '5 · Casa e bens', f0(ca.valor), 'dívida ' + f0(ca.divida) + (ca.ltv != null ? ' · LTV ' + pctTxt(ca.ltv) : ''),
-      null, ca.fim_taxa_fixa ? 'taxa fixa até ' + ym(ca.fim_taxa_fixa) : 'sem taxa fixa', 'neu'),
-  ].join('');
+  const nota = l => [
+    l.a_caminho > 0 ? 'inclui ' + f0(l.a_caminho) + ' a caminho' : '',
+    l.atrasado ? 'saldo de ' + dt(l.data) : '',
+    l.entrou_depois > 0 ? 'já recebeu ' + f0(l.entrou_depois) + ', por importar' : '',
+  ].filter(Boolean).join(' · ');
+  document.getElementById('paBaldes').innerHTML =
+    '<div class="card pa-sec"><div class="pa-head"><div class="card-title">Onde está o dinheiro</div><span>Contas e XTB, sem a carteira investida</span></div>' +
+    o.linhas.map(l => '<div class="pa-conta"><span>' + esc(l.nome) + (nota(l) ? '<br><span class="pa-sub">' + nota(l) + '</span>' : '') + '</span>' +
+      '<div class="pa-bar"><i style="width:' + Math.max(0, l.saldo / max * 100) + '%;background:var(--accent-secondary)"></i><i style="width:' + (l.a_caminho / max * 100) + '%;background:var(--accent)"></i></div>' +
+      '<b>' + f0(l.saldo + l.a_caminho) + '</b></div>').join('') +
+    (o.cartoes_total > 0 ? linha('Cartões por pagar', f0(-o.cartoes_total), o.cartoes.filter(c => c.valor >= 0.5).map(c => c.nome + ' ' + f0(c.valor)).join(' · '), '', 'pa-neg') : '') +
+    linha('Total depois dos cartões', f0(o.total), 'inclui ' + f0(B.config.chao_emergencia) + ' do fundo de emergência', 'tot') + '</div>' +
+    '<div class="pa-duo">' +
+    balde('trending-up', 'Investido', f0(lp.valor), 'carteira XTB · ' + (ganho >= 0 ? '+' : '') + pctTxt(ganho) + ' · aportes ' + f0(lp.aporte_mensal) + '/mês',
+      null, lp.fora_do_limite.length ? lp.fora_do_limite[0] : 'dentro do plano', lp.fora_do_limite.length ? 'warn' : 'ok') +
+    balde('house', 'Casa e bens', f0(ca.valor), 'dívida ' + f0(ca.divida) + (ca.ltv != null ? ' · LTV ' + pctTxt(ca.ltv) : ''),
+      null, ca.fim_taxa_fixa ? 'taxa fixa até ' + ym(ca.fim_taxa_fixa) : 'sem taxa fixa', 'neu') + '</div>';
 }
 
 function calcReserva() {
