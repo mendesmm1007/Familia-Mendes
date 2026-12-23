@@ -849,7 +849,7 @@ export function linhasDeCaixa(movimentos: MovCaixa[], soDividendos = false): Lin
   const out: LinhaXtb[] = [];
   for (const m of movimentos) {
     if (!m.simbolo) continue;
-    if (m.tipo === 'dividendo') { out.push({ data: m.data, ticker: m.simbolo, tipo: 'dividendo', quantidade: 0, preco: m.valor, nome: m.simbolo }); continue; }
+    if (m.tipo === 'dividendo') { out.push({ data: m.data, ticker: m.simbolo, tipo: 'dividendo', quantidade: 0, preco: m.valor, nome: m.simbolo, comment: `xtb:caixa:${m.id_externo}` }); continue; }
     if (soDividendos || (m.tipo !== 'compra' && m.tipo !== 'venda')) continue;
     const x = m.descricao.match(/(?:OPEN|CLOSE)\s+(?:BUY|SELL)\s+([\d.]+)(?:\/[\d.]+)?\s*@\s*([\d.]+)/i);
     if (!x) continue;
@@ -871,6 +871,8 @@ function garantirMovCorretora(): Promise<void> {
       criada_em timestamptz NOT NULL DEFAULT now(), UNIQUE (corretora, id_externo))`;
     await sql`ALTER TABLE movimentos_corretora ENABLE ROW LEVEL SECURITY`;
     await sql`ALTER TABLE movimentos_corretora ADD COLUMN IF NOT EXISTS produto text NOT NULL DEFAULT ''`;
+    // Duas confirmacoes em simultaneo (duplo clique) nao podem gravar a mesma posicao duas vezes.
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS ux_transacoes_inv_xtb ON transacoes_investimento (notas) WHERE notas LIKE 'xtb:%'`;
   })().catch((e) => { _movCorretoraPronta = null; throw e; }));
 }
 
@@ -991,6 +993,7 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
   const linhas = (body.linhas as Record<string, unknown>[]) ?? [];
   const hash = body.hash as string | undefined;
   const nome = (body.nome_ficheiro as string) ?? 'xtb';
+  await garantirMovCorretora();
 
   let impId: number | null = null, impCriada = false;
   if (hash) {
@@ -1042,18 +1045,22 @@ export async function confirmarXtbIA(body: Record<string, unknown>): Promise<Res
       }
     }
     // Dedup autoritativo: nao reinserir movimentos ja conhecidos (mesmo activo,
-    // data, tipo, quantidade e preco). Exclui o proprio lote.
+    // data, tipo, quantidade e preco). Exclui o proprio lote, salvo linhas gravadas
+    // antes de haver identificador da operacao nas notas.
+    const nota = String(l.comment ?? '');
     const [existe] = await sql<{ id: number }[]>`
       SELECT id FROM transacoes_investimento
       WHERE ativo_id = ${ativo.id} AND data = ${String(l.data)} AND tipo = ${tipo}
         AND quantidade = ${qtdOk} AND preco_unitario = ${precoOk}
-        AND (${impId}::int IS NULL OR importacao_id IS DISTINCT FROM ${impId})
+        AND (${impId}::int IS NULL OR importacao_id IS DISTINCT FROM ${impId}
+             OR (${nota}::text LIKE 'xtb:%' AND coalesce(notas, '') = ''))
       LIMIT 1`;
     if (existe) { duplicadas += 1; continue; }
-    await sql`
+    const gravada = await sql`
       INSERT INTO transacoes_investimento (ativo_id, data, tipo, quantidade, preco_unitario, moeda, comissao, notas, importacao_id)
-      VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${qtdOk}, ${precoOk}, ${ativo.moeda}, 0, ${(l.comment as string) ?? ''}, ${impId})`;
-    importadas += 1;
+      VALUES (${ativo.id}, ${String(l.data)}, ${tipo}, ${qtdOk}, ${precoOk}, ${ativo.moeda}, 0, ${nota}, ${impId})
+      ON CONFLICT (notas) WHERE notas LIKE 'xtb:%' DO NOTHING`;
+    if (gravada.count) importadas += 1; else duplicadas += 1;
   }
 
   const moedaConta = (body.moeda_conta as string) ?? 'EUR';

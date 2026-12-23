@@ -157,7 +157,7 @@
           <option value="trade_republic">Trade Republic</option>
           <option value="bpi">BPI ordem</option>
         </select>
-        <button class="btn btn-primary btn-sm" onclick="importarBanco()">
+        <button class="btn btn-primary btn-sm" id="btnImportarBanco" onclick="importarBanco()">
           <i data-lucide="check" style="width:13px;height:13px;"></i> Importar
         </button>
       </div>
@@ -253,7 +253,7 @@
     <div id="previewXTB" style="display:none;margin-top:16px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
         <span style="font-size:13px;font-weight:600;color:var(--text-2);" id="xtbCount"></span>
-        <button class="btn btn-primary btn-sm" onclick="importarXTB()">
+        <button class="btn btn-primary btn-sm" id="btnImportarXTB" onclick="importarXTB()">
           <i data-lucide="check" style="width:13px;height:13px;"></i> Importar
         </button>
       </div>
@@ -1063,6 +1063,9 @@ function importarBanco() {
   if (!linhasBanco.length) return;
   const conta = document.getElementById('bancoSelect').value;
   if (!conta) { showToast('Escolhe a conta antes de importar.', 'error'); return; }
+  const btn = document.getElementById('btnImportarBanco');
+  if (btn.disabled) return;
+  btn.disabled = true;
   fetch('/api/importar/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -1081,7 +1084,8 @@ function importarBanco() {
     loadHistorico();
     loadExtratosEmFalta();
   })
-  .catch(() => showToast('Erro ao importar.', 'error'));
+  .catch(() => showToast('Erro ao importar.', 'error'))
+  .finally(() => { btn.disabled = false; });
 }
 
 function resetDropZoneBanco() {
@@ -1095,6 +1099,9 @@ function resetDropZoneBanco() {
 
 function importarXTB() {
   if (!linhasXTB.length && !caixaXTB.length) return;
+  const btn = document.getElementById('btnImportarXTB');
+  if (btn.disabled) return;
+  btn.disabled = true;
   fetch('/api/importar/xtb/confirmar', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -1118,7 +1125,8 @@ function importarXTB() {
     zone.style.background = '';
     loadHistorico();
   })
-  .catch(() => showToast('Erro ao importar.', 'error'));
+  .catch(() => showToast('Erro ao importar.', 'error'))
+  .finally(() => { btn.disabled = false; });
 }
 
 // ── Extractos em falta (resumo; o detalhe vive em /extractos) ──
