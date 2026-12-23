@@ -183,7 +183,7 @@ function desenharAlavancas(modo) {
     ['Retorno menos 1 ponto (' + +(base.retorno * 100 - 1).toFixed(1) + '%)', {retorno: base.retorno - 0.01}],
     ['Inflação mais 0,5 pontos', {inflacao: base.inflacao + 0.005}],
     ['Aportar mais 300 €/mês', {aporte: base.aporte + 300, aporte_temp: base.aporte_temp ? {...base.aporte_temp, mensal: base.aporte_temp.mensal + 300} : null}],
-    ...(modo !== 'investida' ? [['Investir a reserva do BPI pelas regras do plano', {modo: 'investida'}]] : []),
+    ...(modo !== 'investida' ? [['Investir a reserva pelas regras do plano', {modo: 'investida'}]] : []),
   ].map(([n, d]) => ({n, m: ganho({...base, ...d})})).sort((a, b) => Math.abs(b.m) - Math.abs(a.m));
   const anos = m => { const a = Math.abs(m); return (m > 0 ? '−' : m < 0 ? '+' : '') + (a >= 12 ? (a / 12).toLocaleString('pt-PT', {maximumFractionDigits: 1}) + ' anos' : a + (a === 1 ? ' mês' : ' meses')); };
   const txt = m => m === 0 ? 'sem efeito' : (m > 0 ? 'antecipa ' : 'atrasa ') + anos(m).replace(/^[−+]/, '');

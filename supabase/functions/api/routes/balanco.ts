@@ -9,6 +9,8 @@ import { creditoValido, plano, resumo, saldoNoMes, type Credito, type DetalhesCr
 import { lerBens } from './bens.ts';
 import { precos as precosXtb } from './investimentos.ts';
 import { PERFIL_ATIVO } from './analise.ts';
+import { CONTAS_RESERVA } from '../../_shared/liquidez.ts';
+import { jurosPorMes, juntarTaxa, semTransferenciasInternas, taxaEm, type Taxa } from '../../_shared/juros.ts';
 import { porTransparencia } from '../../_shared/transparencia.ts';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -25,11 +27,13 @@ const CONTAS_NOMES: Record<string, string> = {
 export const CONFIG_PADRAO = {
   despesa_mensal: 3000,
   chao_emergencia: 18000,
-  contas_reserva: ['bpi'],
+  contas_reserva: CONTAS_RESERVA,
   divisao_imobiliario_pct: 60,
   taxa_indicada_pct: 2.0,
   irs_juros_pct: 28,
-  taxas_liquidez: { bpi: 0, xtb_eur: 1.1, xtb_usd: 1.7 } as Record<string, number>,
+  taxas_liquidez: { xtb_eur: 1.1, xtb_usd: 1.7 } as Record<string, number>,
+  // Taxa bruta de cada conta, com historico. 2,75% desde 2026-12-23 indicado pelo Alexandre; antes, 2,5% (a taxa do BCE, que a Trade Republic segue).
+  taxas_contas: { trade_republic: [{ desde: '2026-12-01', taxa_pct: 2.5 }, { desde: '2026-12-23', taxa_pct: 2.75 }] } as Record<string, Taxa[]>,
   aportes: { mensal: 1900, ate: '2027-03' },
   ppr: { titulares: ['Alexandre', 'Ana'], investimento: 2000, deducao_pct: 20, deducao_max: 400 },
 };
@@ -45,6 +49,7 @@ export async function lerConfig(): Promise<Config> {
   return {
     ...CONFIG_PADRAO, ...c,
     taxas_liquidez: { ...CONFIG_PADRAO.taxas_liquidez, ...(c.taxas_liquidez ?? {}) },
+    taxas_contas: { ...CONFIG_PADRAO.taxas_contas, ...(c.taxas_contas ?? {}) },
     aportes: { ...CONFIG_PADRAO.aportes, ...(c.aportes ?? {}) },
     ppr: { ...CONFIG_PADRAO.ppr, ...(c.ppr ?? {}) },
   };
@@ -65,6 +70,15 @@ export async function gravarConfig(body: Record<string, unknown>): Promise<Respo
     num('taxa_indicada_pct', 0, 20);
     num('chao_emergencia', 0, 10_000_000);
     num('despesa_mensal', 0, 1_000_000);
+    if (body.taxa_conta !== undefined) {
+      const t = (body.taxa_conta ?? {}) as Record<string, unknown>;
+      const cfg = await lerConfig();
+      const conta = String(t.conta ?? ''), taxa = Number(t.taxa_pct), desde = String(t.desde ?? '');
+      if (!cfg.contas_reserva.includes(conta)) throw new Error('Conta de reserva desconhecida.');
+      if (t.taxa_pct === null || t.taxa_pct === '' || !Number.isFinite(taxa) || taxa < 0 || taxa > 20) throw new Error('Taxa inválida.');
+      if (!/^20\d{2}-\d{2}-\d{2}$/.test(desde) || Number.isNaN(Date.parse(desde))) throw new Error('Data inválida.');
+      novo.taxas_contas = { ...cfg.taxas_contas, [conta]: juntarTaxa(cfg.taxas_contas[conta] ?? [], { desde, taxa_pct: taxa }) };
+    }
   } catch (e) {
     return erro((e as Error).message);
   }
@@ -183,14 +197,30 @@ export async function balanco(): Promise<Response> {
   const credReserva = resumos.filter((x) => x.c.d.finalidade === 'reserva');
   const jurosReserva = credReserva.reduce((s, x) => s + x.r.juros_12m, 0);
   const rendXtb = xtbEur * (cfg.taxas_liquidez.xtb_eur ?? 0) / 100 + xtbUsdEur * (cfg.taxas_liquidez.xtb_usd ?? 0) / 100;
-  const rendBanco = totalReservaContas * (cfg.taxas_liquidez.bpi ?? 0) / 100;
+  const taxaConta = (conta: string) => taxaEm(cfg.taxas_contas[conta] ?? [], hoje);
+  const rendBanco = reservaContas.reduce((s, c) => s + c.saldo * taxaConta(c.conta) / 100, 0);
+  const semJuros = reservaContas.filter((c) => taxaConta(c.conta) === 0).reduce((s, c) => s + c.saldo, 0);
+  const taxaMedia = totalReservaContas > 0 ? r2(rendBanco / totalReservaContas * 100) : 0;
+  const liqIrs = 1 - cfg.irs_juros_pct / 100;
+  const remuneradas = reservaContas.filter((c) => cfg.taxas_contas[c.conta]?.length);
+  const movsJuros = remuneradas.length ? await sql<{ conta: string; data: string; valor: number; descricao: string }[]>`
+    SELECT conta, to_char(data, 'YYYY-MM-DD') AS data, valor::float8 / 100 AS valor, descricao FROM transacoes
+    WHERE conta = ANY(${remuneradas.map((c) => c.conta)}) AND data >= ${remuneradas.flatMap((c) => cfg.taxas_contas[c.conta].map((t) => t.desde)).sort()[0]}` : [];
+  const jurosContas = reservaContas.map((c) => {
+    const taxa = taxaConta(c.conta), ano = c.saldo * taxa / 100;
+    return {
+      conta: c.conta, nome: c.nome, saldo: c.saldo, taxa_pct: taxa, bruto_ano: r2(ano), liquido_ano: r2(ano * liqIrs), liquido_mes: r2(ano * liqIrs / 12),
+      meses: jurosPorMes(c.saldo, movsJuros.filter((m) => m.conta === c.conta), cfg.taxas_contas[c.conta] ?? [], hoje, cfg.irs_juros_pct).slice(-6).reverse(),
+    };
+  });
   const maxPct = Number(planoInv?.reserva?.max_por_oportunidade_pct ?? 25);
   const dataReserva = credReserva.map((x) => x.c.inicio).sort()[0] ?? null;
   const livro: { data: string; descricao: string; valor: number; saldo: number }[] = [];
   if (dataReserva && reservaContas.length) {
-    const movs = await sql<{ data: string; descricao: string; notas: string | null; valor: number }[]>`
-      SELECT to_char(data, 'YYYY-MM-DD') AS data, descricao, notas, valor FROM transacoes
+    const todos = await sql<{ conta: string; data: string; descricao: string; notas: string | null; valor: number }[]>`
+      SELECT conta, to_char(data, 'YYYY-MM-DD') AS data, descricao, notas, valor FROM transacoes
       WHERE conta = ANY(${reservaContas.map((c) => c.conta)}) AND data >= ${dataReserva} ORDER BY data, id`;
+    const movs = semTransferenciasInternas(todos);
     const soma = movs.reduce((s, m) => s + centimosToEur(m.valor), 0);
     let saldo = totalReservaContas - soma;
     if (Math.abs(saldo) >= 0.01) livro.push({ data: '', descricao: 'Saldo que já estava na conta antes do refinanciamento', valor: r2(saldo), saldo: r2(saldo) });
@@ -251,13 +281,13 @@ export async function balanco(): Promise<Response> {
     },
     baldes: {
       operacional: { valor: r2(totalProprias), alvo: cfg.despesa_mensal, contas: proprias.map((c) => ({ nome: c.nome, saldo: c.saldo })) },
-      emergencia: { valor: r2(chao), alvo: cfg.chao_emergencia, taxa_pct: cfg.taxas_liquidez.bpi ?? 0 },
-      reserva: { valor: r2(reservaLivre), banco: r2(reservaLivreBanco), xtb: r2(xtbLiq), custo_liquido: r2(jurosReserva - (rendBanco + rendXtb) * (1 - cfg.irs_juros_pct / 100)) },
+      emergencia: { valor: r2(chao), alvo: cfg.chao_emergencia, taxa_pct: taxaMedia },
+      reserva: { valor: r2(reservaLivre), banco: r2(reservaLivreBanco), xtb: r2(xtbLiq), custo_liquido: r2(jurosReserva - (rendBanco + rendXtb) * liqIrs) },
       longo_prazo: { valor: r2(carteira), custo: r2(carteiraCusto), aporte_mensal: aporteMensal, aporte_ate: cfg.aportes.ate, fora_do_limite: foraDoLimite.map((l) => `${l.nome} ${pc(l.valor, 1)} ${l.tipo === 'max' ? '>' : '<'} ${l.limite}%`) },
       casa: { valor: r2(totImoveis + totVeiculos + totOutros), divida: r2(dividaImoveis), ltv: totImoveis > 0 ? r1(dividaImoveis / totImoveis * 100) : null, fim_taxa_fixa: fimFixa },
     },
     reserva: {
-      contas: reservaContas.map((c) => ({ nome: c.nome, saldo: c.saldo })),
+      contas: jurosContas, sem_juros: r2(semJuros), taxa_media_pct: taxaMedia,
       total_banco: r2(totalReservaContas), chao: r2(chao), livre_banco: r2(reservaLivreBanco),
       xtb_eur: r2(xtbEur), xtb_usd_eur: r2(xtbUsdEur), livre: r2(reservaLivre),
       divisao_imobiliario_pct: cfg.divisao_imobiliario_pct, max_por_oportunidade_pct: maxPct, max_por_oportunidade: r2(totalReservaContas * maxPct / 100),
@@ -269,7 +299,7 @@ export async function balanco(): Promise<Response> {
     balanco: {
       activo_corrente: { total: r2(activoCorrente), linhas: [
         ...proprias.map((c) => ({ nome: c.nome, nota: '', valor: c.saldo })),
-        ...reservaContas.map((c) => ({ nome: c.nome, nota: `emergência ${eur(chao)} · reserva ${eur(reservaLivreBanco)}`, valor: c.saldo })),
+        ...reservaContas.map((c) => ({ nome: c.nome, nota: `reserva e emergência · ${pc(taxaConta(c.conta))}`, valor: c.saldo })),
         ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', nota: `reserva bolsa · ${pc(cfg.taxas_liquidez.xtb_eur ?? 0)}`, valor: r2(xtbLiq) }] : []),
       ] },
       activo_nao_corrente: { total: r2(activoNaoCorrente), linhas: [
@@ -299,7 +329,7 @@ export async function balanco(): Promise<Response> {
       marcos,
     },
     rendimentos: [
-      ...reservaContas.map((c) => ({ nome: `${c.nome} (reserva + emergência)`, valor: c.saldo, taxa_pct: cfg.taxas_liquidez[c.conta] ?? 0, texto: pc(cfg.taxas_liquidez[c.conta] ?? 0, 0) })),
+      ...reservaContas.map((c) => ({ nome: `${c.nome} (reserva + emergência)`, valor: c.saldo, taxa_pct: taxaConta(c.conta), texto: pc(taxaConta(c.conta)) })),
       ...(xtbLiq > 0 ? [{ nome: 'Liquidez XTB', valor: r2(xtbLiq), taxa_pct: cfg.taxas_liquidez.xtb_eur ?? 0, texto: `${pc(cfg.taxas_liquidez.xtb_eur ?? 0)} · USD ${pc(cfg.taxas_liquidez.xtb_usd ?? 0)}` }] : []),
       ...(carteira > 0 ? [{ nome: 'Carteira XTB', valor: r2(carteira), taxa_pct: null, texto: `${carteiraCusto > 0 ? (carteira >= carteiraCusto ? '+' : '') + pc((carteira / carteiraCusto - 1) * 100, 1) : '0%'} desde o início` }] : []),
       ...imoveis.map((i) => ({ nome: `${i.nome} (habitação)`, valor: i.avaliacao, taxa_pct: null, texto: 'uso' })),

@@ -518,7 +518,7 @@ function baldesPlano(
   // deno-lint-ignore no-explicit-any
   const prox = (rl?.satelite ?? []).find((f: any) => !f.tens);
   const oportunidades = rs ? {
-    // O chao de emergencia fica no BPI mas nao e reserva; a liquidez da XTB e reserva para bolsa.
+    // O chao de emergencia fica nas contas de reserva mas nao e reserva; a liquidez da XTB e reserva para bolsa.
     hoje: r2(b.reserva), inicial: r2(Math.max(0, rs.montante_inicial - b.chao)), usado: r2(Math.max(0, rs.montante_inicial - b.chao - b.reservaBanco)),
     tranche: r2(rs.montante_inicial * rs.max_por_oportunidade_pct / 100), max_pct: rs.max_por_oportunidade_pct,
     taxa_credito: cr?.taxa_pct ?? null, custo_mensal: cr ? r2((b.reservaBanco + b.chao) * cr.taxa_pct / 100 / 12) : null,
@@ -700,7 +700,7 @@ export async function analiseInvestimentos(): Promise<Response> {
   if (excesso > 500) sugestoes.push(`Há ${r2(excesso)} € de liquidez acima do fundo de emergência: 40% para o médio prazo e 60% para o longo prazo, em 3 a 6 entradas mensais.`);
   if (b.xtbCash > 1000) sugestoes.push(`Os ${r2(b.xtbCash)} € parados na XTB são reserva de oportunidade para bolsa: ficam prontos para uma compra que cumpra as regras de entrada do plano.`);
   sugestoes.push('Manter custos baixos (TER < 0,25%) e ETFs de acumulação domiciliados na Irlanda.');
-  if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (crédito no BPI e liquidez na XTB): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
+  if (b.reserva > 0) sugestoes.push(`Reserva para oportunidades de ${r2(b.reserva)} € (BPI, Trade Republic e liquidez na XTB): fica fora do fundo de emergência e das projecções. Usar só em oportunidades com retorno esperado acima do custo do crédito, e com o investimento definido antes de mexer no dinheiro.`);
 
   return json({
     perfil: planoObj?.perfil?.descricao ? 'moderado-agressivo' : 'moderado',

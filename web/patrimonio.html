@@ -223,10 +223,10 @@
       <label class="pa-ctrl" for="pImob">Imobiliário / bolsa <input id="pImob" type="range" min="0" max="100" step="5"></label>
     </div>
     <div>
-      <div class="pa-lbl">Custo parada vs a render</div>
+      <div class="pa-lbl">Custo hoje vs tudo a render</div>
       <label class="pa-ctrl" for="taxaRes"><span id="lTaxa">Taxa que indicas (bruta, %/ano)</span> <input id="taxaRes" class="form-control" type="number" min="0" max="20" step="0.1"></label>
       <table class="pa-table">
-        <thead><tr><th>Próximos 12 meses</th><th class="r">Parada</th><th class="r" id="hTaxa"></th></tr></thead>
+        <thead><tr><th>Próximos 12 meses</th><th class="r">Hoje</th><th class="r" id="hTaxa"></th></tr></thead>
         <tbody>
           <tr><td id="lJuros">Juros do refinanciamento</td><td class="r pa-neg" id="cJ0"></td><td class="r pa-neg" id="cJ1"></td></tr>
           <tr><td>Rendimento bruto <span class="pa-sub" id="lXtb"></span></td><td class="r" id="cB0"></td><td class="r" id="cB1"></td></tr>
@@ -237,6 +237,16 @@
       <div class="pa-alert green" id="cMsg"></div>
     </div>
   </div>
+  <div class="pa-lbl" style="margin:18px 0 4px;">Juros por conta</div>
+  <div class="pa-wrap"><table class="pa-table" style="min-width:560px;"><thead><tr><th>Conta</th><th class="r">Saldo</th><th class="r">Taxa bruta</th><th class="r">Líquido por mês</th><th class="r">Líquido por ano</th></tr></thead><tbody id="paJuros"></tbody></table></div>
+  <div class="pa-wrap" id="paJurosMesesW" hidden><table class="pa-table" style="min-width:560px;margin-top:10px;"><thead><tr><th>Mês</th><th class="r">Saldo médio</th><th class="r">Previsto bruto</th><th class="r">Previsto líquido</th><th class="r">Recebido</th></tr></thead><tbody id="paJurosMeses"></tbody></table></div>
+  <div class="pa-form" style="margin-top:10px;">
+    <label>Conta <select class="form-control" id="txConta"></select></label>
+    <label>Nova taxa bruta % <input type="number" class="form-control" id="txValor" min="0" max="20" step="0.01" style="width:110px;"></label>
+    <label>Desde <input type="date" class="form-control" id="txDesde" style="width:140px;"></label>
+    <button class="btn btn-ghost btn-sm" onclick="guardarTaxa()">Guardar taxa</button>
+  </div>
+  <div class="pa-sub" style="margin-top:6px;">Calculado ao dia sobre o saldo dos extractos importados. O recebido vem do extracto do mês seguinte.</div>
   <div class="pa-lbl" style="margin:18px 0 4px;">Movimentos da reserva</div>
   <div class="pa-wrap"><table class="pa-table" style="min-width:560px;"><thead><tr><th>Data</th><th>Movimento</th><th class="r">Valor</th><th class="r">Saldo</th></tr></thead><tbody id="paLivro"></tbody></table></div>
   <div class="pa-alert gold" id="paFixa" hidden></div>
@@ -762,9 +772,9 @@ function desenharBaldes() {
   document.getElementById('paBaldes').innerHTML = [
     balde('wallet', '1 · Operacional', f0(op.valor), 'alvo ' + f0(op.alvo) + ' (1 mês) · ' + op.contas.map(c => esc(c.nome.replace(' à ordem', '')) + ' ' + f0(c.saldo)).join(' · '),
       [pOp, pOp >= 100 ? 'var(--success)' : 'var(--warning)'], pOp >= 100 ? 'cumprido' : 'falta ' + f0(op.alvo - op.valor), pOp >= 100 ? 'ok' : 'warn'),
-    balde('shield', '2 · Emergência', f0(em.valor), 'alvo ' + f0(em.alvo) + ' (' + Math.round(em.alvo / cfg.despesa_mensal) + ' × ' + f0(cfg.despesa_mensal) + ') · dentro do BPI',
+    balde('shield', '2 · Emergência', f0(em.valor), 'alvo ' + f0(em.alvo) + ' (' + Math.round(em.alvo / cfg.despesa_mensal) + ' × ' + f0(cfg.despesa_mensal) + ') · dentro da reserva',
       [pEm, pEm >= 100 ? 'var(--success)' : 'var(--warning)'], pEm >= 100 ? 'cumprido · rende ' + pctTxt(em.taxa_pct, em.taxa_pct % 1 ? 2 : 0) : 'falta ' + f0(em.alvo - em.valor), pEm >= 100 ? 'ok' : 'warn'),
-    balde('target', '3 · Reserva', f0(re.valor), f0(re.banco) + ' no BPI a ' + pctTxt(tx.bpi || 0, 0) + ' · ' + f0(re.xtb) + ' na XTB a ' + pctTxt(tx.xtb_eur || 0, 2),
+    balde('target', '3 · Reserva', f0(re.valor), f0(re.banco) + ' em bancos a ' + pctTxt(B.reserva.taxa_media_pct, 2) + ' em média' + ' · ' + f0(re.xtb) + ' na XTB a ' + pctTxt(tx.xtb_eur || 0, 2),
       null, re.custo_liquido > 0 ? 'custa ' + f0(re.custo_liquido) + '/ano' : 'rende mais do que custa', re.custo_liquido > 0 ? 'bad' : 'ok'),
     balde('trending-up', '4 · Longo prazo', f0(lp.valor), 'carteira XTB · ' + (ganho >= 0 ? '+' : '') + pctTxt(ganho) + ' · aportes ' + f0(lp.aporte_mensal) + '/mês',
       null, lp.fora_do_limite.length ? lp.fora_do_limite[0] : 'dentro do plano', lp.fora_do_limite.length ? 'warn' : 'ok'),
@@ -778,10 +788,10 @@ function calcReserva() {
   const t = parseFloat(document.getElementById('taxaRes').value) || 0;
   const p = parseInt(document.getElementById('pImob').value, 10);
   const irs = r.irs_pct / 100;
-  const b0 = r.rend_banco + r.rend_xtb, b1 = r.total_banco * t / 100 + r.rend_xtb;
+  const b0 = r.rend_banco + r.rend_xtb, b1 = b0 + r.sem_juros * t / 100;
   const l0 = b0 * (1 - irs), l1 = b1 * (1 - irs);
   const tt = pctTxt(t);
-  document.getElementById('hTaxa').textContent = 'A ' + tt;
+  document.getElementById('hTaxa').textContent = 'Resto a ' + tt;
   document.getElementById('cJ0').textContent = f0(-r.juros_12m);
   document.getElementById('cJ1').textContent = f0(-r.juros_12m);
   document.getElementById('cB0').textContent = f0(b0);
@@ -792,7 +802,7 @@ function calcReserva() {
   document.getElementById('cL1').textContent = f0(l1 - r.juros_12m);
   const g = l1 - l0;
   document.getElementById('cMsg').innerHTML = g > 0
-    ? 'Com o BPI a ' + tt + ', a reserva passa a custar menos <b>' + f0(g) + '</b> por ano (' + f0(g / 12) + ' por mês).'
+    ? 'Com os ' + f0(r.sem_juros) + ' sem juros a ' + tt + ', a reserva passa a custar menos <b>' + f0(g) + '</b> por ano (' + f0(g / 12) + ' por mês).'
     : 'Indica a taxa de um instrumento com liquidez em 1-2 dias para ver quanto deixa de custar.';
   const im = r.livre * p / 100, bo = r.livre - im, tot = r.chao + r.livre;
   document.getElementById('tImob').textContent = '· ' + p + '%';
@@ -813,16 +823,40 @@ function gravarReserva() {
     .then(r => r.json()).then(d => { if (d.erro) showToast(d.erro, 'error'); else { B.config.taxa_indicada_pct = t; B.config.divisao_imobiliario_pct = p; } }), 600);
 }
 
+function desenharJuros() {
+  const f2 = v => Number(v).toLocaleString('pt-PT', {style: 'currency', currency: 'EUR'});
+  const C = B.reserva.contas, meses = C.flatMap(c => c.meses.map(m => ({...m, nome: c.nome})));
+  document.getElementById('paJuros').innerHTML = C.map(c => '<tr><td>' + esc(c.nome) + '</td><td class="r">' + f2(c.saldo) + '</td><td class="r">' + pctTxt(c.taxa_pct, 2) + '</td><td class="r">' + f2(c.liquido_mes) + '</td><td class="r">' + f2(c.liquido_ano) + '</td></tr>').join('');
+  document.getElementById('paJurosMesesW').hidden = !meses.length;
+  document.getElementById('paJurosMeses').innerHTML = meses.map(m => '<tr><td>' + ym(m.mes) + ' <span class="pa-sub">' + esc(m.nome) + (m.em_curso ? ' · a acumular' : '') + '</span></td><td class="r">' + f2(m.saldo_medio) + '</td><td class="r">' + f2(m.bruto) + '</td><td class="r">' + f2(m.liquido) + '</td><td class="r">' + (m.recebido != null ? '<b>' + f2(m.recebido) + '</b>' : '<span class="pa-sub">' + (m.em_curso ? 'paga no mês seguinte' : 'sem extracto') + '</span>') + '</td></tr>').join('');
+  const sel = document.getElementById('txConta'), antes = sel.value;
+  sel.innerHTML = C.map(c => '<option value="' + esc(c.conta) + '">' + esc(c.nome) + '</option>').join('');
+  sel.value = antes || (C.find(c => c.taxa_pct > 0) || C[0] || {}).conta || '';
+  document.getElementById('txDesde').value = B.data;
+}
+
+function guardarTaxa() {
+  const v = val('txValor');
+  if (v === '' || !val('txDesde')) { showToast('Indica a taxa e a data.', 'warning'); return; }
+  fetch('/api/patrimonio/config', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({taxa_conta: {conta: val('txConta'), taxa_pct: Number(v), desde: val('txDesde')}})})
+    .then(r => r.json()).then(d => {
+      if (d.erro) { showToast(d.erro, 'error'); return; }
+      document.getElementById('txValor').value = '';
+      showToast('Taxa guardada.', 'success'); carregar();
+    }).catch(() => showToast('Não foi possível guardar a taxa.', 'error'));
+}
+
 function desenharReserva() {
+  desenharJuros();
   const r = B.reserva;
   document.getElementById('paResSub').textContent = (r.data_inicio ? 'Refinanciamento de ' + dt(r.data_inicio) + ' · ' : '') + 'liquidez exigida 1-2 dias';
   document.getElementById('vChao').textContent = f0(r.chao);
   document.getElementById('tMax').textContent = '· ' + r.max_por_oportunidade_pct + '% da reserva';
   document.getElementById('vMax').textContent = f0(r.max_por_oportunidade);
   document.getElementById('lJuros').textContent = 'Juros do refinanciamento (' + pctTxt(r.credito_taxa_pct || 0, 2) + ')';
-  document.getElementById('lXtb').textContent = r.rend_xtb > 0 ? '(XTB a ' + pctTxt(r.taxas.xtb_eur, 2) + ')' : '';
+  document.getElementById('lXtb').textContent = r.rend_xtb > 0 ? '(inclui XTB a ' + pctTxt(r.taxas.xtb_eur, 2) + ')' : '';
   document.getElementById('lIrs').textContent = 'IRS ' + r.irs_pct + '%';
-  document.getElementById('lTaxa').textContent = 'Taxa que indicas para o BPI (bruta, %/ano)';
+  document.getElementById('lTaxa').textContent = 'Taxa para os ' + f0(r.sem_juros) + ' sem juros (bruta, %/ano)';
   document.getElementById('taxaRes').value = r.taxa_indicada_pct;
   document.getElementById('pImob').value = r.divisao_imobiliario_pct;
   document.getElementById('paLivro').innerHTML = r.livro.length ? r.livro.map(m =>
@@ -880,8 +914,8 @@ function desenharRendimentos() {
 function desenharCarry(custoLiq, t) {
   const r = B.reserva, tx = r.taxas || {};
   const parado = r.juros_12m - (r.rend_banco + r.rend_xtb) * (1 - r.irs_pct / 100);
-  document.getElementById('paCarry').innerHTML = '<b>Carry negativo:</b> ' + f0(r.total_banco) + ' a ' + pctTxt(tx.bpi || 0, 0) + ' no BPI e ' + f0(r.xtb_eur + r.xtb_usd_eur) + ' a ' + pctTxt(tx.xtb_eur || 0, 2) + ' na XTB, financiados a ' + pctTxt(r.credito_taxa_pct || 0, 2) +
-    ', custam ' + f0(parado) + '/ano líquidos.' + (t > (tx.bpi || 0) ? ' Com o BPI a ' + pctTxt(t) + ', descem para ' + f0(-custoLiq) + '/ano.' : '');
+  document.getElementById('paCarry').innerHTML = '<b>Carry negativo:</b> ' + r.contas.map(c => f0(c.saldo) + ' a ' + pctTxt(c.taxa_pct, 2) + ' (' + esc(c.nome) + ')').join(', ') + ' e ' + f0(r.xtb_eur + r.xtb_usd_eur) + ' a ' + pctTxt(tx.xtb_eur || 0, 2) + ' na XTB, financiados a ' + pctTxt(r.credito_taxa_pct || 0, 2) +
+    ', custam ' + f0(parado) + '/ano líquidos.' + (t > 0 && r.sem_juros > 0 ? ' Com os ' + f0(r.sem_juros) + ' sem juros a ' + pctTxt(t) + ', descem para ' + f0(-custoLiq) + '/ano.' : '');
 }
 
 function desenharCarteira() {

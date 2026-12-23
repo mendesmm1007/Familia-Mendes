@@ -141,7 +141,7 @@ export async function fundoEmergencia(): Promise<Response> {
     meses_cobertura: fe.meses,
     despesa_mensal: fe.despesa_mensal,
     poupado,
-    origem: 'chão de emergência no BPI + contas à ordem (sem a reserva para oportunidades)',
+    origem: 'chão de emergência (BPI e Trade Republic) + contas à ordem (sem a reserva para oportunidades)',
     objetivo: fe.alvo,
     falta: Math.max(0, Math.round((fe.alvo - poupado) * 100) / 100),
     progresso_pct: Math.round(Math.min(progresso * 100, 100) * 10) / 10,

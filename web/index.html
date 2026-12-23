@@ -1181,7 +1181,7 @@ function apiFetch(url, opts) {
 <script>
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 // Reserva e liquidez propria com as regras do Patrimonio (calculadas no backend, /api/dashboard/liquidez):
-// o chao de emergencia no BPI e liquidez propria; o resto do BPI e a liquidez da XTB sao reserva de oportunidade.
+// o chao de emergencia no BPI/Trade Republic e liquidez propria; o resto dessas contas e a liquidez da XTB sao reserva de oportunidade.
 // Ultimo mes financeiro fechado: o Relatorio abre nele (o mes corrente ainda nao tem extractos).
 let FH_ULTIMO_MES = null;
 
@@ -1198,7 +1198,7 @@ fetch('/api/dashboard/liquidez').then(r => r.json()).then(liq => {
   document.getElementById('fhLiq').textContent = fmtEurVal(liq.liquidez_real - r.total);
   document.getElementById('fhLiqSub').textContent = 'emergência ' + fmtEurVal(r.chao) + ' + contas ' + fmtEurVal(correntes) + (cartoes > 0 ? ' − cartões ' + fmtEurVal(cartoes) : '') + ' · sem a reserva';
   document.getElementById('fhRes').textContent = fmtEurVal(r.total);
-  document.getElementById('fhResSub').textContent = 'BPI ' + fmtEurVal(r.banco) + ' + XTB ' + fmtEurVal(r.bolsa) + ' · fora do dia-a-dia';
+  document.getElementById('fhResSub').textContent = 'BPI e Trade Republic ' + fmtEurVal(r.banco) + ' + XTB ' + fmtEurVal(r.bolsa) + ' · fora do dia-a-dia';
 }).catch(() => { document.getElementById('fhLiqSub').textContent = 'Não foi possível calcular.'; document.getElementById('fhTotSub').textContent = 'Não foi possível calcular.'; });
 
 fetch('/api/relatorio-mensal/resumo').then(r => r.json()).then(d => {

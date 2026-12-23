@@ -6,7 +6,7 @@
 import { sql } from './db.ts';
 import { caixaPlanoXtb } from './xtb_plano.ts';
 
-export const CONTAS_RESERVA = ['bpi'];
+export const CONTAS_RESERVA = ['bpi', 'trade_republic'];
 const CHAO_PADRAO = 18000, DESPESA_PADRAO = 3000;
 
 async function configPatrimonio(): Promise<{ chao: number; despesa: number; contas: string[] }> {

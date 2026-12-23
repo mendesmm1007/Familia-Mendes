@@ -2252,11 +2252,11 @@ def api_dashboard_liquidez():
     import json as _json
     from ..services.cartoes import liquidez_real
     d = liquidez_real()
-    # Mesmas regras do Patrimonio (supabase/functions/_shared/liquidez.ts): chao de emergencia no BPI e
-    # liquidez propria; o resto do BPI (ate aos emprestimos) e a liquidez da XTB sao reserva.
+    # Mesmas regras do Patrimonio (supabase/functions/_shared/liquidez.ts): chao de emergencia no BPI/Trade Republic e
+    # liquidez propria; o resto dessas contas (ate aos emprestimos) e a liquidez da XTB sao reserva.
     obj = Objetivo.query.filter_by(chave='patrimonio_config').first()
     cfg = _json.loads(obj.payload_json) if obj else {}
-    contas = cfg.get('contas_reserva') or ['bpi']
+    contas = cfg.get('contas_reserva') or ['bpi', 'trade_republic']
     saldo_res = sum(centimos_to_eur(c.saldo_centimos) for c in SaldoConta.query.filter(SaldoConta.conta.in_(contas), SaldoConta.tipo == 'asset').all())
     emprestimos = sum(centimos_to_eur(b.valor_centimos) for b in Bem.query.filter_by(grupo='passivo', categoria='emprestimo').all())
     chao = max(0.0, min(float(cfg.get('chao_emergencia', 18000)), saldo_res))
@@ -2665,6 +2665,8 @@ def api_objetivos_plano():
 def api_patrimonio_config():
     import json as _json
     data = request.get_json() or {}
+    if 'taxa_conta' in data:
+        return jsonify({'erro': 'A taxa das contas só se altera na app online.'}), 400
     obj = Objetivo.query.filter_by(chave='patrimonio_config').first()
     actual = _json.loads(obj.payload_json) if obj else {}
     for k, (lo, hi) in {'divisao_imobiliario_pct': (0, 100), 'taxa_indicada_pct': (0, 20), 'chao_emergencia': (0, 1e7), 'despesa_mensal': (0, 1e6)}.items():

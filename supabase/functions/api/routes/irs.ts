@@ -2,6 +2,7 @@
 // Valores em EUR ao cambio de referencia do BCE da data de cada movimento.
 // Os codigos do anexo sao indicativos (as fontes divergem): confirmar no relatorio
 // fiscal da corretora e na tabela oficial antes de submeter.
+import { JUROS_RECEBIDOS } from '../../_shared/juros.ts';
 import { sql } from '../../_shared/db.ts';
 import { json, erro } from '../../_shared/http.ts';
 import { lerParametros } from '../../_shared/parametros.ts';
@@ -153,7 +154,7 @@ export async function irsAno(ano: number): Promise<Response> {
   // ── Juros de contas ──
   const trs = await sql<{ data: unknown; valor: number }[]>`
     SELECT data, valor::float8 / 100 AS valor FROM transacoes
-    WHERE conta = 'trade_republic' AND descricao ILIKE 'juros%' AND valor > 0 AND data BETWEEN ${ini} AND ${fim}`;
+    WHERE conta = 'trade_republic' AND descricao ~* ${JUROS_RECEBIDOS} AND valor > 0 AND data BETWEEN ${ini} AND ${fim}`;
   const trDe = trs.filter((t) => iso(t.data) < TR_IBAN_PT_DESDE).reduce((a, t) => a + t.valor, 0);
   const trPt = trs.filter((t) => iso(t.data) >= TR_IBAN_PT_DESDE).reduce((a, t) => a + t.valor, 0);
   const juros = [

@@ -137,7 +137,7 @@ export async function liquidezReal(): Promise<Response> {
   }
 
   const liquidez = activos - facturasPendentes - ccAberta;
-  // Mesmas regras do Patrimonio: chao de emergencia no BPI e proprio; o resto do BPI e a XTB sao reserva.
+  // Mesmas regras do Patrimonio: chao de emergencia no BPI/Trade Republic e proprio; o resto dessas contas e a XTB sao reserva.
   const [lp, carteira] = await Promise.all([liquidezPropria(), valorCarteira()]);
   return json({
     xtb_carteira: Math.round(carteira * 100) / 100,
