@@ -1,6 +1,6 @@
 // Corre extractos pelo MESMO caminho da importacao real (metodo B da validacao):
 // PDF -> prepararPdf/sanitizarPdf -> interpretarExtracto (Cetelem deterministico,
-// restantes via IA); Excel -> conversao identica a do browser (folhasParaCsv lida
+// restantes via IA); Excel -> conversao identica a do browser (excelParaCsv lida
 // de templates/importar.html, SheetJS 0.20.3) -> interpretarExtracto.
 //
 // Uso: deno run -A scripts/validar_importacao.ts <entrada.json> <saida.json> [paralelo]
@@ -16,7 +16,7 @@ const tpl = await Deno.readTextFile(`${raiz}templates/importar.html`);
 const ini = tpl.indexOf('function folhasParaCsv(XLSX, wb) {');
 const fim = tpl.indexOf('\nasync function xlsxParaCsv', ini);
 // deno-lint-ignore no-explicit-any
-const folhasParaCsv = new Function(`${tpl.slice(ini, fim)}; return folhasParaCsv;`)() as (x: any, wb: any) => string;
+const { ehExcel, excelParaCsv } = new Function(`${tpl.slice(ini, fim)}; return { ehExcel, excelParaCsv };`)() as { ehExcel: (b: Uint8Array, nome: string) => boolean; excelParaCsv: (x: any, b: Uint8Array, nome: string) => string };
 
 const [entrada, saida, par] = Deno.args;
 const lista: { ficheiro: string; conta: string }[] = JSON.parse(await Deno.readTextFile(entrada));
@@ -30,9 +30,9 @@ async function um(i: number) {
   try {
     let bytes = await Deno.readFile(ficheiro);
     let texto: string | null = null;
-    if (/\.xlsx?$/i.test(ficheiro)) {
-      const wb = XLSX.read(bytes, { type: 'array', cellNF: true });
-      bytes = new TextEncoder().encode(folhasParaCsv(XLSX, wb));
+    // Mesma decisao do browser: o que ele nao converte tambem aqui segue por converter.
+    if (ehExcel(bytes, ficheiro)) {
+      bytes = new TextEncoder().encode(excelParaCsv(XLSX, bytes, ficheiro));
     } else {
       const prep = await imp.prepararPdf(imp.sanitizarPdf(bytes), Deno.env.get('PDF_PASSWORDS')?.split(',')[0] ?? '');
       bytes = prep.buf;

@@ -769,10 +769,31 @@ function folhasParaCsv(XLSX, wb) {
   return folhas.map(f => '### Folha: ' + f.nome + '\n' + f.csv).join('\n\n');
 }
 
+// O homebanking do Bankinter exporta o cartão como página HTML com extensão .xls.
+function ehHtmlExcel(bytes, nome) {
+  if (!/\.xlsx?$/i.test(nome)) return false;
+  const inicio = new TextDecoder('windows-1252').decode(bytes.slice(0, 512)).replace(/^\u00ef\u00bb\u00bf/, '').trimStart();
+  return /^<(!doctype|html|head|meta|table|\?xml|!--)/i.test(inicio);
+}
+
+function ehExcel(bytes, nome) {
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
+  const isOle = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  return (isZip && /\.xlsx?$/i.test(nome)) || isOle || ehHtmlExcel(bytes, nome);
+}
+
+function excelParaCsv(XLSX, bytes, nome) {
+  if (!ehHtmlExcel(bytes, nome)) return folhasParaCsv(XLSX, XLSX.read(bytes, { type: 'array', cellNF: true }));
+  let texto;
+  try { texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch (_) { texto = new TextDecoder('windows-1252').decode(bytes); }
+  // raw: mantém "1.234,56" tal como está escrito, sem o interpretar como número inglês.
+  return folhasParaCsv(XLSX, XLSX.read(texto, { type: 'string', raw: true }));
+}
+
 async function xlsxParaCsv(file) {
   await carregarScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', () => window.XLSX);
-  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellNF: true });
-  const csv = folhasParaCsv(XLSX, wb);
+  const csv = excelParaCsv(XLSX, new Uint8Array(await file.arrayBuffer()), file.name || '');
   if (!csv) throw new Error('O ficheiro Excel não tem dados legíveis.');
   const base = (file.name || 'extrato').replace(/\.(xlsx|xls)$/i, '');
   return new File([csv], base + '.csv', { type: 'text/csv' });
@@ -819,15 +840,13 @@ async function desbloquearPdf(file) {
 async function normalizarFicheiro(file) {
   pdfPasswordPendente = null;
   const nome = (file.name || '').toLowerCase();
-  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const isZip = head[0] === 0x50 && head[1] === 0x4b;
-  const isOle = head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
+  const head = new Uint8Array(await file.slice(0, 512).arrayBuffer());
   const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
   // HEIC/HEIF: box ftyp com marca heic/heix/hevc/mif1 nos bytes 4-11
   const marca = String.fromCharCode(...(new Uint8Array(await file.slice(4, 12).arrayBuffer())));
   const isHeic = /hei[cxf]|mif1|hevc|msf1/.test(marca) || /\.(heic|heif)$/.test(nome);
 
-  if ((isZip && /\.(xlsx|xls)$/.test(nome)) || isOle) return await xlsxParaCsv(file);
+  if (ehExcel(head, nome)) return await xlsxParaCsv(file);
   if (isHeic) return await heicParaJpeg(file);
   if (isPdf) return await desbloquearPdf(file);
   return file;

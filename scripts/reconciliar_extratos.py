@@ -17,6 +17,8 @@ from collections import Counter, defaultdict
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~")
 PASTAS = [f"{HOME}/Downloads", f"{HOME}/Desktop/Movimentos FInanceiros", f"{HOME}/Documents", f"{HOME}/Desktop"]
+# Arquivo dos extractos, com subpastas (as outras pastas sao lidas so no primeiro nivel).
+PASTAS += [d for d, _, _ in sorted(os.walk(f"{HOME}/Documents/Pessoal/Financas"))]
 CONTAS_CARTAO = {"credito_santander", "cetelem", "bankinter_cc"}
 
 

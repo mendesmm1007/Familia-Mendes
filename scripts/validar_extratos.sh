@@ -4,7 +4,7 @@
 # Uso: scripts/validar_extratos.sh   (corre em segundos; a 1.a vez demora a varrer os PDFs)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PY=.venv/bin/python
+PY="${PY:-.venv/bin/python}"
 DENO="${DENO:-$HOME/.deno/bin/deno}"
 CACHE="$HOME/.cache/familia-mendes"
 mkdir -p "$CACHE"
