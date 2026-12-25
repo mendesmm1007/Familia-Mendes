@@ -130,7 +130,7 @@
 
     <div class="page-body">
       
-<link rel="stylesheet" href="/static/css/investir.css?v=20261225200545">
+<link rel="stylesheet" href="/static/css/investir.css?v=20261225205048">
 <style>
 .ra-modo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .ra-modo .seg { display: inline-flex; background: var(--bg-tertiary); border-radius: 999px; padding: 3px; }
@@ -518,10 +518,10 @@ function apiFetch(url, opts) {
 </script>
 
 
-<script src="/static/js/investir.js?v=20261225200545"></script>
-<script src="/static/js/raiox.js?v=20261225200545"></script>
-<script src="/static/js/projeccao.js?v=20261225200545"></script>
-<script src="/static/js/anual.js?v=20261225200545"></script>
+<script src="/static/js/investir.js?v=20261225205048"></script>
+<script src="/static/js/raiox.js?v=20261225205048"></script>
+<script src="/static/js/projeccao.js?v=20261225205048"></script>
+<script src="/static/js/anual.js?v=20261225205048"></script>
 <script>
 const HOJE = new Date(), ANO = String(HOJE.getFullYear()), TRIM_ACTUAL = Math.floor(HOJE.getMonth() / 3) + 1;
 let raModo = (() => { try { return localStorage.getItem('raModo') === 'trim' ? 'trim' : 'anual'; } catch (_) { return 'anual'; } })();
@@ -734,8 +734,21 @@ function raCarregarPeriodo() {
 }
 function raCarregar() {
   Promise.all([raJ('/api/dados/estado'), raJ('/api/investimentos/raiox'), raJ('/api/investimentos/desempenho'), raJ('/api/investimentos/analise'), raJ('/api/investimentos/avaliacao-compras'), raJ('/api/relatorio-anual/' + ANO).catch(() => null)])
-    .then(([estado, rx, des, an, av, anual]) => { Object.assign(RAD, {estado, rx, des, an, av, anual}); raCarregarPeriodo(); });
+    .then(([estado, rx, des, an, av, anual]) => { Object.assign(RAD, {estado, rx, des, an, av, anual}); raCarregarPeriodo(); raRefrescarResultados(); });
   raHistorico();
+}
+// Os resultados so se relem quando alguem pede /resultados: sem isto a revisao avisava de dados que ela propria pode actualizar.
+async function raRefrescarResultados() {
+  const velho = E => E && E.itens.some(i => i.nome.startsWith('Resultados e analistas') && i.estado !== 'ok');
+  if (!velho(RAD.estado) || !await raJ('/api/investimentos/resultados')) return;
+  const estado = await raJ('/api/dados/estado');
+  if (!estado) return;
+  RAD.estado = estado;
+  if (!RA) return;
+  const dec = document.getElementById('raDec')?.value;
+  raRender();
+  const novo = document.getElementById('raDec');
+  if (novo && dec != null) novo.value = dec;
 }
 raCarregar();
 </script>
