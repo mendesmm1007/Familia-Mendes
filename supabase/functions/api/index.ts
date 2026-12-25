@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-relatorio-anual' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-anual-desde-21jan' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {

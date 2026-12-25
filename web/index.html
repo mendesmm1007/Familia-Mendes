@@ -1190,7 +1190,7 @@ function apiFetch(url, opts) {
 
 
 <script src="/static/js/periodo.js"></script>
-<script src="/static/js/anual.js?v=20261225193908"></script>
+<script src="/static/js/anual.js?v=20261225194540"></script>
 <script>
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 // Reserva e liquidez propria com as regras do Patrimonio (calculadas no backend, /api/dashboard/liquidez):
@@ -2747,12 +2747,13 @@ function loadAnual() {
   fetch('/api/relatorio-anual/' + ano).then(r => r.json()).then(d => {
     if (d.erro) { el.textContent = d.erro; return; }
     const R = anualResumo(d), A = R.ano, P = R.ant;
-    document.getElementById('anPeriodo').textContent = A.n + ' de 12 meses com dados' + (R.parcial ? ' · ano em curso' : '');
+    document.getElementById('anPeriodo').textContent = (d.inicio_ano ? 'desde ' + anualData(d.inicio_ano) + ' · ' : '') + A.n + ' meses com dados' + (R.parcial ? ' · ano em curso' : '');
     if (!A.n) { el.innerHTML = '<div class="ra-sub">Sem movimentos importados para ' + ano + '.</div>'; return; }
     const vr = (a, b, menosEBom) => { const v = anualVar(a, b); if (v == null) return '<td class="n ra-mute">—</td>';
       return '<td class="n ' + ((v > 0) === !menosEBom ? 'ra-ok' : 'ra-bad') + '">' + (v >= 0 ? '+' : '') + anualPct(v) + '</td>'; };
     const linha = (k, a, ac, pc, menosEBom, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + k + '</td><td class="n">' + anualEur(a) + '</td><td class="n">' + (R.comuns.length ? anualEur(ac) : '—') + '</td><td class="n">' + (R.comuns.length ? anualEur(pc) : '—') + '</td>' + (R.comuns.length ? vr(ac, pc, menosEBom) : '<td class="n ra-mute">—</td>') + '</tr>';
     let h = '';
+    if (d.inicio_ano) h += '<div class="ra-sub" style="margin-bottom:6px;">' + anualInicio(d) + '</div>';
     if (R.antigo) h += '<div class="ra-sub" style="margin-bottom:10px;">Inclui meses antes de ' + d.media_desde + ': extractos incompletos, leitura indicativa.</div>';
     h += '<div class="table-wrap"><table class="ra-t"><thead><tr><th>' + ano + '</th><th class="n">Ano (' + A.n + ' meses)</th><th class="n">Mesmos meses</th><th class="n">' + (ano - 1) + '</th><th class="n">Var.</th></tr></thead><tbody>' +
       linha('Rendimento', A.rend, R.anoC.rend, R.antC.rend, false) +

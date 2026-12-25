@@ -29,6 +29,8 @@ function anualResumo(d) {
   return {ano, ant, anoC, antC, comuns: comuns.map(i => ANUAL_MESES[i - 12]), cats, antigo, parcial: ano.n < 12 || ano.ix.some(i => d.meses[i] === d.mes_actual)};
 }
 
+const anualData = (iso) => iso.split('-').reverse().join('/');
+const anualInicio = (d) => d.inicio_ano ? 'O ano começa a ' + anualData(d.inicio_ano) + ' (sem extractos do mês anterior).' : '';
 const anualEur = (v) => Math.round(v || 0).toLocaleString('pt-PT') + ' €';
 const anualPct = (v) => v == null || !isFinite(v) ? '—' : v.toLocaleString('pt-PT', {maximumFractionDigits: 1}) + '%';
 const anualVar = (a, b) => b ? (a - b) / Math.abs(b) * 100 : null;
@@ -38,7 +40,7 @@ function anualResumoHtml(d) {
   const R = anualResumo(d), A = R.ano, row = (k, v, cls) => '<div class="an-row"><span>' + k + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</b></div>';
   if (!A.n) return '<div class="q">Sem movimentos importados para ' + d.ano + '.</div>';
   const vd = anualVar(R.anoC.desp, R.antC.desp);
-  return row('Meses com dados', A.n + ' de 12' + (R.parcial ? ' (ano ainda aberto)' : '')) +
+  return (d.inicio_ano ? '<div class="q">' + anualInicio(d) + '</div>' : '') + row('Meses com dados', A.n + ' de ' + d.meses_ano + (R.parcial ? ' (ano ainda aberto)' : '')) +
     row('Rendimento', anualEur(A.rend) + ' · ' + anualEur(A.rendMedia) + '/mês') +
     row('Despesa', anualEur(A.desp) + ' · ' + anualEur(A.despMedia) + '/mês') +
     row('Poupança', anualEur(A.poup) + ' · taxa ' + anualPct(A.taxa) + ' (alvo ' + d.alvo_taxa + '%)', A.taxa >= d.alvo_taxa ? 'cx-pos' : 'cx-neg') +

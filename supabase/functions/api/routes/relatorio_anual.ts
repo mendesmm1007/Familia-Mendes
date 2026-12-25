@@ -7,6 +7,9 @@ import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras
 import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada } from '../../_shared/empregada.ts';
 import { MEDIA_DESDE, TAXA_POUPANCA_ALVO } from './relatorio.ts';
 
+// O ano de 2026 comeca no salario de 21/01/2026: sem extractos Santander/Bankinter de Dezembro/2025,
+// o mes financeiro de Janeiro (19/12 a 20/01) nao tem o salario de Dezembro.
+const ANUAL_DESDE = '2026-02';
 const CONTAS_RESERVA = ['bpi', 'trade_republic'];
 const BLOCOS: Record<number, string> = {
   1: 'Essencial', 2: 'Necessidades correntes', 3: 'Estilo de vida', 4: 'Negócio e investimento', 5: 'Dívida e custos financeiros',
@@ -49,7 +52,7 @@ export async function relatorioAnual(anoStr: string): Promise<Response> {
 
   for (const t of trans) {
     const i = mesDe(t.data);
-    if (i === undefined) continue;
+    if (i === undefined || meses[i] < ANUAL_DESDE) continue;
     nMov[i]++;
     if (ids.operacoesCapital && t.categoria_id === ids.operacoesCapital) {
       if (t.valor > 0) capE[i] += t.valor; else capS[i] += -t.valor;
@@ -67,11 +70,11 @@ export async function relatorioAnual(anoStr: string): Promise<Response> {
   }
   for (const d of depXtb) {
     const i = mesDe(d.data);
-    if (i !== undefined) investido[i] += Math.round(Number(d.valor) * 100);
+    if (i !== undefined && meses[i] >= ANUAL_DESDE) investido[i] += Math.round(Number(d.valor) * 100);
   }
   if (ce) bounds.forEach(([a, b], i) => {
     const val = EMPREGADA_MENSAL_CENTIMOS * mesesComEmpregada(a, b);
-    if (!val) return;
+    if (!val || meses[i] < ANUAL_DESDE) return;
     serie(ce.empregada.id)[i] += val;
     serie(ce.levantamentos.id)[i] -= val;
   });
@@ -85,7 +88,9 @@ export async function relatorioAnual(anoStr: string): Promise<Response> {
   }).filter((c) => c.valores.some((v) => Math.abs(v) >= 0.01));
 
   const actual = mesFinanceiroRotulo(hojeISO());
+  const inicio = meses.find((m) => m >= ANUAL_DESDE && m.startsWith(anoStr));
   return json({
+    desde: ANUAL_DESDE, meses_ano: meses.filter((m) => m.startsWith(anoStr) && m >= ANUAL_DESDE).length, inicio_ano: inicio && inicio > `${anoStr}-01` ? mesFinanceiroBounds(inicio)[0] : null,
     ano, alvo_taxa: TAXA_POUPANCA_ALVO, media_desde: MEDIA_DESDE, mes_actual: actual,
     meses,
     movimentos: nMov,
