@@ -59,7 +59,7 @@ export async function relatorioMensal(anoMes: string, opts: { desde?: string; an
   const mesDe = (d: Date) => idx.get(mesFinanceiroRotulo(isoDe(d)));
 
   const [trans, cats, ids, ce, depXtb] = await Promise.all([
-    sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia, extraordinaria FROM transacoes
+    sql<Tx[]>`SELECT id, data, valor, conta, descricao, categoria_id, estado_transferencia, extraordinaria FROM transacoes_liquidas
       WHERE data >= ${ini0} AND data < ${fimSel} ORDER BY data, id`,
     sql<Cat[]>`SELECT id, nome, cor, camada_maslow, fixa, grupo FROM categorias`,
     carregarCatIds(),

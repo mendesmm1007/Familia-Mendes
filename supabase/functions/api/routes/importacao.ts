@@ -320,7 +320,7 @@ function semelhanca(a: string, b: string): number {
 // Devolve, para cada linha, o id da transaccao existente que a duplica (ou null).
 // Emparelhamento 1-para-1: compras repetidas legitimas (5 capsulas no mesmo dia)
 // so contam como duplicadas ate ao numero que ja existe na conta.
-export async function detectarDuplicados(conta: string, linhas: { data: string; valor: number; descricao: string }[]): Promise<(number | null)[]> {
+export async function detectarDuplicados(conta: string, linhas: { data: string; valor: number; descricao: string }[], periodo: { inicio: string; fim: string } | null = null): Promise<(number | null)[]> {
   const out: (number | null)[] = linhas.map(() => null);
   if (!linhas.length) return out;
   const datas = linhas.map((l) => l.data).sort();
@@ -339,6 +339,8 @@ export async function detectarDuplicados(conta: string, linhas: { data: string; 
         if (usados.has(e.id) || e.valor !== cent) continue;
         const d = dias(e.data, l.data);
         if (d > 3) continue;
+        // compra igual uns dias antes, ja no extracto vizinho: e outra compra, nao um duplicado
+        if (d > 0 && periodo && (e.data < periodo.inicio || e.data > periodo.fim)) continue;
         const sim = semelhanca(e.descricao, String(l.descricao));
         const ok = exacta ? (d === 0 && sim >= 0.5) : (sim >= 0.5 || (d <= 1 && sim >= 0.25));
         if (ok && sim - d * 0.1 > melhorScore) { melhor = e.id; melhorScore = sim - d * 0.1; }
@@ -431,9 +433,9 @@ export async function recalcularSaldoBankinterCC(): Promise<void> {
     SELECT
       (SELECT COALESCE(SUM(valor), 0)::int FROM transacoes WHERE conta = 'bankinter_cc' AND data > ${desde}) AS uso,
       (SELECT COALESCE(SUM(-valor), 0)::int FROM transacoes
-        WHERE conta = 'bankinter' AND categoria_id = ${catCred.id} AND descricao ILIKE 'CARTOES BK%' AND data > ${desde}) AS pag,
+        WHERE conta = 'bankinter' AND categoria_id = ${catCred.id} AND descricao ~* '^(CARTOES BK|COBRANCA MENSAL CARTAO)' AND data > ${desde}) AS pag,
       (SELECT to_char(MAX(data), 'YYYY-MM-DD') FROM transacoes
-        WHERE (conta = 'bankinter_cc' OR (conta = 'bankinter' AND descricao ILIKE 'CARTOES BK%')) AND data > ${desde}) AS ult`;
+        WHERE (conta = 'bankinter_cc' OR (conta = 'bankinter' AND descricao ~* '^(CARTOES BK|COBRANCA MENSAL CARTAO)')) AND data > ${desde}) AS ult`;
   const cent = (base?.saldo_centimos ?? 0) + r.uso + r.pag;
   await sql`UPDATE saldos_conta SET saldo = ${centimosToEur(cent)}, saldo_centimos = ${cent}, data_extrato = ${r.ult ?? desde}, atualizado_em = NOW()
             WHERE conta = 'bankinter_cc'`;
@@ -577,7 +579,7 @@ export async function importarIA(req: Request): Promise<Response> {
     t.data && t.valor !== null && t.valor !== undefined && t.descricao && /^\d{4}-\d{2}-\d{2}$/.test(t.data))
     // deno-lint-ignore no-explicit-any
     .map((t: any) => ({ data: t.data as string, descricao: String(t.descricao).trim(), valor: Number(t.valor), ...(t.data_processamento ? { data_processamento: t.data_processamento } : {}) }));
-  const dupIds = await detectarDuplicados(conta, validas);
+  const dupIds = await detectarDuplicados(conta, validas, periodo);
   const transacoes = validas.map((t: { data: string; descricao: string; valor: number }, i: number) =>
     ({ ...t, conta, duplicado: dupIds[i] !== null, duplicado_id: dupIds[i] }));
   const nDup = dupIds.filter((x) => x !== null).length;
@@ -646,7 +648,7 @@ export async function confirmarIA(body: Record<string, unknown>): Promise<Respon
   // Verificacao autoritativa no servidor: linhas que ja existem na conta nunca
   // sao gravadas, independentemente do que o preview/utilizador marcou.
   const aConsiderar = linhas.filter((l) => !l.skip);
-  const dupIds = await detectarDuplicados(conta, aConsiderar.map((l) => ({ data: String(l.data), valor: Number(l.valor), descricao: String(l.descricao) })));
+  const dupIds = await detectarDuplicados(conta, aConsiderar.map((l) => ({ data: String(l.data), valor: Number(l.valor), descricao: String(l.descricao) })), periodo);
   const aGravar = aConsiderar.filter((_, i) => dupIds[i] === null);
   const duplicadasIgnoradas = aConsiderar.length - aGravar.length;
   if (!aGravar.length) return erro(`Todas as ${duplicadasIgnoradas} transacções já existem na conta. Nada foi importado.`);

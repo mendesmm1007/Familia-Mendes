@@ -24,7 +24,7 @@ export async function dadosConsumoMes(anoMes: string): Promise<any> {
   const cats = await sql<CatRow[]>`SELECT id, nome, cor, icone, fixa FROM categorias WHERE tipo = 'saida'`;
   // transferencias internas e pagamentos de cartao nao sao consumo (regras.ts)
   const gastosRows = await sql<{ categoria_id: number | null; soma: number }[]>`
-    SELECT t.categoria_id, SUM(t.valor)::int AS soma FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    SELECT t.categoria_id, SUM(t.valor)::int AS soma FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${inicio} AND t.data < ${fim} AND t.valor < 0
       AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Operações de Capital'))
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'
@@ -100,7 +100,7 @@ export async function sugerir(url: URL): Promise<Response> {
   const [, ate] = mesFinanceiroBounds(`${a1}-${String(m1).padStart(2, '0')}`);
   const linhas = await sql<(CatRow & { soma: number })[]>`
     SELECT c.id, c.nome, c.cor, c.icone, c.fixa, -COALESCE(SUM(t.valor), 0)::int AS soma
-    FROM categorias c JOIN transacoes t ON t.categoria_id = c.id
+    FROM categorias c JOIN transacoes_liquidas t ON t.categoria_id = c.id
     WHERE c.tipo = 'saida' AND c.nome NOT IN ('Transferências Internas', 'Créditos', 'Operações de Capital')
       AND t.data >= ${desde} AND t.data < ${ate} AND t.valor < 0
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'

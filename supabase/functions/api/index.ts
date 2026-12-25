@@ -27,6 +27,7 @@ import * as acoes from './routes/acoes.ts';
 import * as imp from './routes/importacao.ts';
 import * as pair from './routes/pairing.ts';
 import * as trf from './routes/transferencias.ts';
+import * as dev from './routes/devolucoes.ts';
 import * as wk from './routes/workolic.ts';
 import * as casa from './routes/casa.ts';
 import * as casaPlano from './routes/casa_plano.ts';
@@ -80,7 +81,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-leitura-anual' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-devolucoes' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -120,6 +121,10 @@ Deno.serve(async (req) => {
         if (seg.length === 2 && m === 'GET') return await tx.obter(Number(seg[1]));
         if (seg.length === 2 && m === 'PUT') return await tx.editar(Number(seg[1]), await body(req));
         if (seg.length === 2 && m === 'DELETE') return await tx.apagar(Number(seg[1]));
+        if (seg[2] === 'ligacoes' && seg.length === 3 && m === 'GET') return await dev.ligacoes(Number(seg[1]), url);
+        if (seg[2] === 'ligacoes' && seg.length === 3 && m === 'POST') return await dev.ligar(Number(seg[1]), await body(req));
+        if (seg[2] === 'ligacoes' && seg.length === 4 && m === 'DELETE') return await dev.desligar(Number(seg[1]), Number(seg[3]));
+        if (seg[2] === 'dividir' && m === 'PUT') return await dev.dividir(Number(seg[1]), await body(req));
       }
     }
 
@@ -219,6 +224,8 @@ Deno.serve(async (req) => {
       if (seg[1] === 'pairing' && seg[2] === 'automatico' && m === 'POST') return await pair.pairingAutomatico();
       if (seg[1] === 'pairing' && seg.length === 2 && m === 'POST') return await pair.pairingManual(await body(req));
     }
+
+    if (seg[0] === 'devolucoes' && seg[1] === 'por-receber' && m === 'GET') return await dev.porReceber();
 
     // ── Transferências entre contas próprias ──
     if (seg[0] === 'transferencias') {

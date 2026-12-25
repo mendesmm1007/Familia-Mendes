@@ -34,7 +34,7 @@ export async function porMes() {
   const [trans, ids] = await Promise.all([sql<T[]>`
     SELECT t.id, t.data, t.valor, t.conta, t.descricao, t.categoria_id, t.estado_transferencia, t.extraordinaria,
            c.nome AS cat_nome, c.camada_maslow AS camada
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id ORDER BY t.data`, carregarCatIds()]);
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id ORDER BY t.data`, carregarCatIds()]);
   // Meses que comecam antes do primeiro extracto das contas a ordem ficam sem o salario: incompletos.
   const inicioContas = trans.filter((t) => t.conta === 'santander' || t.conta === 'bankinter')
     .map((t) => new Date(t.data).toISOString().slice(0, 10)).sort()[0] ?? '0000';

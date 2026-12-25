@@ -1033,7 +1033,8 @@ tbody tr:last-child td {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
-.page-body > * { animation: entrar var(--dur-slow) var(--ease-out) both; }
+/* backwards e não both: um transform que fica activo prende os modais (position: fixed) ao bloco. */
+.page-body > * { animation: entrar var(--dur-slow) var(--ease-out) backwards; }
 .page-body > *:nth-child(2) { animation-delay: 30ms; }
 .page-body > *:nth-child(3) { animation-delay: 60ms; }
 .page-body > *:nth-child(4) { animation-delay: 90ms; }

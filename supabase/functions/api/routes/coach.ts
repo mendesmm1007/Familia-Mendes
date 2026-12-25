@@ -21,7 +21,7 @@ async function construirContexto(anoMes: string) {
   const ids = await carregarCatIds();
   const trans = await sql<(TransRow & { cat_nome: string | null })[]>`
     SELECT t.valor, t.categoria_id, t.conta, t.estado_transferencia, c.nome AS cat_nome
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${inicio} AND t.data < ${fim}
   `;
   const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);

@@ -21,8 +21,8 @@ import { emit } from '../../_shared/event_store.ts';
 
 export const REGRAS_PAGAMENTO: { cartao: string; banco: RegExp; noCartao: RegExp | null }[] = [
   { cartao: 'credito_santander', banco: /PAG\.?CTA\.?CART(AO\b|\.?\s*31005126737670011)/i, noCartao: /^PAGAMENTO CTA_CART/i },
-  { cartao: 'cetelem', banco: /PAG SERVICOS.*\b20839-961591846/i, noCartao: /^PAGAMENTO POR ENT E REF/i },
-  { cartao: 'bankinter_cc', banco: /^CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)/i, noCartao: null },
+  { cartao: 'cetelem', banco: /PAG SERVICOS.*\b20839-961591846|^PAGSERV .*\b961591846/i, noCartao: /^PAGAMENTO POR ENT E REF/i },
+  { cartao: 'bankinter_cc', banco: /^(CARTOES BK(CF)?\s*-\s*(DEB\. MENSAL|PAG\. ANTECIPADO)|COBRANCA MENSAL CARTAO)/i, noCartao: null },
 ];
 const CONTAS_ORDEM = ['santander', 'bankinter', 'trade_republic', 'bpi'];
 
@@ -80,6 +80,11 @@ async function facturasBankinter(pagamentos: Mov[]): Promise<Record<string, unkn
       verificacao.push({ pagamento: p.data, valor: -p.valor / 100, ciclo: f?.ym ?? null, total_ciclo: f ? f.valor / 100 : null, bate: !!f && f.valor === -p.valor,
         ...(!f && p.data < `${mesSeguinte(fs[0]?.ym ?? '9999-12')}-01` ? { nota: 'paga um ciclo anterior aos dados importados' } : {}) });
       if (f) { const a = Math.min(resto, f.valor - pago.get(f.id)!); pago.set(f.id, pago.get(f.id)! + a); resto -= a; if (!primeiro.has(f.id)) primeiro.set(f.id, p.id); }
+      // pagamento em prestacoes: o que sobra abate as facturas anteriores ainda em aberto
+      for (const x of fs.filter((y) => y.ym < anterior(ymDe(p.data)))) {
+        const a = Math.min(resto, x.valor - pago.get(x.id)!);
+        if (a > 0) { pago.set(x.id, pago.get(x.id)! + a); resto -= a; if (!primeiro.has(x.id)) primeiro.set(x.id, p.id); }
+      }
     } else {
       for (const f of fs.filter((x) => x.ym <= ymDe(p.data))) {
         const a = Math.min(resto, usadoAte(f.id, p.data) - pago.get(f.id)!);
@@ -175,9 +180,9 @@ export async function processarPagamentosCartoes(): Promise<Record<string, unkno
       if (doCiclo.some((p) => p.transito)) emTransito += 1;
     }
     // O que fica por pagar num ciclo transita para a divida do ciclo seguinte (o extracto
-    // seguinte abre com esse saldo): quando a factura seguinte fica paga, esta tambem.
+    // seguinte abre com esse saldo): quando a factura seguinte fica paga (ou recebe pelo menos este valor), esta tambem.
     for (let k = estados.length - 2; k >= 0; k--) {
-      if (estados[k].estado !== 'paga' && estados[k + 1].estado === 'paga') { estados[k].estado = 'paga'; estados[k].pago = estados[k].f.valor_centimos; }
+      if (estados[k].estado !== 'paga' && (estados[k + 1].estado === 'paga' || estados[k + 1].pago >= estados[k].f.valor_centimos)) { estados[k].estado = 'paga'; estados[k].pago = estados[k].f.valor_centimos; }
     }
     for (const e of estados) {
       await sql`UPDATE facturas_cartao SET valor_pago_centimos = ${e.pago}, estado = ${e.estado}, transacao_pagamento_id = ${e.primeiro} WHERE id = ${e.f.id}`;

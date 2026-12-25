@@ -28,14 +28,14 @@ async function fetchTransBruto(anoMes: string | null, tipo: string): Promise<TG[
   // Construir condicoes dinamicamente mantendo parametrizacao.
   if (ini && fim) {
     if (tipo === 'entrada') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${ini} AND data < ${fim} AND valor > 0`;
     } else if (tipo === 'saida') {
-      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
+      return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${ini} AND data < ${fim} AND valor < 0`;
     }
-    return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
+    return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${ini} AND data < ${fim}`;
   }
-  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE valor > 0`;
-  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes WHERE valor < 0`;
+  if (tipo === 'entrada') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE valor > 0`;
+  if (tipo === 'saida') return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE valor < 0`;
   return await sql<TG[]>`SELECT id, valor, data, descricao, categoria_id, conta, estado_transferencia FROM transacoes`;
 }
 
@@ -149,14 +149,14 @@ export async function categoriaDrilldown(categoriaId: number, anoMes: string | n
 
   const [ini, fim] = filtroPeriodo(anoMes);
   const trans = (ini && fim)
-    ? await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE categoria_id = ${categoriaId} AND data >= ${ini} AND data < ${fim} ORDER BY data DESC`
-    : await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes WHERE categoria_id = ${categoriaId} ORDER BY data DESC`;
+    ? await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes_liquidas WHERE categoria_id = ${categoriaId} AND data >= ${ini} AND data < ${fim} ORDER BY data DESC`
+    : await sql<TG[]>`SELECT id, valor, data, descricao FROM transacoes_liquidas WHERE categoria_id = ${categoriaId} ORDER BY data DESC`;
 
   // Evolucao 12 meses financeiros
   let cursorMes = mesFinanceiroRotulo(hojeISO());
   for (let i = 0; i < 12; i++) cursorMes = mesFinanceiroAnterior(cursorMes);
   const [desde] = mesFinanceiroBounds(cursorMes);
-  const trans12 = await sql<TG[]>`SELECT valor, data FROM transacoes WHERE categoria_id = ${categoriaId} AND data >= ${desde}`;
+  const trans12 = await sql<TG[]>`SELECT valor, data FROM transacoes_liquidas WHERE categoria_id = ${categoriaId} AND data >= ${desde}`;
   const evol = new Map<string, number>();
   for (const t of trans12) {
     const ym = mesFinanceiroRotulo(new Date(t.data).toISOString().slice(0, 10));

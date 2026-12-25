@@ -124,7 +124,7 @@ export async function forecastMes(): Promise<Response> {
 
   const ids = await carregarCatIds();
   const trans = await sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data <= ${hoje}
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${inicio} AND data <= ${hoje}
   `;
   const gasto = -trans.filter(isSaida).reduce((s, t) => s + t.valor, 0);
   const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
@@ -138,7 +138,7 @@ export async function forecastMes(): Promise<Response> {
   const inicioAnt = `${anoAnt}-${String(mesAnt).padStart(2, '0')}-01`;
   const fimAnt = addDias(inicioAnt, ateDiaAnt);
   const transAnt = await sql<{ valor: number; categoria_id: number | null; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, estado_transferencia FROM transacoes WHERE data >= ${inicioAnt} AND data < ${fimAnt}
+    SELECT valor, categoria_id, estado_transferencia FROM transacoes_liquidas WHERE data >= ${inicioAnt} AND data < ${fimAnt}
   `;
   const gastoAnt = -transAnt.filter(isSaida).reduce((s, t) => s + t.valor, 0);
   const diffPct = gastoAnt > 0 ? (gasto - gastoAnt) / gastoAnt * 100 : null;
@@ -232,7 +232,7 @@ export async function latteFactor(url: URL): Promise<Response> {
   const desde = addDias(hojeISO(), -meses * 31);
   const trans = await sql<LatteRow[]>`
     SELECT t.valor, t.data, t.descricao, c.nome AS cat_nome
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${desde} AND t.valor < 0 AND t.valor >= ${-valorMax}
       AND (c.nome IS NULL OR c.nome NOT IN ('Transferências Internas', 'Créditos', 'Transferências para Terceiros', 'Operações de Capital'))
       AND t.estado_transferencia IS DISTINCT FROM 'pendente'

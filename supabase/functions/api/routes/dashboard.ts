@@ -35,7 +35,7 @@ export async function kpis(url: URL): Promise<Response> {
 
   const ids = await carregarCatIds();
   const trans = await sql<TransRow[]>`
-    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes_liquidas
     WHERE data >= ${inicio} AND data < ${fim}
   `;
   const totalEntradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
@@ -44,7 +44,7 @@ export async function kpis(url: URL): Promise<Response> {
 
   // Periodo anterior (mesma duracao) para variacao
   const transAnt = await sql<{ valor: number }[]>`
-    SELECT valor FROM transacoes
+    SELECT valor FROM transacoes_liquidas
     WHERE data >= (${inicio}::date - (${fim}::date - ${inicio}::date))
       AND data < ${inicio}
   `;
@@ -79,7 +79,7 @@ export async function saldoMensal(url: URL): Promise<Response> {
     const [a, m] = k.split('-').map(Number);
     const [inicio, fim] = mesFinanceiroBounds(k);
     const trans = await sql<TransRow[]>`
-      SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes
+      SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes_liquidas
       WHERE data >= ${inicio} AND data < ${fim}
     `;
     const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
@@ -102,7 +102,7 @@ export async function gastosCategoria(url: URL): Promise<Response> {
   const ids = await carregarCatIds();
   const trans = await sql<(TransRow & { cat_nome: string | null; cat_cor: string | null })[]>`
     SELECT t.valor, t.categoria_id, t.conta, t.estado_transferencia, c.nome AS cat_nome, c.cor AS cat_cor
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id
     WHERE t.data >= ${inicio} AND t.data < ${fim}
   `;
   const porCat = new Map<string, { nome: string; cor: string; total: number }>();
@@ -153,7 +153,7 @@ export async function insights(): Promise<Response> {
   const ultimoAnoMes = mesesAnalise[0];
   const [ini, fim] = mesFinanceiroBounds(ultimoAnoMes);
   const transMes = await sql<(TransRow & { cat_nome?: string })[]>`
-    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${ini} AND data < ${fim}`;
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${ini} AND data < ${fim}`;
   const entradas = transMes.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0) / 100;
   const saidas = Math.abs(transMes.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0)) / 100;
 
@@ -181,7 +181,7 @@ export async function insights(): Promise<Response> {
   const [iniTotal] = mesFinanceiroBounds(mesesOrdenados[0]);
   const [, fimTotal] = mesFinanceiroBounds(mesesOrdenados[mesesOrdenados.length - 1]);
   const todas3m = await sql<(TransRow & { data: Date })[]>`
-    SELECT valor, categoria_id, conta, estado_transferencia, data FROM transacoes WHERE data >= ${iniTotal} AND data < ${fimTotal}`;
+    SELECT valor, categoria_id, conta, estado_transferencia, data FROM transacoes_liquidas WHERE data >= ${iniTotal} AND data < ${fimTotal}`;
   for (const k of mesesAnalise) {
     const [im, fm] = mesFinanceiroBounds(k);
     const periodo = todas3m.filter((t) => {

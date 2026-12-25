@@ -23,7 +23,9 @@ const CATEGORIAS_EXCLUIR_BUSCA = ['Dividendos', 'Reembolsos', 'Créditos'];
 // Formas como as contas do titular aparecem nos extractos (Santander, Bankinter, Trade
 // Republic, BPI). Ha outras pessoas chamadas Alexandre: nunca usar so o primeiro nome.
 // '50422508-' = deposito na XTB por transferencia (JP Morgan), confirmado no extracto da XTB.
-const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex', '50422508-'];
+const NOMES_PROPRIOS = ['alexandre manuel sao mig', 'alexandre manu', 'alexandre mendes', 'refirvo', 'refoco', 'reforco', 'p/ alex-', 'arx - alex', '50422508-',
+  // o BPI corta o nome: reconhece-se pelo IBAN (Santander, Bankinter, Trade Republic, BPI)
+  'pt50001800035847026102024', 'pt50026903910020597882989', 'pt50028600000081824251154', 'pt50001000006587492000126'];
 
 function normalizar(s: string): string {
   return (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -137,7 +139,9 @@ export async function pairingAutomatico(): Promise<Response> {
   }
   // transferencias proprias sem par (conta propria fora da app): internas, confirmadas
   const semPar = candidatas.filter((t) => !paraConfirmar.some((p) => p.entradaId === t.id || p.saidaId === t.id) && !paraPendente.has(t.id)).map((t) => t.id);
-  if (semPar.length) await sql`UPDATE transacoes SET categoria_id = ${catTiId}, estado_transferencia = 'confirmada' WHERE id = ANY(${semPar})`;
+  // uma categoria escolhida a mao (ex.: quotas em nome do titular) nunca e substituida
+  if (semPar.length) await sql`UPDATE transacoes SET categoria_id = ${catTiId}, estado_transferencia = 'confirmada' WHERE id = ANY(${semPar})
+    AND (categoria_id IS NULL OR categoria_id IN (SELECT id FROM categorias WHERE nome IN ('Transferências Internas', 'Transferências', 'Transferências para Terceiros')))`;
   if (idsLimparTerceiros.length) await sql`UPDATE transacoes SET estado_transferencia = NULL WHERE id = ANY(${idsLimparTerceiros})`;
   for (const { entradaId, saidaId, dataIso, valorCent } of paraConfirmar) {
     await emit('transferencia_par_estabelecida', {

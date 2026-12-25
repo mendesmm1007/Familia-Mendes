@@ -39,7 +39,7 @@ export async function dadosAnuais(anoStr: string) {
   const mesDe = (d: Date) => idx.get(mesFinanceiroRotulo(isoDe(d)));
 
   const [trans, cats, ids, ce, depXtb] = await Promise.all([
-    sql<Tx[]>`SELECT data, valor, conta, categoria_id, estado_transferencia, extraordinaria FROM transacoes
+    sql<Tx[]>`SELECT data, valor, conta, categoria_id, estado_transferencia, extraordinaria FROM transacoes_liquidas
       WHERE data >= ${ini} AND data < ${fim}`,
     sql<{ id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null }[]>`
       SELECT id, nome, cor, camada_maslow, fixa FROM categorias`,

@@ -5,9 +5,13 @@ import { mesFinanceiroBounds } from '../../_shared/periodo.ts';
 import { corsHeaders } from '../../_shared/cors.ts';
 import { emit } from '../../_shared/event_store.ts';
 import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
+import { cartaoDoPagamento, processarPagamentosCartoes } from './pairing.ts';
+import { recalcularSaldoBankinterCC } from './importacao.ts';
+
+// valor = o do extracto; valor_liquido = a parte da familia, sem o que foi devolvido (devolucoes.ts).
 
 interface TFull {
-  id: number; data: Date; descricao: string; valor: number;
+  id: number; data: Date; descricao: string; valor: number; valor_liquido: number; a_receber_centimos: number | null;
   categoria_id: number | null; conta: string; notas: string | null;
   importada: boolean; tipo: string; factura_cartao_id: number | null; extraordinaria?: boolean;
   transferencia_par_id: number | null; estado_transferencia: string | null;
@@ -17,7 +21,7 @@ interface TFull {
 function toDict(t: TFull) {
   return {
     id: t.id, data: new Date(t.data).toISOString().slice(0, 10), descricao: t.descricao,
-    valor: t.valor, categoria_id: t.categoria_id,
+    valor: t.valor, valor_liquido: t.valor_liquido, a_receber: t.a_receber_centimos ?? null, categoria_id: t.categoria_id,
     categoria_nome: t.cat_nome ?? null, categoria_cor: t.cat_cor ?? null, categoria_icone: t.cat_icone ?? null,
     conta: t.conta, notas: t.notas, importada: t.importada, tipo: t.tipo,
     factura_cartao_id: t.factura_cartao_id,
@@ -33,14 +37,14 @@ async function fetchBase(mes: string | null): Promise<TFull[]> {
     if (p.length === 2 && !isNaN(p[0]) && !isNaN(p[1])) {
       const [ini, fim] = mesFinanceiroBounds(mes);
       return await sql<TFull[]>`
-        SELECT t.*, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
-        FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id
+        SELECT t.*, t.valor_banco AS valor, t.valor AS valor_liquido, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
+        FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id
         WHERE t.data >= ${ini} AND t.data < ${fim}`;
     }
   }
   return await sql<TFull[]>`
-    SELECT t.*, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id`;
+    SELECT t.*, t.valor_banco AS valor, t.valor AS valor_liquido, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id`;
 }
 
 export async function listar(url: URL): Promise<Response> {
@@ -67,11 +71,12 @@ export async function listar(url: URL): Promise<Response> {
   // Entradas/saidas reais: sem transferencias entre contas proprias nem pagamentos de cartao.
   const ids = await carregarCatIds();
   const tipo = p.get('tipo');
-  if (tipo === 'entrada') rows = rows.filter((t) => isEntradaReal(t, ids));
+  const liq = (t: TFull) => ({ ...t, valor: t.valor_liquido });
+  if (tipo === 'entrada') rows = rows.filter((t) => isEntradaReal(liq(t), ids));
   else if (tipo === 'saida') rows = rows.filter((t) => isSaidaReal(t, ids));
 
-  const totalEntradas = rows.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
-  const totalSaidas = rows.filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
+  const totalEntradas = rows.map(liq).filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
+  const totalSaidas = rows.map(liq).filter((t) => isSaidaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
 
   rows.sort((a, b) => {
     const da = new Date(a.data).getTime(), db = new Date(b.data).getTime();
@@ -95,12 +100,12 @@ export async function exportar(url: URL): Promise<Response> {
   const mes = url.searchParams.get('mes');
   let rows = await fetchBase(mes);
   rows.sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-  const linhas = [['Data', 'Descrição', 'Categoria', 'Conta', 'Valor (€)'].join(';')];
+  const linhas = [['Data', 'Descrição', 'Categoria', 'Conta', 'Valor (€)', 'A tua parte (€)'].join(';')];
   for (const t of rows) {
     const d = new Date(t.data);
     const dataFmt = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
-    const valor = (t.valor / 100).toFixed(2).replace('.', ',');
-    linhas.push([dataFmt, t.descricao, t.cat_nome ?? '', t.conta, valor].join(';'));
+    const eur = (v: number) => (v / 100).toFixed(2).replace('.', ',');
+    linhas.push([dataFmt, t.descricao, t.cat_nome ?? '', t.conta, eur(t.valor), eur(t.valor_liquido)].join(';'));
   }
   return new Response(linhas.join('\r\n'), {
     headers: {
@@ -113,8 +118,8 @@ export async function exportar(url: URL): Promise<Response> {
 
 async function fetchOne(id: number): Promise<TFull | null> {
   const rows = await sql<TFull[]>`
-    SELECT t.*, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
-    FROM transacoes t LEFT JOIN categorias c ON c.id = t.categoria_id WHERE t.id = ${id}`;
+    SELECT t.*, t.valor_banco AS valor, t.valor AS valor_liquido, c.nome AS cat_nome, c.cor AS cat_cor, c.icone AS cat_icone
+    FROM transacoes_liquidas t LEFT JOIN categorias c ON c.id = t.categoria_id WHERE t.id = ${id}`;
   return rows[0] ?? null;
 }
 
@@ -141,7 +146,7 @@ export async function criar(body: Record<string, unknown>): Promise<Response> {
     VALUES (${dataStr}, ${String(body.descricao).trim()}, ${vc},
             ${(body.categoria_id as number) || null}, ${(body.conta as string) ?? 'manual'},
             ${(body.notas as string) ?? null}, false, 'normal')
-    RETURNING *, NULL AS cat_nome, NULL AS cat_cor, NULL AS cat_icone
+    RETURNING *, valor AS valor_liquido, NULL AS cat_nome, NULL AS cat_cor, NULL AS cat_icone
   `;
   return json(toDict(t), 201);
 }
@@ -157,6 +162,8 @@ export async function editar(id: number, body: Record<string, unknown>): Promise
     novoValor = Math.round(parseFloat(String(body.valor)) * 100);
     if (body.tipo === 'saida' && novoValor > 0) novoValor = -novoValor;
   }
+  const ligado = Math.abs(antes.valor - antes.valor_liquido);
+  if (ligado && (Math.sign(novoValor) !== Math.sign(antes.valor) || Math.abs(novoValor) < ligado)) return erro('Esta linha tem devoluções ligadas. Desliga-as antes de mudar o valor.');
   const novaCat = 'categoria_id' in body ? ((body.categoria_id as number) || null) : antes.categoria_id;
   const novaConta = 'conta' in body ? String(body.conta) : antes.conta;
   const novasNotas = 'notas' in body ? (body.notas as string ?? null) : antes.notas;
@@ -168,7 +175,7 @@ export async function editar(id: number, body: Record<string, unknown>): Promise
       categoria_id = ${novaCat}, conta = ${novaConta}, notas = ${novasNotas}, extraordinaria = ${novaExtra}
     WHERE id = ${id}`;
 
-  if (antes.factura_cartao_id && novoValor !== antes.valor) await recalcularFactura(antes.factura_cartao_id);
+  if (novoValor !== antes.valor || novaConta !== antes.conta) for (const c of new Set([antes.conta, novaConta])) await actualizarCartoes(c, antes.descricao);
 
   await emit('transacao_editada', {
     transacao_id: id,
@@ -189,15 +196,15 @@ export async function apagar(id: number): Promise<Response> {
     categoria_id: t.categoria_id, conta: t.conta, factura_cartao_id: t.factura_cartao_id,
   };
   await sql`DELETE FROM transacoes WHERE id = ${id}`;
-  if (t.factura_cartao_id) await recalcularFactura(t.factura_cartao_id);
+  await actualizarCartoes(t.conta, t.descricao);
   await emit('transacao_apagada', snapshot, 'manual', dataIso);
   return json({ ok: true });
 }
 
-export async function recalcularFactura(facturaId: number): Promise<void> {
-  const f = await sql<{ id: number }[]>`SELECT id FROM facturas_cartao WHERE id = ${facturaId}`;
-  if (!f.length) return;
-  const [{ soma }] = await sql<{ soma: number }[]>`
-    SELECT COALESCE(SUM(valor), 0)::int AS soma FROM transacoes WHERE factura_cartao_id = ${facturaId}`;
-  await sql`UPDATE facturas_cartao SET valor_centimos = ${Math.abs(soma)} WHERE id = ${facturaId}`;
+// O valor de uma factura Santander/Cetelem e a divida do extracto: apagar ou editar um movimento
+// nunca a muda, so o que esta pago. No cartao Bankinter as facturas constroem-se pelas compras.
+async function actualizarCartoes(conta: string, descricao: string): Promise<void> {
+  if (!['credito_santander', 'cetelem', 'bankinter_cc'].includes(conta) && !cartaoDoPagamento(descricao)) return;
+  await processarPagamentosCartoes();
+  if (conta.startsWith('bankinter')) await recalcularSaldoBankinterCC();
 }

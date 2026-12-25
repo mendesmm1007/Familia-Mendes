@@ -150,7 +150,7 @@
   .tx-row:hover .tx-actions { display:flex; opacity:1; }
   .tx-icon { width:30px; height:30px; font-size:13px; }
   .tx-desc { font-size:12px; }
-  .tx-meta { font-size:10px; }
+  .tx-meta { font-size:10px; flex-wrap:wrap; row-gap:0; }
   .tx-valor { font-size:12px; }
   #drillConteudo [style*="grid-template-columns:1fr 1fr"],
   #drillConteudo [style*="grid-template-columns: 1fr 1fr"] {
@@ -484,6 +484,11 @@
 </div>
 
 <!-- ═══ Categorias a confirmar: IA contra as tuas correccoes parecidas ═══ -->
+<div class="card" style="padding:14px 18px;margin-bottom:12px;display:none;" id="porReceberCard">
+  <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Por receber <span id="porReceberTotal" style="color:var(--text-3);font-weight:500;"></span></div>
+  <div id="porReceberLista"></div>
+</div>
+
 <div class="card" style="padding:14px 18px;margin-bottom:12px;display:none;border-left:3px solid var(--warning, #d9a441);" id="reverCatCard">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;">
     <div style="font-size:13px;font-weight:700;">Categorias a confirmar <span id="reverCatTotal" style="color:var(--text-3);font-weight:500;"></span></div>
@@ -585,6 +590,17 @@
 </div>
 
 
+
+<!-- Contas divididas: ligar devolucoes a despesas (static/js/devolucoes.js) -->
+<div id="devModal" class="modal-overlay">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 class="modal-title" id="devTitulo">Dividir despesa</h2>
+      <button class="btn btn-ghost btn-icon" onclick="fecharDevolucao()" aria-label="Fechar"><i data-lucide="x" style="width:16px;height:16px;"></i></button>
+    </div>
+    <div id="devCorpo"></div>
+  </div>
+</div>
 
 <!-- Modal Drill-down de categoria -->
 <div id="drillModal" class="modal-overlay modal-top">
@@ -1225,8 +1241,9 @@ function apiFetch(url, opts) {
 
 
 <script src="/static/js/periodo.js"></script>
-<script src="/static/js/orcamento_anual.js?v=20261225211026"></script>
-<script src="/static/js/relatorio_anual.js?v=20261225211026"></script>
+<script src="/static/js/devolucoes.js?v=20261225235435"></script>
+<script src="/static/js/orcamento_anual.js?v=20261225235435"></script>
+<script src="/static/js/relatorio_anual.js?v=20261225235435"></script>
 <script>
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 // Reserva e liquidez propria com as regras do Patrimonio (calculadas no backend, /api/dashboard/liquidez):
@@ -1754,7 +1771,7 @@ function loadTemporal() {
     for (const [d, lst] of Object.entries(grupos)) {
       const data = new Date(d + 'T00:00:00');
       const lbl = data.toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'});
-      const soma = lst.reduce((s,t)=>s+t.valor,0);
+      const soma = lst.reduce((s,t)=>s+(t.valor_liquido ?? t.valor),0);
       const cls = soma >= 0 ? 'val-pos' : 'val-neg';
       html += '<div class="tx-date-group"><span>'+lbl.charAt(0).toUpperCase()+lbl.slice(1)+'</span><span class="'+cls+'">'+(soma>=0?'+':'')+fmtEur(soma)+'</span></div>';
       const maxAbs = Math.max(...lst.map(t => Math.abs(t.valor)));
@@ -1780,8 +1797,8 @@ function loadTemporal() {
               '<span>'+(CONTAS_LABEL[t.conta]||t.conta)+'</span>' +
             '</div>' +
           '</div>' +
-          '<div class="tx-valor '+cls2+'">'+valor+'</div>' +
-          '<div class="tx-actions">' +
+          '<div class="tx-valor '+cls2+'" style="text-align:right;">'+valor+devNota(t)+'</div>' +
+          '<div class="tx-actions">' + devBotao(t) +
             '<button class="btn btn-ghost btn-icon btn-sm" onclick="editarTransacao('+t.id+')" title="Editar"><i data-lucide="pencil" style="width:11px;height:11px;"></i></button>' +
             '<button class="btn btn-ghost btn-icon btn-sm" onclick="apagarTransacao('+t.id+')" title="Apagar"><i data-lucide="trash-2" style="width:11px;height:11px;color:var(--danger);"></i></button>' +
           '</div>' +
@@ -2055,9 +2072,13 @@ function setTipo(t) {
   document.getElementById('fExtraG').hidden = !(t === 'entrada' && document.getElementById('editId').value);
   updateFormCategorias();
 }
-function submitTransacao(e) {
+let _edOriginal = null;
+async function submitTransacao(e) {
   e.preventDefault();
   const id = document.getElementById('editId').value;
+  const o = _edOriginal, novo = Math.round(parseFloat(document.getElementById('fValor').value) * 100);
+  if (id && o && String(o.id) === String(id) && o.importada && novo !== Math.abs(o.valor)
+      && !await confirmar('Este valor veio do extracto. Se o mudares, a conta deixa de bater com o banco. Se te devolveram parte, usa "Dividir" na lista de movimentos.', {titulo: 'Mudar o valor do banco?', confirmarTexto: 'Mudar mesmo assim', perigo: true})) return;
   const novaCat = document.getElementById('fCategoria').value || null;
   const desc = document.getElementById('fDescricao').value;
   const payload = {
@@ -2081,6 +2102,7 @@ function submitTransacao(e) {
 }
 function editarTransacao(id) {
   fetch('/api/transacoes/'+id).then(r=>r.json()).then(t => {
+    _edOriginal = t;
     document.getElementById('editId').value = id;
     document.getElementById('modalTitle').textContent = 'Editar Transação';
     document.getElementById('fExtra').checked = !!t.extraordinaria;
@@ -2095,8 +2117,16 @@ function editarTransacao(id) {
   });
 }
 async function apagarTransacao(id) {
-  if (!await confirmar('Apagar esta transacção?')) return;
-  fetch('/api/transacoes/'+id, {method:'DELETE'}).then(()=>{ showToast('Apagada'); carregarVista(); loadResumo(); refreshCoaching(); });
+  const t = await fetch('/api/transacoes/'+id).then(r=>r.json());
+  const interna = ['Transferências Internas','Créditos'].includes(t.categoria_nome);
+  if (t.importada) {
+    const msg = interna
+      ? 'Esta linha veio do extracto e já não conta como despesa nem receita. Se a apagares, a conta deixa de bater com o banco.'
+      : 'Esta linha veio do extracto. Se a apagares, a conta deixa de bater com o banco. Se é uma conta dividida, liga a devolução à despesa em vez de apagar.';
+    const apagar = await _dialogo({ titulo: 'Apagar linha do banco?', mensagem: msg, confirmarTexto: 'Apagar mesmo assim', cancelarTexto: interna ? 'Manter' : 'Ligar em vez de apagar', perigo: true });
+    if (!apagar) { if (!interna) abrirDevolucao(id); return; }
+  } else if (!await confirmar('Apagar esta transacção?')) return;
+  fetch('/api/transacoes/'+id, {method:'DELETE'}).then(r=>{ if(!r.ok) throw new Error('Não foi possível apagar'); showToast('Apagada'); carregarVista(); loadResumo(); carregarPorReceber(); refreshCoaching(); }).catch(e=>showToast(e.message,'error'));
 }
 function exportarCSV() {
   const m = document.getElementById('filterMes').value;
@@ -2159,6 +2189,7 @@ function loadResumo() {
 function iniciarMovimentos() {
   loadCategorias().then(() => { carregarVista(); loadKPIs(); loadResumo(); });
   carregarRevisaoCategorias();
+  carregarPorReceber();
 }
 
 let reverCatItens = [];

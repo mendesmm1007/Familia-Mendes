@@ -27,7 +27,7 @@ function anoMesParts(anoMes: string): [number, number] {
 // ── Savings rate (porto de savings_rate.py) ──
 async function calcularPeriodo(inicio: string, fim: string, catTi: number | null, catCred: number | null) {
   const [trans, ids] = await Promise.all([sql<{ valor: number; categoria_id: number | null; conta: string; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+    SELECT valor, categoria_id, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${inicio} AND data < ${fim}
   `, carregarCatIds()]);
   // Pagamentos recebidos nas contas de cartao nao sao rendimento (regra partilhada).
   const entradas = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
@@ -103,7 +103,7 @@ export async function maslow(url: URL): Promise<Response> {
   const catTi = (await catId('Transferências Internas'));
 
   const [trans, ids] = await Promise.all([sql<(TRow & { conta: string })[]>`
-    SELECT valor, categoria_id, descricao, conta, estado_transferencia FROM transacoes WHERE data >= ${inicio} AND data < ${fim}
+    SELECT valor, categoria_id, descricao, conta, estado_transferencia FROM transacoes_liquidas WHERE data >= ${inicio} AND data < ${fim}
   `, carregarCatIds()]);
   const entradasTotal = trans.filter((t) => isEntradaReal(t, ids)).reduce((s, t) => s + t.valor, 0);
 
@@ -214,7 +214,7 @@ export async function dadosAnomalias(meses = 6): Promise<any[]> {
   const [desde] = mesFinanceiroBounds(cursor);
 
   const trans = await sql<{ valor: number; categoria_id: number | null; data: Date; estado_transferencia: string | null }[]>`
-    SELECT valor, categoria_id, data, estado_transferencia FROM transacoes WHERE data >= ${desde} AND valor < 0
+    SELECT valor, categoria_id, data, estado_transferencia FROM transacoes_liquidas WHERE data >= ${desde} AND valor < 0
   `;
   const cats = await sql<{ id: number; nome: string; cor: string }[]>`SELECT id, nome, cor FROM categorias`;
   const catsById = new Map(cats.map((c) => [c.id, c]));
@@ -269,7 +269,7 @@ export async function resumoMes(anoMes: string): Promise<Response> {
   // NOT (categoria_id = ANY(excl)) replica ~in_ do Python (null tambem excluido).
   async function somaReal(ini: string, fim: string): Promise<number> {
     const [{ s }] = await sql<{ s: number }[]>`
-      SELECT COALESCE(SUM(valor), 0)::int AS s FROM transacoes
+      SELECT COALESCE(SUM(valor), 0)::int AS s FROM transacoes_liquidas
       WHERE data >= ${ini} AND data < ${fim} AND valor < 0 AND NOT (categoria_id = ANY(${catsExcl}))`;
     return -s;
   }
@@ -282,7 +282,7 @@ export async function resumoMes(anoMes: string): Promise<Response> {
   for (let k = 0; k < 3; k++) cursor3m = mesFinanceiroAnterior(cursor3m);
   const [i3] = mesFinanceiroBounds(cursor3m);
   const rows3m = await sql<{ categoria_id: number | null; s: number }[]>`
-    SELECT categoria_id, SUM(valor)::int AS s FROM transacoes
+    SELECT categoria_id, SUM(valor)::int AS s FROM transacoes_liquidas
     WHERE data >= ${i3} AND data < ${inicioMes} AND valor < 0 GROUP BY categoria_id`;
   const media3m = new Map<number | null, number>();
   for (const r of rows3m) media3m.set(r.categoria_id, -(r.s ?? 0) / 3);
@@ -291,7 +291,7 @@ export async function resumoMes(anoMes: string): Promise<Response> {
 
   // Top 3 comerciantes por categoria
   const trans = await sql<{ categoria_id: number | null; valor: number; descricao: string }[]>`
-    SELECT categoria_id, valor, descricao FROM transacoes WHERE data >= ${inicioMes} AND data < ${fimMes} AND valor < 0`;
+    SELECT categoria_id, valor, descricao FROM transacoes_liquidas WHERE data >= ${inicioMes} AND data < ${fimMes} AND valor < 0`;
   const grupos = new Map<number, Map<string, number>>();
   for (const t of trans) {
     if (t.categoria_id === null || catsExcl.includes(t.categoria_id)) continue;
