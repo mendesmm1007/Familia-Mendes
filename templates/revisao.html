@@ -45,6 +45,7 @@
 <script src="/static/js/investir.js?v=BUILD"></script>
 <script src="/static/js/raiox.js?v=BUILD"></script>
 <script src="/static/js/projeccao.js?v=BUILD"></script>
+<script src="/static/js/anual.js?v=BUILD"></script>
 <script>
 const HOJE = new Date(), ANO = String(HOJE.getFullYear()), TRIM_ACTUAL = Math.floor(HOJE.getMonth() / 3) + 1;
 let raModo = (() => { try { return localStorage.getItem('raModo') === 'trim' ? 'trim' : 'anual'; } catch (_) { return 'anual'; } })();
@@ -95,6 +96,8 @@ const PASSOS_ANUAL = [
       '<div class="q">Passa o rato (ou toca) no resultado para ver as regras que se aplicam. "Não" só vende se a tese quebrou (regra do plano). A tese de cada posição revê-se na revisão trimestral.</div>';
   }, auto: () => { const R = (RAD.rx && RAD.rx.revisao) || []; return R.length > 0 && R.every(p => ((RA.posicoes || {})[p.ticker] || {}).resposta); }},
   P_LIMITES,
+  {t: 'As finanças do ano', s: 'Rendimento, despesa e poupança do ano, com as regras do relatório mensal.', f: () =>
+    (RAD.anual ? anualResumoHtml(RAD.anual) : '<div class="q">A carregar…</div>') + '<a class="fd-glink" href="/?tab=anual">Ver o relatório anual</a>'},
   {t: 'O ano em números', s: 'Rentabilidade face aos benchmarks e aportes face ao mínimo do plano.', f: () => {
     const D = RAD.des, a = D && (D.anos || []).find(x => x.ano === ANO), Ap = RAD.an && RAD.an.plano && RAD.an.plano.aportes, min = RAD.an && RAD.an.plano && RAD.an.plano.plano.aportes.anual_minimo;
     return (a ? '<div class="an-row"><span>Carteira em ' + ANO + ' (ponderada no tempo)</span><b class="' + (a.r >= 0 ? 'cx-pos' : 'cx-neg') + '">' + raPc(a.r) + '</b></div><div class="an-row"><span>MSCI World · S&amp;P 500</span><b>' + raPc(a.bench.msci_world) + ' · ' + raPc(a.bench.sp500) + '</b></div>' : '') +
@@ -254,8 +257,8 @@ function raCarregarPeriodo() {
   });
 }
 function raCarregar() {
-  Promise.all([raJ('/api/dados/estado'), raJ('/api/investimentos/raiox'), raJ('/api/investimentos/desempenho'), raJ('/api/investimentos/analise'), raJ('/api/investimentos/avaliacao-compras')])
-    .then(([estado, rx, des, an, av]) => { Object.assign(RAD, {estado, rx, des, an, av}); raCarregarPeriodo(); });
+  Promise.all([raJ('/api/dados/estado'), raJ('/api/investimentos/raiox'), raJ('/api/investimentos/desempenho'), raJ('/api/investimentos/analise'), raJ('/api/investimentos/avaliacao-compras'), raJ('/api/relatorio-anual/' + ANO).catch(() => null)])
+    .then(([estado, rx, des, an, av, anual]) => { Object.assign(RAD, {estado, rx, des, an, av, anual}); raCarregarPeriodo(); });
   raHistorico();
 }
 raCarregar();

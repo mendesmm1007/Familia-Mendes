@@ -2632,6 +2632,15 @@ def api_relatorio_mensal(ano_mes):
     return jsonify(payload), status
 
 
+@bp.route('/relatorio-anual/<ano>', methods=['GET'])
+def api_relatorio_anual(ano):
+    from ..services.edge_local import chamar
+    if not re.fullmatch(r'\d{4}', ano):
+        return jsonify({'erro': 'Ano inválido (formato AAAA).'}), 400
+    payload, status = chamar(f'relatorio-anual/{ano}')
+    return jsonify(payload), status
+
+
 # Balanco do Patrimonio: corre o codigo da Edge Function (ver services/edge_local.py).
 @bp.route('/patrimonio/balanco', methods=['GET'])
 def api_patrimonio_balanco():

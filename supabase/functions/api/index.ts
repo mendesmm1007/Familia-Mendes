@@ -34,6 +34,7 @@ import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
 import { relatorioMensal } from './routes/relatorio.ts';
+import { relatorioAnual } from './routes/relatorio_anual.ts';
 import * as analise from './routes/analise.ts';
 import * as observacao from './routes/observacao.ts';
 import { radar } from './routes/radar.ts';
@@ -78,7 +79,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-23-xtb-sem-duplicados' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-relatorio-anual' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -244,6 +245,7 @@ Deno.serve(async (req) => {
     if (seg[0] === 'narrativa-mes' && m === 'GET') return await narrativaMes(url);
     if (seg[0] === 'relatorio-mensal' && seg[1] === 'resumo' && m === 'GET') return await analise.resumoMeses();
     if (seg[0] === 'otimizacao' && seg.length === 1 && m === 'GET') return await analise.otimizacao();
+    if (seg[0] === 'relatorio-anual' && seg.length === 2 && m === 'GET') return await relatorioAnual(seg[1]);
     if (seg[0] === 'relatorio-mensal' && seg.length === 2 && m === 'GET') return await relatorioMensal(seg[1]);
 
     // ── Notícias (não migrado — stubs para as páginas não falharem) ──
