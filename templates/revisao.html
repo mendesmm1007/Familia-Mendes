@@ -97,7 +97,7 @@ const PASSOS_ANUAL = [
   }, auto: () => { const R = (RAD.rx && RAD.rx.revisao) || []; return R.length > 0 && R.every(p => ((RA.posicoes || {})[p.ticker] || {}).resposta); }},
   P_LIMITES,
   {t: 'As finanças do ano', s: 'Rendimento, despesa e poupança do ano, com as regras do relatório mensal.', f: () =>
-    (RAD.anual ? anualResumoHtml(RAD.anual) : '<div class="q">A carregar…</div>') + '<a class="fd-glink" href="/?tab=anual">Ver o relatório anual</a>'},
+    (RAD.anual ? anualResumoHtml(RAD.anual) : '<div class="q">A carregar…</div>') + '<a class="fd-glink" href="/?tab=relatorio&modo=ano">Ver o relatório anual</a>'},
   {t: 'O ano em números', s: 'Rentabilidade face aos benchmarks e aportes face ao mínimo do plano.', f: () => {
     const D = RAD.des, a = D && (D.anos || []).find(x => x.ano === ANO), Ap = RAD.an && RAD.an.plano && RAD.an.plano.aportes, min = RAD.an && RAD.an.plano && RAD.an.plano.plano.aportes.anual_minimo;
     return (a ? '<div class="an-row"><span>Carteira em ' + ANO + ' (ponderada no tempo)</span><b class="' + (a.r >= 0 ? 'cx-pos' : 'cx-neg') + '">' + raPc(a.r) + '</b></div><div class="an-row"><span>MSCI World · S&amp;P 500</span><b>' + raPc(a.bench.msci_world) + ' · ' + raPc(a.bench.sp500) + '</b></div>' : '') +

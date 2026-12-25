@@ -42,11 +42,14 @@ interface Tx {
 interface Cat { id: number; nome: string; cor: string; camada_maslow: number | null; fixa: boolean | null; grupo: string | null }
 interface Serie { v: number[]; n: number[] }
 
-export async function relatorioMensal(anoMes: string): Promise<Response> {
+// Leitura anual: mesmo calculo, com a serie desde opts.desde e os totais (comerciantes, maiores movimentos,
+// qualidade, operacoes de capital) sobre todos os meses em vez do mes seleccionado.
+export async function relatorioMensal(anoMes: string, opts: { desde?: string; anual?: boolean } = {}): Promise<Response> {
+  const anual = Boolean(opts.anual);
   const hoje = hojeISO();
   const actual = mesFinanceiroRotulo(hoje);
   const meses: string[] = [];
-  for (let m = anoMes < MEDIA_DESDE ? anoMes : MEDIA_DESDE; m <= anoMes; m = mesFinanceiroSeguinte(m)) meses.push(m);
+  for (let m = opts.desde ?? (anoMes < MEDIA_DESDE ? anoMes : MEDIA_DESDE); m <= anoMes; m = mesFinanceiroSeguinte(m)) meses.push(m);
   const N = meses.length, S = N - 1;
   const bounds = meses.map((m) => mesFinanceiroBounds(m));
   const [ini0] = bounds[0];
@@ -84,14 +87,14 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   for (const t of trans) {
     const i = mesDe(t.data);
     if (i === undefined) continue;
-    if (i === S) {
+    if (i === S || anual) {
       qual.total++;
       if (t.categoria_id == null) qual.sem_categoria++;
       if (t.estado_transferencia === 'pendente') qual.pendentes++;
     }
     if (ids.operacoesCapital && t.categoria_id === ids.operacoesCapital) {
       if (t.valor > 0) capital.entradas[i] += t.valor; else capital.saidas[i] += -t.valor;
-      if (i === S) capitalMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
+      if (i === S || anual) capitalMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
       continue;
     }
     if (t.categoria_id === ids.transferenciasInternas && t.estado_transferencia !== 'pendente') {
@@ -103,7 +106,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
       // Marcada a mao como extraordinaria: fora do resultado e das medias, mostrada a parte.
       if (t.extraordinaria) {
         extra[i] += t.valor;
-        if (i === S) extraMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
+        if (i === S || anual) extraMov.push({ data: isoDe(t.data), descricao: t.descricao, conta: t.conta, valor: eur(t.valor) });
         continue;
       }
       const nome = catById.get(t.categoria_id as number)?.nome ?? 'Sem categoria';
@@ -128,7 +131,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     const norm = normalizarDescritivo(t.descricao) || t.descricao;
     const c = comerc.get(norm) ?? comerc.set(norm, { nome: t.descricao, cat: t.categoria_id, v: zeros(), n: zeros() }).get(norm)!;
     c.v[i] += v; c.n[i] += 1;
-    if (i === S) saidasSel.push({ data: isoDe(t.data), descricao: t.descricao, categoria_id: t.categoria_id, valor: v });
+    if (i === S || anual) saidasSel.push({ data: isoDe(t.data), descricao: t.descricao, categoria_id: t.categoria_id, valor: v });
   }
   for (const d of depXtb) {
     const i = mesDe(d.data);
@@ -156,7 +159,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   // Base para atipicas: meses completos anteriores ao seleccionado (ate 6).
   const baseIdx = meses.map((m, i) => ({ m, i })).filter((x) => x.i < S && x.m < actual).slice(-6).map((x) => x.i);
   const atipicas: { tipo: string; data: string | null; descricao: string; categoria: string; valor: number; sinal: string; peso: number }[] = [];
-  if (baseIdx.length) {
+  if (baseIdx.length && !anual) {
     for (const t of saidasSel) {
       const c = t.categoria_id != null ? catById.get(t.categoria_id) : undefined;
       if (c?.fixa) continue;
@@ -179,7 +182,9 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     atipicas.sort((a, b) => b.peso - a.peso);
   }
 
-  const comerciantes = [...comerc.values()].filter((c) => c.v[S] > 0).sort((a, b) => b.v[S] - a.v[S]).slice(0, 10)
+  const somaV = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const comerciantes = [...comerc.values()].filter((c) => (anual ? somaV(c.v) : c.v[S]) > 0)
+    .sort((a, b) => anual ? somaV(b.v) - somaV(a.v) : b.v[S] - a.v[S]).slice(0, anual ? 12 : 10)
     .map((c) => ({ nome: c.nome, categoria: nomeCat(c.cat), valores: c.v.map(eur), n: c.n }));
 
   // Recorrentes activas, com variacao de preco e inicio recente (pela serie desde MEDIA_DESDE).
@@ -203,7 +208,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
   // Proximo mes: debitos recorrentes com data prevista dentro dele.
   const prox = mesFinanceiroSeguinte(anoMes);
   const [iniP, fimP] = mesFinanceiroBounds(prox);
-  const debitos = prox >= actual
+  const debitos = prox >= actual && !anual
     ? (await calcRecorrencias(6)).filter((r) => r.proxima_ocorrencia >= iniP && r.proxima_ocorrencia < fimP
         && (r.categoria_fixa || r.categoria_nome === 'Subscrições') && r.valor_medio >= 1)
       .map((r) => ({ data: r.proxima_ocorrencia, descritivo: r.descritivo, categoria: r.categoria_nome, valor: r.valor_medio }))
@@ -211,7 +216,7 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     : [];
 
   // Prestacoes de contratos novos: valor previsto ate ao primeiro debito real.
-  const projecaoAjustes = await Promise.all(PRESTACOES_PREVISTAS.map(async (p) => {
+  const projecaoAjustes = anual ? [] : await Promise.all(PRESTACOES_PREVISTAS.map(async (p) => {
     const debitos = await sql<{ data: Date; valor: number; descricao: string }[]>`
       SELECT t.data, t.valor, t.descricao FROM transacoes t JOIN categorias c ON c.id = t.categoria_id
       WHERE c.nome = ${p.categoria} AND t.valor < 0 AND t.data >= ${p.desde} ORDER BY t.data`;
@@ -229,16 +234,17 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
       SELECT banco, to_char(periodo_inicio, 'YYYY-MM-DD') AS ini, to_char(periodo_fim, 'YYYY-MM-DD') AS fim FROM importacoes
       WHERE periodo_inicio IS NOT NULL AND COALESCE(tipo, '') <> 'xtb'`,
     sql<{ cartao: string; estado: string; valor_centimos: number }[]>`
-      SELECT cartao, estado, valor_centimos FROM facturas_cartao WHERE data_fecho >= ${iniSel} AND data_fecho < ${fimSel} ORDER BY cartao`,
+      SELECT cartao, estado, valor_centimos FROM facturas_cartao WHERE data_fecho >= ${anual ? ini0 : iniSel} AND data_fecho < ${fimSel} ORDER BY cartao`,
   ]);
   // So contas com extracto recente (acaba ate 45 dias antes do inicio do mes, ou depois): as fechadas nao contam.
-  const limiteActivas = nDia(iniSel) - 45;
+  const iniCob = anual ? ini0 : iniSel;
+  const limiteActivas = nDia(iniCob) - 45;
   const activas = [...new Set(imps.filter((p) => nDia(p.fim) >= limiteActivas).map((p) => p.banco))].sort();
   const cobertura = activas.map((banco) => {
     const dias = new Set<number>();
     for (const p of imps.filter((x) => x.banco === banco)) for (let d = nDia(p.ini); d <= nDia(p.fim); d++) dias.add(d);
     let cob = 0, total = 0;
-    for (let d = nDia(iniSel); d < nDia(fimCob); d++) { total++; if (dias.has(d)) cob++; }
+    for (let d = nDia(iniCob); d < nDia(fimCob); d++) { total++; if (dias.has(d)) cob++; }
     return { conta: banco, pct: total ? Math.round(cob / total * 100) : null };
   });
 
@@ -247,16 +253,16 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
 
   const [liq, mas, narr, otim] = await Promise.all([
     liquidezPropria(),
-    maslow(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()),
-    narrativaMes(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()).catch(() => ({})),
+    anual ? Promise.resolve({}) : maslow(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()),
+    anual ? Promise.resolve({}) : narrativaMes(new URL(`http://x/?mes=${anoMes}`)).then((r) => r.json()).catch(() => ({})),
     otimizacao(MEDIA_DESDE).then((r) => r.json()),
   ]);
 
   return json({
     ano_mes: anoMes,
     label: labelMesFinanceiroPt(anoMes),
-    periodo: { inicio: iniSel, fim: isoDe(new Date(Date.parse(fimSel + 'T00:00:00Z') - 86400000)) },
-    dias: nDias[S],
+    periodo: { inicio: anual ? ini0 : iniSel, fim: isoDe(new Date(Date.parse(fimSel + 'T00:00:00Z') - 86400000)) },
+    dias: anual ? nDias.reduce((a, b) => a + b, 0) : nDias[S],
     parcial: anoMes >= actual,
     media_desde: MEDIA_DESDE,
     alvo_taxa: TAXA_POUPANCA_ALVO,
@@ -272,6 +278,9 @@ export async function relatorioMensal(anoMes: string): Promise<Response> {
     semana: semana.map((s) => s.map(eur)),
     comerciantes,
     atipicas: atipicas.slice(0, 8),
+    anual,
+    maiores: anual ? saidasSel.slice().sort((a, b) => b.valor - a.valor).slice(0, 10)
+      .map((t) => ({ data: t.data, descricao: t.descricao, categoria: nomeCat(t.categoria_id), valor: eur(t.valor) })) : [],
     recorrentes,
     recorrentes_esquecidas: (subs.esquecidas ?? []).length,
     custos_financeiros: {

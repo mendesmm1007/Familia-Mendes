@@ -5,7 +5,7 @@ import { json, erro, hojeISO } from '../../_shared/http.ts';
 import { mesFinanceiroBounds, mesFinanceiroRotulo } from '../../_shared/periodo.ts';
 import { carregarCatIds, isEntradaReal, isSaidaReal } from '../../_shared/regras.ts';
 import { EMPREGADA_MENSAL_CENTIMOS, catsEmpregada, mesesComEmpregada } from '../../_shared/empregada.ts';
-import { MEDIA_DESDE, TAXA_POUPANCA_ALVO } from './relatorio.ts';
+import { MEDIA_DESDE, TAXA_POUPANCA_ALVO, relatorioMensal } from './relatorio.ts';
 
 // O ano de 2026 comeca no salario de 21/01/2026: sem extractos Santander/Bankinter de Dezembro/2025,
 // o mes financeiro de Janeiro (19/12 a 20/01) nao tem o salario de Dezembro.
@@ -103,4 +103,14 @@ export async function dadosAnuais(anoStr: string) {
     destino: { investido: investido.map(eur), reserva: reserva.map(eur) },
     categorias,
   };
+}
+
+// Leitura anual com as secoes do relatorio mensal: meses financeiros do ano (desde ANUAL_DESDE), ate ao mes actual.
+export async function leituraAnual(anoStr: string): Promise<Response> {
+  if (!/^\d{4}$/.test(anoStr)) return erro('ano inválido', 400);
+  const actual = mesFinanceiroRotulo(hojeISO());
+  const desde = `${anoStr}-01` < ANUAL_DESDE ? ANUAL_DESDE : `${anoStr}-01`;
+  const ate = `${anoStr}-12` < actual ? `${anoStr}-12` : actual;
+  if (ate < desde) return erro('sem meses para este ano', 404);
+  return relatorioMensal(ate, { desde, anual: true });
 }

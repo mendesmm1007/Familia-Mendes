@@ -359,7 +359,6 @@
   <button class="tab-btn" data-tab="movimentos" onclick="finTab('movimentos')">Movimentos</button>
   <button class="tab-btn" data-tab="orcamento" onclick="finTab('orcamento')">Orçamento</button>
   <button class="tab-btn" data-tab="relatorio" onclick="finTab('relatorio')">Relatório</button>
-  <button class="tab-btn" data-tab="anual" onclick="finTab('anual')">Anual</button>
   <button class="tab-btn" data-tab="plano" onclick="finTab('plano')">Orçamento anual</button>
 </div>
 
@@ -732,17 +731,6 @@
 <div id="oaConteudo"></div>
 </div>
 
-<!-- ═══ Anual ═══ -->
-<div id="tabAnual" style="display:none;">
-<div class="ra-card">
-  <div class="ra-bar">
-    <h2>Ano <span id="anTitulo">—</span><span class="per" id="anPeriodo">A carregar…</span></h2>
-    <div class="ra-ctrl no-print"><select class="form-control" id="anoSelect" onchange="loadAnual()" style="width:auto;padding:5px 28px 5px 10px;font-weight:700;"></select></div>
-  </div>
-  <div id="anConteudo" style="margin-top:14px;">A carregar…</div>
-</div>
-</div>
-
 <!-- ═══ Relatório ═══ -->
 <div id="tabRelatorio" style="display:none;">
 
@@ -750,9 +738,13 @@
   <div class="ra-bar">
     <h2><span id="rmTitulo">—</span><span class="per" id="rmPeriodo">A carregar…</span></h2>
     <div class="ra-ctrl no-print">
+      <div class="ra-seg" id="raModo" role="group" aria-label="Período">
+        <button type="button" data-m="mes" onclick="raSetModo('mes')" class="on">Mês</button>
+        <button type="button" data-m="ano" onclick="raSetModo('ano')">Ano</button>
+      </div>
       <select class="form-control" id="mesSelect" onchange="loadRelatorio()" style="width:auto;padding:5px 28px 5px 10px;font-weight:700;"></select>
-      <span>Comparar com</span>
-      <div class="ra-seg" id="raBase" role="group" aria-label="Base de comparação">
+      <span class="ra-base-ctl">Comparar com</span>
+      <div class="ra-seg ra-base-ctl" id="raBase" role="group" aria-label="Base de comparação">
         <button type="button" data-b="m3" onclick="raSetBase('m3')">Média 3M</button>
         <button type="button" data-b="m6" onclick="raSetBase('m6')" class="on">Média 6M</button>
         <button type="button" data-b="prev" onclick="raSetBase('prev')">Mês anterior</button>
@@ -1233,8 +1225,8 @@ function apiFetch(url, opts) {
 
 
 <script src="/static/js/periodo.js"></script>
-<script src="/static/js/anual.js?v=20261225205048"></script>
-<script src="/static/js/orcamento_anual.js?v=20261225205048"></script>
+<script src="/static/js/orcamento_anual.js?v=20261225211026"></script>
+<script src="/static/js/relatorio_anual.js?v=20261225211026"></script>
 <script>
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 // Reserva e liquidez propria com as regras do Patrimonio (calculadas no backend, /api/dashboard/liquidez):
@@ -2426,6 +2418,7 @@ function marcarMes() {
 loadResumoMeses();
 
 function loadRelatorio() {
+  if (RA_MODO === 'ano') { loadRelatorioAnual(); return; }
   const ym = document.getElementById('mesSelect').value;
   document.getElementById('rmPeriodo').textContent = 'A carregar…';
   fetch('/api/relatorio-mensal/' + ym).then(r => r.json().catch(() => ({erro: 'Resposta inválida do servidor (HTTP ' + r.status + ').'})))
@@ -2777,82 +2770,30 @@ function abrirMesRelatorio(ym) {
   if (sel && [...sel.options].some(o => o.value === ym)) { sel.value = ym; loadRelatorio(); }
 }
 
-// ── Anual ──
-let anChart = null;
-function iniciarAnual() {
-  const sel = document.getElementById('anoSelect'), a = new Date().getFullYear();
-  sel.innerHTML = [a, a - 1, a - 2].map(y => '<option value="' + y + '">' + y + '</option>').join('');
-  loadAnual();
-}
-function loadAnual() {
-  const ano = document.getElementById('anoSelect').value, el = document.getElementById('anConteudo');
-  document.getElementById('anTitulo').textContent = ano;
-  el.innerHTML = 'A carregar…';
-  fetch('/api/relatorio-anual/' + ano).then(r => r.json()).then(d => {
-    if (d.erro) { el.textContent = d.erro; return; }
-    const R = anualResumo(d), A = R.ano, P = R.ant;
-    document.getElementById('anPeriodo').textContent = (d.inicio_ano ? 'desde ' + anualData(d.inicio_ano) + ' · ' : '') + A.n + ' meses com dados' + (R.parcial ? ' · ano em curso' : '');
-    if (!A.n) { el.innerHTML = '<div class="ra-sub">Sem movimentos importados para ' + ano + '.</div>'; return; }
-    const vr = (a, b, menosEBom) => { const v = anualVar(a, b); if (v == null) return '<td class="n ra-mute">—</td>';
-      return '<td class="n ' + ((v > 0) === !menosEBom ? 'ra-ok' : 'ra-bad') + '">' + (v >= 0 ? '+' : '') + anualPct(v) + '</td>'; };
-    const linha = (k, a, ac, pc, menosEBom, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + k + '</td><td class="n">' + anualEur(a) + '</td><td class="n">' + (R.comuns.length ? anualEur(ac) : '—') + '</td><td class="n">' + (R.comuns.length ? anualEur(pc) : '—') + '</td>' + (R.comuns.length ? vr(ac, pc, menosEBom) : '<td class="n ra-mute">—</td>') + '</tr>';
-    let h = '';
-    if (d.inicio_ano) h += '<div class="ra-sub" style="margin-bottom:6px;">' + anualInicio(d) + '</div>';
-    if (R.antigo) h += '<div class="ra-sub" style="margin-bottom:10px;">Inclui meses antes de ' + d.media_desde + ': extractos incompletos, leitura indicativa.</div>';
-    h += '<div class="table-wrap"><table class="ra-t"><thead><tr><th>' + ano + '</th><th class="n">Ano (' + A.n + ' meses)</th><th class="n">Mesmos meses</th><th class="n">' + (ano - 1) + '</th><th class="n">Var.</th></tr></thead><tbody>' +
-      linha('Rendimento', A.rend, R.anoC.rend, R.antC.rend, false) +
-      linha('Despesa', A.desp, R.anoC.desp, R.antC.desp, true) +
-      linha('Poupança', A.poup, R.anoC.poup, R.antC.poup, false, 'res') +
-      '<tr class="sub"><td>Taxa de poupança <span class="ra-sub">alvo ' + d.alvo_taxa + '%</span></td><td class="n ' + (A.taxa >= d.alvo_taxa ? 'ra-ok' : 'ra-bad') + '">' + anualPct(A.taxa) + '</td><td class="n">' + (R.comuns.length ? anualPct(R.anoC.taxa) : '—') + '</td><td class="n">' + (R.comuns.length ? anualPct(R.antC.taxa) : '—') + '</td><td></td></tr>' +
-      linha('Investido (XTB)', A.invest, R.anoC.invest, R.antC.invest, false) +
-      linha('Reserva (BPI, Trade Republic)', A.reserva, R.anoC.reserva, R.antC.reserva, false) +
-      '<tr><td>Média mensal: rendimento · despesa</td><td class="n" colspan="4">' + anualEur(A.rendMedia) + ' · ' + anualEur(A.despMedia) + '</td></tr>' +
-      ((A.extra || A.capE || A.capS) ? '<tr class="g"><td colspan="5">À parte (fora do resultado)</td></tr>' +
-        '<tr><td class="ind">Receitas extraordinárias</td><td class="n">' + anualEur(A.extra) + '</td><td colspan="3"></td></tr>' +
-        '<tr><td class="ind">Operações de capital: entradas · saídas</td><td class="n">' + anualEur(A.capE) + ' · ' + anualEur(A.capS) + '</td><td colspan="3"></td></tr>' : '') +
-      '</tbody></table></div>';
-    h += '<div class="ra-sub" style="margin:6px 0 16px;">' + (R.comuns.length ? '"Mesmos meses" compara só os meses com dados nos dois anos (' + R.comuns.join(', ') + ').' : 'Sem meses com dados em ' + (ano - 1) + ' para comparar.') + '</div>';
-    h += '<div style="height:240px;margin-bottom:18px;"><canvas id="anCanvas"></canvas></div>';
-    h += '<div class="table-wrap"><table class="ra-t"><thead><tr><th>Mês</th><th class="n">Rendimento</th><th class="n">Despesa</th><th class="n">Poupança</th><th class="n">Taxa</th><th class="n">Investido</th></tr></thead><tbody>' +
-      [...Array(12).keys()].map(k => { const i = k + 12, tem = A.ix.includes(i), r = d.rendimento[i], de = d.despesa[i], p = r - de;
-        if (!tem) return '<tr><td>' + ANUAL_MESES[k] + '</td><td class="n ra-mute" colspan="5">sem dados</td></tr>';
-        return '<tr><td>' + ANUAL_MESES[k] + (d.meses[i] === d.mes_actual ? ' <span class="ra-sub">em curso</span>' : '') + '</td><td class="n">' + anualEur(r) + '</td><td class="n">' + anualEur(de) + '</td><td class="n ' + (p >= 0 ? 'ra-ok' : 'ra-bad') + '">' + anualEur(p) + '</td><td class="n">' + anualPct(r ? p / r * 100 : null) + '</td><td class="n">' + anualEur(d.destino.investido[i]) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>';
-    h += '<h3 style="font-size:14px;margin:20px 0 8px;">Despesa por categoria</h3><div class="table-wrap"><table class="ra-t"><thead><tr><th>Categoria</th><th class="n">Ano</th><th class="n">% da despesa</th><th class="n">Por mês</th><th class="n">' + (ano - 1) + ' (mesmos meses)</th><th class="n">Var.</th></tr></thead><tbody>' +
-      R.cats.map(c => '<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + c.cor + ';margin-right:6px;"></span>' + esc(c.nome) + '</td><td class="n">' + anualEur(c.ano) + '</td><td class="n">' + anualPct(A.desp ? c.ano / A.desp * 100 : null) + '</td><td class="n">' + anualEur(c.ano / A.n) + '</td><td class="n">' + (R.comuns.length ? anualEur(c.antC) : '—') + '</td>' + (R.comuns.length ? vr(c.anoC, c.antC, true) : '<td class="n ra-mute">—</td>') + '</tr>').join('') +
-      '</tbody></table></div>';
-    el.innerHTML = h;
-    if (anChart) anChart.destroy();
-    const ix = [...Array(12).keys()].map(k => k + 12), cs = getComputedStyle(document.documentElement);
-    anChart = new Chart(document.getElementById('anCanvas'), {type: 'bar', data: {labels: ANUAL_MESES, datasets: [
-      {label: 'Rendimento', data: ix.map(i => A.ix.includes(i) ? d.rendimento[i] : null), backgroundColor: cs.getPropertyValue('--success').trim() || '#16a34a'},
-      {label: 'Despesa', data: ix.map(i => A.ix.includes(i) ? d.despesa[i] : null), backgroundColor: cs.getPropertyValue('--danger').trim() || '#dc2626'},
-    ]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: 'bottom'}}, scales: {y: {ticks: {callback: v => v.toLocaleString('pt-PT') + ' €'}}}}});
-  }).catch(() => { el.textContent = 'Erro ao carregar o relatório anual.'; });
-}
-
 // ── Sub-abas: carregam ao abrir; /?tab=orcamento abre directamente a sub-aba ──
-const FIN_TABS = ['resumo', 'movimentos', 'orcamento', 'relatorio', 'anual', 'plano'];
+const FIN_TABS = ['resumo', 'movimentos', 'orcamento', 'relatorio', 'plano'];
 const finCarregado = {resumo: true};
 function finTab(tab) {
+  // O antigo separador Anual passou a ser o modo Ano do Relatorio.
+  if (tab === 'anual') { tab = 'relatorio'; RA_MODO_INICIAL = 'ano'; }
   if (!FIN_TABS.includes(tab)) tab = 'resumo';
   document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   FIN_TABS.forEach(t => { document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none'; });
   if (!finCarregado[tab]) {
     finCarregado[tab] = true;
     if (tab === 'movimentos') iniciarMovimentos();
-    if (tab === 'anual') iniciarAnual();
     if (tab === 'plano') oaCarregar();
     if (tab === 'orcamento') { loadOrcamentos(); iniciarSubs(); loadLatte(); }
     if (tab === 'relatorio') {
       const sel = document.getElementById('mesSelect');
       if (FH_ULTIMO_MES && sel && [...sel.options].some(o => o.value === FH_ULTIMO_MES)) sel.value = FH_ULTIMO_MES;
-      loadRelatorio();
+      if (RA_MODO_INICIAL === 'ano') raSetModo('ano'); else loadRelatorio();
     }
   }
-  history.replaceState(null, '', tab === 'resumo' ? location.pathname : '?tab=' + tab);
+  history.replaceState(null, '', tab === 'resumo' ? location.pathname : '?tab=' + tab + (tab === 'relatorio' && RA_MODO === 'ano' ? '&modo=ano' : ''));
   lucide.createIcons();
 }
+let RA_MODO_INICIAL = new URLSearchParams(location.search).get('modo') === 'ano' ? 'ano' : 'mes';
 finTab(new URLSearchParams(location.search).get('tab') || 'resumo');
 lucide.createIcons();
 </script>

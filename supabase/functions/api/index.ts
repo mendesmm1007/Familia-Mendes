@@ -34,7 +34,7 @@ import { pesquisaSemantica } from './routes/pesquisa.ts';
 import { narrativaMes } from './routes/narrativa.ts';
 import { gerarCoach } from './routes/coach.ts';
 import { relatorioMensal } from './routes/relatorio.ts';
-import { relatorioAnual } from './routes/relatorio_anual.ts';
+import { leituraAnual, relatorioAnual } from './routes/relatorio_anual.ts';
 import { gravarOrcamentoAnual, lerOrcamentoAnual } from './routes/orcamento_anual.ts';
 import * as analise from './routes/analise.ts';
 import * as observacao from './routes/observacao.ts';
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   const m = req.method;
 
   // Health check público (sem auth) — uptime + confirmar versão deployada.
-  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-orcamento-anual' });
+  if (seg[0] === '_health') return json({ ok: true, versao: '2026-12-25-leitura-anual' });
 
   // Rotina semanal do Claude Code na nuvem: autentica com o seu proprio token (X-Rotina-Token).
   if (seg[0] === '_rotina' && seg[1] === 'contexto' && seg.length === 2) {
@@ -248,6 +248,7 @@ Deno.serve(async (req) => {
     if (seg[0] === 'otimizacao' && seg.length === 1 && m === 'GET') return await analise.otimizacao();
     if (seg[0] === 'orcamento-anual' && seg.length === 2 && m === 'GET') return await lerOrcamentoAnual(seg[1]);
     if (seg[0] === 'orcamento-anual' && seg.length === 2 && m === 'PUT') return await gravarOrcamentoAnual(seg[1], await body(req));
+    if (seg[0] === 'relatorio-anual' && seg[2] === 'leitura' && seg.length === 3 && m === 'GET') return await leituraAnual(seg[1]);
     if (seg[0] === 'relatorio-anual' && seg.length === 2 && m === 'GET') return await relatorioAnual(seg[1]);
     if (seg[0] === 'relatorio-mensal' && seg.length === 2 && m === 'GET') return await relatorioMensal(seg[1]);
 

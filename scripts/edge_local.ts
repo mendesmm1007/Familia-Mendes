@@ -3,7 +3,7 @@
 // Uso: deno run -A scripts/edge_local.ts relatorio-mensal/2026-10
 import { relatorioMensal } from '../supabase/functions/api/routes/relatorio.ts';
 import { lerOrcamentoAnual } from '../supabase/functions/api/routes/orcamento_anual.ts';
-import { relatorioAnual } from '../supabase/functions/api/routes/relatorio_anual.ts';
+import { leituraAnual, relatorioAnual } from '../supabase/functions/api/routes/relatorio_anual.ts';
 import { resumoMeses } from '../supabase/functions/api/routes/analise.ts';
 import { balanco } from '../supabase/functions/api/routes/balanco.ts';
 import { planoObjectivo } from '../supabase/functions/api/routes/objectivo.ts';
@@ -18,6 +18,7 @@ else if (seg[0] === 'objetivos' && seg[1] === 'plano') resp = await planoObjecti
 else if (seg[0] === 'investimentos' && seg[1] === 'desempenho') resp = await desempenho();
 else if (seg[0] === 'investimentos' && seg[1] === 'decisoes') resp = await listarDecisoes();
 else if (seg[0] === 'orcamento-anual' && /^\d{4}$/.test(seg[1] ?? '')) resp = await lerOrcamentoAnual(seg[1]);
+else if (seg[0] === 'relatorio-anual' && seg[2] === 'leitura') resp = await leituraAnual(seg[1]);
 else if (seg[0] === 'relatorio-anual' && /^\d{4}$/.test(seg[1] ?? '')) resp = await relatorioAnual(seg[1]);
 else if (seg[0] === 'relatorio-mensal' && /^\d{4}-\d{2}$/.test(seg[1] ?? '')) resp = await relatorioMensal(seg[1]);
 
