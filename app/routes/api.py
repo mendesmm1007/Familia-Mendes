@@ -2632,6 +2632,15 @@ def api_relatorio_mensal(ano_mes):
     return jsonify(payload), status
 
 
+@bp.route('/orcamento-anual/<ano>', methods=['GET'])
+def api_orcamento_anual(ano):
+    from ..services.edge_local import chamar
+    if not re.fullmatch(r'\d{4}', ano):
+        return jsonify({'erro': 'Ano inválido (formato AAAA).'}), 400
+    payload, status = chamar(f'orcamento-anual/{ano}')
+    return jsonify(payload), status
+
+
 @bp.route('/relatorio-anual/<ano>', methods=['GET'])
 def api_relatorio_anual(ano):
     from ..services.edge_local import chamar

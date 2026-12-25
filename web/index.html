@@ -229,6 +229,39 @@
   .ra-ct span{font-size:11.5px;color:var(--text-4);font-weight:500;}
   .ra-g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
   .ra-g32{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;}
+  .oa-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--text-1);padding-bottom:10px;margin-bottom:16px;}
+  .oa-top h2{font-family:var(--font-display);font-size:20px;font-weight:800;margin:0 0 2px;}
+  .oa-meta{text-align:right;font-size:12px;color:var(--text-3);line-height:1.5;}
+  .oa-st{display:inline-block;background:var(--warning-dim);color:var(--warning);font-weight:700;font-size:10.5px;padding:2px 8px;border-radius:4px;letter-spacing:.04em;}
+  .oa-st.ok{background:var(--success-dim);color:var(--success);}
+  .oa-kpi{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--border);background:var(--bg-card);border-radius:10px;margin-bottom:16px;overflow:hidden;}
+  .oa-kpi>div{padding:12px 14px;border-right:1px solid var(--border);min-width:0;}
+  .oa-kpi>div:last-child{border-right:0;}
+  .oa-kpi span{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-4);font-weight:700;}
+  .oa-kpi b{display:block;font-size:19px;margin:4px 0 2px;font-variant-numeric:tabular-nums;}
+  .oa-kpi em{font-style:normal;font-size:11.5px;color:var(--text-4);}
+  .oa-box{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;margin-bottom:16px;overflow:hidden;min-width:0;}
+  .oa-box h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;margin:0;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg-tertiary);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .oa-box h3 small{text-transform:none;letter-spacing:0;font-weight:500;color:var(--text-4);}
+  .oa-g2{display:grid;grid-template-columns:3fr 2fr;gap:16px;}
+  .oa-pl tr.grp td{font-weight:700;}
+  .oa-pl tr.oa-rub{cursor:pointer;} .oa-pl tr.oa-rub:hover td{background:var(--bg-tertiary);}
+  .oa-pl tr.oa-cat td{background:var(--bg-tertiary);font-size:12px;} .oa-pl tr.oa-cat td:first-child{padding-left:28px;}
+  .oa-pl tr.oa-res td{font-weight:800;background:var(--text-1);color:var(--bg-card);}
+  .oa-car{display:inline-block;width:14px;color:var(--text-4);}
+  .oa-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;}
+  .oa-in{width:84px;text-align:right;border:1px solid var(--border);border-radius:5px;padding:3px 6px;font:inherit;background:var(--bg-card);color:var(--text-1);}
+  .oa-in.aj{border-color:var(--accent);color:var(--accent);font-weight:700;}
+  .oa-cens{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px;}
+  .oa-cen{border:1px solid var(--border);border-radius:8px;padding:10px;cursor:pointer;} .oa-cen.on{border:2px solid var(--text-1);}
+  .oa-cen .ct{font-weight:700;} .oa-cen .cd{font-size:11.5px;color:var(--text-4);margin:4px 0 8px;min-height:30px;}
+  .oa-cen .cr{display:flex;justify-content:space-between;font-size:12.5px;padding:2px 0;}
+  .oa-bar{position:relative;display:inline-block;vertical-align:middle;height:8px;width:110px;background:var(--bg-tertiary);border-radius:2px;}
+  .oa-bar i{display:block;height:100%;border-radius:2px;} .oa-bar s{position:absolute;left:80%;top:-3px;bottom:-3px;width:2px;background:var(--text-1);}
+  .oa-nota{font-size:11.5px;color:var(--text-4);padding:8px 14px;border-top:1px solid var(--border);}
+  .oa-acoes{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+  @media (max-width:1024px){.oa-g2{grid-template-columns:1fr;} .oa-kpi{grid-template-columns:repeat(3,1fr);} .oa-kpi>div{border-bottom:1px solid var(--border);}}
+  @media (max-width:600px){.oa-kpi{grid-template-columns:repeat(2,1fr);} .oa-cens{grid-template-columns:1fr;}}
   .ra-ok{color:var(--success);} .ra-bad{color:var(--danger);} .ra-warn{color:var(--warning);} .ra-mute{color:var(--text-4);}
   .ra-pill{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap;}
   .ra-pill.ra-ok{background:var(--success-dim);} .ra-pill.ra-bad{background:var(--danger-dim);} .ra-pill.ra-warn{background:var(--warning-dim);} .ra-pill.ra-mute{background:var(--bg-tertiary);}
@@ -327,6 +360,7 @@
   <button class="tab-btn" data-tab="orcamento" onclick="finTab('orcamento')">Orçamento</button>
   <button class="tab-btn" data-tab="relatorio" onclick="finTab('relatorio')">Relatório</button>
   <button class="tab-btn" data-tab="anual" onclick="finTab('anual')">Anual</button>
+  <button class="tab-btn" data-tab="plano" onclick="finTab('plano')">Orçamento anual</button>
 </div>
 
 <!-- ═══ Resumo ═══ -->
@@ -687,6 +721,15 @@
       </div>
 
   </div>
+</div>
+
+<!-- ═══ Orçamento anual ═══ -->
+<div id="tabPlano" style="display:none;">
+<div class="oa-top">
+  <div><h2>Orçamento <span id="oaTitulo"></span> · Família Mendes</h2><div class="ra-sub">Demonstração de resultados previsional · valores anuais em €</div></div>
+  <div class="oa-meta"><select class="form-control no-print" id="oaAno" onchange="oaCarregar()" style="width:auto;padding:4px 26px 4px 10px;font-weight:700;margin-bottom:6px;"></select><div id="oaEstado"></div></div>
+</div>
+<div id="oaConteudo"></div>
 </div>
 
 <!-- ═══ Anual ═══ -->
@@ -1190,7 +1233,8 @@ function apiFetch(url, opts) {
 
 
 <script src="/static/js/periodo.js"></script>
-<script src="/static/js/anual.js?v=20261225194540"></script>
+<script src="/static/js/anual.js?v=20261225200545"></script>
+<script src="/static/js/orcamento_anual.js?v=20261225200545"></script>
 <script>
 const CONTAS_NOMES = {santander:'Santander',credito_santander:'Santander CC',bankinter:'Bankinter',bankinter_cc:'Bankinter CC',cetelem:'Cetelem',trade_republic:'Trade Republic',bpi:'BPI ordem',manual:'Manual'};
 // Reserva e liquidez propria com as regras do Patrimonio (calculadas no backend, /api/dashboard/liquidez):
@@ -2788,7 +2832,7 @@ function loadAnual() {
 }
 
 // ── Sub-abas: carregam ao abrir; /?tab=orcamento abre directamente a sub-aba ──
-const FIN_TABS = ['resumo', 'movimentos', 'orcamento', 'relatorio', 'anual'];
+const FIN_TABS = ['resumo', 'movimentos', 'orcamento', 'relatorio', 'anual', 'plano'];
 const finCarregado = {resumo: true};
 function finTab(tab) {
   if (!FIN_TABS.includes(tab)) tab = 'resumo';
@@ -2798,6 +2842,7 @@ function finTab(tab) {
     finCarregado[tab] = true;
     if (tab === 'movimentos') iniciarMovimentos();
     if (tab === 'anual') iniciarAnual();
+    if (tab === 'plano') oaCarregar();
     if (tab === 'orcamento') { loadOrcamentos(); iniciarSubs(); loadLatte(); }
     if (tab === 'relatorio') {
       const sel = document.getElementById('mesSelect');

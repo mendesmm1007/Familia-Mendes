@@ -24,6 +24,10 @@ interface Tx {
 
 export async function relatorioAnual(anoStr: string): Promise<Response> {
   if (!/^\d{4}$/.test(anoStr)) return erro('ano inválido', 400);
+  return json(await dadosAnuais(anoStr));
+}
+
+export async function dadosAnuais(anoStr: string) {
   const ano = Number(anoStr);
   const meses: string[] = [];
   for (const a of [ano - 1, ano]) for (let m = 1; m <= 12; m++) meses.push(`${a}-${String(m).padStart(2, '0')}`);
@@ -89,7 +93,7 @@ export async function relatorioAnual(anoStr: string): Promise<Response> {
 
   const actual = mesFinanceiroRotulo(hojeISO());
   const inicio = meses.find((m) => m >= ANUAL_DESDE && m.startsWith(anoStr));
-  return json({
+  return {
     desde: ANUAL_DESDE, meses_ano: meses.filter((m) => m.startsWith(anoStr) && m >= ANUAL_DESDE).length, inicio_ano: inicio && inicio > `${anoStr}-01` ? mesFinanceiroBounds(inicio)[0] : null,
     ano, alvo_taxa: TAXA_POUPANCA_ALVO, media_desde: MEDIA_DESDE, mes_actual: actual,
     meses,
@@ -98,5 +102,5 @@ export async function relatorioAnual(anoStr: string): Promise<Response> {
     extraordinarias: extra.map(eur), capital: { entradas: capE.map(eur), saidas: capS.map(eur) },
     destino: { investido: investido.map(eur), reserva: reserva.map(eur) },
     categorias,
-  });
+  };
 }
