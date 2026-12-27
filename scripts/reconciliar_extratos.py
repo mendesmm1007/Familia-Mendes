@@ -64,7 +64,7 @@ def texto_pdf(path, paginas=None):
     return None
 
 
-MARCAS = ("Cartão de Crédito Black", "Conta Cartão", "Saldo Inicial EUR", "EXTRATO N", "TRADE REPUBLIC", "Checking Account")
+MARCAS = ("Cartão de Crédito Black", "CARTAO DE CREDITO BLACK", "Conta Cartão", "Saldo Inicial EUR", "EXTRATO N", "TRADE REPUBLIC", "Checking Account")
 
 
 def parece_extracto(path):
@@ -164,11 +164,13 @@ def p_cetelem(L):
     periodo = (dt.date(int(per.group(3)), int(per.group(2)), int(per.group(1))), dt.date(int(per.group(6)), int(per.group(5)), int(per.group(4))))
     movs, s_ini = [], None
     for l in L:
-        m = re.match(r"^(\d{2})/(\d{2})/(\d{2}) \d{2}/\d{2}/\d{2} (.+)$", l.strip())
+        if l.strip().startswith("Valores Antecipados"):
+            break
+        m = re.match(r"^(\d{2})/(\d{2})/(?:20)?(\d{2}) \d{2}/\d{2}/(?:20\d{2}|\d{2}) ?(.+)$", l.strip())
         if not m:
             continue
         resto = m.group(4)
-        partes = re.split(r"(?:\s-){4,}\s", resto)
+        partes = re.split(r"(?:\s-){3,}\s", resto)
         nums = re.findall(r"\d[\d.]*,\d{2}", partes[-1] if len(partes) > 1 else resto)
         if "FECHO EXTRATO ANTERIOR" in resto:
             s_ini = cent(nums[-1]) if nums else 0
@@ -306,7 +308,7 @@ def ler_extracto(path):
         if not L:
             return None
         t = "\n".join(L[:80])
-        if "Cartão de Crédito Black" in t or "Cartao de Credito Black" in t:
+        if "Cartão de Crédito Black" in t or "CARTAO DE CREDITO BLACK" in t:
             return p_cetelem(L)
         if re.search(r"Per[ií]odo Extrato \d{2}/\d{2}/\d{4} - ", t) and "Conta Cartão" in t:
             return p_santander_credito(L)

@@ -147,6 +147,7 @@ function parseValorPt(val: string): number {
 // Parser deterministico do extracto Cetelem Black. Opera sobre o texto ja
 // linearizado por extrairLinhas. Cada linha de movimento:
 //   DD/MM/AA DD/MM/AA DESCRITIVO [cashback] - - - - VALOR [SALDO]
+// (ha uma variante com o ano em 4 digitos e so 3 tracos depois do cashback)
 // Sinal pelo tipo de movimento: compras sao gasto (negativo); pagamentos,
 // anulacoes, cashback e a apresentacao da mensalidade baixam a divida (positivo);
 // a devolucao da mensalidade (debito directo devolvido) volta a subi-la. O saldo
@@ -163,10 +164,12 @@ export function parseCetelem(texto: string): any {
   const transacoes: { data: string; descricao: string; valor: number }[] = [];
   for (const raw of lines) {
     const line = raw.trim();
-    const dm = line.match(/^(\d{2})\/(\d{2})\/(\d{2}) \d{2}\/\d{2}\/\d{2}\s+(.+)$/);
+    // "Valores Antecipados" repete a parte ja paga em linhas com o formato das compras
+    if (/^Valores Antecipados/i.test(line)) break;
+    const dm = line.match(/^(\d{2})\/(\d{2})\/(?:20)?(\d{2}) \d{2}\/\d{2}\/(?:20)?\d{2}\s+(.+)$/);
     if (!dm) continue;
     const resto = dm[4];
-    const partes = resto.split(/(?:\s-){4,}\s/);
+    const partes = resto.split(/(?:\s-){3,}\s/);
     const numeros = [...(partes.length > 1 ? partes[partes.length - 1] : resto).matchAll(/(\d[\d.]*,\d{2})/g)].map((m) => m[1]);
     if (resto.includes('FECHO EXTRATO ANTERIOR')) continue;
     if (!numeros.length) continue;
